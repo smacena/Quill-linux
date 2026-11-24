@@ -1,0 +1,5 @@
+# Mensagens da API de plugins que o host do Quill para Linux trata.
+# Uma por linha. Use nomes exatamente como estão em include/Notepad_plus_msgs.h.
+# tools/make_docs.py lê este arquivo e marca o status em docs/MESSAGES.md e docs/UNSUPPORTED.md.
+# Linhas com # são comentários.
+NPPM_GETCURRENTSCINTILLA
