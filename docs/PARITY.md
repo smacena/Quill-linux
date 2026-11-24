@@ -1406,4 +1406,7 @@ Não são itens de implementação. Precisam de escolha antes da fase F0.
 - [x] **Motor de regex**: Boost.Regex (mesma sintaxe do Notepad++)
 - [x] **Versões de Scintilla e Lexilla**: as da versão de referência do Notepad++ (a versão lançada mais recente, fixada no início)
 - [x] **Compatibilidade de plugins** (decidido: SDK próprio em `.so`, em `sdk/`): a API `NPPM_`/`NPPN_` é a mesma em Windows e Linux, mas as DLLs não rodam. Escolha: recompilar plugins como `.so` com um SDK próprio deste projeto, ou não oferecer compatibilidade
+- [x] **Pacote `.deb` e Qt**: o `.deb` usa o Qt 6.2 do Ubuntu 22.04. O AppImage traz o próprio Qt. O aplicativo precisa funcionar com as APIs do Qt 6.2
+- [x] **Idioma das mensagens de commit**: inglês
+- [x] **Validação no Ubuntu 22.04**: o desenvolvimento compila e testa no ambiente de desenvolvimento. O dono do projeto testa na máquina 22.04 ao fim de cada bloco
 - [x] **Verificação dos itens `[?]`**: feita no código-fonte do Notepad++. O manual online (`npp-user-manual.org`) continua inacessível no ambiente (`ENOTFOUND`), mas não é mais necessário para fechar os itens.
