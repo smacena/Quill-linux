@@ -1410,3 +1410,7 @@ Não são itens de implementação. Precisam de escolha antes da fase F0.
 - [x] **Idioma das mensagens de commit**: inglês
 - [x] **Validação no Ubuntu 22.04**: o desenvolvimento compila e testa no ambiente de desenvolvimento. O dono do projeto testa na máquina 22.04 ao fim de cada bloco
 - [x] **Verificação dos itens `[?]`**: feita no código-fonte do Notepad++. O manual online (`npp-user-manual.org`) continua inacessível no ambiente (`ENOTFOUND`), mas não é mais necessário para fechar os itens.
+
+## Lembrete final
+
+- [ ] Ação do dono do projeto, quando tudo estiver pronto: apagar a branch `ccr-5194c43f-thx43e` no repositório `smacena/Quill`, pelo GitHub (Branches). A remoção pela sessão falhou com erro 403.
