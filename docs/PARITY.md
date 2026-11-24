@@ -987,7 +987,9 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] Carregar plugins `.so` com verificação de versão (SDK e host de teste prontos; falta o host real)
 - [ ] Pastas de plugins do usuário e do sistema (XDG) [A]
 - [ ] Gerenciador de plugins: listar, ativar, desativar, instalar, atualizar e remover (`IDD_PLUGINSADMIN_DLG`, `WinControls/PluginsAdmin`)
-- [ ] Lista de plugins do catálogo online (exige rede)
+- [ ] Catálogo online de plugins, com base na lista oficial do Notepad++ (exige rede). Dois tipos de entrada:
+  - [ ] Plugins de código aberto: portados e compilados pelo Quill
+  - [ ] Plugins só em DLL: aparecem como indisponíveis, sem instalação
 - [ ] Menu Plugins e os comandos de cada plugin
 - [ ] Desativar todos os plugins na linha de comando (`-noPlugin`)
 - [n/a] Compatibilidade binária com DLLs do Windows (decidido: SDK próprio em `.so`, em `sdk/`)
