@@ -1408,7 +1408,7 @@ Não são itens de implementação. Precisam de escolha antes da fase F0.
 - [x] **Compatibilidade de plugins** (decidido: SDK próprio em `.so`, em `sdk/`): a API `NPPM_`/`NPPN_` é a mesma em Windows e Linux, mas as DLLs não rodam. Escolha: recompilar plugins como `.so` com um SDK próprio deste projeto, ou não oferecer compatibilidade
 - [x] **Pacote `.deb` e Qt**: o `.deb` usa o Qt 6.2 do Ubuntu 22.04. O AppImage traz o próprio Qt. O aplicativo precisa funcionar com as APIs do Qt 6.2
 - [x] **Idioma das mensagens de commit**: inglês
-- [x] **Validação no Ubuntu 22.04**: o desenvolvimento compila e testa no ambiente de desenvolvimento. O dono do projeto testa na máquina 22.04 ao fim de cada bloco
+- [x] **Validação**: o dono do projeto testa somente o produto final, na máquina Ubuntu 22.04. Até lá, a validação é feita no ambiente de desenvolvimento e no CI (ubuntu-22.04)
 - [x] **Verificação dos itens `[?]`**: feita no código-fonte do Notepad++. O manual online (`npp-user-manual.org`) continua inacessível no ambiente (`ENOTFOUND`), mas não é mais necessário para fechar os itens.
 
 ## Lembrete final
