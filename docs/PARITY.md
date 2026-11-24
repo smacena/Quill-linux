@@ -25,8 +25,8 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [ ] Comando `quill` no `PATH`
 - [ ] Release separado, com tag `linux-vX.Y.Z` e workflow próprio
 - [ ] Pacote AppImage
-- [ ] Pacote `.tar.gz`
-- [ ] Pacote `.deb` [?]
+- [ ] Pacote `.tar.gz` (decidido: instalação universal)
+- [ ] Pacote `.deb` (decidido)
 - [ ] Dados do usuário em `~/.config/quill` e `~/.local/share/quill` (XDG) [A]
 - [ ] Verificação de nova versão nas GitHub Releases (equivale a `IDM_UPDATE`) [A]
 - [ ] Desinstalação sem deixar resíduos
@@ -34,11 +34,11 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 
 ## 1. Base técnica e dependências
 
-- [ ] **Scintilla**, backend GTK ou Qt, na versão 569 do Notepad++ (`scintilla/gtk` e `scintilla/qt`) [A]
+- [ ] **Scintilla**, backend Qt, da versão de referência do Notepad++ (`scintilla/qt`) [A]
 - [ ] **Lexilla**, na versão 555 do Notepad++ (128 lexers em `lexilla/lexers`)
 - [ ] **uchardet**: detecção automática de codificação (`PowerEditor/src/uchardet`)
 - [ ] **pugixml**: leitura e escrita dos XML de configuração (`PowerEditor/src/pugixml`)
-- [ ] **Expressões regulares**: o Notepad++ usa Boost.Regex (`boostregex/`). Decidir entre Boost.Regex, PCRE2 ou `std::regex`, validando com `PowerEditor/installer/filesForTesting/regexGlobalTest.xml`
+- [x] **Expressões regulares**: Boost.Regex, o mesmo motor do Notepad++ (`boostregex/`). Validar com `PowerEditor/installer/filesForTesting/regexGlobalTest.xml`
 - [ ] **Hashes**: MD5, SHA-1, SHA-2, SHA-512, HMAC, CRC16 (`PowerEditor/src/MISC/md5`, `sha1`, `sha2`, `sha512`, `hmac`, `crc16`)
 - [ ] **Threads** para busca em arquivos, FTP e Exec, sem travar a interface
 - [ ] **Monitoramento de arquivos** com inotify (no Windows, `ReadDirectoryChanges`) [A]
@@ -1373,7 +1373,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 
 Ordem sugerida. Cada fase termina com commit, CI verde e esta lista atualizada.
 
-- [ ] **F0, infraestrutura**: CMake com `elseif(UNIX AND NOT APPLE)`, `build-linux.sh`, CI Linux, escolha de toolkit e de regex, Scintilla e Lexilla nas versões do Notepad++
+- [ ] **F0, infraestrutura**: CMake com `elseif(UNIX AND NOT APPLE)`, `build-linux.sh`, CI Linux, Qt 6, Boost.Regex, Scintilla e Lexilla da versão de referência, CI em Ubuntu 22.04
 - [ ] **F1, casca**: janela, abas, editor, abrir, salvar e barra de status
 - [ ] **F2, menus**: os 520 comandos da seção 2, em lotes: Arquivo, Editar, Pesquisar, Exibir, Formatar, Linguagem, Configurações, Ferramentas, Macro, Executar, Janela, Ajuda
 - [ ] **F3, pesquisa e codificação**: seções 9 e 11
@@ -1383,7 +1383,7 @@ Ordem sugerida. Cada fase termina com commit, CI verde e esta lista atualizada.
 - [ ] **F7, plugins**: host da API `NPPM_`/`NPPN_` (seção 12) e port dos plugins recomendados
 - [ ] **F8, integração e instalação**: seções 16 e 17
 - [ ] **F9, localização e testes**: seções 15 e 19
-- [ ] **F10, release Linux**: tag `linux-vX.Y.Z`, AppImage e `.tar.gz`
+- [ ] **F10, release Linux**: tag `linux-vX.Y.Z`, AppImage, `.deb` e `.tar.gz`
 
 
 ## 21. Decisões sobre os itens do Windows
@@ -1398,12 +1398,12 @@ Todos os casos `[W]` foram decididos:
 - [x] Associação de tipos pelo sistema: arquivo `.desktop` e tipos MIME, sem registro do Windows
 - [x] Substituir o Bloco de Notas: fora do escopo
 
-## 22. Decisões em aberto
+## 22. Decisões técnicas
 
 Não são itens de implementação. Precisam de escolha antes da fase F0.
 
-- [ ] **Toolkit de interface**: Qt 6 (recomendado: painéis, diálogos, tabelas e árvores já existem) ou GTK 4
-- [ ] **Motor de regex**: Boost.Regex (mesma sintaxe do Notepad++), PCRE2 ou `std::regex`
-- [ ] **Versões de Scintilla e Lexilla**: usar as do Notepad++ (569 / 555), ou fixar outra versão e justificar
+- [x] **Toolkit de interface**: Qt 6
+- [x] **Motor de regex**: Boost.Regex (mesma sintaxe do Notepad++)
+- [x] **Versões de Scintilla e Lexilla**: as da versão de referência do Notepad++ (a versão lançada mais recente, fixada no início)
 - [x] **Compatibilidade de plugins** (decidido: SDK próprio em `.so`, em `sdk/`): a API `NPPM_`/`NPPN_` é a mesma em Windows e Linux, mas as DLLs não rodam. Escolha: recompilar plugins como `.so` com um SDK próprio deste projeto, ou não oferecer compatibilidade
 - [ ] **Fonte do manual**: `npp-user-manual.org` não resolveu no ambiente (`ENOTFOUND`). Esta lista se baseou no repositório e no código. Checar o manual antes de fechar os itens marcados com `[?]`
