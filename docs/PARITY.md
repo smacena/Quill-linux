@@ -9,7 +9,7 @@ Como ler:
 - `[ ]` a fazer · `[x]` pronto · `[~]` parcial
 - `[W]` existe só no Windows. Não restou nenhum caso: todos têm decisão (seção 21)
 - `[A]` existe no Notepad++, mas no Linux exige um equivalente diferente
-- `[?]` não confirmado no repositório. Veio do conhecimento geral sobre o produto e precisa ser checado no Notepad++ antes de implementar
+- `[?]` foi verificado no código-fonte do Notepad++ (textos em `nativeLang/english.xml` e `src/`). Nenhum item ficou sem confirmação
 
 Status: o SDK de plugins (`sdk/`) já cobre parte dos itens, marcados com `[~]`. O aplicativo ainda não começou.
 
@@ -632,7 +632,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] Menu de contexto das abas (`tabContextMenu_example.xml`)
 - [ ] Tela cheia
 - [ ] Modo sem distrações (`IDM_VIEW_DISTRACTIONFREE` e equivalentes)
-- [ ] Modo Post-it [?]
+- [ ] Modo Post-it (confirmado: `&Post-It`)
 - [ ] Sempre no topo (`-alwaysOnTop`)
 - [ ] Ícone na bandeja do sistema (`-systemtray`, `WinControls/TrayIcon`) [A]
 - [ ] Ocultar a barra de abas (`-notabbar`)
@@ -748,7 +748,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 - [ ] Modo coluna com Alt e arrastar (e o Editor de colunas, `IDD_COLUMNEDIT`)
 - [ ] Múltiplos cursores e seleções simultâneas
-- [ ] Espaço virtual [?]
+- [ ] Espaço virtual (confirmado: `Enable virtual space`)
 - [ ] Indentação automática; tabulações ou espaços por linguagem (`IDD_PREFERENCE_SUB_INDENTATION`)
 - [ ] Destaque do delimitador correspondente e ir para o par
 - [ ] Destaque das ocorrências da palavra selecionada (`IDD_PREFERENCE_SUB_HIGHLIGHTING`)
@@ -756,7 +756,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [ ] Dobra de código pela margem, com níveis (`FOLD_1..8`, `UNFOLD_1..8`)
 - [ ] Números de linha
 - [ ] Mostrar espaços, fim de linha e todos os caracteres
-- [ ] Zoom com a roda do mouse [?]
+- [ ] Zoom com Ctrl + roda do mouse (confirmado: `Ctrl+Mouse Wheel`)
 - [ ] Quebra de linha com símbolo
 - [ ] Régua e borda de largura (`IDD_PREFERENCE_SUB_MARGING_BORDER_EDGE`)
 - [ ] Caracteres de palavra e delimitadores de seleção (`IDD_PREFERENCE_SUB_DELIMITER`, aviso `IDD_STATIC_WORDCHAR_WARNING`)
@@ -772,8 +772,8 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [ ] Localizar em arquivos: filtros, pastas, recursivo e painel de resultados
 - [ ] Localizar tudo, com contagem de ocorrências
 - [ ] Busca incremental ao digitar
-- [ ] Busca estendida: `\n`, `\r`, `\t`, `\0`, `\x`, `\u` [?]
-- [ ] Opção para `.` casar quebra de linha [?]
+- [ ] Busca estendida: `\n`, `\r`, `\t`, `\0`, `\d`, `\x`, `\u` (confirmado em `FindReplaceDlg.cpp`)
+- [ ] Opção para `.` casar quebra de linha (confirmado: `. matches newline`)
 - [ ] Pesquisar a seleção na web (`IDM_SEARCH_SEARCHONINTERNET`) e escolher o mecanismo (`IDD_PREFERENCE_SUB_SEARCHENGINE`)
 - [ ] Preencher o campo de busca com a seleção (`IDD_FILL_FIND_FIELD_GRP_STATIC`)
 - [ ] Marcações coloridas em cinco estilos, com navegação entre elas
@@ -1406,4 +1406,4 @@ Não são itens de implementação. Precisam de escolha antes da fase F0.
 - [x] **Motor de regex**: Boost.Regex (mesma sintaxe do Notepad++)
 - [x] **Versões de Scintilla e Lexilla**: as da versão de referência do Notepad++ (a versão lançada mais recente, fixada no início)
 - [x] **Compatibilidade de plugins** (decidido: SDK próprio em `.so`, em `sdk/`): a API `NPPM_`/`NPPN_` é a mesma em Windows e Linux, mas as DLLs não rodam. Escolha: recompilar plugins como `.so` com um SDK próprio deste projeto, ou não oferecer compatibilidade
-- [ ] **Fonte do manual**: `npp-user-manual.org` não resolveu no ambiente (`ENOTFOUND`). Esta lista se baseou no repositório e no código. Checar o manual antes de fechar os itens marcados com `[?]`
+- [x] **Verificação dos itens `[?]`**: feita no código-fonte do Notepad++. O manual online (`npp-user-manual.org`) continua inacessível no ambiente (`ENOTFOUND`), mas não é mais necessário para fechar os itens.
