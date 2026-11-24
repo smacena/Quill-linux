@@ -16,6 +16,7 @@ void helloCommand()
 {
     HWND editor = quill::current_scintilla(g_nppData);
     (void)editor;
+    MessageBox(g_nppData._nppHandle, L"Olá do Quill!", L"Hello Quill", MB_OK);
 }
 
 }  // namespace

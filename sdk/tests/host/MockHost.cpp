@@ -26,6 +26,7 @@ namespace {
 
 std::vector<UINT> g_sent;   // mensagens que o plugin enviou ao host
 int g_scintillaCalls = 0;
+int g_messageBoxCalls = 0;   // caixas de mensagem pedidas pelo plugin
 
 using ApiVersionFn = int (*)();
 using SetInfoFn = void (*)(NppData);
@@ -73,6 +74,15 @@ int utfSelfTest()
 }
 
 }  // namespace
+
+// O host mostra a caixa de mensagem. No teste, só imprime e conta.
+extern "C" QUILL_EXPORT int quill_host_message_box(HWND, const wchar_t* text, const wchar_t* caption, UINT)
+{
+    ++g_messageBoxCalls;
+    std::printf("[host] caixa de mensagem: [%s] %s\n", quill::wide_to_utf8(caption).c_str(),
+                quill::wide_to_utf8(text).c_str());
+    return IDOK;
+}
 
 // O host exporta esta função. O plugin a usa através de SendMessage.
 extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPARAM, LPARAM lParam)
@@ -169,12 +179,14 @@ int main(int argc, char** argv)
     // 6. Executa o comando do menu. O plugin deve pedir a visão ativa ao host.
     items[0]._pFunc();
     if (g_scintillaCalls != 1) return fail("o comando do menu não chamou o host");
+    if (g_messageBoxCalls != 1) return fail("o comando do menu não abriu a caixa de mensagem");
 
     // 7. Notificação de inicialização. O plugin repete o pedido ao host.
     SCNotification notification{};
     notification.nmhdr.code = NPPN_READY;
     beNotified(&notification);
     if (g_scintillaCalls != 2) return fail("a notificação NPPN_READY não chegou ao plugin");
+    if (g_messageBoxCalls != 2) return fail("NPPN_READY não abriu a caixa de mensagem");
 
     // 8. Mensagem desconhecida: o host deve devolver 0, sem travar.
     if (quill_host_send_message(nullptr, 0xFFFF, 0, 0) != 0) return fail("mensagem desconhecida deveria devolver 0");

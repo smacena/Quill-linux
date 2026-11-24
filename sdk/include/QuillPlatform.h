@@ -50,6 +50,18 @@ typedef void* HBITMAP;
 
 static_assert(sizeof(wchar_t) == 4, "O SDK do Quill exige wchar_t de 32 bits (UTF-32)");
 
+// Constantes de MessageBox (mesmos valores do Windows).
+#define MB_OK 0x00000000
+#define MB_OKCANCEL 0x00000001
+#define MB_YESNO 0x00000004
+#define MB_ICONERROR 0x00000010
+#define MB_ICONWARNING 0x00000030
+#define MB_ICONINFORMATION 0x00000040
+#define IDOK 1
+#define IDCANCEL 2
+#define IDYES 6
+#define IDNO 7
+
 #ifdef __cplusplus
 // Função do host. O Quill exporta este símbolo; o plugin o recebe ao ser carregado.
 extern "C" LRESULT quill_host_send_message(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
@@ -58,5 +70,13 @@ extern "C" LRESULT quill_host_send_message(HWND hwnd, UINT message, WPARAM wPara
 inline LRESULT SendMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     return quill_host_send_message(hwnd, message, wParam, lParam);
+}
+
+// Caixa de mensagem. O host mostra a janela com o toolkit de interface escolhido.
+extern "C" int quill_host_message_box(HWND hwnd, const wchar_t* text, const wchar_t* caption, UINT type);
+
+inline int MessageBox(HWND hwnd, const wchar_t* text, const wchar_t* caption, UINT type)
+{
+    return quill_host_message_box(hwnd, text, caption, type);
 }
 #endif

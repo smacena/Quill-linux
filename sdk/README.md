@@ -67,3 +67,20 @@ sh tools/package.sh   # gera dist/quill-sdk-<versão>.tar.gz
 ## Licenças
 
 O SDK é GPL-3.0. Os cabeçalhos da API são do Notepad++ (GPL-3.0) e do Scintilla. Veja `../NOTICE.md`.
+
+## Portar um plugin do Notepad++ para Linux
+
+1. Mantenha a lógica do plugin. Troque `windows.h` por `QuillPluginKit.h`.
+2. `SendMessage` e `MessageBox` funcionam como no Windows. O SDK repassa as chamadas ao host.
+3. Reescreva o que é exclusivo do Windows: `DllMain`, janelas e diálogos (`CreateWindow`, `DialogBox`) e o registro do sistema.
+4. Painéis e diálogos dependem do toolkit de interface, que ainda não foi escolhido (`docs/PARITY.md`, seção 22). Plugins com painel não estão prontos para Linux.
+5. Atalhos: `_isCtrl` corresponde a Ctrl e `_isAlt` a Alt.
+6. Compile com CMake, como no exemplo. O resultado é um `.so`.
+7. Pasta de plugins do usuário: ainda não definida pelo aplicativo. Proposta: `~/.local/share/quill/plugins/`.
+
+## O que ainda falta
+
+- Escolha do toolkit de interface (Qt 6 ou GTK 4).
+- Aplicativo Linux com host real. O host de teste não abre janelas.
+- Painéis e itens de interface (`NPPM_DMM*`, menus, barra de ferramentas).
+- Plugins de exemplo mais completos.
