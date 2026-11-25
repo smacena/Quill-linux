@@ -9,7 +9,7 @@ Permitido sem autorização: ler arquivos, responder perguntas e explicar o esta
 
 Quando o desenvolvimento for autorizado, o início será agendado pelo dono do projeto. Até lá, `docs/PARITY.md` e `sdk/` são só referência.
 
-## Autorização do dono (a partir de 29/11/2026, 21:00)
+## Autorização do dono (a partir de 29/11/2026, 11:00)
 
 Quando o desenvolvimento for autorizado, a autorização cobre o projeto inteiro até o produto final.
 
