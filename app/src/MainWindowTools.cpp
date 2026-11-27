@@ -33,6 +33,7 @@
 #include "Themes.h"
 #include "Languages.h"
 #include "menuCmdID.h"
+#include "Preferences.h"
 #include "QuillDocking.h"
 #include "StyleConfigurator.h"
 #include <QDockWidget>
@@ -190,8 +191,16 @@ void MainWindow::rebuildRecentMenu() {
     recentMenu_->clear();
     QSettings settings("Quill", "Quill");
     const QStringList list = settings.value("recentFiles").toStringList();
+    const int display = Prefs::number("recentDisplay");  // 0 só o nome, 1 caminho todo, 2 caminho com tamanho máximo
     for (const QString& p : list) {
-        QAction* a = new QAction(p, recentMenu_);
+        QString shown = p;
+        if (display == 0) shown = QFileInfo(p).fileName();
+        else if (display == 2 && p.size() > Prefs::number("recentMaxLength")) {
+            const int keep = Prefs::number("recentMaxLength");
+            shown = p.left(keep / 3) + QStringLiteral("…") + p.right(keep - keep / 3 - 1);
+        }
+        QAction* a = new QAction(shown, recentMenu_);
+        a->setToolTip(p);
         QObject::connect(a, &QAction::triggered, recentMenu_, [this, p]() { openRecent(p); });
         recentMenu_->addAction(a);
     }
@@ -342,6 +351,7 @@ void MainWindow::watchPath(const std::string& path) {
 }
 
 void MainWindow::onFileChanged(const QString& path) {
+    if (Prefs::number("fileAutoDetect") == 1) return;  // Preferências > Diversos: sem detecção de mudanças
     for (auto& [editor, doc] : docs_) {
         if (QString::fromStdString(doc.path) == path) {
             notifyPlugins(NPPN_GLOBALMODIFIED, static_cast<uintptr_t>(indexOf(editor)));

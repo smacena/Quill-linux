@@ -176,6 +176,7 @@ int main(int argc, char* argv[]) {
                     if (QFileInfo(files[i]).isDir()) { window.openFolderAsWorkspace(files[i]); files.removeAt(i); }
                 }
                 window.openFilesFromCommandLine(files, readOnly);
+    if (QSettings("Quill", "Quill").value("alwaysNewAtStartup", false).toBool()) window.newDocument();
                 if (line > 0) window.gotoLineColumn(line, column);
                 window.setWindowState(window.windowState() & ~Qt::WindowMinimized);
                 window.raise();

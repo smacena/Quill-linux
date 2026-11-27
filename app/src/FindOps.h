@@ -4,6 +4,8 @@
 #pragma once
 
 #include <string>
+#include <utility>
+#include <vector>
 
 class ScintillaEditBase;
 namespace Apis { struct Api; }
@@ -75,13 +77,13 @@ void autoIndentCloseBrace(ScintillaEditBase* editor);
 // Seleciona o que está entre o par de chaves, colchetes ou parênteses que envolve o cursor. Falso se não há par.
 bool selectBetweenBraces(ScintillaEditBase* editor);
 
-void autoCloseChar(ScintillaEditBase* editor, char typed, int mask);
+void autoCloseChar(ScintillaEditBase* editor, char typed, int mask, const std::vector<std::pair<char, char>>& extra = {});
 
 // Destaca a tag de abertura e a de fechamento que se correspondem, quando o cursor está dentro de uma tag (HTML e XML).
 void highlightMatchingTags(ScintillaEditBase* editor);
 void clearMatchingTags(ScintillaEditBase* editor);
 
-void autoCompleteWords(ScintillaEditBase* editor, const Apis::Api* api = nullptr);  // api: acrescenta os nomes da linguagem
+void autoCompleteWords(ScintillaEditBase* editor, const Apis::Api* api = nullptr, bool words = true, bool ignoreNumbers = false, bool brief = false);  // api: acrescenta os nomes da linguagem
 // Insere o texto numa coluna de cada linha da seleção (editor de colunas).
 void insertTextAtColumn(ScintillaEditBase* editor, const std::string& text, int column);
 // Fecha a tag HTML/XML aberta antes do cursor: "<div>" vira "<div></div>". Tags que não se fecham ficam como estão.

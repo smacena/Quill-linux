@@ -9,6 +9,8 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QDir>
+#include <QFileInfo>
 #include <QComboBox>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -68,6 +70,48 @@ const std::vector<Opt>& options() {
         {"Margin, Border and Edge", "bookmarkMargin", "Display bookmark", 'b', true},
         {"Margin, Border and Edge", "paddingLeft", "Padding Left", 'i', 0, 0, 30},
         {"Margin, Border and Edge", "paddingRight", "Padding Right", 'i', 0, 0, 30},
+        // ---- New Document
+        {"New Document", "firstLineTabName", "Use the first line of document as untitled tab name", 'b', false},
+        {"New Document", "alwaysNewAtStartup", "Always open a new document in addition at startup", 'b', false},
+        // ---- Default Directory
+        {"Default Directory", "dirMode", "Default Open/Save file Directory", 'c', 0, 0, 0, {"Follow current document", "Remember last used directory", "Use the folder above"}},
+        {"Default Directory", "dropFolderOpensFiles", "Open all files of folder instead of launching Folder as Workspace on folder dropping", 'b', false},
+        // ---- Searching
+        {"Searching", "selectWordUnderCaret", "Select Word Under Caret when Nothing Selected", 'b', false},
+        {"Searching", "findMaxFill", "Max Characters to Auto-Fill Find Field from Selection:", 'i', 200, 10, 2000},
+        {"Searching", "findMonospace", "Use monospaced font in Find dialog (Need to restart Notepad++)", 'b', false},
+        {"Searching", "findInFilesFillDir", "Fill Find in Files Directory Field Based On Active Document", 'b', true},
+        // ---- Recent Files History
+        {"Recent Files History", "recentDisplay", "Display", 'c', 2, 0, 0, {"Only File Name", "Full File Name Path", "Customize Maximum Length"}},
+        {"Recent Files History", "recentMaxLength", "Customize Maximum Length:", 'i', 60, 10, 400},
+        // ---- Backup
+        {"Backup", "backupOnSave", "Backup on save", 'c', 0, 0, 0, {"None", "Simple backup", "Verbose backup"}},
+        {"Backup", "backupDir", "Custom Backup Directory:", 's', QString()},
+        // ---- Autocompletion
+        {"Autocompletion", "autoCompleteEnable", "Enable auto-completion on each input", 'b', true},
+        {"Autocompletion", "autoCompleteMode", "Auto-Completion source", 'c', 2, 0, 0, {"Function completion", "Word completion", "Function and word completion"}},
+        {"Autocompletion", "autoCompleteIgnoreNumbers", "Ignore numbers", 'b', false},
+        {"Autocompletion", "autoCompleteBrief", "Make auto-completion list brief", 'b', false},
+        {"Autocompletion", "pair1Open", "Auto-Insert Matched pair 1: Open", 's', QString()},
+        {"Autocompletion", "pair1Close", "Matched pair 1: Close", 's', QString()},
+        {"Autocompletion", "pair2Open", "Matched pair 2: Open", 's', QString()},
+        {"Autocompletion", "pair2Close", "Matched pair 2: Close", 's', QString()},
+        {"Autocompletion", "pair3Open", "Matched pair 3: Open", 's', QString()},
+        {"Autocompletion", "pair3Close", "Matched pair 3: Close", 's', QString()},
+        // ---- Delimiter
+        {"Delimiter", "delimOpen", "Delimiter selection settings (Ctrl + Mouse double click) Open", 's', QString()},
+        {"Delimiter", "delimClose", "Delimiter selection settings Close", 's', QString()},
+        {"Delimiter", "delimMultiline", "Allow on several lines", 'b', false},
+        // ---- Performance
+        {"Performance", "largeRestriction", "Enable Large File Restriction (no syntax highlighting)", 'b', true},
+        {"Performance", "largeAllowBrace", "Allow Brace Match", 'b', false},
+        {"Performance", "largeAllowAutoComplete", "Allow Auto-Completion", 'b', false},
+        {"Performance", "largeAllowSmart", "Allow Smart Highlighting", 'b', false},
+        {"Performance", "wrapGlobalOff", "Deactivate Word Wrap globally", 'b', false},
+        // ---- Miscellaneous
+        {"Miscellaneous", "fileAutoDetect", "File Status Auto-Detection", 'c', 0, 0, 0, {"Enable for all opened files", "Disable"}},
+        {"Miscellaneous", "titleNameOnly", "Show only filename in title bar", 'b', false},
+        {"Miscellaneous", "saveAllConfirm", "Enable Save All confirm dialog", 'b', false},
         // ---- Highlighting
         {"Highlighting", "smartMatchCase", "Smart Highlighting: Match case", 'b', false},
         {"Highlighting", "smartWholeWord", "Smart Highlighting: Match whole word only", 'b', true},
@@ -137,6 +181,18 @@ std::function<void()> buildInto(QListWidget* pages, QStackedWidget* stack) {
 
 // ---------------------------------------------------------------- aplicação das opções
 
+QString MainWindow::startDirectory() {
+    QSettings s("Quill", "Quill");
+    const int mode = Prefs::number("dirMode");  // 0 acompanha o documento, 1 lembra a última, 2 pasta fixa
+    if (mode == 0) {
+        const Document* d = documentFor(currentEditor());
+        if (d && !d->path.empty()) return QFileInfo(QString::fromStdString(d->path)).absolutePath();
+    } else if (mode == 1 && s.contains("lastOpenDir")) {
+        return s.value("lastOpenDir").toString();
+    }
+    return s.value("defaultDir", QDir::homePath()).toString();
+}
+
 void MainWindow::applyEditorPreferences(ScintillaEditBase* e) {
     using namespace Prefs;
     e->send(SCI_SETCARETWIDTH, static_cast<uintptr_t>(number("caretWidth")), 0);
@@ -174,6 +230,7 @@ void MainWindow::applyEditorPreferences(ScintillaEditBase* e) {
         e->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDERMIDTAIL, tree ? SC_MARK_TCORNER : SC_MARK_EMPTY);
     }
     if (flag("wrapDefault") && e->send(SCI_GETLENGTH, 0, 0) == 0) e->send(SCI_SETWRAPMODE, SC_WRAP_WORD, 0);
+    if (flag("wrapGlobalOff")) e->send(SCI_SETWRAPMODE, SC_WRAP_NONE, 0);
 }
 
 // Largura da margem de números: cabe os dígitos (dinâmica) ou fica fixa em 5 dígitos.

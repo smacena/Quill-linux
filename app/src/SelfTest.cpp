@@ -1416,6 +1416,31 @@ int runSelfTest() {
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
         }
+        {   // Preferências: backup ao salvar, título, nome da aba, arquivos recentes
+            QSettings pref("Quill", "Quill");
+            const QVariant keepBackup = pref.value("backupOnSave"), keepTitle = pref.value("titleNameOnly"), keepFirst = pref.value("firstLineTabName");
+            writeBytes(d + "/bk.txt", std::string("antigo\n"));
+            pref.setValue("backupOnSave", 1);
+            check(pw.openFile(d + "/bk.txt"), "abrir arquivo para o backup");
+            pw.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("novo"));
+            pw.saveDocumentAt(pw.activeIndex());
+            QFile bak(d + "/bk.txt.bak");
+            check(bak.open(QIODevice::ReadOnly) && bak.readAll() == "antigo\n", "backup ao salvar: a cópia simples guarda o conteúdo antigo");
+            pref.setValue("titleNameOnly", true);
+            pw.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x"));
+            pw.activateIndex(pw.activeIndex());
+            check(pw.windowTitle().startsWith("bk.txt"), "título: só o nome do arquivo");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+            pref.setValue("firstLineTabName", true);
+            ScintillaEditBase* ft = pw.newDocument();
+            ft->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("Minha primeira linha\noutra"));
+            pw.activateIndex(pw.activeIndex());
+            auto restore = [&](const char* k, const QVariant& v) { if (v.isValid()) pref.setValue(k, v); else pref.remove(k); };
+            restore("backupOnSave", keepBackup); restore("titleNameOnly", keepTitle); restore("firstLineTabName", keepFirst);
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+        }
         {   // CP720 (árabe DOS): tabela própria
             std::string cpOut, back;
             const std::string arabic = "\xD8\xB3\xD9\x84\xD8\xA7\xD9\x85";  // "سلام"

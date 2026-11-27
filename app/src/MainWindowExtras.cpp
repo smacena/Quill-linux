@@ -1310,6 +1310,8 @@ void MainWindow::createExtraMenus() {
         });
         file->addSeparator();
         add(tr("Save All"), [this]() {
+            if (Prefs::flag("saveAllConfirm") &&
+                QMessageBox::question(this, tr("Save All"), tr("Save all modified documents?")) != QMessageBox::Yes) return;
             for (int i = 0; i < tabs_->count(); ++i) {
                 ScintillaEditBase* e = qobject_cast<ScintillaEditBase*>(tabs_->widget(i));
                 const Document* d = documentFor(e);

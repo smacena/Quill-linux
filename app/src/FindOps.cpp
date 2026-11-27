@@ -650,13 +650,15 @@ bool selectBetweenBraces(ScintillaEditBase* e) {
     return false;
 }
 
-void autoCloseChar(ScintillaEditBase* e, char typed, int mask) {
+void autoCloseChar(ScintillaEditBase* e, char typed, int mask, const std::vector<std::pair<char, char>>& extra) {
     const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
     const char next = caret < e->send(SCI_GETLENGTH, 0, 0) ? static_cast<char>(e->send(SCI_GETCHARAT, static_cast<uintptr_t>(caret), 0)) : '\0';
     const char before = caret >= 2 ? static_cast<char>(e->send(SCI_GETCHARAT, static_cast<uintptr_t>(caret - 2), 0)) : '\0';
     struct Pair { char open, close; int bit; };
     static const Pair pairs[] = {{'(', ')', 1}, {'[', ']', 2}, {'{', '}', 4}, {'\'', '\'', 8}, {'"', '"', 16}};
-    for (const Pair& p : pairs) {
+    std::vector<Pair> all(std::begin(pairs), std::end(pairs));
+    for (const auto& x : extra) all.push_back({x.first, x.second, 1 << 20});  // pares do usuário
+    for (const Pair& p : all) {
         if (!(mask & p.bit)) continue;
         if (typed == p.close && p.open != p.close && next == p.close) {  // digitou o fecho que já está ali: pula
             e->send(SCI_DELETERANGE, static_cast<uintptr_t>(caret - 1), 1);
@@ -790,7 +792,7 @@ void autoIndentCloseBrace(ScintillaEditBase* e) {
     e->send(SCI_GOTOPOS, static_cast<uintptr_t>(e->send(SCI_GETLINEINDENTPOSITION, static_cast<uintptr_t>(line), 0) + 1), 0);
 }
 
-void autoCompleteWords(ScintillaEditBase* e, const Apis::Api* api) {
+void autoCompleteWords(ScintillaEditBase* e, const Apis::Api* api, bool wordsOn, bool ignoreNumbers, bool brief) {
     const auto pos = static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0));
     const intptr_t start = e->send(SCI_WORDSTARTPOSITION, pos, 1);
     const std::string prefix = rangeText(e, start, static_cast<intptr_t>(pos));
@@ -805,7 +807,8 @@ void autoCompleteWords(ScintillaEditBase* e, const Apis::Api* api) {
         size_t j = i;
         while (j < text.size() && isWordByte(text[j])) ++j;
         const std::string w = text.substr(i, j - i);
-        if (w.size() > prefix.size() && w.compare(0, prefix.size(), prefix) == 0) words.insert(w);
+        const bool numeric = std::isdigit(static_cast<unsigned char>(w[0])) != 0;
+        if (wordsOn && !(ignoreNumbers && numeric) && w.size() > prefix.size() && w.compare(0, prefix.size(), prefix) == 0) words.insert(w);
         i = j;
     }
     if (api) {  // nomes da linguagem (installer/APIs) junto com as palavras do documento
@@ -821,7 +824,9 @@ void autoCompleteWords(ScintillaEditBase* e, const Apis::Api* api) {
     }
     if (words.empty()) return;
     std::string list;
+    int shown = 0;
     for (const auto& w : words) {
+        if (brief && ++shown > 15) break;  // lista curta (Preferências > Autocompletar)
         if (!list.empty()) list += ' ';
         list += w;
     }

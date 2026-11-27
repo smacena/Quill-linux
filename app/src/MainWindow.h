@@ -243,6 +243,7 @@ public:
     void applyEditorPreferences(ScintillaEditBase* editor);  // opções das Preferências que valem para cada editor
     void applyWindowPreferences();                           // e as que valem para a janela
     void updateLineNumberWidth(ScintillaEditBase* editor);
+    QString startDirectory();  // pasta inicial dos diálogos de abrir e salvar (Preferências > Pasta padrão)
     void toggleLineComment();  // comenta, ou descomenta se todas as linhas já estão comentadas
     void openFilesFromCommandLine(const QStringList& files, bool readOnly);
 private:

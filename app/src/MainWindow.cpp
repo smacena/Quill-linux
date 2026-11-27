@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
-#include "Apis.h"
 #include "Preferences.h"
+#include "Apis.h"
 #include "ExternalLexers.h"
 #include "LangKeywords.h"
 #include "PluginsAdmin.h"
@@ -13,6 +13,7 @@
 #include <QCloseEvent>
 #include <QFileDialog>
 #include <QDesktopServices>
+#include <QDateTime>
 #include <QFileInfo>
 #include <QUrl>
 #include <QFontDatabase>
@@ -49,6 +50,7 @@ namespace {
 
 // Documento acima do limite de realce (Preferências > Desempenho): sem cor de sintaxe nem destaques.
 bool isLargeDocument(ScintillaEditBase* e) {
+    if (!Prefs::flag("largeRestriction")) return false;  // Preferências > Desempenho
     const qint64 limitMb = QSettings("Quill", "Quill").value("highlightLimitMB", 200).toLongLong();
     return limitMb > 0 && e->send(SCI_GETLENGTH, 0, 0) > limitMb * 1024 * 1024;
 }
@@ -152,8 +154,8 @@ void MainWindow::createMenus() {
     };
     add(file, tr("&New"), QKeySequence::New, [this]() { newDocument(); });
     add(file, tr("&Open..."), QKeySequence::Open, [this]() {
-        const QString startDir = QSettings("Quill", "Quill").value("defaultDir", QDir::homePath()).toString();
-        const QStringList paths = QFileDialog::getOpenFileNames(this, tr("Open"), startDir);
+        const QStringList paths = QFileDialog::getOpenFileNames(this, tr("Open"), startDirectory());
+        if (!paths.isEmpty()) QSettings("Quill", "Quill").setValue("lastOpenDir", QFileInfo(paths.first()).absolutePath());
         for (const QString& p : paths) openFile(p);
     });
     add(file, tr("&Save"), QKeySequence::Save, [this]() { saveCurrent(); });
@@ -270,8 +272,14 @@ void MainWindow::showFindDialog() {
     if (ScintillaEditBase* e = currentEditor()) {
         const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
         const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
-        if (t > s && t - s < 200 && QSettings("Quill", "Quill").value("fillFindWithSelection", true).toBool()) {
-            std::vector<char> buf(static_cast<size_t>(t - s) + 1, '\0');
+        if (s == t && Prefs::flag("selectWordUnderCaret")) {  // sem seleção: a palavra sob o cursor
+            const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
+            e->send(SCI_SETSEL, static_cast<uintptr_t>(e->send(SCI_WORDSTARTPOSITION, static_cast<uintptr_t>(caret), 1)), e->send(SCI_WORDENDPOSITION, static_cast<uintptr_t>(caret), 1));
+        }
+        const intptr_t s2 = e->send(SCI_GETSELECTIONSTART, 0, 0);
+        const intptr_t t2 = e->send(SCI_GETSELECTIONEND, 0, 0);
+        if (t2 > s2 && t2 - s2 < Prefs::number("findMaxFill") && QSettings("Quill", "Quill").value("fillFindWithSelection", true).toBool()) {
+            std::vector<char> buf(static_cast<size_t>(t2 - s2) + 1, '\0');
             e->send(SCI_GETSELTEXT, 0, reinterpret_cast<intptr_t>(buf.data()));
             const std::string selected(buf.data());
             if (selected.find('\n') == std::string::npos && selected.find('\r') == std::string::npos) {
@@ -686,8 +694,8 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         QSettings prefs("Quill", "Quill");  // Preferências: Realce
         syncScrollTo(editor);
         const bool large = isLargeDocument(editor);
-        if (!large && prefs.value("smartHighlight", true).toBool()) FindOps::highlightSelection(editor);
-        if (!large && prefs.value("braceHighlight", true).toBool()) FindOps::highlightBraces(editor);
+        if ((!large || Prefs::flag("largeAllowSmart")) && prefs.value("smartHighlight", true).toBool()) FindOps::highlightSelection(editor);
+        if ((!large || Prefs::flag("largeAllowBrace")) && prefs.value("braceHighlight", true).toBool()) FindOps::highlightBraces(editor);
         if (!large && prefs.value("tagHighlight", true).toBool() && docs_.count(editor)) {
             const std::string& lang = docs_[editor].language;
             if (lang == "HTML" || lang == "XML" || lang == "PHP" || lang == "ASP" || lang == "JSP") FindOps::highlightMatchingTags(editor);
@@ -736,15 +744,27 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
                 const int closeMask = (prefs.value("autoClose.paren", false).toBool() ? 1 : 0) | (prefs.value("autoClose.bracket", false).toBool() ? 2 : 0) |
                                       (prefs.value("autoClose.brace", false).toBool() ? 4 : 0) | (prefs.value("autoClose.squote", false).toBool() ? 8 : 0) |
                                       (prefs.value("autoClose.dquote", false).toBool() ? 16 : 0);
-                if (closeMask && n->ch < 128) FindOps::autoCloseChar(editor, static_cast<char>(n->ch), closeMask);
+                std::vector<std::pair<char, char>> custom;
+                for (const char* index : {"1", "2", "3"}) {
+                    const QString open = prefs.value(QStringLiteral("pair%1Open").arg(index)).toString();
+                    const QString close = prefs.value(QStringLiteral("pair%1Close").arg(index)).toString();
+                    if (open.size() == 1 && close.size() == 1 && open[0].unicode() < 128 && close[0].unicode() < 128) {
+                        custom.push_back({static_cast<char>(open[0].unicode()), static_cast<char>(close[0].unicode())});
+                    }
+                }
+                const int fullMask = closeMask | (custom.empty() ? 0 : (1 << 20));
+                if (fullMask && n->ch < 128) FindOps::autoCloseChar(editor, static_cast<char>(n->ch), fullMask, custom);
             }
-            const int minLen = prefs.value("autoCompleteMin", 0).toInt();
+            const int minLen = prefs.value("autoCompleteMin", 1).toInt();
             const intptr_t pos = editor->send(SCI_GETCURRENTPOS, 0, 0);
             const intptr_t start = editor->send(SCI_WORDSTARTPOSITION, static_cast<uintptr_t>(pos), 1);
             const Apis::Api* api = nullptr;
             if (docs_.count(editor)) api = Apis::load(Apis::keyForLanguage(docs_[editor].language));
-            if (minLen > 0 && pos - start >= minLen) {
-                FindOps::autoCompleteWords(editor, prefs.value("autoCompleteApi", true).toBool() ? api : nullptr);
+            const int mode = Prefs::number("autoCompleteMode");  // 0 funções, 1 palavras, 2 as duas
+            const bool allowed = Prefs::flag("autoCompleteEnable") && (!isLargeDocument(editor) || Prefs::flag("largeAllowAutoComplete"));
+            if (allowed && minLen > 0 && pos - start >= minLen) {
+                FindOps::autoCompleteWords(editor, mode != 1 && prefs.value("autoCompleteApi", true).toBool() ? api : nullptr, mode != 0,
+                                           Prefs::flag("autoCompleteIgnoreNumbers"), Prefs::flag("autoCompleteBrief"));
             }
             if (api && prefs.value("callTips", true).toBool()) updateCallTip(editor, *api, static_cast<char>(n->ch));
             if (n->ch == '>' && QSettings("Quill", "Quill").value("autoCloseTags", false).toBool()) {
@@ -942,6 +962,17 @@ bool MainWindow::saveEditor(ScintillaEditBase* editor, const std::string& path) 
     const int index = indexOf(editor);
     if (index >= 0) notifyPlugins(NPPN_FILEBEFORESAVE, static_cast<uintptr_t>(index));
     QDir().mkpath(QFileInfo(QString::fromStdString(path)).absolutePath());  // cria a pasta do destino, se faltar
+    const int backupMode = Prefs::number("backupOnSave");  // 0 nada, 1 simples (.bak), 2 detalhada (com data)
+    if (backupMode > 0 && QFileInfo::exists(QString::fromStdString(path))) {
+        const QFileInfo info(QString::fromStdString(path));
+        QString folder = Prefs::value("backupDir").toString();
+        if (folder.isEmpty()) folder = backupMode == 2 ? info.absolutePath() + QStringLiteral("/nppBackup") : info.absolutePath();
+        QDir().mkpath(folder);
+        const QString name = backupMode == 2 ? info.fileName() + QDateTime::currentDateTime().toString("_yyyy-MM-dd_hhmmss") + QStringLiteral(".bak")
+                                             : info.fileName() + QStringLiteral(".bak");
+        QFile::remove(folder + "/" + name);
+        QFile::copy(info.absoluteFilePath(), folder + "/" + name);
+    }
     std::string error;
     if (!writeTextFile(path, out, error)) {
         QMessageBox::warning(this, tr("Quill"), QString::fromStdString(error));
@@ -1103,6 +1134,17 @@ void MainWindow::updateTab(ScintillaEditBase* editor) {
     QString name = !doc.path.empty()                ? QFileInfo(QString::fromStdString(doc.path)).fileName()
                    : !doc.untitledName.empty()      ? QString::fromStdString(doc.untitledName)
                                                     : tr("Untitled %1").arg(doc.untitled);
+    if (doc.path.empty() && doc.untitledName.empty() && Prefs::flag("firstLineTabName") && editor->send(SCI_GETLENGTH, 0, 0) > 0) {
+        const intptr_t end = editor->send(SCI_GETLINEENDPOSITION, 0, 0);
+        QByteArray first(static_cast<int>(qMin<intptr_t>(end, 40)), '\0');
+        Sci_TextRangeFull range{};
+        range.chrg.cpMin = 0;
+        range.chrg.cpMax = static_cast<intptr_t>(first.size());
+        range.lpstrText = first.data();
+        editor->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
+        const QString line = QString::fromUtf8(first).trimmed();
+        if (!line.isEmpty()) name = line;
+    }
     if (doc.dirty) name += "*";
     const int maxLabel = Prefs::number("tabMaxLabel");  // Preferências: tamanho máximo do título da aba (0: sem limite)
     const QString full = name;
@@ -1134,6 +1176,7 @@ void MainWindow::updateStatus() {
     lengthLabel_->setText(tr("length : %1    lines : %2").arg(length).arg(lines));
     eolLabel_->setText(eolLabelFor(eolFromScintilla(static_cast<int>(editor->send(SCI_GETEOLMODE, 0, 0)))));
     languageLabel_->setText(QString::fromStdString(doc.language));
+    setTitleSuffix(titleSuffix_);  // o título acompanha o documento atual
     encodingLabel_->setText(encodingLabelFor(doc.format));
     modeLabel_->setText(editor->send(SCI_GETOVERTYPE, 0, 0) ? "OVR" : "INS");
 }
@@ -1861,7 +1904,13 @@ void MainWindow::setTrayVisible(bool visible) {
 
 void MainWindow::setTitleSuffix(const QString& suffix) {
     titleSuffix_ = suffix;
-    setWindowTitle(titleSuffix_.isEmpty() ? QStringLiteral("Quill") : QStringLiteral("Quill - ") + titleSuffix_);
+    QString title = QStringLiteral("Quill");
+    if (const Document* d = documentFor(currentEditor())) {
+        const QString shown = !d->path.empty() ? (Prefs::flag("titleNameOnly") ? QFileInfo(QString::fromStdString(d->path)).fileName() : QString::fromStdString(d->path))
+                                              : (d->untitledName.empty() ? tr("Untitled %1").arg(d->untitled) : QString::fromStdString(d->untitledName));
+        title = shown + (d->dirty ? QStringLiteral("* - Quill") : QStringLiteral(" - Quill"));
+    }
+    setWindowTitle(titleSuffix_.isEmpty() ? title : title + QStringLiteral(" - ") + titleSuffix_);
 }
 
 bool MainWindow::activatePath(const std::string& path) {
