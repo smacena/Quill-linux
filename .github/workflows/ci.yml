@@ -32,6 +32,7 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build -j "$(nproc)"
           ctest --test-dir build --output-on-failure
+          python3 tools/check_languages.py build/app/quill
 
       - name: Empacotar o SDK
         run: sh sdk/tools/package.sh

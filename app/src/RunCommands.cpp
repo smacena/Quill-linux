@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Paths.h"
 #include "MainWindow.h"
+#include "Translations.h"
 #include "ScintillaEditBase.h"
 #include "Scintilla.h"
 
@@ -296,7 +297,7 @@ void MainWindow::showRunCommandsEditor() {
 }
 
 void MainWindow::createRunMenu() {
-    runMenu_ = menuBar()->addMenu(tr("&Run"));
+    runMenu_ = addTopMenu(menuBar(), "&Run");
     loadRunCommands();
     rebuildRunMenu();
 }

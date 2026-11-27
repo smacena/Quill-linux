@@ -90,6 +90,7 @@
 #include "FindOps.h"
 #include "PluginManager.h"
 #include "MainWindow.h"
+#include "Translations.h"
 #include <QThread>
 #include <QSysInfo>
 #include <QPainter>
@@ -985,7 +986,7 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
 // ---------------------------------------------------------------- menu Ajuda
 
 void MainWindow::createHelpMenu() {
-    QMenu* help = menuBar()->addMenu(tr("&Help"));
+    QMenu* help = addTopMenu(menuBar(), "&Help");
     const QString repo = QStringLiteral("https://github.com/smacena/Quill-linux");
     QAction* about = help->addAction(tr("About Quill"));
     connect(about, &QAction::triggered, this, [this]() {
@@ -2252,7 +2253,7 @@ void MainWindow::createToolsAndMacroMenus() {
     }
 
     // Ferramentas: hash de texto, de arquivo e para a área de transferência.
-    QMenu* tools = menuBar()->addMenu(tr("&Tools"));
+    QMenu* tools = addTopMenu(menuBar(), "&Tools");
     struct Alg { const char* name; QCryptographicHash::Algorithm alg; };
     const Alg algs[] = {{"MD5", QCryptographicHash::Md5}, {"SHA-1", QCryptographicHash::Sha1},
                         {"SHA-256", QCryptographicHash::Sha256}, {"SHA-512", QCryptographicHash::Sha512}};
@@ -2300,7 +2301,7 @@ void MainWindow::createToolsAndMacroMenus() {
     createRunMenu();
 
     // Configurações: ícone na bandeja.
-    QMenu* settings = menuBar()->addMenu(tr("&Settings"));
+    QMenu* settings = addTopMenu(menuBar(), "&Settings");
     QAction* prefs = settings->addAction(tr("Preferences..."));
     connect(prefs, &QAction::triggered, this, [this]() { showPreferences(); });
     QAction* styleConfig = settings->addAction(tr("Style Configurator..."));

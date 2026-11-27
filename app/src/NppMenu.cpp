@@ -4,6 +4,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
+#include "Translations.h"
 #include "menuCmdID.h"
 #include "Languages.h"
 
@@ -49,13 +50,29 @@ const IdmRow kIdm[] = {
 };
 
 QString plain(const QString& s) { return QString(s).remove('&'); }
+// O texto de um widget do menu, em inglês, mesmo com a interface traduzida.
+// Nomes em inglês que o layout conhece (menus e comandos do Notepad++): desempatam textos que várias palavras traduzem igual.
+const QSet<QString>& knownEnglish() {
+    static const QSet<QString> known = [] {
+        QSet<QString> k;
+        for (const Row& r : kRows) {
+            k.insert(QString::fromUtf8(r.text).remove('&'));
+            for (const QString& part : QString::fromUtf8(r.quill).split('/')) k.insert(QString(part).remove('&'));
+        }
+        return k;
+    }();
+    return known;
+}
+QString english(const QString& shown) { return interfaceEnglish(shown, knownEnglish()); }
 
 }  // namespace
 
 // Texto original do comando (antes de o menu ganhar o nome do Notepad++), para atalhos e buscas por nome.
 QString MainWindow::commandKey(const QAction* action) {
     const QVariant original = action->property("quillText");
-    return original.isValid() ? original.toString() : action->text();
+    if (original.isValid()) return original.toString();
+    const QString english = interfaceEnglish(action->text(), knownEnglish());
+    return plain(english) == plain(action->text()) ? action->text() : english;  // sem tradução: o texto como está (com o atalho &)
 }
 
 // NPPM_MENUCOMMAND com um IDM_LANG_*: define a linguagem do documento atual. Devolve false se o IDM não é de linguagem.
@@ -76,7 +93,7 @@ void MainWindow::applyNppMenuLayout() {
     if (std::getenv("QUILL_NO_NPP_LAYOUT")) return;
     static const char* const kSkip[] = {"Language", "Plugins", "Window"};
     auto skipped = [](const QString& title) {
-        for (const char* s : kSkip) if (plain(title) == QLatin1String(s)) return true;
+        for (const char* s : kSkip) if (english(title) == QLatin1String(s)) return true;
         return false;
     };
 
@@ -93,9 +110,10 @@ void MainWindow::applyNppMenuLayout() {
     };
     QHash<QString, QMenu*> tops;  // título atual do Quill -> menu
     for (QAction* top : menuBar()->actions()) {
-        if (!top->menu() || skipped(top->text())) continue;
-        tops.insert(plain(top->text()), top->menu());
-        collect(top->menu(), plain(top->text()));
+        if (!top->menu() || skipped(plain(commandKey(top)))) continue;
+        const QString topName = plain(commandKey(top));
+        tops.insert(topName, top->menu());
+        collect(top->menu(), topName);
     }
 
     // Comando do Notepad++ (IDM_) -> ação, para NPPM_MENUCOMMAND.
@@ -163,7 +181,7 @@ void MainWindow::applyNppMenuLayout() {
     QList<QMenu*> built;
     QAction* recentAction = nullptr;
     if (QMenu* file = newTops.value(QStringLiteral("File"))) {
-        for (QAction* a : oldChildren.value(file)) if (a->menu() && plain(a->text()) == QLatin1String("Recent Files")) recentAction = a;
+        for (QAction* a : oldChildren.value(file)) if (a->menu() && english(a->text()) == QLatin1String("Recent Files")) recentAction = a;
     }
     for (const Row& r : kRows) {
         if (r.depth == 1) {
@@ -192,7 +210,7 @@ void MainWindow::applyNppMenuLayout() {
                 placed.insert(recentAction);
                 parent->addSeparator();
             }
-            if (!a->property("quillText").isValid()) a->setProperty("quillText", a->text());
+            if (!a->property("quillText").isValid()) a->setProperty("quillText", commandKey(a));
             a->setText(QCoreApplication::translate("NppMenu", r.text));
             parent->addAction(a);
             placed.insert(a);
@@ -218,7 +236,7 @@ void MainWindow::applyNppMenuLayout() {
         std::function<void(QAction*, const QString&)> leftovers = [&](QAction* a, const QString& group) {
             if (a->isSeparator()) return;
             if (a->menu()) {
-                for (QAction* child : a->menu()->actions()) leftovers(child, plain(a->text()));
+                for (QAction* child : a->menu()->actions()) leftovers(child, english(a->text()));
                 return;
             }
             if (placed.contains(a)) return;
@@ -280,13 +298,13 @@ void MainWindow::orderMenuBar() {
     QList<QAction*> all = menuBar()->actions();
     QList<QAction*> ordered;
     for (const char* name : kOrder) {
-        for (QAction* a : all) if (plain(a->text()) == QLatin1String(name) && !ordered.contains(a)) ordered << a;
+        for (QAction* a : all) if (english(a->text()) == QLatin1String(name) && !ordered.contains(a)) ordered << a;
     }
     QList<QAction*> others;
     for (QAction* a : all) if (!ordered.contains(a)) others << a;
     // Plugins fora da lista entram antes de Plugins.
     int pluginsAt = -1;
-    for (int i = 0; i < ordered.size(); ++i) if (plain(ordered[i]->text()) == QLatin1String("Plugins")) pluginsAt = i;
+    for (int i = 0; i < ordered.size(); ++i) if (english(ordered[i]->text()) == QLatin1String("Plugins")) pluginsAt = i;
     for (QAction* a : others) ordered.insert(pluginsAt < 0 ? ordered.size() : pluginsAt, a);
     for (QAction* a : ordered) menuBar()->removeAction(a);
     for (QAction* a : ordered) menuBar()->addAction(a);

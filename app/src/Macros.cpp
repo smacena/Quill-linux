@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Paths.h"
 #include "MainWindow.h"
+#include "Translations.h"
 #include "ScintillaEditBase.h"
 
 #include <QComboBox>
@@ -315,7 +316,7 @@ void MainWindow::rebuildMacroMenu() {
 }
 
 void MainWindow::createMacroMenu() {
-    macroMenu_ = menuBar()->addMenu(tr("&Macro"));
+    macroMenu_ = addTopMenu(menuBar(), "&Macro");
     loadMacros();
     rebuildMacroMenu();
 }

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
+#include "Translations.h"
 #include <QApplication>
 #include <QPainter>
 #include "WrapTabBar.h"
@@ -167,7 +168,7 @@ MainWindow::MainWindow(QWidget* parent)
 }
 
 void MainWindow::createMenus() {
-    QMenu* file = menuBar()->addMenu(tr("&File"));
+    QMenu* file = addTopMenu(menuBar(), "&File");
     auto add = [](QMenu* menu, const QString& text, const QKeySequence& key, auto slot) {
         QAction* action = new QAction(text, menu);
         action->setShortcut(key);
@@ -189,7 +190,7 @@ void MainWindow::createMenus() {
     file->addSeparator();
     add(file, tr("&Quit"), QKeySequence::Quit, [this]() { close(); });
 
-    QMenu* edit = menuBar()->addMenu(tr("&Edit"));
+    QMenu* edit = addTopMenu(menuBar(), "&Edit");
     auto editCommand = [this](unsigned int message) {
         if (ScintillaEditBase* e = currentEditor()) e->send(message, 0, 0);
     };
@@ -281,7 +282,7 @@ void MainWindow::startPlugins() {
 }
 
 void MainWindow::createSearchMenu() {
-    QMenu* search = menuBar()->addMenu(tr("&Search"));
+    QMenu* search = addTopMenu(menuBar(), "&Search");
     auto act = [search](const QString& text, const QKeySequence& key, auto slot) {
         QAction* a = new QAction(text, search);
         a->setShortcut(key);
@@ -1319,7 +1320,7 @@ bool MainWindow::toggleTabBarOption(const char* which) {
 }
 
 void MainWindow::createViewMenu() {
-    QMenu* view = menuBar()->addMenu(tr("&View"));
+    QMenu* view = addTopMenu(menuBar(), "&View");
     auto act = [view](const QString& text, const QKeySequence& key, auto slot, bool checkable = false) {
         QAction* a = new QAction(text, view);
         a->setShortcut(key);
@@ -1535,7 +1536,7 @@ void MainWindow::addEncodingActions(QMenu* menu, const std::vector<EncodingChoic
 }
 
 void MainWindow::createFormatMenu() {
-    QMenu* format = menuBar()->addMenu(tr("F&ormat"));
+    QMenu* format = addTopMenu(menuBar(), "F&ormat");
 
     // Fim de linha.
     QMenu* eol = format->addMenu(tr("Line Ending"));
@@ -1632,7 +1633,7 @@ std::string MainWindow::languageForPath(const std::string& path, std::string& la
 }
 
 void MainWindow::createLanguageMenu() {
-    QMenu* lang = menuBar()->addMenu(tr("&Language"));
+    QMenu* lang = addTopMenu(menuBar(), "&Language");
     createUserLanguageMenu(lang);
     // Como no Notepad++: "Normal text" em cima e as demais em submenus por letra inicial.
     std::map<QChar, QMenu*> letters;
@@ -1885,7 +1886,7 @@ void MainWindow::loadPlugins(const std::string& directory) {
 void MainWindow::addPluginMenuItems() {
     if (!plugins_) return;
     if (!pluginsMenu_) {
-        pluginsMenu_ = menuBar()->addMenu(tr("&Plugins"));
+        pluginsMenu_ = addTopMenu(menuBar(), "&Plugins");
         orderMenuBar();
     }
     pluginsMenu_->clear();

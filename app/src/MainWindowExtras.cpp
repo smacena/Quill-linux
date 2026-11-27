@@ -1752,7 +1752,7 @@ void MainWindow::createExtraMenus() {
     }
 
     // ---- Janela (lista de documentos)
-    QMenu* window = menuBar()->addMenu(tr("&Window"));
+    QMenu* window = addTopMenu(menuBar(), "&Window");
     auto add = [window](const QString& text, auto slot) {
         QAction* a = new QAction(text, window);
         QObject::connect(a, &QAction::triggered, window, slot);

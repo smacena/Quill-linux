@@ -9,12 +9,49 @@
 #include <QFileInfo>
 #include <QXmlStreamReader>
 #include <QSet>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QCoreApplication>
+#include <algorithm>
 #include <QHash>
 #include <QLocale>
 #include <QSettings>
 #include <QString>
 #include <QTranslator>
+
+// Texto mostrado -> texto original em inglês, de tudo o que os tradutores já traduziram. O layout dos menus do Notepad++ procura os
+// comandos pelo nome em inglês; com a interface traduzida, isto devolve o inglês de um texto de menu.
+namespace {
+QMutex& reverseLock() { static QMutex m; return m; }
+QHash<QString, QStringList>& reverseMap() { static QHash<QString, QStringList> m; return m; }
+void recordReverse(const QString& shown, const QString& source) {
+    QString key = shown;
+    key.remove('&');
+    QString original = source;
+    original.remove('&');
+    key = key.trimmed();
+    original = original.trimmed();
+    if (key.isEmpty() || key == original) return;
+    QMutexLocker lock(&reverseLock());
+    QStringList& list = reverseMap()[key];
+    if (!list.contains(original)) list << original;
+}
+}  // namespace
+
+QStringList interfaceEnglishCandidates(const QString& shown) {
+    QString key = shown;
+    key.remove('&');
+    key = key.trimmed();
+    QMutexLocker lock(&reverseLock());
+    const QStringList list = reverseMap().value(key);
+    return list.isEmpty() ? QStringList{key} : list;
+}
+
+QString interfaceEnglish(const QString& shown, const QSet<QString>& known) {
+    const QStringList list = interfaceEnglishCandidates(shown);
+    for (const QString& c : list) if (known.contains(c)) return c;
+    return list.first();
+}
 
 namespace {
 
@@ -578,7 +615,9 @@ public:
             for (const Pair& p : kPortuguese) t.insert(QByteArray(p.en), QString::fromUtf8(p.pt));
             return t;
         }();
-        return table.value(QByteArray(sourceText));
+        const QString out = table.value(QByteArray(sourceText));
+        if (!out.isNull()) recordReverse(out, QString::fromUtf8(sourceText));
+        return out;
     }
 };
 
@@ -638,15 +677,23 @@ public:
         const QString source = QString::fromUtf8(sourceText);
         const QString key = normalizeSource(source);
         if (key.isEmpty()) return QString();
+        {   // texto exato (com as reticências): "Run..." e "Run" são itens diferentes no Notepad++
+            QString exact = source;
+            exact.remove('&');
+            const auto hit = exact_.constFind(exact.trimmed());
+            if (hit != exact_.constEnd()) { recordReverse(hit.value(), source); return hit.value(); }
+        }
         auto it = table_.constFind(key);
         if (it == table_.constEnd()) return QString();
         QString text = it.value();
         const bool dots = source.endsWith(QStringLiteral("..."));
         if (dots && !text.endsWith(QStringLiteral("...")) && !text.endsWith(QChar(0x2026))) text += QStringLiteral("...");
-        // Atalho (&) do texto original sem equivalente na tradução: mantém sem.
+        if (!source.contains('&')) text.remove('&');  // o texto sem atalho no código continua sem atalho (o código compara títulos)
+        recordReverse(text, source);
         return text;
     }
     QHash<QString, QString> table_;
+    QHash<QString, QString> exact_;
 };
 
 }  // namespace
@@ -686,11 +733,25 @@ QTranslator* createNativeLangTranslator(const QString& stem) {
     const QHash<QString, QString> target = readNativeLang(dir + "/" + stem + ".xml");
     if (english.isEmpty() || target.isEmpty()) return nullptr;
     auto* tr = new NativeLangTranslator;
-    for (auto it = english.constBegin(); it != english.constEnd(); ++it) {
-        auto t = target.constFind(it.key());
+    // Textos iguais em lugares diferentes (a janela "Edit" e o menu "Edit"): quem vem por último vence; o menu vem depois das janelas,
+    // e os nomes dos menus principais (Entries) por último de todos.
+    QList<QString> keys = english.keys();
+    auto rank = [](const QString& k) {
+        if (k.contains(QStringLiteral("/Menu[")) && k.contains(QStringLiteral("/Main[")) && k.contains(QStringLiteral("/Entries["))) return 3;  // os menus principais
+        return k.contains(QStringLiteral("/Menu[")) ? 2 : (k.contains(QStringLiteral("/Entries[")) ? 1 : 0);
+    };
+    std::stable_sort(keys.begin(), keys.end(), [&](const QString& x, const QString& y) { return rank(x) < rank(y); });
+    for (const QString& key : keys) {
+        auto t = target.constFind(key);
         if (t == target.constEnd() || t.value().isEmpty()) continue;
-        const QString src = normalizeSource(it.value());
+        QString exactSource = english.value(key);
+        exactSource.remove('&');
+        exactSource = exactSource.trimmed();
+        const QString src = normalizeSource(english.value(key));
         if (src.isEmpty() || src.contains('\n')) continue;
+        QString exactText = t.value();
+        exactText.remove('&');
+        if (exactSource.endsWith(QStringLiteral("..."))) tr->exact_.insert(exactSource, exactText);
         QString translated = t.value();
         if (translated.endsWith(QStringLiteral("..."))) translated.chop(3);
         else if (translated.endsWith(QChar(0x2026))) translated.chop(1);
@@ -717,4 +778,13 @@ void installInterfaceLanguage(QCoreApplication* app) {
         if (QTranslator* t = createNativeLangTranslator(QStringLiteral("brazilian_portuguese"))) app->installTranslator(t);  // base
         app->installTranslator(createPortugueseTranslator());  // o dicionário próprio tem prioridade
     }
+}
+
+#include <QMenu>
+#include <QMenuBar>
+
+QMenu* addTopMenu(QMenuBar* bar, const char* english) {
+    QMenu* menu = bar->addMenu(QCoreApplication::translate("MainWindow", english));
+    menu->menuAction()->setProperty("quillText", QString::fromUtf8(english));
+    return menu;
 }
