@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar dependências
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ pkg-config qt6-base-dev qt6-5compat-dev libboost-regex-dev libuchardet-dev libpugixml-dev
+
+      - name: Documentação do SDK em sincronia
+        run: |
+          python3 sdk/tools/make_docs.py
+          git diff --exit-code -- sdk/docs
+
+      - name: Compilar e testar
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j "$(nproc)"
+          ctest --test-dir build --output-on-failure
+
+      - name: Empacotar o SDK
+        run: sh sdk/tools/package.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quill-sdk
+          path: dist/*.tar.gz
