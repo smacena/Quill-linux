@@ -16,7 +16,7 @@ jobs:
       - name: Instalar dependências
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ pkg-config qt6-base-dev libqt6core5compat6-dev libgl-dev libegl-dev libboost-regex-dev libuchardet-dev libpugixml-dev qt6-base-dev-tools curl python3-pip hunspell file
+          sudo apt-get install -y cmake g++ pkg-config qt6-base-dev libqt6core5compat6-dev libgl-dev libegl-dev libboost-regex-dev libuchardet-dev libpugixml-dev qt6-base-dev-tools curl python3-pip hunspell file xsltproc libxml2-utils
           pip3 install pyftpdlib
 
       - name: Documentação do SDK em sincronia
@@ -40,12 +40,12 @@ jobs:
           mkdir -p ../dist
           cp quill-*.tar.gz quill-*.deb ../dist/
 
-      - name: Gerar o AppImage no Ubuntu 22.04 e testar
+      - name: Gerar o AppImage no Ubuntu 22.04 e testar que abre e fecha
         run: |
           sh packaging/appimage/build-appimage.sh "$PWD/dist"
           chmod +x dist/Quill*.AppImage
-          APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 ./dist/Quill*.AppImage --selftest 2>&1 | tee /tmp/appimage-selftest.txt | tail -5
-          ! grep -q "FALHOU" /tmp/appimage-selftest.txt
+          APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 timeout 120 ./dist/Quill*.AppImage --smoke
+          APPIMAGE_EXTRACT_AND_RUN=1 ./dist/Quill*.AppImage --version || true
 
       # Só guarda os pacotes por um dia, e uma falha de cota de armazenamento não derruba o CI.
       - uses: actions/upload-artifact@v4

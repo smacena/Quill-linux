@@ -1232,7 +1232,7 @@ int runSelfTest() {
                     remote->send(SCI_GETTEXT, static_cast<uintptr_t>(n) + 1, reinterpret_cast<intptr_t>(buf.data()));
                     check(remote != addr && std::string(buf.data()) == "um\n", "FTP: o arquivo remoto abre com o conteúdo do servidor");
                     remote->send(SCI_APPENDTEXT, 5, reinterpret_cast<intptr_t>("dois\n"));
-                    pw.triggerAction("Save");
+                    if (remote != addr) pw.triggerAction("Save");  // sem o plugin, Salvar abriria uma janela
                     QFile onServer(root + "/hello.txt");
                     onServer.open(QIODevice::ReadOnly);
                     check(onServer.readAll() == QByteArray("um\ndois\n"), "FTP: salvar envia o arquivo de volta ao servidor");
@@ -1293,7 +1293,8 @@ int runSelfTest() {
             check(std::string(hb2.data()).find("00 FF 41 80") != std::string::npos, "Hex Editor: o despejo traz os bytes crus do arquivo");
             // Edita um byte (41 -> 42) e grava de volta.
             std::string edited(hb2.data());
-            edited.replace(edited.find("41 80"), 2, "42");
+            const size_t at41 = edited.find("41 80");
+            if (at41 != std::string::npos) edited.replace(at41, 2, "42");
             hx->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(edited.c_str()));
             qputenv("QUILL_HEXEDITOR_FILE", (d + "/bin-out.dat").toLocal8Bit());
             check(pw.triggerAction("Write HEX bytes to a file..."), "Hex Editor: gravar os bytes");
@@ -1361,6 +1362,33 @@ int runSelfTest() {
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
             pw.markAllSavedForTests();
+        }
+        {   // NPPM_MSGTOPLUGIN entrega a mensagem ao messageProc do plugin de destino (FTP, que acompanha o Quill).
+            CommunicationInfo ci{};
+            ci.internalMsg = 1;
+            ci.srcModuleName = L"selftest.so";
+            ci.info = nullptr;
+            check(quill_host_send_message(nullptr, NPPM_MSGTOPLUGIN, reinterpret_cast<uintptr_t>("ftp"), reinterpret_cast<intptr_t>(&ci)) == TRUE,
+                  "NPPM_MSGTOPLUGIN chega ao messageProc do plugin de destino");
+            check(quill_host_send_message(nullptr, NPPM_MSGTOPLUGIN, reinterpret_cast<uintptr_t>("nao-existe"), reinterpret_cast<intptr_t>(&ci)) == FALSE,
+                  "NPPM_MSGTOPLUGIN recusa um plugin que não existe");
+        }
+        {   // Comandos de plugin pelo cmdID: marcar o item, ler e tirar o atalho.
+            int cmd = -1;
+            for (int id = 22000; id < 23000 && cmd < 0; ++id) if (pw.pluginCommandAction(id)) cmd = id;
+            check(cmd > 0, "existe um cmdID de plugin para testar");
+            if (cmd > 0) {
+                QAction* pa = pw.pluginCommandAction(cmd);
+                check(quill_host_send_message(nullptr, NPPM_SETMENUITEMCHECK, static_cast<uintptr_t>(cmd), 1) == TRUE && pa->isChecked(), "NPPM_SETMENUITEMCHECK marca o item do plugin");
+                quill_host_send_message(nullptr, NPPM_SETMENUITEMCHECK, static_cast<uintptr_t>(cmd), 0);
+                check(!pa->isChecked(), "NPPM_SETMENUITEMCHECK desmarca");
+                pa->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_F9));
+                ShortcutKey sk{};
+                check(quill_host_send_message(nullptr, NPPM_GETSHORTCUTBYCMDID, static_cast<uintptr_t>(cmd), reinterpret_cast<intptr_t>(&sk)) == TRUE &&
+                          sk._isCtrl && sk._isAlt && !sk._isShift && sk._key == 0x78, "NPPM_GETSHORTCUTBYCMDID devolve Ctrl+Alt+F9");
+                check(quill_host_send_message(nullptr, NPPM_REMOVESHORTCUTBYCMDID, static_cast<uintptr_t>(cmd), 0) == TRUE && pa->shortcut().isEmpty(),
+                      "NPPM_REMOVESHORTCUTBYCMDID tira o atalho");
+            }
         }
         {   // Compare lado a lado: cada documento numa vista, com marcas nas duas.
             MainWindow cw;
