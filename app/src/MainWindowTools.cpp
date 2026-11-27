@@ -812,7 +812,33 @@ void MainWindow::createToolBar() {
                                              "sync-horizontal", nullptr, "word-wrap", "all-chars", "indent-guide", nullptr, "udl-dlg", "doc-map",
                                              "doc-list", "function-list", "folder-as-workspace", nullptr, "monitoring", nullptr, "record", "stop-record",
                                              "playback", "playback-multiple", "save-macro"};
+    // Conjuntos do Notepad++ que acompanham o Quill (Fluent, Fluent cheio e padrão): app/icons/<conjunto>/<nome>.png.
+    static const struct { int index; const char* fluent; const char* standard; } kPackIcons[] = {
+        {0, "new", "newFile"}, {1, "open", "openFile"}, {2, "save", "saveFile"}, {3, "saveall", "saveAll"}, {4, "close", "closeFile"},
+        {5, "closeall", "closeAll"}, {6, "print", "print"}, {8, "cut", "cut"}, {9, "copy", "copy"}, {10, "paste", "paste"}, {12, "undo", "undo"},
+        {13, "redo", "redo"}, {15, "find", "find"}, {16, "findrep", "findReplace"}, {18, "zoomIn", "zoomIn"}, {19, "zoomOut", "zoomOut"},
+        {21, "syncV", "syncV"}, {22, "syncH", "syncH"}, {24, "wrap", "wrap"}, {25, "allChars", "allChars"}, {26, "indentGuide", "indentGuide"},
+        {28, "udl", "udl"}, {29, "docMap", "docMap"}, {30, "docList", "docList"}, {31, "funcList", "funcList"}, {32, "fileBrowser", "fileBrowser"},
+        {34, "monitoring", "monitoring"}, {36, "startrecord", "startRecord"}, {37, "stoprecord", "stopRecord"}, {38, "playrecord", "playRecord"},
+        {39, "playrecord_m", "playRecord_m"}, {40, "saverecord", "saveRecord"}};
+    const int iconSet = Prefs::number("toolbarIconSet");
+    auto packIcon = [&](int index) {
+        if (iconSet == 0) return QIcon();
+        const QString installed = QCoreApplication::applicationDirPath() + QStringLiteral("/../share/quill/icons");
+        const QString root = QFileInfo(installed).isDir() ? installed : QStringLiteral(QUILL_ICONS_DIR);
+        const QString dir = root + "/" + (iconSet == 3 ? QStringLiteral("standard") : QString(iconSet == 1 ? "fluent-" : "filled-") + (darkMode_ ? "dark" : "light"));
+        for (const auto& row : kPackIcons) {
+            if (row.index != index) continue;
+            const QString name = iconSet == 3 ? QString::fromLatin1(row.standard) : QString::fromLatin1(row.fluent);
+            QIcon icon(dir + "/" + name + ".png");
+            if (QFileInfo::exists(dir + "/" + name + "-disabled.png")) icon.addFile(dir + "/" + name + "-disabled.png", QSize(), QIcon::Disabled);
+            return icon;
+        }
+        return QIcon();
+    };
     auto customIcon = [&](int index) {
+        const QIcon pack = packIcon(index);
+        if (!pack.isNull() && !haveIconSet) return pack;
         if (!haveIconSet || index < 0 || index >= static_cast<int>(sizeof kIconFiles / sizeof *kIconFiles) || !kIconFiles[index]) return QIcon();
         const QString base = QDir::homePath() + QStringLiteral("/.config/quill/toolbarIcons/") + (iconFolder.isEmpty() ? QStringLiteral("default") : iconFolder) + "/" + kIconFiles[index];
         for (const char* ext : {".png", ".svg", ".ico"}) {

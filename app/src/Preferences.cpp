@@ -39,6 +39,7 @@ const std::vector<Opt>& options() {
         {"General", "dialogFontName", "Dialog font (needs a restart) - name:", 's', QString()},
         {"General", "dialogFontSize", "Dialog font size:", 'i', 0, 0, 40},
         // ---- Toolbar
+        {"Toolbar", "toolbarIconSet", "Toolbar icon set", 'c', 0, 0, 0, {"Quill default", "Fluent UI (regular)", "Filled Fluent UI", "Standard icons"}},
         {"Toolbar", "toolbarTextMode", "Toolbar buttons show", 'c', 0, 0, 0, {"Icons only", "Text beside the icon", "Text under the icon"}},
         // ---- Tab Bar
         {"Tab Bar", "tabLocked", "Lock (no drag and drop)", 'b', false},
