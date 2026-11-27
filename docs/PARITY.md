@@ -672,7 +672,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] Preferências — `IDD_PREFERENCE_BOX`
 - [~] Painel de projetos — `IDD_PROJECTPANEL` (três painéis de pasta; sem projetos em XML)
 - [ ] Extensão do menu de contexto do sistema (ver seção 17) — `IDD_REGEXT` (alternativa: "Abrir com Quill" nos gerenciadores de arquivos, pelo `.desktop` e scripts do Nautilus/Dolphin)
-- [~] Executar — `IDD_RUN_DLG`
+- [x] Executar — `IDD_RUN_DLG`
 - [n/a] Configurações — `IDD_SETTING_DLG` (verificado: o ID só existe em `resource.h`; as configurações estão em Preferências)
 - [~] Mapeador de atalhos — `IDD_SHORTCUTMAPPER_DLG` (comandos de menu; sem as abas de macro e execução)
 - [~] Edição de atalho — `IDD_SHORTCUT_DLG` (campo de tecla com aviso de conflito)
@@ -1433,12 +1433,12 @@ Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). 
 - [x] Selecionar e localizar o próximo e o anterior; selecionar entre chaves; desfazer e pular multisseleção
 - [x] Alternar comentário de linha; comentário de linha única e remoção
 - [x] Macros nomeados, salvos em arquivo, com atalho, reprodução várias vezes e menu Macro
-- [ ] Comandos do menu Executar com atalho, variáveis e janela de edição
+- [x] Comandos do menu Executar com atalho, variáveis e janela de edição
 - [ ] Cores das abas no menu e na barra de abas
 - [x] Impressão com cabeçalho, rodapé e cores
 - [ ] Dicas de mouse (tooltips) nos trechos
 - [ ] Nomes e posições dos menus iguais aos do original (conferir um a um)
-- [ ] Tradução da interface para todos os idiomas do Notepad++, lendo os `nativeLang/*.xml`
+- [x] Tradução da interface para todos os idiomas do Notepad++, lendo os `nativeLang/*.xml`
 - [ ] Atributo somente leitura (`IDM_SETTING_...` do Windows) como permissão de escrita do arquivo no Linux
 - [x] Tornar o Quill o editor padrão de texto (substituir o Bloco de Notas no Linux)
 - [ ] Verificação visual de cada janela e painel

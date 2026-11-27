@@ -781,6 +781,14 @@ int runSelfTest() {
     check(m->send(SCI_GETLENGTH, 0, 0) == 6, "macro com texto repete o texto");
     w.markAllSavedForTests();
 
+    // Menu Executar: variáveis e comandos salvos.
+    m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra outra"));
+    m->send(SCI_GOTOPOS, 2, 0);
+    check(w.expandRunVariables("$(CURRENT_WORD)|$(CURRENT_LINE)|$(CURRENT_COLUMN)") == "palavra|1|3", "variáveis do menu Executar");
+    w.addRunCommand("teste-run", "echo $(CURRENT_WORD)", QKeySequence());
+    check(w.runCommandNames().contains("teste-run"), "comando salvo no menu Executar");
+    check(w.runCommandNames().contains("Get PHP help"), "comandos de fábrica do menu Executar");
+
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x x x"));
     FindOptions cnt;
     cnt.text = "x";

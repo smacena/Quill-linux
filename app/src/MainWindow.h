@@ -57,6 +57,12 @@ struct Macro {
 int quillVkFromQt(int qtKey);  // tecla virtual do Windows (VK_) a partir da tecla do Qt, e o inverso
 int quillQtFromVk(int vk);
 
+struct RunCommand {
+    QString name;
+    QString command;
+    QKeySequence key;
+};
+
 struct Document {
     std::string path;     // vazio enquanto o documento não tem nome
     TextFile format;      // codificação, BOM e fim de linha
@@ -114,6 +120,8 @@ private:
     std::vector<MacroAction> savedMacro_;  // a última gravação concluída
     std::vector<Macro> macros_;            // macros salvos com nome
     QMenu* macroMenu_ = nullptr;
+    QMenu* runMenu_ = nullptr;
+    std::vector<RunCommand> runCommands_;
     PluginManager* plugins_ = nullptr;
     QMenu* pluginsMenu_ = nullptr;
     std::map<ScintillaEditBase*, int> tabColorIds_;  // cor da aba, por documento
@@ -277,6 +285,17 @@ public:
     void createCharacterPanel();
     void switchTabByUse(bool forward);
     void noteUsed(ScintillaEditBase* editor);
+    // Menu Executar
+    QString expandRunVariables(QString text) const;
+    bool runCommandText(const QString& command);
+    void saveRunCommands();
+    void loadRunCommands();
+    void rebuildRunMenu();
+    void showRunDialog();
+    void showRunCommandsEditor();
+    void addRunCommand(const QString& name, const QString& command, const QKeySequence& key);
+    void createRunMenu();
+    QStringList runCommandNames() const { QStringList n; for (const RunCommand& c : runCommands_) n << c.name; return n; }
     // Macros
     void recordMacroStep(unsigned int message, uintptr_t wParam, intptr_t lParam);
     void startRecording();

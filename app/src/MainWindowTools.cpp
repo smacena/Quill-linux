@@ -1996,20 +1996,8 @@ void MainWindow::createToolsAndMacroMenus() {
     // Macro: gravar, tocar, salvar com nome e atalho (Macros.cpp).
     createMacroMenu();
 
-    // Executar: comando do sistema com a saída numa caixa.
-    QMenu* run = menuBar()->addMenu(tr("&Run"));
-    QAction* runCmd = new QAction(tr("Run..."), run);
-    QObject::connect(runCmd, &QAction::triggered, run, [this]() {
-        bool ok = false;
-        const QString cmd = QInputDialog::getText(this, tr("Run"), tr("Command:"), QLineEdit::Normal, QString(), &ok);
-        if (!ok || cmd.isEmpty()) return;
-        QProcess p;
-        p.start("/bin/sh", {"-c", cmd});
-        p.waitForFinished(60000);
-        const QString out = QString::fromLocal8Bit(p.readAllStandardOutput() + p.readAllStandardError());
-        QMessageBox::information(this, tr("Run"), out.isEmpty() ? tr("(no output)") : out);
-    });
-    run->addAction(runCmd);
+    // Executar: diálogo, comandos salvos e variáveis (RunCommands.cpp).
+    createRunMenu();
 
     // Configurações: ícone na bandeja.
     QMenu* settings = menuBar()->addMenu(tr("&Settings"));
