@@ -58,6 +58,8 @@ const Pair kPortuguese[] = {
     {"Assign", "Atribuir"},
     {"Autocomplete Word", "Autocompletar palavra"},
     {"Autocompletion", "Autocompletar"},
+    {"External Languages", "Linguagens externas"},
+    {"Open External Lexers Folder", "Abrir a pasta de lexers externos"},
     {"Default Browser", "Navegador padrão"},
     {"Set Quill as the Default Text Editor", "Tornar o Quill o editor de texto padrão"},
     {"Set Updater Proxy...", "Definir o proxy do verificador..."},

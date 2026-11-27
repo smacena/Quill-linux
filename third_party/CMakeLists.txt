@@ -38,6 +38,7 @@ target_include_directories(lexilla PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/lexilla/include
   ${CMAKE_CURRENT_SOURCE_DIR}/lexilla/lexlib)
 target_compile_definitions(lexilla PUBLIC LEXILLA_STATIC)
+set_target_properties(lexilla PROPERTIES POSITION_INDEPENDENT_CODE ON)  # também vira módulo de teste de lexer externo
 # Lexilla usa ILexer.h, do Scintilla.
 target_include_directories(lexilla PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/scintilla/include)
 target_compile_features(lexilla PRIVATE cxx_std_17)

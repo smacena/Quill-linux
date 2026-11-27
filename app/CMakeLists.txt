@@ -47,7 +47,9 @@ add_executable(quill
   src/SingleInstance.cpp
   src/SingleInstance.h
   src/LangKeywords.cpp
-  src/LangKeywords.h)
+  src/LangKeywords.h
+  src/ExternalLexers.cpp
+  src/ExternalLexers.h)
 # Pasta dos temas do código-fonte (em desenvolvimento e nos testes); a instalada fica em share/quill/themes.
 target_compile_definitions(quill PRIVATE QUILL_THEMES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/themes"
   QUILL_APIS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/apis"
@@ -66,9 +68,16 @@ target_link_libraries(quill PRIVATE
   Qt6::Widgets
   Qt6::PrintSupport
   Qt6::Network
+  ${CMAKE_DL_LIBS}
   Boost::regex
   PkgConfig::UCHARDET
   PkgConfig::PUGIXML)
+
+# Lexer externo de teste: o Lexilla inteiro como módulo `.so` (o autoteste o carrega de build/lexers-out).
+add_library(testlexer MODULE tests/TestLexerModule.cpp)
+target_link_libraries(testlexer PRIVATE -Wl,--whole-archive lexilla -Wl,--no-whole-archive)
+set_target_properties(testlexer PROPERTIES PREFIX "" LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lexers-out)
+add_dependencies(quill testlexer)
 
 # Teste de fumaça: abre a janela sem tela e fecha.
 enable_testing()

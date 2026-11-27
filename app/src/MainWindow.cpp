@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
 #include "Apis.h"
+#include "ExternalLexers.h"
 #include "LangKeywords.h"
 #include "PluginsAdmin.h"
 #include <set>
@@ -10,7 +11,9 @@
 #include <QAction>
 #include <QCloseEvent>
 #include <QFileDialog>
+#include <QDesktopServices>
 #include <QFileInfo>
+#include <QUrl>
 #include <QFontDatabase>
 #include <QLabel>
 #include <QMenu>
@@ -1433,7 +1436,8 @@ void MainWindow::setLanguage(const std::string& lexer, const std::string& label)
     if (lexer == "null") {
         e->send(SCI_SETILEXER, 0, 0);
     } else {
-        e->send(SCI_SETILEXER, 0, reinterpret_cast<intptr_t>(CreateLexer(lexer.c_str())));
+        void* external = ExternalLexers::create(lexer);  // lexer de uma biblioteca em ~/.local/share/quill/lexers
+        e->send(SCI_SETILEXER, 0, reinterpret_cast<intptr_t>(external ? external : CreateLexer(lexer.c_str())));
     }
     auto it = docs_.find(e);
     if (it != docs_.end()) {
@@ -1446,7 +1450,10 @@ void MainWindow::setLanguage(const std::string& lexer, const std::string& label)
     e->send(SCI_COLOURISE, 0, -1);
     restyleUserLanguage(e);
     const int index = indexOf(e);
-    if (index >= 0) notifyPlugins(NPPN_LANGCHANGED, static_cast<uintptr_t>(index));
+    if (index >= 0) {
+        notifyPlugins(NPPN_LANGCHANGED, static_cast<uintptr_t>(index));
+        if (lexer != "null" && ExternalLexers::create(lexer)) notifyPlugins(NPPN_EXTERNALLEXERBUFFER, static_cast<uintptr_t>(index));
+    }
     updateStatus();
 }
 
@@ -1469,13 +1476,44 @@ std::string MainWindow::languageForPath(const std::string& path, std::string& la
 void MainWindow::createLanguageMenu() {
     QMenu* lang = menuBar()->addMenu(tr("&Language"));
     createUserLanguageMenu(lang);
-    for (const LanguageDef& def : languageDefs()) {
-        QAction* a = new QAction(QString::fromUtf8(def.label), lang);
+    // Como no Notepad++: "Normal text" em cima e as demais em submenus por letra inicial.
+    std::map<QChar, QMenu*> letters;
+    auto addDef = [&](const LanguageDef& def) {
+        const QString text = QString::fromUtf8(def.label);
+        QAction* a = new QAction(text, lang);
         const std::string lexer = def.lexer;
         const std::string label = def.label;
         QObject::connect(a, &QAction::triggered, lang, [this, lexer, label]() { setLanguage(lexer, label); });
-        lang->addAction(a);
+        if (text == QLatin1String("Normal text")) {
+            lang->addAction(a);
+            return;
+        }
+        const QChar first = text.at(0).toUpper();
+        QMenu*& menu = letters[first];
+        if (!menu) menu = new QMenu(QString(first), lang);
+        menu->addAction(a);
+    };
+    for (const LanguageDef& def : languageDefs()) addDef(def);
+    lang->addSeparator();
+    for (const auto& [letter, menu] : letters) {
+        (void)letter;
+        lang->addMenu(menu);
     }
+    // Linguagens externas: bibliotecas .so no formato do Lexilla.
+    ExternalLexers::loadFrom(ExternalLexers::userDirectory());
+    if (const char* extra = std::getenv("QUILL_LEXER_DIR")) ExternalLexers::loadFrom(extra);
+    const std::vector<std::string> external = ExternalLexers::names();
+    QMenu* externalMenu = lang->addMenu(tr("External Languages"));
+    externalMenu->menuAction()->setVisible(!external.empty());
+    for (const std::string& name : external) {
+        QAction* a = externalMenu->addAction(QString::fromStdString(name));
+        QObject::connect(a, &QAction::triggered, externalMenu, [this, name]() { setLanguage(name, name); });
+    }
+    QAction* openLexers = lang->addAction(tr("Open External Lexers Folder"));
+    connect(openLexers, &QAction::triggered, this, []() {
+        QDir().mkpath(QString::fromStdString(ExternalLexers::userDirectory()));
+        QDesktopServices::openUrl(QUrl::fromLocalFile(QString::fromStdString(ExternalLexers::userDirectory())));
+    });
 }
 
 void MainWindow::markAllSavedForTests() {

@@ -23,6 +23,7 @@
 #include "StyleConfigurator.h"
 #include "FindInFiles.h"
 #include "SingleInstance.h"
+#include "ExternalLexers.h"
 #include "QuillDocking.h"
 #include <QLabel>
 #include "LangKeywords.h"
@@ -1382,6 +1383,17 @@ int runSelfTest() {
             bool hasDefaultBrowser = false;
             for (QAction* a : pw.findChildren<QAction*>()) if (a->text() == "Default Browser") hasDefaultBrowser = true;
             check(hasDefaultBrowser, "ver em: o navegador padrão está no menu");
+        }
+        {   // Lexers externos (.so no formato do Lexilla) e o menu Linguagem em submenus por letra
+            const std::string lexDir = (QCoreApplication::applicationDirPath() + "/../lexers-out").toStdString();
+            check(ExternalLexers::loadFrom(lexDir) > 0, "lexers externos: carrega a biblioteca .so");
+            check(ExternalLexers::create("cpp") != nullptr && ExternalLexers::create("nao_existe") == nullptr, "lexers externos: cria pelo nome");
+            bool pythonInLetterMenu = false;
+            for (QAction* a : pw.findChildren<QAction*>()) {
+                if (a->text() != "Python") continue;
+                for (QObject* holder : a->associatedObjects()) if (QMenu* m = qobject_cast<QMenu*>(holder)) if (m->title() == "P") pythonInLetterMenu = true;
+            }
+            check(pythonInLetterMenu, "menu Linguagem: Python fica no submenu da letra P");
         }
         {   // CP720 (árabe DOS): tabela própria
             std::string cpOut, back;
