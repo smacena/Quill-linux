@@ -1013,7 +1013,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 
 - [x] `NPPM_ACTIVATEDOC`
 - [x] `NPPM_ADDSCNMODIFIEDFLAGS`
-- [ ] `NPPM_ADDTOOLBARICON` (alternativa: ícone por caminho de PNG ou `QIcon`)
+- [x] `NPPM_ADDTOOLBARICON` (o nome do cabeçalho vale para as variantes _DEPRECATED e _FORDARKMODE)
 - [x] `NPPM_ADDTOOLBARICON_DEPRECATED` (ícone por caminho de imagem)
 - [x] `NPPM_ADDTOOLBARICON_FORDARKMODE` (ícone por caminho de imagem, com variante escura)
 - [~] `NPPM_ALLOCATECMDID`
@@ -1058,7 +1058,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_GETDARKMODECOLORS`
 - [x] `NPPM_GETEDITORDEFAULTBACKGROUNDCOLOR`
 - [x] `NPPM_GETEDITORDEFAULTFOREGROUNDCOLOR`
-- [ ] `NPPM_GETENABLETHEMETEXTUREFUNC` (alternativa: ponteiro de função que não faz nada)
+- [x] `NPPM_GETENABLETHEMETEXTUREFUNC` (vale a variante _DEPRECATED)
 - [n/a] `NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED` (descontinuada; depende do Windows)
 - [x] `NPPM_GETEXTERNALLEXERAUTOINDENTMODE` (alternativa: modo guardado por lexer externo)
 - [x] `NPPM_GETEXTPART`
@@ -1395,28 +1395,28 @@ Ordem sugerida. Cada fase termina com commit, CI verde e esta lista atualizada.
 Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). Todos a fazer.
 
 ### Preferências (cada página, as opções que o original tem e o Quill não)
-- [ ] Global: ocultar a barra de ferramentas, abas, menu, barra de status; fechar com Esc; bloqueio da janela
-- [ ] Barra de ferramentas: ícones pequenos, grandes, padrão, fluentes e em tons de cinza; 20 opções
-- [ ] Barra de abas: reduzir, bloquear, desenhar a barra, cores, botão fechar, vertical, várias linhas, duplo clique, 17 opções
-- [ ] Editor 1: largura do cursor, fonte do cursor, linha atual, quebra de linha, espaço entre linhas, rolagem, suavização, 24 opções
-- [ ] Editor 2: múltiplas edições, digitação em colunas, colar em várias seleções, borda da linha, 14 opções
+- [~] Global: ocultar a barra de ferramentas, abas, menu, barra de status; fechar com Esc; bloqueio da janela (menu e barra de status ocultáveis (F10), fonte dos diálogos)
+- [~] Barra de ferramentas: ícones pequenos, grandes, padrão, fluentes e em tons de cinza; 20 opções (texto dos botões e tamanho)
+- [~] Barra de abas: reduzir, bloquear, desenhar a barra, cores, botão fechar, vertical, várias linhas, duplo clique, 17 opções (trava, ocultar, vertical, reduzir, barra colorida, aba inativa, sair ao fechar a última, tamanho do título)
+- [~] Editor 1: largura do cursor, fonte do cursor, linha atual, quebra de linha, espaço entre linhas, rolagem, suavização, 24 opções (cursor, piscar, suavização, rolagem, espaço virtual, copiar linha, quebra, linha atual)
+- [~] Editor 2: múltiplas edições, digitação em colunas, colar em várias seleções, borda da linha, 14 opções (multiedição e coluna)
 - [ ] Modo escuro: cores personalizadas dos 12 elementos e tons predefinidos, 25 opções
-- [ ] Margens, bordas e régua: largura, margem de marcadores, dobra, alinhamento, 22 opções
-- [ ] Novo documento: formato, codificação, linguagem padrão, abrir em ANSI, 15 opções
-- [ ] Diretório padrão: seguir o documento atual, lembrar o último, 4 opções
+- [~] Margens, bordas e régua: largura, margem de marcadores, dobra, alinhamento, 22 opções (estilo da dobra, números de linha dinâmicos, marcadores, margens laterais)
+- [~] Novo documento: formato, codificação, linguagem padrão, abrir em ANSI, 15 opções (nome da aba pela primeira linha e novo documento ao abrir)
+- [x] Diretório padrão: seguir o documento atual, lembrar o último, 4 opções
 - [ ] Associação de arquivos: extensões registradas e pelo `xdg-mime`
 - [ ] Linguagem: tamanho da tabulação e substituição por espaço por linguagem
-- [ ] Indentação: automática por linguagem (nenhuma, básica, avançada)
-- [ ] Realce: marcar ocorrências, estilo de seleção, 14 opções
-- [ ] Impressão: margens, cabeçalho e rodapé com variáveis, cores, 35 opções
-- [ ] Pesquisa: opções de busca, mínimo de caracteres, janela, 10 opções
-- [ ] Arquivos recentes: submenu, posição, nome longo, 8 opções
-- [ ] Backup: sessão, cópia na pasta, modo verboso, 13 opções
-- [ ] Autocompletar: função, palavra, caminho, dica, mínimo, 20 opções
-- [ ] Delimitadores: seleção por palavra e delimitadores, 7 opções
-- [ ] Desempenho: arquivos grandes, tamanho, rolagem suave, 10 opções
+- [~] Indentação: automática por linguagem (nenhuma, básica, avançada) (automática, tabulação, largura, Backspace desfaz recuo)
+- [~] Realce: marcar ocorrências, estilo de seleção, 14 opções (tags correspondentes e opções do realce inteligente)
+- [x] Impressão: margens, cabeçalho e rodapé com variáveis, cores, 35 opções
+- [~] Pesquisa: opções de busca, mínimo de caracteres, janela, 10 opções (palavra sob o cursor, tamanho do preenchimento, pasta pelo documento)
+- [~] Arquivos recentes: submenu, posição, nome longo, 8 opções (nome, caminho ou tamanho máximo)
+- [~] Backup: sessão, cópia na pasta, modo verboso, 13 opções (cópia simples ou detalhada ao salvar, pasta própria, sessão)
+- [~] Autocompletar: função, palavra, caminho, dica, mínimo, 20 opções (ativar, função/palavra/ambos, ignorar números, lista curta, pares próprios)
+- [x] Delimitadores: seleção por palavra e delimitadores, 7 opções
+- [~] Desempenho: arquivos grandes, tamanho, rolagem suave, 10 opções (restrição de arquivos grandes, brace, autocompletar, realce, quebra, links)
 - [ ] Mecanismo de busca: URL e personalizado, 7 opções
-- [ ] Diversos: salvar ao perder o foco, atualização automática, monitoramento, notificações, 34 opções
+- [~] Diversos: salvar ao perder o foco, atualização automática, monitoramento, notificações, 34 opções (detecção de mudanças, título só com o nome, confirmar Salvar tudo)
 
 ### Comportamentos
 - [x] Restaurar documentos não salvos ao reabrir (hot exit), com a cópia de segurança
@@ -1435,12 +1435,12 @@ Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). 
 - [ ] Macros nomeados, salvos em arquivo, com atalho, reprodução várias vezes e menu Macro
 - [ ] Comandos do menu Executar com atalho, variáveis e janela de edição
 - [ ] Cores das abas no menu e na barra de abas
-- [ ] Impressão com cabeçalho, rodapé e cores
+- [x] Impressão com cabeçalho, rodapé e cores
 - [ ] Dicas de mouse (tooltips) nos trechos
 - [ ] Nomes e posições dos menus iguais aos do original (conferir um a um)
 - [ ] Tradução da interface para todos os idiomas do Notepad++, lendo os `nativeLang/*.xml`
 - [ ] Atributo somente leitura (`IDM_SETTING_...` do Windows) como permissão de escrita do arquivo no Linux
-- [ ] Tornar o Quill o editor padrão de texto (substituir o Bloco de Notas no Linux)
+- [x] Tornar o Quill o editor padrão de texto (substituir o Bloco de Notas no Linux)
 - [ ] Verificação visual de cada janela e painel
 
 
