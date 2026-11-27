@@ -278,6 +278,11 @@ void MainWindow::createSearchMenu() {
     act(tr("Next Bookmark"), QKeySequence(Qt::Key_F2), onEditor([](ScintillaEditBase* e) { FindOps::nextBookmark(e); }));
     act(tr("Previous Bookmark"), QKeySequence(Qt::SHIFT | Qt::Key_F2), onEditor([](ScintillaEditBase* e) { FindOps::prevBookmark(e); }));
     act(tr("Clear All Bookmarks"), QKeySequence(), onEditor([](ScintillaEditBase* e) { FindOps::clearBookmarks(e); }));
+    act(tr("Copy Bookmarked Lines"), QKeySequence(), [this]() { copyBookmarkedLines(false); });
+    act(tr("Cut Bookmarked Lines"), QKeySequence(), [this]() { copyBookmarkedLines(true); });
+    act(tr("Delete Bookmarked Lines"), QKeySequence(), [this]() { deleteLinesByBookmark(true); });
+    act(tr("Delete Unmarked Lines"), QKeySequence(), [this]() { deleteLinesByBookmark(false); });
+    act(tr("Inverse Bookmark"), QKeySequence(), onEditor([](ScintillaEditBase* e) { FindOps::invertBookmarks(e); }));
     search->addSeparator();
 
     // Marcação de ocorrências, cinco estilos.
@@ -296,6 +301,11 @@ void MainWindow::createSearchMenu() {
         unmarkAll->addAction(u);
     }
     act(tr("Clear All Marks"), QKeySequence(), onEditor([](ScintillaEditBase* e) { FindOps::clearAllMarks(e); }));
+    for (int style = 1; style <= 5; ++style) {
+        act(tr("Mark Word with Style %1").arg(style), QKeySequence(), [this, style]() {
+            if (ScintillaEditBase* e = currentEditor()) FindOps::markWordWithStyle(e, style);
+        });
+    }
 }
 
 // Largura de tabulação usada pelas conversões de espaço e tabulação (definida antes de cada uso).
@@ -363,6 +373,32 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     action(sort, tr("Length Ascending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::Length, true); }));
     action(sort, tr("Length Descending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::Length, false); }));
     action(sort, tr("Reverse Order"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::Reverse, true); }));
+    action(sort, tr("Decimal Comma Ascending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::DecimalComma, true); }));
+    action(sort, tr("Decimal Comma Descending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::DecimalComma, false); }));
+    action(sort, tr("Decimal Dot Ascending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::DecimalDot, true); }));
+    action(sort, tr("Decimal Dot Descending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::DecimalDot, false); }));
+    action(sort, tr("Locale Ascending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::Locale, true); }));
+    action(sort, tr("Locale Descending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::Locale, false); }));
+    action(sort, tr("Randomly"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::Random, true); }));
+
+    // Seleção múltipla.
+    QMenu* multi = edit->addMenu(tr("Multi-Select"));
+    auto multiItem = [this, multi](const QString& text, auto op) {
+        QAction* a = multi->addAction(text);
+        connect(a, &QAction::triggered, this, [this, op]() {
+            if (ScintillaEditBase* e = currentEditor()) op(e);
+        });
+    };
+    multiItem(tr("Multi-Select All"), [](ScintillaEditBase* e) { FindOps::multiSelectAll(e, false, false); });
+    multiItem(tr("Multi-Select All (Match Case)"), [](ScintillaEditBase* e) { FindOps::multiSelectAll(e, true, false); });
+    multiItem(tr("Multi-Select All (Whole Word)"), [](ScintillaEditBase* e) { FindOps::multiSelectAll(e, false, true); });
+    multiItem(tr("Multi-Select All (Match Case, Whole Word)"), [](ScintillaEditBase* e) { FindOps::multiSelectAll(e, true, true); });
+    multiItem(tr("Multi-Select Next"), [](ScintillaEditBase* e) { FindOps::multiSelectNext(e, false, false); });
+    multiItem(tr("Multi-Select Next (Match Case)"), [](ScintillaEditBase* e) { FindOps::multiSelectNext(e, true, false); });
+    multiItem(tr("Multi-Select Next (Whole Word)"), [](ScintillaEditBase* e) { FindOps::multiSelectNext(e, false, true); });
+    multiItem(tr("Multi-Select Next (Match Case, Whole Word)"), [](ScintillaEditBase* e) { FindOps::multiSelectNext(e, true, true); });
+    multiItem(tr("Multi-Select Skip"), [](ScintillaEditBase* e) { FindOps::multiSelectSkip(e, false, false); });
+    multiItem(tr("Multi-Select Undo"), [](ScintillaEditBase* e) { FindOps::multiSelectUndo(e); });
 
     // Maiúsculas e minúsculas.
     QMenu* caseMenu = edit->addMenu(tr("Convert Case To"));
@@ -395,6 +431,16 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
             g_tabWidth = static_cast<int>(e->send(SCI_GETTABWIDTH, 0, 0));
             EditOps::transformLines(e, [](std::vector<std::string> l) {
                 for (auto& s : l) s = spacesToTabsLeading(s, g_tabWidth);
+                return l;
+            });
+        }
+    });
+
+    action(convert, tr("Space to TAB (All)"), [this]() {
+        if (ScintillaEditBase* e = currentEditor()) {
+            g_tabWidth = static_cast<int>(e->send(SCI_GETTABWIDTH, 0, 0));
+            EditOps::transformLines(e, [](std::vector<std::string> l) {
+                for (auto& s : l) s = spacesToTabsAll(s, g_tabWidth);
                 return l;
             });
         }

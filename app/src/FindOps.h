@@ -44,6 +44,20 @@ void toggleBookmark(ScintillaEditBase* editor);
 bool nextBookmark(ScintillaEditBase* editor);
 bool prevBookmark(ScintillaEditBase* editor);
 void clearBookmarks(ScintillaEditBase* editor);
+// Texto das linhas marcadas (ou não marcadas), cada uma com o fim de linha dela.
+std::string bookmarkedLines(ScintillaEditBase* editor, bool marked);
+// Apaga as linhas marcadas (ou não marcadas) numa só ação de desfazer. Devolve quantas apagou.
+int deleteBookmarkedLines(ScintillaEditBase* editor, bool marked);
+// Inverte o marcador de todas as linhas.
+void invertBookmarks(ScintillaEditBase* editor);
+
+// Seleção múltipla (Editar > Seleção múltipla). Sem seleção, usa a palavra sob o cursor.
+void multiSelectAll(ScintillaEditBase* editor, bool matchCase, bool wholeWord);
+void multiSelectNext(ScintillaEditBase* editor, bool matchCase, bool wholeWord);
+void multiSelectSkip(ScintillaEditBase* editor, bool matchCase, bool wholeWord);
+void multiSelectUndo(ScintillaEditBase* editor);
+// Marca a palavra sob o cursor (ou a seleção) com um dos cinco estilos.
+void markWordWithStyle(ScintillaEditBase* editor, int style);
 
 // Configura os cinco indicadores de marcação de ocorrências.
 void setupMarkIndicators(ScintillaEditBase* editor);

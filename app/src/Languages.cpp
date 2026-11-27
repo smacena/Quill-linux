@@ -1,5 +1,6 @@
 // Linguagens do menu Linguagem: nome do IDM, rótulo, lexer do Lexilla e extensões.
-// Gerado a partir de langs.model.xml e do checklist (seção 2.6). Não editar à mão.
+// Mantida à mão a partir de langs.model.xml. Cada lexer precisa existir no Lexilla vendorizado;
+// o autoteste confere isso (quill --selftest).
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Languages.h"
@@ -13,7 +14,7 @@ const std::vector<LanguageDef>& languageDefs() {
         {"IDM_LANG_ASP", "ASP", "hypertext", "asp aspx"},
         {"IDM_LANG_AU3", "AutoIt", "au3", "au3"},
         {"IDM_LANG_AVS", "Avs", "avs", "avs avsi"},
-        {"IDM_LANG_BAANC", "BaanC", "null", "bc cln"},
+        {"IDM_LANG_BAANC", "BaanC", "baan", "bc cln"},
         {"IDM_LANG_BASH", "Bash", "bash", "bash sh bsh csh bash_profile bashrc profile"},
         {"IDM_LANG_BATCH", "Batch", "batch", "bat cmd nt"},
         {"IDM_LANG_BLITZBASIC", "Blitzbasic", "blitzbasic", "bb"},
@@ -28,7 +29,7 @@ const std::vector<LanguageDef>& languageDefs() {
         {"IDM_LANG_CSS", "CSS", "css", "css"},
         {"IDM_LANG_D", "D", "d", "d"},
         {"IDM_LANG_DIFF", "Diff", "diff", "diff patch"},
-        {"IDM_LANG_ERLANG", "Erlang", "null", "erl hrl"},
+        {"IDM_LANG_ERLANG", "Erlang", "erlang", "erl hrl"},
         {"IDM_LANG_ERRORLIST", "Errorlist", "errorlist", "err"},
         {"IDM_LANG_ESCRIPT", "Escript", "escript", "src em"},
         {"IDM_LANG_ESCSEQ", "Escseq", "escseq", "ans"},
@@ -48,8 +49,8 @@ const std::vector<LanguageDef>& languageDefs() {
         {"IDM_LANG_INNO", "Inno Setup", "inno", "iss"},
         {"IDM_LANG_JAVA", "Java", "cpp", "java"},
         {"IDM_LANG_JS", "JavaScript", "cpp", ""},
-        {"IDM_LANG_JSON", "JSON", "null", "json"},
-        {"IDM_LANG_JSON5", "JSON5", "null", "json5 jsonc"},
+        {"IDM_LANG_JSON", "JSON", "json", "json"},
+        {"IDM_LANG_JSON5", "JSON5", "json", "json5 jsonc"},
         {"IDM_LANG_JSP", "JSP", "hypertext", "jsp"},
         {"IDM_LANG_KIX", "KiXtart", "kix", "kix"},
         {"IDM_LANG_LATEX", "LaTeX", "latex", "tex sty"},
@@ -76,11 +77,11 @@ const std::vector<LanguageDef>& languageDefs() {
         {"IDM_LANG_RAKU", "Raku", "raku", "raku rakumod rakudoc rakutest p6 pm6 pod6 t6"},
         {"IDM_LANG_RC", "Resource", "null", "rc"},
         {"IDM_LANG_REBOL", "Rebol", "rebol", "r2 r3 reb"},
-        {"IDM_LANG_REGISTRY", "Registry", "null", "reg"},
+        {"IDM_LANG_REGISTRY", "Registry", "registry", "reg"},
         {"IDM_LANG_RUBY", "Ruby", "ruby", "rb rbw"},
         {"IDM_LANG_RUST", "Rust", "rust", "rs"},
         {"IDM_LANG_SAS", "Sas", "sas", "sas"},
-        {"IDM_LANG_SCHEME", "Scheme", "null", "scm smd ss"},
+        {"IDM_LANG_SCHEME", "Scheme", "lisp", "scm smd ss"},
         {"IDM_LANG_SMALLTALK", "Smalltalk", "smalltalk", "st"},
         {"IDM_LANG_SPICE", "Spice", "spice", "scp out"},
         {"IDM_LANG_SQL", "SQL", "sql", "sql"},

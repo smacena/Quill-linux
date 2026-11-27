@@ -6,13 +6,16 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QClipboard>
+#include <QCollator>
 #include <QCryptographicHash>
 #include <QGuiApplication>
+#include <QLocale>
 #include <QFile>
 #include <QTemporaryDir>
 
 #include <iconv.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <string>
 
@@ -23,6 +26,9 @@
 #include "QuillPluginKit.h"
 #include "FileIO.h"
 #include "FindOps.h"
+#include "Languages.h"
+#include "ILexer.h"
+#include "Lexilla.h"
 #include "MainWindow.h"
 #include "ScintillaEditBase.h"
 
@@ -145,6 +151,24 @@ int runSelfTest() {
     check(removeDuplicateLines(V{"a", "a", "b", "a"}, true) == V({"a", "b", "a"}),
           "remover linhas duplicadas consecutivas");
     check(sortLines(V{"b", "a", "c"}, SortMode::Lexicographic, true) == V({"a", "b", "c"}), "ordenar A a Z");
+    check(sortLines(V{"10.5", "2.25", "-1"}, SortMode::DecimalDot, true) == V({"-1", "2.25", "10.5"}),
+          "ordenar por número com ponto decimal");
+    check(sortLines(V{"10,5", "2,25", "-1"}, SortMode::DecimalComma, false) == V({"10,5", "2,25", "-1"}),
+          "ordenar por número com vírgula decimal, decrescente");
+    {
+        const V loc = sortLines(V{"b", "a", "c"}, SortMode::Locale, true);
+        QCollator collator{QLocale()};
+        bool ordered = loc.size() == 3;
+        for (size_t i = 1; ordered && i < loc.size(); ++i) {
+            ordered = collator.compare(QString::fromStdString(loc[i - 1]), QString::fromStdString(loc[i])) <= 0;
+        }
+        check(ordered, "ordenar pela ordem de texto do idioma");
+    }
+    {
+        V shuffled = sortLines(V{"1", "2", "3", "4", "5", "6", "7", "8"}, SortMode::Random, true);
+        std::sort(shuffled.begin(), shuffled.end());
+        check(shuffled == V({"1", "2", "3", "4", "5", "6", "7", "8"}), "ordem aleatória mantém as mesmas linhas");
+    }
     check(sortLines(V{"b", "a", "c"}, SortMode::Lexicographic, false) == V({"c", "b", "a"}), "ordenar Z a A");
     check(sortLines(V{"b", "A", "c"}, SortMode::CaseInsensitive, true) == V({"A", "b", "c"}),
           "ordenar sem diferenciar maiúsculas");
@@ -272,6 +296,21 @@ int runSelfTest() {
     check(iconvOk == static_cast<int>(encodingChoices().size()),
           "todas as codificações do menu Formatar existem no iconv");
 
+    // Cada lexer do menu Linguagem existe no Lexilla vendorizado.
+    {
+        int mapped = 0;
+        int found = 0;
+        for (const LanguageDef& def : languageDefs()) {
+            if (std::string(def.lexer) == "null") continue;
+            ++mapped;
+            if (Scintilla::ILexer5* lx = CreateLexer(def.lexer)) {
+                ++found;
+                lx->Release();
+            }
+        }
+        check(mapped > 0 && found == mapped, "cada lexer do menu Linguagem existe no Lexilla");
+    }
+
     // Menu Linguagem e detecção pela extensão.
     writeBytes(d + "/prog.cpp", std::string("int main() { return 0; }\n"));
     check(w.openFile(d + "/prog.cpp"), "abrir arquivo .cpp");
@@ -285,6 +324,75 @@ int runSelfTest() {
     cpp->send(SCI_SETSAVEPOINT, 0, 0);
     QCoreApplication::processEvents();
     w.closeTab(w.tabCount() - 1);
+
+    // Linhas marcadas: copiar, recortar, apagar e inverter marcadores.
+    {
+        w.newDocument();
+        ScintillaEditBase* bm = w.currentEditor();
+        bm->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc\n"));
+        bm->send(SCI_GOTOLINE, 0, 0);
+        w.triggerAction("Toggle Bookmark");
+        bm->send(SCI_GOTOLINE, 2, 0);
+        w.triggerAction("Toggle Bookmark");
+        QGuiApplication::clipboard()->clear();
+        check(w.triggerAction("Copy Bookmarked Lines") && QGuiApplication::clipboard()->text() == "a\nc\n"
+              && textOf(bm) == "a\nb\nc\n", "copiar as linhas marcadas não altera o texto");
+        check(w.triggerAction("Inverse Bookmark") && (bm->send(SCI_MARKERGET, 0, 0) & 2) == 0
+              && (bm->send(SCI_MARKERGET, 1, 0) & 2) != 0, "inverter os marcadores");
+        w.triggerAction("Inverse Bookmark");
+        check(w.triggerAction("Delete Unmarked Lines") && textOf(bm) == "a\nc\n", "apagar as linhas não marcadas");
+        check(w.triggerAction("Delete Bookmarked Lines") && textOf(bm).empty(), "apagar as linhas marcadas");
+
+        bm->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x\ny\n"));
+        bm->send(SCI_GOTOLINE, 1, 0);
+        w.triggerAction("Toggle Bookmark");
+        QGuiApplication::clipboard()->clear();
+        check(w.triggerAction("Cut Bookmarked Lines") && QGuiApplication::clipboard()->text() == "y\n"
+              && textOf(bm) == "x\n", "recortar copia as linhas marcadas e as apaga");
+        w.markAllSavedForTests();
+    }
+
+    // Seleção múltipla, marcação de palavra e espaços para tabulações (todas).
+    {
+        w.newDocument();
+        ScintillaEditBase* ms = w.currentEditor();
+        ms->send(SCI_SETTABWIDTH, 4, 0);
+        ms->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo bar foo baz foo"));
+        ms->send(SCI_GOTOPOS, 0, 0);
+        check(w.triggerAction("Multi-Select Next") && ms->send(SCI_GETSELECTIONS, 0, 0) == 1
+              && ms->send(SCI_GETSELECTIONEND, 0, 0) == 3, "seleção múltipla: o primeiro pedido seleciona a palavra");
+        check(w.triggerAction("Multi-Select Next") && ms->send(SCI_GETSELECTIONS, 0, 0) == 2,
+              "seleção múltipla: o próximo pedido adiciona a próxima ocorrência");
+        check(w.triggerAction("Multi-Select Undo") && ms->send(SCI_GETSELECTIONS, 0, 0) == 1,
+              "seleção múltipla: desfazer remove a última seleção");
+        check(w.triggerAction("Multi-Select All") && ms->send(SCI_GETSELECTIONS, 0, 0) == 3,
+              "seleção múltipla: todas as ocorrências");
+
+        ms->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo foobar Foo"));
+        ms->send(SCI_GOTOPOS, 0, 0);
+        check(w.triggerAction("Multi-Select All (Match Case, Whole Word)") && ms->send(SCI_GETSELECTIONS, 0, 0) == 1,
+              "seleção múltipla: caixa e palavra inteira");
+        ms->send(SCI_GOTOPOS, 0, 0);
+        check(w.triggerAction("Multi-Select All (Whole Word)") && ms->send(SCI_GETSELECTIONS, 0, 0) == 2,
+              "seleção múltipla: palavra inteira ignora maiúsculas");
+
+        ms->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo foo foo"));
+        ms->send(SCI_GOTOPOS, 0, 0);
+        w.triggerAction("Multi-Select Next");
+        check(w.triggerAction("Multi-Select Skip") && ms->send(SCI_GETSELECTIONS, 0, 0) == 1
+              && ms->send(SCI_GETSELECTIONSTART, 0, 0) == 4, "pular: a próxima ocorrência substitui a atual");
+
+        ms->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo bar foo"));
+        ms->send(SCI_GOTOPOS, 0, 0);
+        check(w.triggerAction("Mark Word with Style 2") && ms->send(SCI_INDICATORVALUEAT, 9, 0) != 0
+              && ms->send(SCI_INDICATORVALUEAT, 9, 8) != 0, "marcar a palavra com o estilo 2");
+
+        ms->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a    b\n"));
+        ms->send(SCI_GOTOPOS, 0, 0);
+        check(w.triggerAction("Space to TAB (All)") && textOf(ms) == "a\t b\n",
+              "espaços para tabulações em qualquer lugar da linha");
+        w.markAllSavedForTests();
+    }
 
     // Menus Arquivo, Editar e Janela (extras).
     w.markAllSavedForTests();

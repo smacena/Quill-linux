@@ -227,4 +227,188 @@ void clearBookmarks(ScintillaEditBase* e) {
     e->send(SCI_MARKERDELETEALL, kBookmarkMarker, 0);
 }
 
+namespace {
+
+// Texto do documento inteiro (UTF-8).
+std::string bookmarkDocText(ScintillaEditBase* e) {
+    const intptr_t n = e->send(SCI_GETLENGTH, 0, 0);
+    std::string t(static_cast<size_t>(n) + 1, '\0');
+    e->send(SCI_GETTEXT, static_cast<uintptr_t>(n) + 1, reinterpret_cast<intptr_t>(t.data()));
+    t.resize(static_cast<size_t>(n));
+    return t;
+}
+
+bool lineIsBookmarked(ScintillaEditBase* e, intptr_t line) {
+    return (e->send(SCI_MARKERGET, static_cast<uintptr_t>(line), 0) & kBookmarkBit) != 0;
+}
+
+}  // namespace
+
+std::string bookmarkedLines(ScintillaEditBase* e, bool marked) {
+    const std::string text = bookmarkDocText(e);
+    const intptr_t lines = e->send(SCI_GETLINECOUNT, 0, 0);
+    std::string out;
+    for (intptr_t line = 0; line < lines; ++line) {
+        if (lineIsBookmarked(e, line) != marked) continue;
+        const size_t start = static_cast<size_t>(e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line), 0));
+        size_t end = static_cast<size_t>(e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line + 1), 0));
+        if (end > text.size()) end = text.size();
+        if (start < end) out.append(text, start, end - start);
+    }
+    return out;
+}
+
+int deleteBookmarkedLines(ScintillaEditBase* e, bool marked) {
+    const intptr_t lines = e->send(SCI_GETLINECOUNT, 0, 0);
+    int removed = 0;
+    e->send(SCI_BEGINUNDOACTION, 0, 0);
+    // De trás para a frente: apagar uma linha não muda a posição das anteriores.
+    for (intptr_t line = lines - 1; line >= 0; --line) {
+        if (lineIsBookmarked(e, line) != marked) continue;
+        const intptr_t start = e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line), 0);
+        const intptr_t end = e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line + 1), 0);
+        if (end > start) {
+            e->send(SCI_DELETERANGE, static_cast<uintptr_t>(start), end - start);
+            ++removed;
+        }
+    }
+    e->send(SCI_ENDUNDOACTION, 0, 0);
+    return removed;
+}
+
+void invertBookmarks(ScintillaEditBase* e) {
+    const intptr_t lines = e->send(SCI_GETLINECOUNT, 0, 0);
+    for (intptr_t line = 0; line < lines; ++line) {
+        if (lineIsBookmarked(e, line)) {
+            e->send(SCI_MARKERDELETE, static_cast<uintptr_t>(line), kBookmarkMarker);
+        } else {
+            e->send(SCI_MARKERADD, static_cast<uintptr_t>(line), kBookmarkMarker);
+        }
+    }
+}
+
+namespace {
+
+// Seleciona a palavra sob o cursor, se não houver seleção. Devolve false se não há palavra.
+bool selectWordIfNone(ScintillaEditBase* e) {
+    if (e->send(SCI_GETSELECTIONSTART, 0, 0) != e->send(SCI_GETSELECTIONEND, 0, 0)) return true;
+    const auto pos = static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0));
+    const intptr_t s = e->send(SCI_WORDSTARTPOSITION, pos, 1);
+    const intptr_t t = e->send(SCI_WORDENDPOSITION, pos, 1);
+    if (s == t) return false;
+    e->send(SCI_SETSEL, static_cast<uintptr_t>(s), t);
+    return true;
+}
+
+// Texto da seleção principal (UTF-8).
+std::string selectedText(ScintillaEditBase* e) {
+    const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
+    const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
+    std::string buf(static_cast<size_t>(t - s) + 1, '\0');
+    e->send(SCI_GETSELTEXT, 0, reinterpret_cast<intptr_t>(buf.data()));
+    buf.resize(static_cast<size_t>(t - s));
+    return buf;
+}
+
+// Ocorrências do texto, na ordem, com a caixa e a palavra inteira pedidas.
+std::vector<std::pair<intptr_t, intptr_t>> occurrences(ScintillaEditBase* e, const std::string& needle,
+                                                      bool matchCase, bool wholeWord) {
+    std::vector<std::pair<intptr_t, intptr_t>> hits;
+    if (needle.empty()) return hits;
+    e->send(SCI_SETSEARCHFLAGS, (matchCase ? SCFIND_MATCHCASE : 0) | (wholeWord ? SCFIND_WHOLEWORD : 0), 0);
+    const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
+    intptr_t from = 0;
+    while (from <= length) {
+        e->send(SCI_SETTARGETSTART, static_cast<uintptr_t>(from), 0);
+        e->send(SCI_SETTARGETEND, static_cast<uintptr_t>(length), 0);
+        const intptr_t found = e->send(SCI_SEARCHINTARGET, static_cast<uintptr_t>(needle.size()),
+                                       reinterpret_cast<intptr_t>(needle.c_str()));
+        if (found < 0) break;
+        const intptr_t end = e->send(SCI_GETTARGETEND, 0, 0);
+        hits.emplace_back(found, end);
+        from = end;  // o texto não é vazio, então sempre avança
+    }
+    return hits;
+}
+
+// Seleciona todas as ocorrências: a primeira é a seleção principal, as outras são adicionadas.
+void selectRanges(ScintillaEditBase* e, const std::vector<std::pair<intptr_t, intptr_t>>& hits) {
+    e->send(SCI_SETSELECTION, static_cast<uintptr_t>(hits[0].second), hits[0].first);  // cursor, âncora
+    for (size_t i = 1; i < hits.size(); ++i) {
+        e->send(SCI_ADDSELECTION, static_cast<uintptr_t>(hits[i].second), hits[i].first);
+    }
+}
+
+}  // namespace
+
+void multiSelectAll(ScintillaEditBase* e, bool matchCase, bool wholeWord) {
+    if (!selectWordIfNone(e)) return;
+    const auto hits = occurrences(e, selectedText(e), matchCase, wholeWord);
+    if (!hits.empty()) selectRanges(e, hits);
+}
+
+void multiSelectNext(ScintillaEditBase* e, bool matchCase, bool wholeWord) {
+    // Sem seleção, o primeiro pedido só seleciona a palavra sob o cursor.
+    const bool hadSelection = e->send(SCI_GETSELECTIONSTART, 0, 0) != e->send(SCI_GETSELECTIONEND, 0, 0);
+    if (!selectWordIfNone(e) || !hadSelection) return;
+    const auto hits = occurrences(e, selectedText(e), matchCase, wholeWord);
+    const intptr_t count = e->send(SCI_GETSELECTIONS, 0, 0);
+    auto alreadySelected = [&](intptr_t start) {
+        for (intptr_t i = 0; i < count; ++i) {
+            if (e->send(SCI_GETSELECTIONNSTART, static_cast<uintptr_t>(i), 0) == start) return true;
+        }
+        return false;
+    };
+    // Primeira ocorrência depois da seleção principal que ainda não está selecionada; senão, volta ao início.
+    const intptr_t after = e->send(SCI_GETSELECTIONEND, 0, 0);
+    const std::pair<intptr_t, intptr_t>* pick = nullptr;
+    for (const auto& h : hits) {
+        if (h.first >= after && !alreadySelected(h.first)) {
+            pick = &h;
+            break;
+        }
+    }
+    if (!pick) {
+        for (const auto& h : hits) {
+            if (!alreadySelected(h.first)) {
+                pick = &h;
+                break;
+            }
+        }
+    }
+    if (pick) e->send(SCI_ADDSELECTION, static_cast<uintptr_t>(pick->second), pick->first);
+}
+
+void multiSelectSkip(ScintillaEditBase* e, bool matchCase, bool wholeWord) {
+    if (!selectWordIfNone(e)) return;
+    const std::string needle = selectedText(e);
+    const intptr_t skipEnd = e->send(SCI_GETSELECTIONEND, 0, 0);
+    // Com uma seleção só, a próxima substitui a atual. Com várias, a atual sai e a próxima entra.
+    const bool single = e->send(SCI_GETSELECTIONS, 0, 0) <= 1;
+    if (!single) e->send(SCI_DROPSELECTIONN, static_cast<uintptr_t>(e->send(SCI_GETMAINSELECTION, 0, 0)), 0);
+    for (const auto& h : occurrences(e, needle, matchCase, wholeWord)) {
+        if (h.first < skipEnd) continue;
+        if (single) {
+            e->send(SCI_SETSEL, static_cast<uintptr_t>(h.first), h.second);
+        } else {
+            e->send(SCI_ADDSELECTION, static_cast<uintptr_t>(h.second), h.first);
+        }
+        return;
+    }
+}
+
+void multiSelectUndo(ScintillaEditBase* e) {
+    if (e->send(SCI_GETSELECTIONS, 0, 0) > 1) {
+        e->send(SCI_DROPSELECTIONN, static_cast<uintptr_t>(e->send(SCI_GETMAINSELECTION, 0, 0)), 0);
+    }
+}
+
+void markWordWithStyle(ScintillaEditBase* e, int style) {
+    if (!selectWordIfNone(e)) return;
+    FindOptions opts;
+    opts.text = selectedText(e);
+    opts.wholeWord = true;
+    markAll(e, opts, style);
+}
+
 }  // namespace FindOps

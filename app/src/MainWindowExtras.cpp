@@ -69,6 +69,22 @@ bool MainWindow::writeCopy(ScintillaEditBase* e, const std::string& path) {
     return true;
 }
 
+// Linhas marcadas (bookmarks): copiar, recortar e apagar.
+void MainWindow::copyBookmarkedLines(bool alsoDelete) {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const std::string text = FindOps::bookmarkedLines(e, true);
+    if (text.empty()) return;
+    QGuiApplication::clipboard()->setText(QString::fromUtf8(text.c_str()));
+    if (alsoDelete) FindOps::deleteBookmarkedLines(e, true);
+    updateStatus();
+}
+
+void MainWindow::deleteLinesByBookmark(bool marked) {
+    if (ScintillaEditBase* e = currentEditor()) FindOps::deleteBookmarkedLines(e, marked);
+    updateStatus();
+}
+
 bool MainWindow::reloadEditor(ScintillaEditBase* e) {
     auto it = docs_.find(e);
     if (it == docs_.end() || it->second.path.empty()) return false;

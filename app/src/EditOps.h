@@ -14,11 +14,13 @@ std::vector<std::string> trimBoth(std::vector<std::string> lines);
 std::vector<std::string> removeEmptyLines(std::vector<std::string> lines, bool alsoBlank);
 std::vector<std::string> removeDuplicateLines(std::vector<std::string> lines, bool consecutiveOnly);
 
-enum class SortMode { Lexicographic, CaseInsensitive, Integer, Length, Reverse };
+enum class SortMode { Lexicographic, CaseInsensitive, Integer, Length, Reverse, DecimalComma, DecimalDot, Locale, Random };
 std::vector<std::string> sortLines(std::vector<std::string> lines, SortMode mode, bool ascending);
 
 std::string tabsToSpaces(const std::string& line, int tabWidth);
 std::string spacesToTabsLeading(const std::string& line, int tabWidth);
+// Espaços em qualquer lugar da linha que cruzam uma parada de tabulação viram tabulações.
+std::string spacesToTabsAll(const std::string& line, int tabWidth);
 
 std::string invertCase(const std::string& text);
 std::string properCase(const std::string& text, bool forceLowerRest);

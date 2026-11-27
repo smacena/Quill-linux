@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "EditOps.h"
 
+#include <QCollator>
 #include <QDateTime>
 #include <QLocale>
 
@@ -120,8 +121,71 @@ std::vector<std::string> sortLines(std::vector<std::string> lines, SortMode mode
                 return ascending ? a.size() < b.size() : b.size() < a.size();
             });
             return lines;
+        case SortMode::DecimalComma:
+        case SortMode::DecimalDot: {
+            // Número no começo da linha, com vírgula ou ponto decimal. Linhas sem número valem 0.
+            const bool comma = mode == SortMode::DecimalComma;
+            auto valueOf = [comma](std::string s) {
+                if (comma) std::replace(s.begin(), s.end(), ',', '.');
+                return std::strtod(s.c_str(), nullptr);
+            };
+            std::stable_sort(lines.begin(), lines.end(), [&](const std::string& a, const std::string& b) {
+                return ascending ? valueOf(a) < valueOf(b) : valueOf(b) < valueOf(a);
+            });
+            return lines;
+        }
+        case SortMode::Locale: {
+            // Ordem de texto da língua do sistema (acentos e maiúsculas conforme o idioma).
+            QCollator collator{QLocale()};
+            std::stable_sort(lines.begin(), lines.end(), [&](const std::string& a, const std::string& b) {
+                const int c = collator.compare(QString::fromUtf8(a.data(), static_cast<int>(a.size())),
+                                               QString::fromUtf8(b.data(), static_cast<int>(b.size())));
+                return ascending ? c < 0 : c > 0;
+            });
+            return lines;
+        }
+        case SortMode::Random: {
+            std::random_device rd;
+            std::mt19937 rng(rd());
+            std::shuffle(lines.begin(), lines.end(), rng);
+            return lines;
+        }
     }
     return lines;
+}
+
+std::string spacesToTabsAll(const std::string& line, int tabWidth) {
+    if (tabWidth <= 0) return line;
+    std::string out;
+    int column = 0;
+    size_t i = 0;
+    while (i < line.size()) {
+        if (line[i] == '\t') {
+            out += '\t';
+            column = (column / tabWidth + 1) * tabWidth;
+            ++i;
+        } else if (line[i] == ' ') {
+            size_t j = i;
+            while (j < line.size() && line[j] == ' ') ++j;
+            const int start = column;
+            const int end = column + static_cast<int>(j - i);
+            // Tabulações que cabem entre o início e o fim da sequência; o resto continua em espaços.
+            const int tabs = end / tabWidth - start / tabWidth;
+            if (tabs > 0) {
+                out.append(static_cast<size_t>(tabs), '\t');
+                out.append(static_cast<size_t>(end - (end / tabWidth) * tabWidth), ' ');
+            } else {
+                out.append(j - i, ' ');
+            }
+            column = end;
+            i = j;
+        } else {
+            out += line[i];
+            column += 1;
+            ++i;
+        }
+    }
+    return out;
 }
 
 std::string tabsToSpaces(const std::string& line, int tabWidth) {

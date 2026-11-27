@@ -154,6 +154,8 @@ private:
     bool writeCopy(ScintillaEditBase* editor, const std::string& path);
     std::string documentText(ScintillaEditBase* editor) const;
     void copyDocumentNames(bool fullPaths);
+    void copyBookmarkedLines(bool alsoDelete);
+    void deleteLinesByBookmark(bool marked);
     std::vector<std::string> closedPaths_;
     void setLanguage(const std::string& lexer, const std::string& label);
     std::string languageForPath(const std::string& path, std::string& label);

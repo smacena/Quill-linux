@@ -120,16 +120,16 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_EDIT_LINE_UP`
 - [x] `IDM_EDIT_LOWERCASE`
 - [~] `IDM_EDIT_LTR`
-- [ ] `IDM_EDIT_MULTISELECTALL`
-- [ ] `IDM_EDIT_MULTISELECTALLMATCHCASE`
-- [ ] `IDM_EDIT_MULTISELECTALLMATCHCASEWHOLEWORD`
-- [ ] `IDM_EDIT_MULTISELECTALLWHOLEWORD`
-- [ ] `IDM_EDIT_MULTISELECTNEXT`
-- [ ] `IDM_EDIT_MULTISELECTNEXTMATCHCASE`
-- [ ] `IDM_EDIT_MULTISELECTNEXTMATCHCASEWHOLEWORD`
-- [ ] `IDM_EDIT_MULTISELECTNEXTWHOLEWORD`
-- [ ] `IDM_EDIT_MULTISELECTSSKIP`
-- [ ] `IDM_EDIT_MULTISELECTUNDO`
+- [x] `IDM_EDIT_MULTISELECTALL`
+- [x] `IDM_EDIT_MULTISELECTALLMATCHCASE`
+- [x] `IDM_EDIT_MULTISELECTALLMATCHCASEWHOLEWORD`
+- [x] `IDM_EDIT_MULTISELECTALLWHOLEWORD`
+- [x] `IDM_EDIT_MULTISELECTNEXT` (sem seleção: seleciona a palavra sob o cursor)
+- [x] `IDM_EDIT_MULTISELECTNEXTMATCHCASE`
+- [x] `IDM_EDIT_MULTISELECTNEXTMATCHCASEWHOLEWORD`
+- [x] `IDM_EDIT_MULTISELECTNEXTWHOLEWORD`
+- [x] `IDM_EDIT_MULTISELECTSSKIP` (pula a ocorrência atual)
+- [x] `IDM_EDIT_MULTISELECTUNDO`
 - [~] `IDM_EDIT_OPENSELECTEDFILEFOLDERINEXPLORER` [A]
 - [~] `IDM_EDIT_OPENSELECTEDFILETOEDIT`
 - [x] `IDM_EDIT_PASTE`
@@ -152,10 +152,10 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_EDIT_SENTENCECASE_BLEND`
 - [x] `IDM_EDIT_SENTENCECASE_FORCE`
 - [x] `IDM_EDIT_SETREADONLYFORALLDOCS`
-- [ ] `IDM_EDIT_SORTLINES_DECIMALCOMMA_ASCENDING`
-- [ ] `IDM_EDIT_SORTLINES_DECIMALCOMMA_DESCENDING`
-- [ ] `IDM_EDIT_SORTLINES_DECIMALDOT_ASCENDING`
-- [ ] `IDM_EDIT_SORTLINES_DECIMALDOT_DESCENDING`
+- [x] `IDM_EDIT_SORTLINES_DECIMALCOMMA_ASCENDING`
+- [x] `IDM_EDIT_SORTLINES_DECIMALCOMMA_DESCENDING`
+- [x] `IDM_EDIT_SORTLINES_DECIMALDOT_ASCENDING`
+- [x] `IDM_EDIT_SORTLINES_DECIMALDOT_DESCENDING`
 - [x] `IDM_EDIT_SORTLINES_INTEGER_ASCENDING`
 - [x] `IDM_EDIT_SORTLINES_INTEGER_DESCENDING`
 - [x] `IDM_EDIT_SORTLINES_LENGTH_ASCENDING`
@@ -164,14 +164,14 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_EDIT_SORTLINES_LEXICOGRAPHIC_DESCENDING`
 - [x] `IDM_EDIT_SORTLINES_LEXICO_CASE_INSENS_ASCENDING`
 - [x] `IDM_EDIT_SORTLINES_LEXICO_CASE_INSENS_DESCENDING`
-- [ ] `IDM_EDIT_SORTLINES_LOCALE_ASCENDING`
-- [ ] `IDM_EDIT_SORTLINES_LOCALE_DESCENDING`
-- [ ] `IDM_EDIT_SORTLINES_RANDOMLY`
+- [x] `IDM_EDIT_SORTLINES_LOCALE_ASCENDING`
+- [x] `IDM_EDIT_SORTLINES_LOCALE_DESCENDING`
+- [x] `IDM_EDIT_SORTLINES_RANDOMLY`
 - [x] `IDM_EDIT_SORTLINES_REVERSE_ORDER`
 - [ ] `IDM_EDIT_SPLIT_LINES`
 - [ ] `IDM_EDIT_STREAM_COMMENT`
 - [ ] `IDM_EDIT_STREAM_UNCOMMENT`
-- [ ] `IDM_EDIT_SW2TAB_ALL`
+- [x] `IDM_EDIT_SW2TAB_ALL` (espaços que cruzam uma parada de tabulação)
 - [x] `IDM_EDIT_SW2TAB_LEADING`
 - [x] `IDM_EDIT_TAB2SW`
 - [x] `IDM_EDIT_TOGGLEREADONLY`
@@ -192,10 +192,10 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_SEARCH_CLEARALLMARKS`
 - [x] `IDM_SEARCH_CLEAR_BOOKMARKS`
 - [ ] `IDM_SEARCH_CLEAR_CHANGE_HISTORY`
-- [ ] `IDM_SEARCH_COPYMARKEDLINES`
-- [ ] `IDM_SEARCH_CUTMARKEDLINES`
-- [ ] `IDM_SEARCH_DELETEMARKEDLINES`
-- [ ] `IDM_SEARCH_DELETEUNMARKEDLINES`
+- [x] `IDM_SEARCH_COPYMARKEDLINES`
+- [x] `IDM_SEARCH_CUTMARKEDLINES`
+- [x] `IDM_SEARCH_DELETEMARKEDLINES`
+- [x] `IDM_SEARCH_DELETEUNMARKEDLINES`
 - [x] `IDM_SEARCH_FIND`
 - [ ] `IDM_SEARCH_FINDCHARINRANGE`
 - [ ] `IDM_SEARCH_FINDINCREMENT`
@@ -218,7 +218,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_SEARCH_GOTOMATCHINGBRACE`
 - [ ] `IDM_SEARCH_GOTONEXTFOUND`
 - [ ] `IDM_SEARCH_GOTOPREVFOUND`
-- [ ] `IDM_SEARCH_INVERSEMARKS`
+- [x] `IDM_SEARCH_INVERSEMARKS`
 - [ ] `IDM_SEARCH_MARK`
 - [x] `IDM_SEARCH_MARKALLEXT1`
 - [x] `IDM_SEARCH_MARKALLEXT2`
@@ -226,11 +226,11 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_SEARCH_MARKALLEXT4`
 - [x] `IDM_SEARCH_MARKALLEXT5`
 - [ ] `IDM_SEARCH_MARKEDTOCLIP`
-- [ ] `IDM_SEARCH_MARKONEEXT1`
-- [ ] `IDM_SEARCH_MARKONEEXT2`
-- [ ] `IDM_SEARCH_MARKONEEXT3`
-- [ ] `IDM_SEARCH_MARKONEEXT4`
-- [ ] `IDM_SEARCH_MARKONEEXT5`
+- [x] `IDM_SEARCH_MARKONEEXT1` (marca a palavra sob o cursor ou a seleção)
+- [x] `IDM_SEARCH_MARKONEEXT2` (marca a palavra sob o cursor ou a seleção)
+- [x] `IDM_SEARCH_MARKONEEXT3` (marca a palavra sob o cursor ou a seleção)
+- [x] `IDM_SEARCH_MARKONEEXT4` (marca a palavra sob o cursor ou a seleção)
+- [x] `IDM_SEARCH_MARKONEEXT5` (marca a palavra sob o cursor ou a seleção)
 - [x] `IDM_SEARCH_NEXT_BOOKMARK`
 - [ ] `IDM_SEARCH_PASTEMARKEDLINES`
 - [x] `IDM_SEARCH_PREV_BOOKMARK`
@@ -777,7 +777,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [ ] Pesquisar a seleção na web (`IDM_SEARCH_SEARCHONINTERNET`) e escolher o mecanismo (`IDD_PREFERENCE_SUB_SEARCHENGINE`)
 - [ ] Preencher o campo de busca com a seleção (`IDD_FILL_FIND_FIELD_GRP_STATIC`)
 - [ ] Marcações coloridas em cinco estilos, com navegação entre elas
-- [ ] Copiar, apagar e recortar linhas marcadas (`CUTMARKEDLINES` e equivalentes)
+- [x] Copiar, apagar e recortar linhas marcadas (`CUTMARKEDLINES` e equivalentes)
 
 
 ## 10. Linguagens, estilos e temas
@@ -797,15 +797,15 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 ## 10a. Linguagens (96, de `langs.model.xml`)
 
-- [ ] `normal`
+- [x] `normal`
 - [~] `actionscript`
 - [~] `ada`
-- [ ] `asm`
-- [ ] `asn1`
+- [~] `asm` (lexer do Lexilla)
+- [~] `asn1` (lexer do Lexilla)
 - [~] `asp`
 - [~] `autoit`
 - [~] `avs`
-- [ ] `baanc`
+- [~] `baanc` (lexer do Lexilla)
 - [~] `bash`
 - [~] `batch`
 - [~] `blitzbasic`
@@ -815,18 +815,18 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] `cobol`
 - [~] `csound`
 - [~] `coffeescript`
-- [ ] `cpp`
-- [ ] `cs`
+- [~] `cpp` (lexer do Lexilla)
+- [~] `cs` (lexer do Lexilla)
 - [~] `css`
 - [~] `d`
 - [~] `diff`
-- [ ] `erlang`
+- [~] `erlang` (lexer do Lexilla)
 - [~] `errorlist`
 - [~] `escseq`
 - [~] `escript`
 - [~] `forth`
 - [~] `fortran`
-- [ ] `fortran77`
+- [~] `fortran77` (lexer do Lexilla)
 - [~] `freebasic`
 - [ ] `go`
 - [~] `gui4cli`
@@ -834,15 +834,15 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] `hollywood`
 - [~] `html`
 - [~] `ini`
-- [ ] `inno`
+- [~] `inno` (lexer do Lexilla)
 - [~] `ihex`
 - [~] `java`
 - [~] `javascript`
-- [ ] `javascript.js`
-- [ ] `json`
-- [ ] `json5`
+- [~] `javascript.js` (lexer do Lexilla)
+- [~] `json` (lexer do Lexilla)
+- [~] `json5` (lexer do Lexilla)
 - [~] `jsp`
-- [ ] `kix`
+- [~] `kix` (lexer do Lexilla)
 - [~] `lisp`
 - [~] `latex`
 - [~] `lua`
@@ -861,19 +861,19 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] `php`
 - [~] `postscript`
 - [~] `powershell`
-- [ ] `props`
+- [~] `props` (lexer do Lexilla)
 - [~] `purebasic`
 - [~] `python`
 - [~] `gdscript`
 - [~] `r`
 - [~] `raku`
 - [~] `rebol`
-- [ ] `registry`
+- [~] `registry` (lexer do Lexilla)
 - [ ] `rc`
 - [~] `ruby`
 - [~] `rust`
 - [~] `sas`
-- [ ] `scheme`
+- [~] `scheme` (lexer do Lexilla)
 - [~] `smalltalk`
 - [ ] `fcST`
 - [~] `spice`
@@ -884,7 +884,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] `tehex`
 - [~] `tex`
 - [~] `toml`
-- [ ] `vb`
+- [~] `vb` (lexer do Lexilla)
 - [~] `txt2tags`
 - [~] `typescript`
 - [~] `verilog`
