@@ -1280,6 +1280,14 @@ int runSelfTest() {
             check(MainWindow::cloudFolder().isEmpty(), "nuvem: sem o ponteiro, volta ao normal");
             qputenv("HOME", oldHome);
         }
+        {   // Acessibilidade: o editor e a barra de ferramentas têm nome para o leitor de tela
+            ScintillaEditBase* ae = pw.newDocument();
+            check(!ae->accessibleName().isEmpty(), "acessibilidade: o editor tem nome acessível");
+            QToolBar* atb = pw.findChild<QToolBar*>();
+            check(atb && !atb->accessibleName().isEmpty(), "acessibilidade: a barra de ferramentas tem nome acessível");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+        }
         {   // shortcuts.xml: importa e exporta os atalhos dos comandos conhecidos
             writeBytes(d + "/shortcuts.xml",
                        "<NotepadPlus><InternalCommands><Shortcut id=\"41001\" Ctrl=\"yes\" Alt=\"yes\" Shift=\"no\" Key=\"78\" />"

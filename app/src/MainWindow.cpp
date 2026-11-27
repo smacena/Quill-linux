@@ -718,6 +718,9 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
     editor->send(SCI_SETRECTANGULARSELECTIONMODIFIER, SCMOD_ALT, 0);
     editor->send(SCI_SETVIRTUALSPACEOPTIONS, SCVS_RECTANGULARSELECTION, 0);
 
+    // Acessibilidade (AT-SPI): o leitor de tela anuncia o editor com um nome.
+    editor->setAccessibleName(tr("Text editor"));
+    editor->setAccessibleDescription(tr("Editing area of the document"));
     // Fonte de largura fixa do sistema, até um tema trazer a dele.
     {
         const QByteArray fixed = QFontDatabase::systemFont(QFontDatabase::FixedFont).family().toUtf8();

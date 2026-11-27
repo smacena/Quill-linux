@@ -24,7 +24,7 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [x] Associação dos tipos de texto e código (`text/plain`, `text/x-*`, `application/xml`, `application/json`, `text/markdown`) [A]
 - [x] Comando `quill` no `PATH`
 - [n/a] Release separado, com tag `linux-vX.Y.Z` e workflow próprio (o projeto é pessoal e não é publicado; decisão do dono)
-- [ ] Pacote AppImage
+- [ ] Pacote AppImage (o script `packaging/appimage/build-appimage.sh` está escrito e NÃO foi executado: ele baixa e roda o linuxdeploy, binário de terceiros, e a execução foi bloqueada; falta o dono autorizar)
 - [x] Pacote `.tar.gz` (decidido: instalação universal)
 - [x] Pacote `.deb` (decidido)
 - [~] Dados do usuário em `~/.config/quill` e `~/.local/share/quill` (XDG) [A] (configurações em ~/.config/Quill; dados em ~/.local/share/quill)
@@ -1371,7 +1371,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [x] Teste de abrir muitos arquivos de uma vez
 - [~] Teste de importação das configurações do Notepad++ (seção 14) (autoteste com config.xml e sessão XML)
 - [x] CI no Linux (GitHub Actions, Ubuntu)
-- [ ] Acessibilidade por AT-SPI e navegação completa pelo teclado
+- [~] Acessibilidade por AT-SPI e navegação completa pelo teclado (os controles do Qt já falam AT-SPI; o editor e a barra têm nome acessível; menus com atalhos de teclado; não testado com leitor de tela)
 
 
 ## 20. Plano de desenvolvimento

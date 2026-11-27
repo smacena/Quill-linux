@@ -596,6 +596,7 @@ void MainWindow::setToolBarIconSize(int px) {
 void MainWindow::createToolBar() {
     QToolBar* bar = addToolBar(tr("Standard"));
     toolBar_ = bar;
+    bar->setAccessibleName(tr("Toolbar"));
     bar->setMovable(false);
     QSettings prefs("Quill", "Quill");  // Preferências: Barra de ferramentas
     bar->setIconSize(QSize(prefs.value("toolbarIconSize", 24).toInt(), prefs.value("toolbarIconSize", 24).toInt()));
