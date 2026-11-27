@@ -58,6 +58,13 @@ void multiSelectSkip(ScintillaEditBase* editor, bool matchCase, bool wholeWord);
 void multiSelectUndo(ScintillaEditBase* editor);
 // Marca a palavra sob o cursor (ou a seleção) com um dos cinco estilos.
 void markWordWithStyle(ScintillaEditBase* editor, int style);
+// Destaque das ocorrências da seleção (indicador próprio) e dos parênteses correspondentes.
+void highlightSelection(ScintillaEditBase* editor);
+void highlightBraces(ScintillaEditBase* editor);
+// Autocompletar: palavras do documento que começam como a palavra antes do cursor.
+void autoCompleteWords(ScintillaEditBase* editor);
+// Oculta as linhas da seleção, ou mostra todas de novo.
+void hideSelectedLines(ScintillaEditBase* editor, bool hide);
 // Vai à próxima (ou à anterior) faixa marcada com o estilo; com ele, dá a volta no documento.
 bool gotoMark(ScintillaEditBase* editor, int style, bool next);
 // Texto das faixas marcadas com o estilo (0: todos), uma por linha. Sem repetir trechos sobrepostos.

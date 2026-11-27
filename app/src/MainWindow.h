@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 #include <utility>
 #include <vector>
 #include <string>
@@ -98,6 +99,8 @@ private:
     void dropEvent(QDropEvent* event) override;
 public:
     void setSessionEnabled(bool enabled) { sessionEnabled_ = enabled; }
+    bool sessionEnabled() const { return sessionEnabled_; }
+    void setMonitoring(bool on) { monitoring_ = on; }
     void loadPlugins(const std::string& directory);
     void startPlugins();
     int pluginCount() const;
@@ -146,6 +149,8 @@ public:
     int cursorLineAt(int index) const;           // base 0; -1 se não existir
     int cursorColumnAt(int index) const;         // base 0; -1 se não existir
     bool isTabBarHidden() const;
+    bool tabBarIsVertical() const;   // a barra de abas está à esquerda
+    bool tabBarExpanding() const;    // as abas ocupam a largura da barra
     // Salva o documento atual em outro caminho (Salvar como, ou Salvar uma cópia como).
     bool saveCurrentPathAs(const std::string& path, bool asCopy);
     // Cor padrão do editor (formato Scintilla/COLORREF), de fundo ou de texto.
@@ -165,10 +170,22 @@ private:
     std::string documentText(ScintillaEditBase* editor) const;
     void copyDocumentNames(bool fullPaths);
     void copyBookmarkedLines(bool alsoDelete);
+    void togglePinAt(int index);
+    void closeAllButPinned();
+    void showTabMenu(const QPoint& pos);
+    void showSummary();
+    void createToolBar();
+    std::set<ScintillaEditBase*> pinned_;  // abas fixadas (Fixar aba)
+    bool dblClickClose_ = false;           // duplo clique na aba fecha a aba
+    bool eventFilter(QObject* watched, QEvent* event) override;
+    void createHelpMenu();
+    void commentLines(bool comment);
+    void commentStream(bool comment);
     void deleteLinesByBookmark(bool marked);
     void copyMarkedText(int style);
     void beginEndSelect(bool columnMode);
     intptr_t beginSelect_ = -1;  // posição marcada por Início/Fim de seleção; -1 se nenhuma
+    bool monitoring_ = false;    // monitoramento: vai ao fim do documento quando o arquivo muda no disco
     std::vector<std::string> closedPaths_;
     void setLanguage(const std::string& lexer, const std::string& label);
     std::string languageForPath(const std::string& path, std::string& label);

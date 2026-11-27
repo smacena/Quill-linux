@@ -4,7 +4,9 @@
 #include "FindOps.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstring>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -490,6 +492,106 @@ std::string markedText(ScintillaEditBase* e, int style) {
         covered = r.second;
     }
     return out;
+}
+
+namespace {
+
+constexpr int kSelectionIndicator = 14;  // destaque da seleção; os estilos de marca usam 8 a 12
+
+// Texto entre duas posições (UTF-8).
+std::string rangeText(ScintillaEditBase* e, intptr_t from, intptr_t to) {
+    if (to <= from) return {};
+    std::string buf(static_cast<size_t>(to - from) + 1, '\0');
+    Sci_TextRangeFull range{};
+    range.chrg.cpMin = static_cast<decltype(range.chrg.cpMin)>(from);
+    range.chrg.cpMax = static_cast<decltype(range.chrg.cpMax)>(to);
+    range.lpstrText = buf.data();
+    e->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
+    buf.resize(static_cast<size_t>(to - from));
+    return buf;
+}
+
+bool isWordByte(char c) {
+    return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_' || static_cast<unsigned char>(c) >= 0x80;
+}
+
+}  // namespace
+
+void highlightSelection(ScintillaEditBase* e) {
+    e->send(SCI_SETINDICATORCURRENT, kSelectionIndicator, 0);
+    e->send(SCI_INDICATORCLEARRANGE, 0, e->send(SCI_GETLENGTH, 0, 0));
+    const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
+    const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
+    if (t <= s || t - s > 200) return;  // seleção vazia ou longa demais: não destaca
+    const std::string needle = rangeText(e, s, t);
+    if (needle.find_first_of("\r\n") != std::string::npos) return;
+    e->send(SCI_INDICSETSTYLE, kSelectionIndicator, INDIC_ROUNDBOX);
+    e->send(SCI_INDICSETFORE, kSelectionIndicator, 0x808080);
+    e->send(SCI_SETINDICATORVALUE, 1, 0);
+    for (const auto& h : occurrences(e, needle, true, false)) {
+        e->send(SCI_INDICATORFILLRANGE, static_cast<uintptr_t>(h.first), h.second - h.first);
+    }
+}
+
+void highlightBraces(ScintillaEditBase* e) {
+    const intptr_t pos = e->send(SCI_GETCURRENTPOS, 0, 0);
+    const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
+    intptr_t brace = -1;
+    for (const intptr_t p : {pos, pos - 1}) {  // antes e depois do cursor
+        if (p < 0 || p >= length) continue;
+        const char ch = static_cast<char>(e->send(SCI_GETCHARAT, static_cast<uintptr_t>(p), 0));
+        if (ch != '\0' && std::strchr("()[]{}", ch) != nullptr) {
+            brace = p;
+            break;
+        }
+    }
+    if (brace < 0) {
+        e->send(SCI_BRACEHIGHLIGHT, static_cast<uintptr_t>(-1), -1);
+        return;
+    }
+    const intptr_t match = e->send(SCI_BRACEMATCH, static_cast<uintptr_t>(brace), 0);
+    if (match < 0) {
+        e->send(SCI_BRACEBADLIGHT, static_cast<uintptr_t>(brace), 0);
+    } else {
+        e->send(SCI_BRACEHIGHLIGHT, static_cast<uintptr_t>(brace), match);
+    }
+}
+
+void autoCompleteWords(ScintillaEditBase* e) {
+    const auto pos = static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0));
+    const intptr_t start = e->send(SCI_WORDSTARTPOSITION, pos, 1);
+    const std::string prefix = rangeText(e, start, static_cast<intptr_t>(pos));
+    const std::string text = bookmarkDocText(e);
+    std::set<std::string> words;
+    size_t i = 0;
+    while (i < text.size()) {
+        if (!isWordByte(text[i])) {
+            ++i;
+            continue;
+        }
+        size_t j = i;
+        while (j < text.size() && isWordByte(text[j])) ++j;
+        const std::string w = text.substr(i, j - i);
+        if (w.size() > prefix.size() && w.compare(0, prefix.size(), prefix) == 0) words.insert(w);
+        i = j;
+    }
+    if (words.empty()) return;
+    std::string list;
+    for (const auto& w : words) {
+        if (!list.empty()) list += ' ';
+        list += w;
+    }
+    e->send(SCI_AUTOCSHOW, prefix.size(), reinterpret_cast<intptr_t>(list.c_str()));
+}
+
+void hideSelectedLines(ScintillaEditBase* e, bool hide) {
+    if (hide) {
+        const intptr_t first = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETSELECTIONSTART, 0, 0)), 0);
+        const intptr_t last = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETSELECTIONEND, 0, 0)), 0);
+        e->send(SCI_HIDELINES, static_cast<uintptr_t>(first), last);
+    } else {
+        e->send(SCI_SHOWLINES, 0, e->send(SCI_GETLINECOUNT, 0, 0) - 1);
+    }
 }
 
 }  // namespace FindOps

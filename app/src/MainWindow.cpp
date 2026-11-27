@@ -98,6 +98,9 @@ MainWindow::MainWindow(QWidget* parent)
         if (index >= 0) notifyPlugins(NPPN_BUFFERACTIVATED, static_cast<uintptr_t>(index));
     });
     connect(tabs_->tabBar(), &QTabBar::tabMoved, this, [this](int, int) { notifyPlugins(NPPN_DOCORDERCHANGED); });
+    tabs_->tabBar()->installEventFilter(this);
+    tabs_->tabBar()->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(tabs_->tabBar(), &QWidget::customContextMenuRequested, this, [this](const QPoint& p) { showTabMenu(p); });
 
     languageLabel_ = new QLabel(this);
     for (QLabel* label : {posLabel_, lengthLabel_, eolLabel_, encodingLabel_, modeLabel_, languageLabel_}) {
@@ -150,6 +153,8 @@ void MainWindow::createMenus() {
     createLanguageMenu();
     createExtraMenus();
     createToolsAndMacroMenus();
+    createHelpMenu();
+    createToolBar();
     g_hostInstance = this;
     createViewExtras();
     setAcceptDrops(true);
@@ -418,6 +423,21 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     QAction* beginEndColumn = edit->addAction(tr("Begin/End Select in Column Mode"));
     connect(beginEndColumn, &QAction::triggered, this, [this]() { beginEndSelect(true); });
 
+    // Comentários pelo marcador da linguagem (linhas e blocos).
+    QAction* blockComment = edit->addAction(tr("Block Comment"));
+    connect(blockComment, &QAction::triggered, this, [this]() { commentLines(true); });
+    QAction* blockUncomment = edit->addAction(tr("Block Uncomment"));
+    connect(blockUncomment, &QAction::triggered, this, [this]() { commentLines(false); });
+    QAction* streamCommentAction = edit->addAction(tr("Stream Comment"));
+    connect(streamCommentAction, &QAction::triggered, this, [this]() { commentStream(true); });
+    QAction* streamUncommentAction = edit->addAction(tr("Stream Uncomment"));
+    connect(streamUncommentAction, &QAction::triggered, this, [this]() { commentStream(false); });
+    QAction* autocomplete = edit->addAction(tr("Autocomplete Word"));
+    autocomplete->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return));
+    connect(autocomplete, &QAction::triggered, this, [this]() {
+        if (ScintillaEditBase* e = currentEditor()) FindOps::autoCompleteWords(e);
+    });
+
     // Maiúsculas e minúsculas.
     QMenu* caseMenu = edit->addMenu(tr("Convert Case To"));
     action(caseMenu, tr("UPPERCASE"), onEditor([](ScintillaEditBase* e) { e->send(SCI_UPPERCASE, 0, 0); }));
@@ -497,7 +517,11 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         updateTab(editor);
         updateStatus();
     });
-    connect(editor, &ScintillaEditBase::updateUi, this, [this](Scintilla::Update) { updateStatus(); });
+    connect(editor, &ScintillaEditBase::updateUi, this, [this, editor](Scintilla::Update) {
+        updateStatus();
+        FindOps::highlightSelection(editor);
+        FindOps::highlightBraces(editor);
+    });
     connect(editor, &ScintillaEditBase::macroRecord, this, [this](Scintilla::Message m, Scintilla::uptr_t w, Scintilla::sptr_t l) {
         if (recording_) macro_.push_back({static_cast<unsigned int>(m), static_cast<uintptr_t>(w), static_cast<intptr_t>(l)});
     });
@@ -605,6 +629,7 @@ bool MainWindow::saveEditor(ScintillaEditBase* editor, const std::string& path) 
 
     const int index = indexOf(editor);
     if (index >= 0) notifyPlugins(NPPN_FILEBEFORESAVE, static_cast<uintptr_t>(index));
+    QDir().mkpath(QFileInfo(QString::fromStdString(path)).absolutePath());  // cria a pasta do destino, se faltar
     std::string error;
     if (!writeTextFile(path, out, error)) {
         QMessageBox::warning(this, tr("Quill"), QString::fromStdString(error));
@@ -671,6 +696,7 @@ bool MainWindow::closeTab(int index) {
     notifyPlugins(NPPN_FILEBEFORECLOSE, static_cast<uintptr_t>(index));
     tabs_->removeTab(index);
     docs_.erase(editor);
+    pinned_.erase(editor);
     editor->deleteLater();
     notifyPlugins(NPPN_FILECLOSED);
     updateStatus();
@@ -811,6 +837,12 @@ void MainWindow::createViewMenu() {
     view->addSeparator();
 
     // Caracteres e quebras.
+    act(tr("Align Wrapped Lines"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
+        e->send(SCI_SETWRAPINDENTMODE, SC_WRAPINDENT_SAME, 0);
+    }));
+    act(tr("Default Wrapped Lines Indent"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
+        e->send(SCI_SETWRAPINDENTMODE, SC_WRAPINDENT_FIXED, 0);
+    }));
     act(tr("Show All Characters"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
         const bool on = e->send(SCI_GETVIEWEOL, 0, 0) == 0;
         e->send(SCI_SETVIEWWS, on ? SCWS_VISIBLEALWAYS : SCWS_INVISIBLE, 0);
@@ -1306,6 +1338,30 @@ void MainWindow::setTabBarHidden(bool hidden) {
 
 void MainWindow::setTrayVisible(bool visible) {
     if (!tray_) tray_ = new QSystemTrayIcon(windowIcon(), this);
+    if (!tray_->contextMenu()) {
+        // Menu da bandeja: ativar, novo, novo e colar, abrir e fechar.
+        QMenu* m = new QMenu(this);
+        auto item = [this, m](const QString& text, auto fn) {
+            QAction* a = m->addAction(text);
+            connect(a, &QAction::triggered, this, fn);
+        };
+        item(tr("Activate"), [this]() {
+            showNormal();
+            raise();
+            activateWindow();
+        });
+        item(tr("New Document"), [this]() { newDocument(); });
+        item(tr("New and Paste"), [this]() {
+            newDocument();
+            if (ScintillaEditBase* e = currentEditor()) e->send(SCI_PASTE, 0, 0);
+        });
+        item(tr("Open File..."), [this]() {
+            const QString p = QFileDialog::getOpenFileName(this, tr("Open"));
+            if (!p.isEmpty()) openFile(p);
+        });
+        item(tr("Close"), [this]() { close(); });
+        tray_->setContextMenu(m);
+    }
     if (visible) tray_->show(); else tray_->hide();
 }
 

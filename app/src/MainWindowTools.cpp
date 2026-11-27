@@ -17,10 +17,13 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QMouseEvent>
+#include <QToolBar>
 #include <QMimeData>
 #include <QProcess>
 #include <QSettings>
 #include <QSystemTrayIcon>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QUrl>
 
@@ -30,6 +33,7 @@
 #include "FindOps.h"
 #include "MainWindow.h"
 #include "PluginInterface.h"
+#include "QuillSdkVersion.h"
 #include "ScintillaEditBase.h"
 
 namespace {
@@ -98,6 +102,14 @@ void MainWindow::rebuildRecentMenu() {
         rebuildRecentMenu();
     });
     recentMenu_->addAction(clear);
+    QAction* openAll = new QAction(tr("Open All Recent Files"), recentMenu_);
+    QObject::connect(openAll, &QAction::triggered, recentMenu_, [this]() {
+        const QStringList paths = QSettings("Quill", "Quill").value("recentFiles").toStringList();
+        for (const QString& p : paths) {
+            if (QFileInfo::exists(p)) openFile(p);  // arquivos que sumiram ficam de fora, sem aviso
+        }
+    });
+    recentMenu_->addAction(openAll);
 }
 
 // ---------------------------------------------------------------- sessão
@@ -147,10 +159,72 @@ void MainWindow::onFileChanged(const QString& path) {
         if (QString::fromStdString(doc.path) == path) {
             notifyPlugins(NPPN_GLOBALMODIFIED, static_cast<uintptr_t>(indexOf(editor)));
             reloadEditor(editor);
+            if (monitoring_) editor->send(SCI_GOTOPOS, static_cast<uintptr_t>(editor->send(SCI_GETLENGTH, 0, 0)), 0);
             if (QFileInfo::exists(path)) watcher_->addPath(path);
             break;
         }
     }
+}
+
+// ---------------------------------------------------------------- barra de ferramentas e eventos
+
+// Barra padrão com os comandos que já existem nos menus (sem personalização).
+void MainWindow::createToolBar() {
+    QToolBar* bar = addToolBar(tr("Standard"));
+    bar->setMovable(false);
+    const QStringList names = {QStringLiteral("New"), QStringLiteral("Open..."), QStringLiteral("Save"),
+                               QStringLiteral("Cut"), QStringLiteral("Copy"), QStringLiteral("Paste"),
+                               QStringLiteral("Undo"), QStringLiteral("Redo")};
+    for (const QString& name : names) {
+        for (QAction* a : findChildren<QAction*>()) {
+            if (QString(a->text()).remove('&') == name) {
+                bar->addAction(a);
+                break;
+            }
+        }
+    }
+}
+
+// Duplo clique numa aba fecha a aba (quando a opção está ligada).
+bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
+    if (watched == tabs_->tabBar() && dblClickClose_ && event->type() == QEvent::MouseButtonDblClick) {
+        const auto* mouse = static_cast<QMouseEvent*>(event);
+        const int index = tabs_->tabBar()->tabAt(mouse->position().toPoint());
+        if (index >= 0) {
+            closeTab(index);
+            return true;
+        }
+    }
+    return QMainWindow::eventFilter(watched, event);
+}
+
+// ---------------------------------------------------------------- menu Ajuda
+
+void MainWindow::createHelpMenu() {
+    QMenu* help = menuBar()->addMenu(tr("&Help"));
+    const QString repo = QStringLiteral("https://github.com/smacena/quill-linux");
+    QAction* project = help->addAction(tr("Quill Project Page"));
+    connect(project, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo)); });
+    QAction* updates = help->addAction(tr("Check for Updates..."));  // só abre a página de releases
+    connect(updates, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo + "/releases")); });
+    QAction* helpPage = help->addAction(tr("Help"));
+    connect(helpPage, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo + "#readme")); });
+    help->addSeparator();
+    QAction* args = help->addAction(tr("Command Line Arguments"));
+    connect(args, &QAction::triggered, this, [this]() {
+        QMessageBox::information(this, tr("Quill"),
+            tr("-nosession, -ro, -noPlugin, -v, -alwaysOnTop, -notabbar, -systemtray, -fullReadOnly, "
+               "-titleAdd=<texto>, -monitor, -loadingTime, -multiInst"));
+    });
+    QAction* debug = help->addAction(tr("Debug Info"));
+    connect(debug, &QAction::triggered, this, [this]() {
+        QMessageBox::information(this, tr("Quill"),
+            tr("Quill %1\nAPI de plugins %2\nQt %3\nPlugins carregados: %4")
+                .arg(QStringLiteral(QUILL_SDK_VERSION_STRING))
+                .arg(QUILL_SDK_API_VERSION)
+                .arg(QString::fromLatin1(qVersion()))
+                .arg(pluginCount()));
+    });
 }
 
 // ---------------------------------------------------------------- arrastar e soltar
@@ -292,6 +366,16 @@ void MainWindow::createToolsAndMacroMenus() {
 
     // Configurações: ícone na bandeja.
     QMenu* settings = menuBar()->addMenu(tr("&Settings"));
+    QAction* remember = new QAction(tr("Remember Last Session"), settings);
+    remember->setCheckable(true);
+    remember->setChecked(sessionEnabled_);
+    QObject::connect(remember, &QAction::toggled, settings, [this](bool on) { sessionEnabled_ = on; });
+    settings->addAction(remember);
+    QAction* pluginsFolder = new QAction(tr("Open Plugins Folder"), settings);
+    QObject::connect(pluginsFolder, &QAction::triggered, settings, [this]() {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(QDir::homePath() + "/.local/share/quill/plugins"));
+    });
+    settings->addAction(pluginsFolder);
     QAction* tray = new QAction(tr("System Tray Icon"), settings);
     tray->setCheckable(true);
     QObject::connect(tray, &QAction::toggled, settings, [this](bool on) {
@@ -322,6 +406,23 @@ void MainWindow::createViewExtras() {
             e->send(SCI_SETCONTROLCHARSYMBOL, on ? 0 : 0xB7, 0);
         }
     }, true);
+    act(tr("Refresh Tab Bar"), [this]() { tabs_->tabBar()->update(); }, false);
+    act(tr("Monitoring (tail -f)"), [this]() { monitoring_ = !monitoring_; }, true);
+    // Itens marcáveis: o valor novo vem no sinal triggered(bool).
+    act(tr("Vertical Tab Bar"), [this](bool on) { tabs_->setTabPosition(on ? QTabWidget::West : QTabWidget::North); }, true);
+    act(tr("Reduce Tab Bar Width"), [this](bool on) { tabs_->tabBar()->setExpanding(!on); }, true);
+    act(tr("Double-Click to Close Tab"), [this](bool on) { dblClickClose_ = on; }, true);
+    act(tr("Post-It Mode"), [this](bool on) {  // sempre por cima, sem barra de abas
+        setAlwaysOnTop(on);
+        setTabBarHidden(on);
+    }, true);
+    act(tr("Hide Selected Lines"), [this]() {
+        if (ScintillaEditBase* e = currentEditor()) FindOps::hideSelectedLines(e, true);
+    }, false);
+    act(tr("Show All Lines"), [this]() {
+        if (ScintillaEditBase* e = currentEditor()) FindOps::hideSelectedLines(e, false);
+    }, false);
+    act(tr("Summary..."), [this]() { showSummary(); }, false);
     act(tr("Lock Tab Bar"), [this]() { tabs_->setMovable(!tabs_->isMovable()); }, true);
     // Marcadores de dobra (estilo da margem de dobra).
     struct FoldStyle { const char* name; int open; int closed; };

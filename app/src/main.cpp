@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QApplication>
+#include <QElapsedTimer>
 #include <QTimer>
 #include <cstring>
 
@@ -53,11 +54,20 @@ int main(int argc, char* argv[]) {
         if (std::strcmp(argv[i], "-systemtray") == 0) window.setTrayVisible(true);
         if (std::strcmp(argv[i], "-fullReadOnly") == 0) window.setFullReadOnly(true);
         if (std::strncmp(argv[i], "-titleAdd=", 10) == 0) window.setTitleSuffix(QString::fromLocal8Bit(argv[i] + 10));
+        if (std::strcmp(argv[i], "-monitor") == 0) window.setMonitoring(true);
+        // -multiInst: cada execução já abre a própria janela, então a opção não muda nada.
     }
     if (files.isEmpty() && !noSession) {
         window.restoreLastSession();
     }
+    const bool loadingTime = [&]() {
+        for (int i = 1; i < argc; ++i) if (std::strcmp(argv[i], "-loadingTime") == 0) return true;
+        return false;
+    }();
+    QElapsedTimer loadTimer;
+    loadTimer.start();
     window.openFilesFromCommandLine(files, readOnly);
+    if (loadingTime) std::fprintf(stderr, "[quill] carregamento: %lld ms\n", static_cast<long long>(loadTimer.elapsed()));
     if (smoke) {
         QTimer::singleShot(0, &app, &QCoreApplication::quit);
     }

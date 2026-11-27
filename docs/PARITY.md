@@ -57,7 +57,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_FILE_CLOSE`
 - [x] `IDM_FILE_CLOSEALL`
 - [x] `IDM_FILE_CLOSEALL_BUT_CURRENT`
-- [ ] `IDM_FILE_CLOSEALL_BUT_PINNED`
+- [x] `IDM_FILE_CLOSEALL_BUT_PINNED`
 - [~] `IDM_FILE_CLOSEALL_TOLEFT`
 - [~] `IDM_FILE_CLOSEALL_TORIGHT`
 - [~] `IDM_FILE_CLOSEALL_UNCHANGED`
@@ -88,9 +88,9 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_EDIT_BEGINENDSELECT_COLUMNMODE`
 - [~] `IDM_EDIT_BLANKLINEABOVECURRENT`
 - [x] `IDM_EDIT_BLANKLINEBELOWCURRENT`
-- [ ] `IDM_EDIT_BLOCK_COMMENT`
+- [~] `IDM_EDIT_BLOCK_COMMENT` (linguagens da tabela de comentários)
 - [ ] `IDM_EDIT_BLOCK_COMMENT_SET`
-- [ ] `IDM_EDIT_BLOCK_UNCOMMENT`
+- [~] `IDM_EDIT_BLOCK_UNCOMMENT` (linguagens da tabela de comentários)
 - [ ] `IDM_EDIT_CHANGESEARCHENGINE`
 - [ ] `IDM_EDIT_CHAR_PANEL`
 - [x] `IDM_EDIT_CLEARREADONLYFORALLDOCS`
@@ -169,8 +169,8 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_EDIT_SORTLINES_RANDOMLY`
 - [x] `IDM_EDIT_SORTLINES_REVERSE_ORDER`
 - [ ] `IDM_EDIT_SPLIT_LINES`
-- [ ] `IDM_EDIT_STREAM_COMMENT`
-- [ ] `IDM_EDIT_STREAM_UNCOMMENT`
+- [~] `IDM_EDIT_STREAM_COMMENT` (linguagens com comentário de bloco na tabela)
+- [~] `IDM_EDIT_STREAM_UNCOMMENT` (linguagens com comentário de bloco na tabela)
 - [x] `IDM_EDIT_SW2TAB_ALL` (espaços que cruzam uma parada de tabulação)
 - [x] `IDM_EDIT_SW2TAB_LEADING`
 - [x] `IDM_EDIT_TAB2SW`
@@ -262,11 +262,11 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_VIEW_DOCLIST`
 - [ ] `IDM_VIEW_DOC_MAP`
 - [x] `IDM_VIEW_DRAWTABBAR_CLOSEBOTTUN`
-- [ ] `IDM_VIEW_DRAWTABBAR_DBCLK2CLOSE`
+- [~] `IDM_VIEW_DRAWTABBAR_DBCLK2CLOSE`
 - [ ] `IDM_VIEW_DRAWTABBAR_INACTIVETAB`
 - [ ] `IDM_VIEW_DRAWTABBAR_MULTILINE`
 - [x] `IDM_VIEW_DRAWTABBAR_TOPBAR`
-- [ ] `IDM_VIEW_DRAWTABBAR_VERTICAL`
+- [x] `IDM_VIEW_DRAWTABBAR_VERTICAL`
 - [x] `IDM_VIEW_EDGENONE`
 - [x] `IDM_VIEW_EOL`
 - [ ] `IDM_VIEW_FILEBROWSER`
@@ -288,7 +288,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_VIEW_FOLD_CURRENT` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
 - [x] `IDM_VIEW_FULLSCREENTOGGLE`
 - [ ] `IDM_VIEW_FUNC_LIST`
-- [ ] `IDM_VIEW_HIDELINES`
+- [~] `IDM_VIEW_HIDELINES`
 - [x] `IDM_VIEW_INDENT_GUIDE`
 - [ ] `IDM_VIEW_IN_CHROME`
 - [ ] `IDM_VIEW_IN_EDGE`
@@ -296,18 +296,18 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [n/a] `IDM_VIEW_IN_IE` (Internet Explorer não existe no Linux)
 - [x] `IDM_VIEW_LINENUMBER`
 - [~] `IDM_VIEW_LOCKTABBAR`
-- [ ] `IDM_VIEW_LWALIGN`
-- [ ] `IDM_VIEW_LWDEF`
-- [ ] `IDM_VIEW_MONITORING`
+- [x] `IDM_VIEW_LWALIGN`
+- [x] `IDM_VIEW_LWDEF`
+- [~] `IDM_VIEW_MONITORING` (vai ao fim quando o arquivo muda no disco)
 - [~] `IDM_VIEW_NPC`
 - [ ] `IDM_VIEW_NPC_CCUNIEOL`
 - [ ] `IDM_VIEW_POSTIT`
 - [ ] `IDM_VIEW_PROJECT_PANEL_1`
 - [ ] `IDM_VIEW_PROJECT_PANEL_2`
 - [ ] `IDM_VIEW_PROJECT_PANEL_3`
-- [ ] `IDM_VIEW_REDUCETABBAR`
-- [ ] `IDM_VIEW_REFRESHTABAR`
-- [ ] `IDM_VIEW_SUMMARY`
+- [x] `IDM_VIEW_REDUCETABBAR`
+- [~] `IDM_VIEW_REFRESHTABAR` (redesenha a barra de abas)
+- [~] `IDM_VIEW_SUMMARY`
 - [ ] `IDM_VIEW_SWITCHTO_DOCLIST`
 - [ ] `IDM_VIEW_SWITCHTO_FILEBROWSER`
 - [ ] `IDM_VIEW_SWITCHTO_FUNC_LIST`
@@ -537,10 +537,10 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_SETTING_EDITCONTEXTMENU`
 - [ ] `IDM_SETTING_IMPORTPLUGIN` [A]
 - [ ] `IDM_SETTING_IMPORTSTYLETHEMES`
-- [ ] `IDM_SETTING_OPENPLUGINSDIR` [A]
+- [~] `IDM_SETTING_OPENPLUGINSDIR` [A] (abre a pasta de plugins no gerenciador de arquivos)
 - [ ] `IDM_SETTING_PLUGINADM` [A]
 - [ ] `IDM_SETTING_PREFERENCE`
-- [ ] `IDM_SETTING_REMEMBER_LAST_SESSION`
+- [x] `IDM_SETTING_REMEMBER_LAST_SESSION`
 - [ ] `IDM_SETTING_SHORTCUT_MAPPER`
 - [ ] `IDM_SETTING_SHORTCUT_MAPPER_MACRO`
 - [ ] `IDM_SETTING_SHORTCUT_MAPPER_RUN`
@@ -587,56 +587,56 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ### 2.13 Menu da bandeja (5)
 
-- [ ] `IDM_SYSTRAYPOPUP_ACTIVATE` [A]
-- [ ] `IDM_SYSTRAYPOPUP_CLOSE` [A]
-- [ ] `IDM_SYSTRAYPOPUP_NEWDOC` [A]
-- [ ] `IDM_SYSTRAYPOPUP_NEW_AND_PASTE` [A]
-- [ ] `IDM_SYSTRAYPOPUP_OPENFILE` [A]
+- [~] `IDM_SYSTRAYPOPUP_ACTIVATE` [A]
+- [~] `IDM_SYSTRAYPOPUP_CLOSE` [A]
+- [~] `IDM_SYSTRAYPOPUP_NEWDOC` [A]
+- [~] `IDM_SYSTRAYPOPUP_NEW_AND_PASTE` [A]
+- [~] `IDM_SYSTRAYPOPUP_OPENFILE` [A]
 
 ### 2.14 Ajuda, links e atualização (12)
 
-- [ ] `IDM_CMDLINEARGUMENTS`
+- [~] `IDM_CMDLINEARGUMENTS` (abre a lista de opções em uma caixa)
 - [ ] `IDM_CONFUPDATERPROXY` [A]
-- [ ] `IDM_DEBUGINFO`
+- [~] `IDM_DEBUGINFO` (caixa com versões)
 - [ ] `IDM_FORUM`
-- [ ] `IDM_HELP`
+- [~] `IDM_HELP` (abre o README)
 - [ ] `IDM_HOMESWEETHOME`
 - [ ] `IDM_ONLINEDOCUMENT`
 - [ ] `IDM_ONLINESUPPORT`
 - [ ] `IDM_PLUGINSHOME`
-- [ ] `IDM_PROJECTPAGE`
-- [ ] `IDM_UPDATE_NPP` [A] (decidido: verificar release no GitHub, sem instalar sozinho)
+- [~] `IDM_PROJECTPAGE` (abre o repositório)
+- [~] `IDM_UPDATE_NPP` [A] (decidido: verificar release no GitHub, sem instalar sozinho) (só abre a página de releases; não verifica nem instala)
 - [ ] `IDM_WIKIFAQ`
 
 ### 2.15 Outros (6)
 
-- [ ] `IDM_CLEAN_RECENT_FILE_LIST`
+- [x] `IDM_CLEAN_RECENT_FILE_LIST`
 - [ ] `IDM_EXPORT_FUNC_LIST_AND_QUIT`
 - [ ] `IDM_FOCUS_ON_FOUND_RESULTS`
 - [ ] `IDM_LANGSTYLE_CONFIG_DLG`
-- [ ] `IDM_OPEN_ALL_RECENT_FILE`
-- [ ] `IDM_PINTAB`
+- [x] `IDM_OPEN_ALL_RECENT_FILE`
+- [x] `IDM_PINTAB`
 
 
 ## 3. Janela principal
 
 - [~] Título com nome do arquivo e asterisco de alterado (falta a indicação de somente leitura)
 - [x] Barra de menus
-- [ ] Barra de ferramentas com botões configuráveis (`toolbarButtonsConf.xml`)
+- [~] Barra de ferramentas com botões configuráveis (`toolbarButtonsConf.xml`)
 - [~] Barra de abas: arrastar para reordenar e botão fechar (faltam ícones, duplo clique e opções de layout, `IDD_PREFERENCE_SUB_TABBAR`)
 - [~] Barra de status: posição do cursor, tamanho, linhas, fim de linha, codificação e modo INS/SOBR (falta a linguagem)
 - [ ] Vistas divididas (duas vistas, horizontal e vertical), com `IDM_VIEW_*`
 - [ ] Painéis acoplados à esquerda, à direita e embaixo, com abas, fixar e ocultar (`DockingWnd`)
 - [~] Margens do editor: números de linha, dobras, marcadores e símbolos
 - [ ] Menu de contexto do editor (`contextMenu.xml`)
-- [ ] Menu de contexto das abas (`tabContextMenu_example.xml`)
+- [~] Menu de contexto das abas (`tabContextMenu_example.xml`)
 - [~] Tela cheia
 - [~] Modo sem distrações (`IDM_VIEW_DISTRACTIONFREE` e equivalentes)
-- [ ] Modo Post-it (confirmado: `&Post-It`)
+- [~] Modo Post-it (confirmado: `&Post-It`)
 - [~] Sempre no topo (`-alwaysOnTop`)
 - [~] Ícone na bandeja do sistema (`-systemtray`, `WinControls/TrayIcon`) [A]
 - [~] Ocultar a barra de abas (`-notabbar`)
-- [ ] Modo multi-instância (`-multiInst`)
+- [~] Modo multi-instância (`-multiInst`)
 
 
 ## 4. Diálogos e painéis (39 IDs em `resource.h`)
@@ -739,9 +739,9 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [ ] Aviso ao abrir caminho de rede (`IDD_NETWORKPATHWARNINGBOX`) [A]
 - [~] Arrastar e soltar arquivos na janela para abrir
 - [ ] Arquivos grandes: carregamento com ajustes de desempenho (`IDD_PREFERENCE_SUB_PERFORMANCE`, `-loadingTime`, `-qSpeed`)
-- [ ] Criar pasta ao salvar (`IDD_CREATE_DIRECTORY`)
+- [x] Criar pasta ao salvar (`IDD_CREATE_DIRECTORY`)
 - [ ] Caminho e nome do arquivo em `IDD_FILERELOCALIZER_DIALOG` (localizar arquivo movido)
-- [ ] Aviso de salvar tudo e de salvar ou não (`IDD_DOSAVEALLBOX`, `IDD_DOSAVEORNOTBOX`)
+- [~] Aviso de salvar tudo e de salvar ou não (`IDD_DOSAVEALLBOX`, `IDD_DOSAVEORNOTBOX`)
 
 
 ## 8. Edição (comportamentos além do menu)
@@ -749,50 +749,50 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] Modo coluna com Alt e arrastar (e o Editor de colunas, `IDD_COLUMNEDIT`)
 - [~] Múltiplos cursores e seleções simultâneas
 - [~] Espaço virtual (confirmado: `Enable virtual space`)
-- [ ] Indentação automática; tabulações ou espaços por linguagem (`IDD_PREFERENCE_SUB_INDENTATION`)
-- [ ] Destaque do delimitador correspondente e ir para o par
-- [ ] Destaque das ocorrências da palavra selecionada (`IDD_PREFERENCE_SUB_HIGHLIGHTING`)
+- [~] Indentação automática; tabulações ou espaços por linguagem (`IDD_PREFERENCE_SUB_INDENTATION`)
+- [~] Destaque do delimitador correspondente e ir para o par
+- [x] Destaque das ocorrências da palavra selecionada (`IDD_PREFERENCE_SUB_HIGHLIGHTING`)
 - [~] Guias de indentação
-- [ ] Dobra de código pela margem, com níveis (`FOLD_1..8`, `UNFOLD_1..8`)
+- [~] Dobra de código pela margem, com níveis (`FOLD_1..8`, `UNFOLD_1..8`)
 - [x] Números de linha
 - [~] Mostrar espaços, fim de linha e todos os caracteres
 - [ ] Zoom com Ctrl + roda do mouse (confirmado: `Ctrl+Mouse Wheel`)
 - [~] Quebra de linha com símbolo
 - [ ] Régua e borda de largura (`IDD_PREFERENCE_SUB_MARGING_BORDER_EDGE`)
 - [ ] Caracteres de palavra e delimitadores de seleção (`IDD_PREFERENCE_SUB_DELIMITER`, aviso `IDD_STATIC_WORDCHAR_WARNING`)
-- [ ] Autocompletar: palavras, funções pela lista de APIs (`installer/APIs`, 34 arquivos), caminhos e dica de parâmetros
-- [ ] Inserir data e hora em formatos curto, longo e personalizado (`IDD_DATETIMEFORMAT_*`)
-- [ ] Remover e converter fim de linha
-- [ ] Ir para linha (`IDD_GOLINE`) e ir para caractere
+- [~] Autocompletar: palavras, funções pela lista de APIs (`installer/APIs`, 34 arquivos), caminhos e dica de parâmetros
+- [~] Inserir data e hora em formatos curto, longo e personalizado (`IDD_DATETIMEFORMAT_*`)
+- [~] Remover e converter fim de linha
+- [~] Ir para linha (`IDD_GOLINE`) e ir para caractere
 
 
 ## 9. Pesquisar
 
-- [ ] Localizar e substituir em uma janela só (`IDD_FIND_REPLACE_DLG`), com modos de localizar, substituir, em arquivos e marcar
+- [x] Localizar e substituir em uma janela só (`IDD_FIND_REPLACE_DLG`), com modos de localizar, substituir, em arquivos e marcar
 - [ ] Localizar em arquivos: filtros, pastas, recursivo e painel de resultados
-- [ ] Localizar tudo, com contagem de ocorrências
+- [~] Localizar tudo, com contagem de ocorrências
 - [ ] Busca incremental ao digitar
 - [ ] Busca estendida: `\n`, `\r`, `\t`, `\0`, `\d`, `\x`, `\u` (confirmado em `FindReplaceDlg.cpp`)
 - [ ] Opção para `.` casar quebra de linha (confirmado: `. matches newline`)
-- [ ] Pesquisar a seleção na web (`IDM_SEARCH_SEARCHONINTERNET`) e escolher o mecanismo (`IDD_PREFERENCE_SUB_SEARCHENGINE`)
-- [ ] Preencher o campo de busca com a seleção (`IDD_FILL_FIND_FIELD_GRP_STATIC`)
-- [ ] Marcações coloridas em cinco estilos, com navegação entre elas
+- [~] Pesquisar a seleção na web (`IDM_SEARCH_SEARCHONINTERNET`) e escolher o mecanismo (`IDD_PREFERENCE_SUB_SEARCHENGINE`)
+- [~] Preencher o campo de busca com a seleção (`IDD_FILL_FIND_FIELD_GRP_STATIC`)
+- [x] Marcações coloridas em cinco estilos, com navegação entre elas
 - [x] Copiar, apagar e recortar linhas marcadas (`CUTMARKEDLINES` e equivalentes)
 
 
 ## 10. Linguagens, estilos e temas
 
-- [ ] **Linguagens**: 96 em `langs.model.xml`. Lista completa na seção 10a
-- [ ] **Lexers**: 128 arquivos em `lexilla/lexers`, usados pelas linguagens acima
+- [~] **Linguagens**: 96 em `langs.model.xml`. Lista completa na seção 10a
+- [~] **Lexers**: 128 arquivos em `lexilla/lexers`, usados pelas linguagens acima
 - [ ] **Linguagem definida pelo usuário (UDL)**: editor completo (palavras-chave, delimitadores, comentários, operadores, números, dobra e estilos), importar e exportar XML (`userDefineLang.xml`, `IDD_USER_DEFINE_BOX`)
 - [ ] **Configurador de estilos** por linguagem (`IDD_STYLER_DLG`) e **estilos globais** (`IDD_GLOBAL_STYLER_DLG`)
 - [ ] **Temas de estilo**: 22 em `PowerEditor/installer/themes` (lista na seção 10b)
 - [ ] **Modo escuro** com tema próprio (`DarkModeDefault.xml`)
 - [ ] **Listas de funções**: 48 parsers em `installer/functionList`
 - [ ] **APIs de autocompletar**: 34 arquivos em `installer/APIs`
-- [ ] Associação de extensões a linguagens (`IDD_PREFERENCE_SUB_LANGUAGE`)
+- [~] Associação de extensões a linguagens (`IDD_PREFERENCE_SUB_LANGUAGE`)
 - [ ] Tags HTML e XML: destaque da tag correspondente e fechamento automático
-- [ ] Idioma do menu Linguagem, com os itens `IDM_LANG_*` (seção 2.6)
+- [~] Idioma do menu Linguagem, com os itens `IDM_LANG_*` (seção 2.6)
 
 
 ## 10a. Linguagens (96, de `langs.model.xml`)
@@ -1179,11 +1179,11 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 - [~] `-fullReadOnly`
 - [ ] `-fullReadOnlySavingForbidden`
 - [ ] `-lLANG`
-- [ ] `-loadingTime`
-- [ ] `-monitor`
+- [~] `-loadingTime` (sem tela de tempo; efeito descrito na Ajuda)
+- [~] `-monitor` (liga o monitoramento ao abrir)
 - [ ] `-monitoringMode`
 - [ ] `-moveFolder`
-- [ ] `-multiInst`
+- [~] `-multiInst` (sem tela de tempo; efeito descrito na Ajuda)
 - [~] `-noPlugin`
 - [~] `-nosession`
 - [~] `-notabbar`

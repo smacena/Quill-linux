@@ -19,6 +19,7 @@
 #include <QTextDocument>
 #include <QUrl>
 
+#include <QTabBar>
 #include <cctype>
 #include <string>
 #include <vector>
@@ -69,6 +70,68 @@ bool MainWindow::writeCopy(ScintillaEditBase* e, const std::string& path) {
     return true;
 }
 
+bool MainWindow::tabBarIsVertical() const {
+    return tabs_->tabPosition() == QTabWidget::West;
+}
+
+bool MainWindow::tabBarExpanding() const {
+    return tabs_->tabBar()->expanding();
+}
+
+// Fixar aba: a aba fixada não fecha com "Fechar todas, exceto fixadas".
+void MainWindow::togglePinAt(int index) {
+    ScintillaEditBase* e = editorAt(index);
+    if (!e) return;
+    if (!pinned_.erase(e)) pinned_.insert(e);
+}
+
+void MainWindow::closeAllButPinned() {
+    for (int i = tabs_->count() - 1; i >= 0; --i) {
+        ScintillaEditBase* e = editorAt(i);
+        if (e && pinned_.count(e) == 0) closeTab(i);
+    }
+    if (tabs_->count() == 0) newDocument();
+}
+
+// Menu da aba (botão direito sobre a aba).
+void MainWindow::showTabMenu(const QPoint& pos) {
+    const int index = tabs_->tabBar()->tabAt(pos);
+    if (index < 0) return;
+    QMenu menu(this);
+    QAction* close = menu.addAction(tr("Close"));
+    QAction* pin = menu.addAction(pinned_.count(editorAt(index)) ? tr("Unpin Tab") : tr("Pin Tab"));
+    QAction* copyPath = menu.addAction(tr("Copy File Path"));
+    QAction* chosen = menu.exec(tabs_->tabBar()->mapToGlobal(pos));
+    if (chosen == close) {
+        closeTab(index);
+    } else if (chosen == pin) {
+        togglePinAt(index);
+    } else if (chosen == copyPath) {
+        QGuiApplication::clipboard()->setText(QString::fromStdString(documentPathAt(index)));
+    }
+}
+
+// Resumo do documento: caracteres, palavras, linhas e bytes.
+void MainWindow::showSummary() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const std::string text = documentText(e);
+    long words = 0;
+    bool inWord = false;
+    for (const unsigned char c : text) {
+        const bool space = std::isspace(c) != 0;
+        if (!space && !inWord) ++words;
+        inWord = !space;
+    }
+    const long chars = QString::fromUtf8(text.data(), static_cast<int>(text.size())).length();
+    QMessageBox::information(this, tr("Summary"),
+        tr("Characters: %1\nWords: %2\nLines: %3\nBytes (UTF-8): %4")
+            .arg(chars)
+            .arg(words)
+            .arg(e->send(SCI_GETLINECOUNT, 0, 0))
+            .arg(static_cast<qlonglong>(text.size())));
+}
+
 // Texto marcado com um estilo (0: todos) para a área de transferência.
 void MainWindow::copyMarkedText(int style) {
     ScintillaEditBase* e = currentEditor();
@@ -102,6 +165,103 @@ void MainWindow::beginEndSelect(bool columnMode) {
         e->send(SCI_SETRECTANGULARSELECTIONCARET, static_cast<uintptr_t>(caret), 0);
     } else {
         e->send(SCI_SETSEL, static_cast<uintptr_t>(anchor), caret);
+    }
+    updateStatus();
+}
+
+namespace {
+
+// Marcadores de comentário por lexer do Lexilla. Linguagem fora da tabela não tem comentário.
+struct CommentTokens {
+    const char* line;   // comentário de linha, com o espaço depois ("" se não há)
+    const char* open;   // comentário de bloco: abertura
+    const char* close;  // comentário de bloco: fechamento
+};
+
+CommentTokens commentTokensFor(const std::string& lexer) {
+    if (lexer == "cpp" || lexer == "cppnocase") return {"// ", "/* ", " */"};
+    if (lexer == "css") return {"", "/* ", " */"};
+    if (lexer == "hypertext" || lexer == "xml") return {"", "<!-- ", " -->"};
+    if (lexer == "lua" || lexer == "sql" || lexer == "vhdl" || lexer == "ada") return {"-- ", "", ""};
+    if (lexer == "lisp" || lexer == "asm" || lexer == "au3") return {"; ", "", ""};
+    if (lexer == "vb") return {"' ", "", ""};
+    if (lexer == "batch") return {"REM ", "", ""};
+    if (lexer == "python" || lexer == "bash" || lexer == "perl" || lexer == "ruby" || lexer == "props" ||
+        lexer == "makefile" || lexer == "cmake" || lexer == "powershell" || lexer == "yaml" || lexer == "r" ||
+        lexer == "toml") {
+        return {"# ", "", ""};
+    }
+    return {"", "", ""};
+}
+
+std::string lexerNameOf(ScintillaEditBase* e) {
+    char buf[64] = {0};
+    e->send(SCI_GETLEXERLANGUAGE, 0, reinterpret_cast<intptr_t>(buf));
+    return buf;
+}
+
+}  // namespace
+
+// Comentário de linha em cada linha da seleção (ou na linha do cursor). Desfaz com a mesma ação.
+void MainWindow::commentLines(bool comment) {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const CommentTokens t = commentTokensFor(lexerNameOf(e));
+    if (t.line[0] == '\0') return;
+    const std::string token = t.line;                             // "// "
+    const std::string bare = token.substr(0, token.size() - 1);  // "//"
+    const int index = indexOf(e);
+    const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
+    const intptr_t en = e->send(SCI_GETSELECTIONEND, 0, 0);
+    const intptr_t first = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(s), 0);
+    const intptr_t last = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(en), 0);
+    e->send(SCI_BEGINUNDOACTION, 0, 0);
+    // De trás para a frente: inserir ou apagar numa linha não muda a posição das anteriores.
+    for (intptr_t line = last; line >= first; --line) {
+        const intptr_t start = e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line), 0);
+        if (comment) {
+            e->send(SCI_INSERTTEXT, static_cast<uintptr_t>(start), reinterpret_cast<intptr_t>(token.c_str()));
+            continue;
+        }
+        const intptr_t end = e->send(SCI_GETLINEENDPOSITION, static_cast<uintptr_t>(line), 0);
+        const std::string text = textBetweenAt(index, start, end);
+        const size_t p = text.find_first_not_of(" \t");
+        if (p == std::string::npos || text.compare(p, bare.size(), bare) != 0) continue;
+        size_t len = bare.size();
+        if (p + len < text.size() && text[p + len] == ' ') ++len;
+        e->send(SCI_DELETERANGE, static_cast<uintptr_t>(start + static_cast<intptr_t>(p)), static_cast<intptr_t>(len));
+    }
+    e->send(SCI_ENDUNDOACTION, 0, 0);
+    updateStatus();
+}
+
+// Comentário de bloco em volta da seleção. Só desfaz se a seleção começa e termina com os marcadores.
+void MainWindow::commentStream(bool comment) {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const CommentTokens t = commentTokensFor(lexerNameOf(e));
+    if (t.open[0] == '\0') return;
+    const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
+    const intptr_t en = e->send(SCI_GETSELECTIONEND, 0, 0);
+    if (s == en) return;
+    const std::string open = t.open;
+    const std::string close = t.close;
+    if (comment) {
+        e->send(SCI_BEGINUNDOACTION, 0, 0);
+        e->send(SCI_INSERTTEXT, static_cast<uintptr_t>(en), reinterpret_cast<intptr_t>(close.c_str()));
+        e->send(SCI_INSERTTEXT, static_cast<uintptr_t>(s), reinterpret_cast<intptr_t>(open.c_str()));
+        e->send(SCI_ENDUNDOACTION, 0, 0);
+    } else {
+        const std::string text = textBetweenAt(indexOf(e), s, en);
+        const bool hasOpen = text.compare(0, open.size(), open) == 0;
+        const bool hasClose = text.size() >= open.size() + close.size() &&
+                              text.compare(text.size() - close.size(), close.size(), close) == 0;
+        if (!hasOpen || !hasClose) return;
+        e->send(SCI_BEGINUNDOACTION, 0, 0);
+        e->send(SCI_DELETERANGE, static_cast<uintptr_t>(en - static_cast<intptr_t>(close.size())),
+                static_cast<intptr_t>(close.size()));
+        e->send(SCI_DELETERANGE, static_cast<uintptr_t>(s), static_cast<intptr_t>(open.size()));
+        e->send(SCI_ENDUNDOACTION, 0, 0);
     }
     updateStatus();
 }
@@ -245,6 +405,8 @@ void MainWindow::createExtraMenus() {
                 notifyPlugins(NPPN_FILEDELETEFAILED, index);
             }
         });
+        add(tr("Pin Tab"), [this]() { togglePinAt(tabs_->currentIndex()); });
+        add(tr("Close All But Pinned"), [this]() { closeAllButPinned(); });
         add(tr("Restore Last Closed File"), [this]() {
             if (closedPaths_.empty()) return;
             const std::string path = closedPaths_.back();

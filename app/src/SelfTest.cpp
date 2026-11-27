@@ -10,6 +10,7 @@
 #include <QCryptographicHash>
 #include <QGuiApplication>
 #include <QLocale>
+#include <QSettings>
 #include <QFile>
 #include <QTemporaryDir>
 
@@ -470,6 +471,86 @@ int runSelfTest() {
         const std::wstring savedW = quill::utf8_to_wide((d + "/saved.txt").toStdString());
         check(quill_host_send_message(nullptr, NPPM_SAVECURRENTFILEAS, FALSE, reinterpret_cast<LPARAM>(savedW.c_str())) == TRUE
               && QFile::exists(d + "/saved.txt"), "NPPM_SAVECURRENTFILEAS grava em outro caminho");
+        w.markAllSavedForTests();
+    }
+
+    // Arquivos recentes, lembrar a sessão e comentários pelo marcador da linguagem.
+    {
+        writeBytes(d + "/ra.txt", std::string("a\n"));
+        writeBytes(d + "/rb.txt", std::string("b\n"));
+        w.openFile(d + "/ra.txt");
+        w.openFile(d + "/rb.txt");
+        w.markAllSavedForTests();
+        w.closeAll();
+        check(w.triggerAction("Open All Recent Files") && w.activatePath((d + "/ra.txt").toStdString())
+              && w.activatePath((d + "/rb.txt").toStdString()), "abrir todos os arquivos recentes");
+        w.markAllSavedForTests();
+        w.closeAll();
+        check(w.triggerAction("Clear Recent Files") && QSettings("Quill", "Quill").value("recentFiles").toStringList().isEmpty(),
+              "limpar a lista de arquivos recentes");
+
+        check(w.triggerAction("Remember Last Session") && !w.sessionEnabled(), "lembrar a última sessão pode ser desligado");
+        w.triggerAction("Remember Last Session");
+        check(w.sessionEnabled(), "lembrar a última sessão volta a ligar");
+
+        w.newDocument();
+        ScintillaEditBase* cm = w.currentEditor();
+        w.triggerAction("C++");
+        cm->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb"));
+        cm->send(SCI_SETSEL, 0, cm->send(SCI_GETLENGTH, 0, 0));
+        check(w.triggerAction("Block Comment") && textOf(cm) == "// a\n// b", "comentário de linha em cada linha");
+        cm->send(SCI_SETSEL, 0, cm->send(SCI_GETLENGTH, 0, 0));
+        check(w.triggerAction("Block Uncomment") && textOf(cm) == "a\nb", "descomentar as linhas");
+        cm->send(SCI_SETSEL, 0, 1);
+        check(w.triggerAction("Stream Comment") && textOf(cm) == "/* a */\nb", "comentário de bloco em volta da seleção");
+        cm->send(SCI_SETSEL, 0, 7);
+        check(w.triggerAction("Stream Uncomment") && textOf(cm) == "a\nb", "descomentar o bloco");
+        w.markAllSavedForTests();
+    }
+
+    // Destaque da seleção, ocultar linhas, linhas quebradas, barra de abas, fixar abas e pasta ao salvar.
+    {
+        w.newDocument();
+        ScintillaEditBase* hl = w.currentEditor();
+        hl->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo bar foo"));
+        hl->send(SCI_SETSEL, 0, 3);
+        FindOps::highlightSelection(hl);
+        check(hl->send(SCI_INDICATORVALUEAT, 14, 8) != 0 && hl->send(SCI_INDICATORVALUEAT, 14, 4) == 0,
+              "destaque das ocorrências da palavra selecionada");
+
+        hl->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc"));
+        hl->send(SCI_SETSEL, 2, 3);
+        check(w.triggerAction("Hide Selected Lines") && hl->send(SCI_GETLINEVISIBLE, 1, 0) == 0,
+              "ocultar as linhas da seleção");
+        check(w.triggerAction("Show All Lines") && hl->send(SCI_GETLINEVISIBLE, 1, 0) != 0, "mostrar todas as linhas");
+
+        check(w.triggerAction("Align Wrapped Lines") && hl->send(SCI_GETWRAPINDENTMODE, 0, 0) == SC_WRAPINDENT_SAME,
+              "alinhar as linhas quebradas");
+        check(w.triggerAction("Default Wrapped Lines Indent") && hl->send(SCI_GETWRAPINDENTMODE, 0, 0) == SC_WRAPINDENT_FIXED,
+              "recuo padrão das linhas quebradas");
+
+        check(w.triggerAction("Vertical Tab Bar") && w.tabBarIsVertical(), "barra de abas na vertical");
+        w.triggerAction("Vertical Tab Bar");
+        check(!w.tabBarIsVertical(), "barra de abas volta para cima");
+        check(w.triggerAction("Reduce Tab Bar Width") && !w.tabBarExpanding(), "barra de abas com largura reduzida");
+        w.triggerAction("Reduce Tab Bar Width");
+
+        w.newDocument();
+        ScintillaEditBase* pinnedDoc = w.currentEditor();
+        check(w.triggerAction("Pin Tab"), "fixar a aba atual");
+        w.newDocument();
+        w.newDocument();
+        w.markAllSavedForTests();  // sem alterações, fechar não pergunta nada
+        w.triggerAction("Close All But Pinned");
+        check(w.tabCount() == 1 && w.documentFor(pinnedDoc) != nullptr,
+              "fechar todas, exceto as fixadas, mantém a aba fixada");
+        w.markAllSavedForTests();
+        w.closeAll();
+
+        w.newDocument();
+        w.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x\n"));
+        check(w.saveCurrentTo(d + "/nova-pasta/sub.txt") && QFile::exists(d + "/nova-pasta/sub.txt"),
+              "salvar cria a pasta do destino");
         w.markAllSavedForTests();
     }
 
