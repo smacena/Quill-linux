@@ -294,6 +294,8 @@ public:
     bool addPluginToolbarIcon(int cmdId, const QString& imagePath, const QString& darkImagePath);
     void* pluginMenuHandle(bool mainMenu);
     // Verificação de versão: compara o commit deste programa com o mais novo do repositório (sem versões publicadas).
+    static QString latestReleaseFromJson(const QByteArray& json);  // versão da release mais nova, ou vazio
+    static bool versionIsNewer(const QString& candidate, const QString& current);
     static QString latestCommitFromJson(const QByteArray& json);  // "sha" do commit mais novo, ou vazio
     void checkForUpdates();
     // Torna o Quill o editor padrão dos arquivos de texto. dryRun: só devolve os comandos.

@@ -986,7 +986,7 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
 
 void MainWindow::createHelpMenu() {
     QMenu* help = menuBar()->addMenu(tr("&Help"));
-    const QString repo = QStringLiteral("https://github.com/smacena/quill-linux");
+    const QString repo = QStringLiteral("https://github.com/smacena/Quill-linux");
     QAction* about = help->addAction(tr("About Quill"));
     connect(about, &QAction::triggered, this, [this]() {
         QMessageBox::about(this, tr("About Quill"),
@@ -2610,6 +2610,25 @@ QString MainWindow::latestCommitFromJson(const QByteArray& json) {
     return doc.isObject() ? doc.object().value(QStringLiteral("sha")).toString() : QString();
 }
 
+// Versão da release mais nova ("linux-v0.2.0" -> "0.2.0") do JSON da API do GitHub, ou vazio.
+QString MainWindow::latestReleaseFromJson(const QByteArray& json) {
+    const QJsonDocument doc = QJsonDocument::fromJson(json);
+    QString tag = doc.isObject() ? doc.object().value(QStringLiteral("tag_name")).toString() : QString();
+    if (tag.startsWith(QLatin1String("linux-v"))) tag = tag.mid(7);
+    else if (tag.startsWith('v')) tag = tag.mid(1);
+    return tag;
+}
+
+// Compara versões numéricas separadas por ponto.
+bool MainWindow::versionIsNewer(const QString& candidate, const QString& current) {
+    const QStringList a = candidate.split('.'), b = current.split('.');
+    for (int i = 0; i < qMax(a.size(), b.size()); ++i) {
+        const int x = i < a.size() ? a[i].toInt() : 0, y = i < b.size() ? b[i].toInt() : 0;
+        if (x != y) return x > y;
+    }
+    return false;
+}
+
 void MainWindow::checkForUpdates() {
     const QString curl = QStandardPaths::findExecutable(QStringLiteral("curl"));
     if (curl.isEmpty()) {
@@ -2620,19 +2639,18 @@ void MainWindow::checkForUpdates() {
                         QStringLiteral("-H"), QStringLiteral("Accept: application/vnd.github+json")};
     const QString proxy = QSettings("Quill", "Quill").value("updaterProxy").toString();
     if (!proxy.isEmpty()) args << QStringLiteral("-x") << proxy;
-    args << QStringLiteral("https://api.github.com/repos/smacena/Quill-linux/commits/main");
+    args << QStringLiteral("https://api.github.com/repos/smacena/Quill-linux/releases/latest");
     QProcess* process = new QProcess(this);
     connect(process, &QProcess::finished, this, [this, process](int code, QProcess::ExitStatus) {
-        const QString latest = latestCommitFromJson(process->readAllStandardOutput());
+        const QString latest = latestReleaseFromJson(process->readAllStandardOutput());
         process->deleteLater();
-        const QString mine = QStringLiteral(QUILL_GIT_COMMIT);
         if (code != 0 || latest.isEmpty()) {
             QMessageBox::warning(this, tr("Check for Updates"), tr("Could not check for updates."));
-        } else if (mine.isEmpty() || latest.startsWith(mine) || mine.startsWith(latest)) {
-            QMessageBox::information(this, tr("Check for Updates"), tr("You have the latest version."));
-        } else {
-            QMessageBox::information(this, tr("Check for Updates"),
-                                     tr("There is a newer version (%1). Update the source code (git pull) and build it again.").arg(latest.left(8)));
+        } else if (!versionIsNewer(latest, QStringLiteral(QUILL_SDK_VERSION_STRING))) {
+            QMessageBox::information(this, tr("Check for Updates"), tr("You have the latest version (%1).").arg(QStringLiteral(QUILL_SDK_VERSION_STRING)));
+        } else if (QMessageBox::question(this, tr("Check for Updates"), tr("Quill %1 is available (you have %2). Open the download page?")
+                                                                           .arg(latest, QStringLiteral(QUILL_SDK_VERSION_STRING))) == QMessageBox::Yes) {
+            QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/smacena/Quill-linux/releases/latest")));
         }
     });
     process->start(curl, args);

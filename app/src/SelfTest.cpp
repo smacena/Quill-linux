@@ -1903,6 +1903,8 @@ int runSelfTest() {
             check(quill_host_send_message(nullptr, NPPM_ADDTOOLBARICON_FORDARKMODE, 99999, 0) == FALSE, "ícone da barra: sem comando, recusa");
         }
         {   // Verificar atualizações e editor padrão
+            check(MainWindow::latestReleaseFromJson("{\"tag_name\":\"linux-v0.2.1\"}") == "0.2.1" && MainWindow::versionIsNewer("0.10.0", "0.9.9") && !MainWindow::versionIsNewer("0.1.0", "0.1.0"),
+                  "verificar atualizações: lê a versão da release e compara");
             check(MainWindow::latestCommitFromJson("{\"sha\":\"abc123\"}") == "abc123" && MainWindow::latestCommitFromJson("lixo").isEmpty(),
                   "verificar atualizações: lê o commit mais novo do JSON do GitHub");
             const QStringList cmds = pw.setAsDefaultEditor(true);
