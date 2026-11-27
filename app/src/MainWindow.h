@@ -4,6 +4,8 @@
 #pragma once
 
 #include <QMainWindow>
+#include <array>
+#include <QColor>
 #include <QFileSystemWatcher>
 #include <QString>
 
@@ -232,6 +234,9 @@ public:
     static QString cloudLinkFile();   // ~/.config/quill/cloudLink.txt: a pasta sincronizada, uma linha
     static QString cloudFolder();     // vazio: sem vinculação
     bool isDarkMode() const { return darkMode_; }
+    QStringList associateExtensions(const QStringList& extensions, bool dryRun);  // xdg-mime default quill.desktop <tipo>
+    void applyLanguageTabSettings(ScintillaEditBase* e, const QString& label);
+    std::array<QColor, 12> darkModeColors() const;  // 12 cores do modo escuro (tom escolhido ou personalizado)
     void setDocumentEncoding(const std::string& iconvName, bool bom);  // converte o documento atual (menu Formatar)
     void updateCallTip(ScintillaEditBase* editor, const Apis::Api& api, char typed);  // dica de parâmetros da função
     bool setLexerAt(int index, const std::string& lexer, const std::string& label);  // -1: o atual

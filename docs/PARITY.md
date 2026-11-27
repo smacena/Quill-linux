@@ -1400,12 +1400,12 @@ Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). 
 - [~] Barra de abas: reduzir, bloquear, desenhar a barra, cores, botão fechar, vertical, várias linhas, duplo clique, 17 opções (trava, ocultar, vertical, reduzir, barra colorida, aba inativa, sair ao fechar a última, tamanho do título)
 - [~] Editor 1: largura do cursor, fonte do cursor, linha atual, quebra de linha, espaço entre linhas, rolagem, suavização, 24 opções (cursor, piscar, suavização, rolagem, espaço virtual, copiar linha, quebra, linha atual)
 - [~] Editor 2: múltiplas edições, digitação em colunas, colar em várias seleções, borda da linha, 14 opções (multiedição e coluna)
-- [ ] Modo escuro: cores personalizadas dos 12 elementos e tons predefinidos, 25 opções
+- [x] Modo escuro: cores personalizadas dos 12 elementos e tons predefinidos, 25 opções
 - [~] Margens, bordas e régua: largura, margem de marcadores, dobra, alinhamento, 22 opções (estilo da dobra, números de linha dinâmicos, marcadores, margens laterais)
 - [~] Novo documento: formato, codificação, linguagem padrão, abrir em ANSI, 15 opções (nome da aba pela primeira linha e novo documento ao abrir)
 - [x] Diretório padrão: seguir o documento atual, lembrar o último, 4 opções
-- [ ] Associação de arquivos: extensões registradas e pelo `xdg-mime`
-- [ ] Linguagem: tamanho da tabulação e substituição por espaço por linguagem
+- [x] Associação de arquivos: extensões registradas e pelo `xdg-mime`
+- [x] Linguagem: tamanho da tabulação e substituição por espaço por linguagem
 - [~] Indentação: automática por linguagem (nenhuma, básica, avançada) (automática, tabulação, largura, Backspace desfaz recuo)
 - [~] Realce: marcar ocorrências, estilo de seleção, 14 opções (tags correspondentes e opções do realce inteligente)
 - [x] Impressão: margens, cabeçalho e rodapé com variáveis, cores, 35 opções

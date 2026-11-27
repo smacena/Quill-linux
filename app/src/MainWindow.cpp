@@ -1580,6 +1580,7 @@ void MainWindow::setLanguage(const std::string& lexer, const std::string& label)
         it->second.userLanguage.clear();  // uma linguagem do Lexilla substitui a definida pelo usuário
         if (lexer == "null" && Udl::findByName(userLanguages_, label)) it->second.userLanguage = label;  // definição interna
     }
+    applyLanguageTabSettings(e, QString::fromStdString(label));
     if (lexer != "null") LangKeywords::apply(e, label);  // listas de palavras-chave (langs.xml)
     applyLexerStyles(e);
     e->send(SCI_COLOURISE, 0, -1);

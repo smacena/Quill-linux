@@ -75,6 +75,9 @@ QString searchEngineTemplate() {
 
 }  // namespace
 
+#include <QColorDialog>
+#include <QSet>
+#include "Languages.h"
 #include "EditOps.h"
 #include "FileIO.h"
 #include "MainWindow.h"
@@ -689,8 +692,113 @@ void MainWindow::showPreferences(const QString& page) {
     QWidget* dark = new QWidget;
     QVBoxLayout* darkLayout = new QVBoxLayout(dark);
     darkLayout->addWidget(darkMode);
+    QComboBox* darkTone = new QComboBox;
+    darkTone->addItems({tr("Black"), tr("Red"), tr("Green"), tr("Blue"), tr("Purple"), tr("Cyan"), tr("Olive"), tr("Customized")});
+    darkTone->setCurrentIndex(qBound(0, settings.value("darkTone", 0).toInt(), 7));
+    QFormLayout* toneLayout = new QFormLayout;
+    toneLayout->addRow(tr("Tone:"), darkTone);
+    const QString colorNames[12] = {tr("Background"), tr("Softer background"), tr("Hot background"), tr("Pure background"),
+                                    tr("Error background"), tr("Text"), tr("Darker text"), tr("Disabled text"), tr("Link text"),
+                                    tr("Edge"), tr("Hot edge"), tr("Disabled edge")};
+    const std::array<QColor, 12> currentColors = darkModeColors();
+    auto* colorButtons = new std::array<QPushButton*, 12>();
+    for (int i = 0; i < 12; ++i) {
+        QPushButton* b = new QPushButton;
+        b->setProperty("color", currentColors[static_cast<size_t>(i)].name());
+        b->setStyleSheet(QStringLiteral("background-color: %1").arg(currentColors[static_cast<size_t>(i)].name()));
+        b->setEnabled(darkTone->currentIndex() == 7);
+        QObject::connect(b, &QPushButton::clicked, b, [b]() {
+            const QColor chosen = QColorDialog::getColor(QColor(b->property("color").toString()), b);
+            if (!chosen.isValid()) return;
+            b->setProperty("color", chosen.name());
+            b->setStyleSheet(QStringLiteral("background-color: %1").arg(chosen.name()));
+        });
+        (*colorButtons)[static_cast<size_t>(i)] = b;
+        toneLayout->addRow(colorNames[i] + ":", b);
+    }
+    QObject::connect(darkTone, &QComboBox::currentIndexChanged, dark, [colorButtons](int i) {
+        for (QPushButton* b : *colorButtons) b->setEnabled(i == 7);
+    });
+    darkLayout->addLayout(toneLayout);
     darkLayout->addStretch();
     addPage(tr("Dark Mode"), dark);
+
+    // Linguagem: tabulação e substituição por espaços, por linguagem.
+    QWidget* langTabs = new QWidget;
+    QFormLayout* langTabsLayout = new QFormLayout(langTabs);
+    QComboBox* langPick = new QComboBox;
+    for (const LanguageDef& def : languageDefs()) langPick->addItem(QString::fromUtf8(def.label));
+    QSpinBox* langWidth = new QSpinBox;
+    langWidth->setRange(1, 32);
+    QCheckBox* langSpaces = new QCheckBox(tr("Replace by space"));
+    QCheckBox* langUseDefault = new QCheckBox(tr("Use the default (Editing page)"));
+    auto* langEdits = new QMap<QString, QString>();  // alterações pendentes: linguagem -> "largura,espacos" ou ""
+    auto loadLang = [=, &settings]() {
+        const QString key = langPick->currentText();
+        QString value = langEdits->contains(key) ? langEdits->value(key) : settings.value(QStringLiteral("langTab/") + key).toString();
+        langUseDefault->setChecked(value.isEmpty());
+        const QStringList parts = value.split(',');
+        langWidth->setValue(parts.size() == 2 ? parts[0].toInt() : settings.value("tabWidth", 4).toInt());
+        langSpaces->setChecked(parts.size() == 2 ? parts[1] == QLatin1String("1") : !settings.value("useTabs", true).toBool());
+    };
+    auto storeLang = [=]() {
+        const QString key = langPick->property("last").toString();
+        if (key.isEmpty()) return;
+        langEdits->insert(key, langUseDefault->isChecked() ? QString()
+                                                           : QStringLiteral("%1,%2").arg(langWidth->value()).arg(langSpaces->isChecked() ? 1 : 0));
+    };
+    QObject::connect(langPick, &QComboBox::currentTextChanged, langTabs, [=](const QString& now) {
+        storeLang();
+        langPick->setProperty("last", now);
+        loadLang();
+    });
+    langPick->setProperty("last", langPick->currentText());
+    loadLang();
+    langTabsLayout->addRow(tr("Language:"), langPick);
+    langTabsLayout->addRow(langUseDefault);
+    langTabsLayout->addRow(tr("Tab size:"), langWidth);
+    langTabsLayout->addRow(langSpaces);
+    addPage(tr("Language Tab Size"), langTabs);
+
+    // Associação de arquivos: extensões registradas no sistema (xdg-mime).
+    QWidget* extAssoc = new QWidget;
+    QHBoxLayout* assocLayout = new QHBoxLayout(extAssoc);
+    QListWidget* supported = new QListWidget;
+    QListWidget* registered = new QListWidget;
+    supported->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    registered->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    {
+        QSet<QString> reg = QSet<QString>(settings.value("registeredExts").toStringList().begin(), settings.value("registeredExts").toStringList().end());
+        QStringList all;
+        for (const LanguageDef& def : languageDefs()) {
+            for (const QString& e : QString::fromUtf8(def.exts).split(' ', Qt::SkipEmptyParts)) if (!all.contains(e)) all << e;
+        }
+        all.sort();
+        for (const QString& e : all) (reg.contains(e) ? registered : supported)->addItem(e);
+    }
+    QPushButton* toRegistered = new QPushButton(QStringLiteral(">"));
+    QPushButton* toSupported = new QPushButton(QStringLiteral("<"));
+    QObject::connect(toRegistered, &QPushButton::clicked, extAssoc, [=]() {
+        for (QListWidgetItem* it : supported->selectedItems()) registered->addItem(supported->takeItem(supported->row(it)));
+    });
+    QObject::connect(toSupported, &QPushButton::clicked, extAssoc, [=]() {
+        for (QListWidgetItem* it : registered->selectedItems()) supported->addItem(registered->takeItem(registered->row(it)));
+    });
+    QVBoxLayout* assocButtons = new QVBoxLayout;
+    assocButtons->addStretch();
+    assocButtons->addWidget(toRegistered);
+    assocButtons->addWidget(toSupported);
+    assocButtons->addStretch();
+    QVBoxLayout* left = new QVBoxLayout;
+    left->addWidget(new QLabel(tr("Supported extensions:")));
+    left->addWidget(supported);
+    QVBoxLayout* right = new QVBoxLayout;
+    right->addWidget(new QLabel(tr("Registered extensions (open with Quill):")));
+    right->addWidget(registered);
+    assocLayout->addLayout(left);
+    assocLayout->addLayout(assocButtons);
+    assocLayout->addLayout(right);
+    addPage(tr("File Association"), extAssoc);
 
     QCheckBox* fillFind = new QCheckBox(tr("Fill the Find field with the selected text (one line)"));
     fillFind->setChecked(settings.value("fillFindWithSelection", true).toBool());
@@ -807,7 +915,24 @@ void MainWindow::showPreferences(const QString& page) {
             settings.setValue(QStringLiteral("langAssoc/") + parts[0].toLower(), parts[1].toLower());
         }
     }
+    storeLang();
+    for (auto it = langEdits->constBegin(); it != langEdits->constEnd(); ++it) {
+        if (it.value().isEmpty()) settings.remove(QStringLiteral("langTab/") + it.key());
+        else settings.setValue(QStringLiteral("langTab/") + it.key(), it.value());
+    }
+    {
+        QStringList registeredList;
+        for (int i = 0; i < registered->count(); ++i) registeredList << registered->item(i)->text();
+        if (registeredList != settings.value("registeredExts").toStringList()) {
+            settings.setValue("registeredExts", registeredList);
+            associateExtensions(registeredList, false);
+        }
+    }
     settings.setValue("darkMode", darkMode->isChecked());
+    settings.setValue("darkTone", darkTone->currentIndex());
+    if (darkTone->currentIndex() == 7) {
+        for (int i = 0; i < 12; ++i) settings.setValue(QStringLiteral("darkColor%1").arg(i), (*colorButtons)[static_cast<size_t>(i)]->property("color"));
+    }
     applyDarkMode(darkMode->isChecked());
     settings.setValue("toolbarVisible", toolbarOn->isChecked());
     settings.setValue("toolbarIconSize", iconSize->value());

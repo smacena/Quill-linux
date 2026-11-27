@@ -781,6 +781,25 @@ int runSelfTest() {
     check(m->send(SCI_GETLENGTH, 0, 0) == 6, "macro com texto repete o texto");
     w.markAllSavedForTests();
 
+    {
+        QSettings dk("Quill", "Quill");
+        dk.setValue("darkTone", 0);
+        check(w.darkModeColors()[0] == QColor(0x20, 0x20, 0x20), "modo escuro: cor do tom preto");
+        dk.setValue("darkTone", 1);
+        check(w.darkModeColors()[0] == QColor(0x30, 0x20, 0x20), "modo escuro: tom vermelho soma o deslocamento");
+        dk.remove("darkTone");
+    }
+    {
+        const QStringList cmds = w.associateExtensions({"txt", "json", "zzqq"}, true);
+        check(cmds.contains("xdg-mime default quill.desktop text/plain") && cmds.contains("xdg-mime default quill.desktop application/json"),
+              "associação de extensões pelo xdg-mime (simulada)");
+        QSettings lt("Quill", "Quill");
+        lt.setValue("langTab/C++", "2,1");
+        w.applyLanguageTabSettings(m, "C++");
+        check(m->send(SCI_GETTABWIDTH, 0, 0) == 2 && m->send(SCI_GETUSETABS, 0, 0) == 0, "tabulação por linguagem");
+        lt.remove("langTab/C++");
+        w.applyLanguageTabSettings(m, "C++");
+    }
     // Menu Executar: variáveis e comandos salvos.
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra outra"));
     m->send(SCI_GOTOPOS, 2, 0);

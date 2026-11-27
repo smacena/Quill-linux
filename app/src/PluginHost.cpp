@@ -22,6 +22,7 @@
 #include "ILexer.h"
 #include "Lexilla.h"
 #include "MainWindow.h"
+#include <array>
 #include "ScintillaEditBase.h"
 #include <QAction>
 #include <QKeySequence>
@@ -367,9 +368,8 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message,
             const QPalette pal = QApplication::palette();
             uint32_t* out = reinterpret_cast<uint32_t*>(lParam);
             if (w->isDarkMode()) {
-                const uint32_t dark[12] = {0x202020, 0x383838, 0x454545, 0x000000, 0x0000B0, 0xE0E0E0,
-                                           0xC0C0C0, 0x808080, 0x00FFFF, 0x646464, 0x9B9B9B, 0x484848};
-                for (int i = 0; i < 12; ++i) out[i] = dark[i];
+                const std::array<QColor, 12> dark = w->darkModeColors();
+                for (size_t i = 0; i < 12; ++i) out[i] = rgb(dark[i]);
             } else {
                 const uint32_t light[12] = {rgb(pal.color(QPalette::Window)), rgb(pal.color(QPalette::AlternateBase)),
                                             rgb(pal.color(QPalette::Midlight)), rgb(pal.color(QPalette::Base)),

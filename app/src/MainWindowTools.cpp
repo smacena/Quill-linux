@@ -87,6 +87,8 @@
 #include "FindOps.h"
 #include "PluginManager.h"
 #include "MainWindow.h"
+#include <QMimeDatabase>
+#include <QSet>
 #include "PluginInterface.h"
 #include "QuillSdkVersion.h"
 #include "ScintillaEditBase.h"
@@ -1444,6 +1446,31 @@ void MainWindow::defineUserLanguage() {
 
 // ---------------------------------------------------------------- aparência e busca incremental
 
+// As 12 cores do NppDarkMode::Colors: fundo, fundo suave, fundo ao passar o mouse, fundo puro, fundo de erro, texto,
+// texto escuro, texto desabilitado, link, borda, borda ao passar o mouse, borda desabilitada. Tons: preto, vermelho,
+// verde, azul, roxo, ciano, oliva e personalizado (settings darkTone e darkColor0..11).
+std::array<QColor, 12> MainWindow::darkModeColors() const {
+    const unsigned base[12] = {0x202020, 0x383838, 0x454545, 0x202020, 0xB00000, 0xE0E0E0, 0xC0C0C0, 0x808080, 0xFFFF00, 0x646464, 0x9B9B9B, 0x484848};
+    const unsigned offsets[7] = {0x000000, 0x100000, 0x001000, 0x000020, 0x100020, 0x001020, 0x101000};
+    QSettings settings("Quill", "Quill");
+    const int tone = settings.value("darkTone", 0).toInt();
+    std::array<QColor, 12> out;
+    for (int i = 0; i < 12; ++i) {
+        if (tone == 7) {
+            out[static_cast<size_t>(i)] = QColor(settings.value(QStringLiteral("darkColor%1").arg(i), QColor(base[i] | 0xFF000000u).name()).toString());
+            continue;
+        }
+        unsigned v = base[i];
+        const bool shifts = i <= 3 || i >= 9;  // fundos e bordas acompanham o tom; texto, erro e link não
+        if (shifts && tone >= 1 && tone <= 6) {
+            if (i == 9) v += 0x1C1C1C;
+            v += offsets[tone];
+        }
+        out[static_cast<size_t>(i)] = QColor((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF);
+    }
+    return out;
+}
+
 // Cores escuras da interface (Preferências > Modo escuro). As cores do editor continuam vindo do tema.
 void MainWindow::applyDarkMode(bool on) {
     darkMode_ = on;
@@ -1458,22 +1485,28 @@ void MainWindow::applyDarkMode(bool on) {
         return;
     }
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
-    const QColor back(45, 45, 48);
-    const QColor text(230, 230, 230);
+    const std::array<QColor, 12> c = darkModeColors();
     QPalette p;
-    p.setColor(QPalette::Window, back);
-    p.setColor(QPalette::WindowText, text);
-    p.setColor(QPalette::Base, QColor(30, 30, 30));
-    p.setColor(QPalette::AlternateBase, back);
-    p.setColor(QPalette::Text, text);
-    p.setColor(QPalette::Button, back);
-    p.setColor(QPalette::ButtonText, text);
-    p.setColor(QPalette::ToolTipBase, back);
-    p.setColor(QPalette::ToolTipText, text);
+    p.setColor(QPalette::Window, c[3]);
+    p.setColor(QPalette::WindowText, c[5]);
+    p.setColor(QPalette::Base, c[1]);
+    p.setColor(QPalette::AlternateBase, c[0]);
+    p.setColor(QPalette::Text, c[5]);
+    p.setColor(QPalette::Button, c[1]);
+    p.setColor(QPalette::ButtonText, c[5]);
+    p.setColor(QPalette::ToolTipBase, c[2]);
+    p.setColor(QPalette::ToolTipText, c[5]);
+    p.setColor(QPalette::Link, c[8]);
+    p.setColor(QPalette::Mid, c[9]);
+    p.setColor(QPalette::Dark, c[9]);
+    p.setColor(QPalette::Midlight, c[10]);
+    p.setColor(QPalette::BrightText, c[4]);
+    p.setColor(QPalette::PlaceholderText, c[7]);
     p.setColor(QPalette::Highlight, QColor(38, 79, 120));
     p.setColor(QPalette::HighlightedText, Qt::white);
-    p.setColor(QPalette::Disabled, QPalette::Text, Qt::gray);
-    p.setColor(QPalette::Disabled, QPalette::ButtonText, Qt::gray);
+    p.setColor(QPalette::Disabled, QPalette::Text, c[7]);
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, c[7]);
+    p.setColor(QPalette::Disabled, QPalette::WindowText, c[7]);
     QApplication::setPalette(p);
     autoTheme("DarkModeDefault");  // sem tema escolhido, o escuro padrão
     notifyPlugins(NPPN_DARKMODECHANGED);
@@ -2327,6 +2360,44 @@ QStringList MainWindow::setAsDefaultEditor(bool dryRun) {
     QStringList commands;
     for (const char* mime : {"text/plain", "text/x-csrc", "text/x-c++src", "text/x-python", "text/x-shellscript", "text/markdown", "application/json", "application/xml"}) {
         commands << QStringLiteral("xdg-mime default quill.desktop %1").arg(QLatin1String(mime));
+    }
+    if (!dryRun) {
+        for (const QString& command : commands) {
+            const QStringList parts = command.split(' ');
+            QProcess::execute(parts.first(), parts.mid(1));
+        }
+    }
+    return commands;
+}
+
+// Tabulação por linguagem (Preferências > Linguagem): "largura,espacos" em langTab/<linguagem>. Sem entrada, vale a global.
+void MainWindow::applyLanguageTabSettings(ScintillaEditBase* e, const QString& label) {
+    QSettings settings("Quill", "Quill");
+    const QString key = QStringLiteral("langTab/") + label;
+    if (settings.contains(key)) {
+        const QStringList parts = settings.value(key).toString().split(',');
+        if (parts.size() == 2) {
+            e->send(SCI_SETTABWIDTH, static_cast<uintptr_t>(qBound(1, parts[0].toInt(), 32)), 0);
+            e->send(SCI_SETUSETABS, parts[1] == QLatin1String("1") ? 0 : 1, 0);
+            return;
+        }
+    }
+    e->send(SCI_SETTABWIDTH, static_cast<uintptr_t>(settings.value("tabWidth", 4).toInt()), 0);
+    e->send(SCI_SETUSETABS, settings.value("useTabs", true).toBool() ? 1 : 0, 0);
+}
+
+// Associa extensões ao Quill pelo tipo MIME de cada uma (xdg-mime). Devolve os comandos.
+QStringList MainWindow::associateExtensions(const QStringList& extensions, bool dryRun) {
+    QStringList commands;
+    QSet<QString> seen;
+    QMimeDatabase db;
+    for (QString ext : extensions) {
+        ext.remove('.');
+        if (ext.isEmpty()) continue;
+        const QString mime = db.mimeTypeForFile(QStringLiteral("x.") + ext, QMimeDatabase::MatchExtension).name();
+        if (mime == QLatin1String("application/octet-stream") || seen.contains(mime)) continue;
+        seen.insert(mime);
+        commands << QStringLiteral("xdg-mime default quill.desktop %1").arg(mime);
     }
     if (!dryRun) {
         for (const QString& command : commands) {
