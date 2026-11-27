@@ -2110,6 +2110,12 @@ void MainWindow::createViewExtras() {
             e->send(SCI_SETCONTROLCHARSYMBOL, on ? 0 : 0xB7, 0);
         }
     }, true);
+    {
+        QMenu* colours = view->addMenu(tr("Apply Colour to Tab"));
+        const QString names[5] = {tr("Colour 1 (Yellow)"), tr("Colour 2 (Green)"), tr("Colour 3 (Blue)"), tr("Colour 4 (Orange)"), tr("Colour 5 (Pink)")};
+        for (int c = 0; c < 5; ++c) QObject::connect(colours->addAction(names[c]), &QAction::triggered, this, [this, c]() { setTabColorId(-1, c); });
+        QObject::connect(colours->addAction(tr("Remove Colour")), &QAction::triggered, this, [this]() { setTabColorId(-1, -1); });
+    }
     act(tr("Refresh Tab Bar"), [this]() { tabs_->tabBar()->update(); }, false);
     act(tr("Monitoring (tail -f)"), [this]() { monitoring_ = !monitoring_; }, true);
     // Itens marcáveis: o valor novo vem no sinal triggered(bool).

@@ -235,27 +235,52 @@ bool MainWindow::triggerTabBarContextMenu(int index) {
 void MainWindow::showTabMenu(const QPoint& pos) {
     const int index = tabs_->tabBar()->tabAt(pos);
     if (index < 0) return;
+    activateIndex(index);
     QMenu menu(this);
-    QAction* close = menu.addAction(tr("Close"));
+    // Os comandos que já existem nos menus; o nome do item é o do menu.
+    auto addCommand = [&](QMenu* into, const QString& text) {
+        QAction* a = into->addAction(text);
+        connect(a, &QAction::triggered, this, [this, text]() { triggerAction(text); });
+    };
+    addCommand(&menu, tr("Close"));
+    addCommand(&menu, tr("Close All But Current"));
+    addCommand(&menu, tr("Close All to the Left"));
+    addCommand(&menu, tr("Close All to the Right"));
+    addCommand(&menu, tr("Close All Unchanged"));
+    addCommand(&menu, tr("Close All But Pinned"));
+    menu.addSeparator();
+    addCommand(&menu, tr("Save"));
+    addCommand(&menu, tr("Save As..."));
+    addCommand(&menu, tr("Open Containing Folder"));
+    addCommand(&menu, tr("Open in Default Viewer"));
+    menu.addSeparator();
+    addCommand(&menu, tr("Rename..."));
+    addCommand(&menu, tr("Delete (Move to Trash)"));
+    addCommand(&menu, tr("Reload from Disk"));
+    addCommand(&menu, tr("Print..."));
+    menu.addSeparator();
+    QAction* readOnly = menu.addAction(tr("Read-Only"));
+    connect(readOnly, &QAction::triggered, this, [this]() { triggerAction(tr("Read-Only")); });
+    addCommand(&menu, tr("System Read-Only Toggle"));
+    menu.addSeparator();
+    QMenu* copy = menu.addMenu(tr("Copy to Clipboard"));
+    addCommand(copy, tr("Current Full File Path"));
+    addCommand(copy, tr("Current Filename"));
+    addCommand(copy, tr("Current Dir. Path"));
+    menu.addSeparator();
+    QMenu* view = menu.addMenu(tr("Move/Clone to Other View"));
+    addCommand(view, tr("Move to Other View"));
+    addCommand(view, tr("Clone to Other View"));
     QAction* pin = menu.addAction(pinned_.count(editorAt(index)) ? tr("Unpin Tab") : tr("Pin Tab"));
-    QAction* copyPath = menu.addAction(tr("Copy File Path"));
+    connect(pin, &QAction::triggered, this, [this, index]() { togglePinAt(index); });
     QMenu* colours = menu.addMenu(tr("Tab Colour"));
     QAction* colourActions[5] = {colours->addAction(tr("Yellow")), colours->addAction(tr("Green")),
                                  colours->addAction(tr("Blue")), colours->addAction(tr("Orange")),
                                  colours->addAction(tr("Pink"))};
     QAction* noColour = colours->addAction(tr("No Colour"));
-    QAction* chosen = menu.exec(tabs_->tabBar()->mapToGlobal(pos));
-    for (int c = 0; c < 5; ++c) {
-        if (chosen == colourActions[c]) setTabColorId(index, c);
-    }
-    if (chosen == noColour) setTabColorId(index, -1);
-    if (chosen == close) {
-        closeTab(index);
-    } else if (chosen == pin) {
-        togglePinAt(index);
-    } else if (chosen == copyPath) {
-        QGuiApplication::clipboard()->setText(QString::fromStdString(documentPathAt(index)));
-    }
+    for (int c = 0; c < 5; ++c) connect(colourActions[c], &QAction::triggered, this, [this, index, c]() { setTabColorId(index, c); });
+    connect(noColour, &QAction::triggered, this, [this, index]() { setTabColorId(index, -1); });
+    menu.exec(tabs_->tabBar()->mapToGlobal(pos));
 }
 
 // Resumo do documento: caracteres, palavras, linhas e bytes.

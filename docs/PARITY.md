@@ -1434,12 +1434,12 @@ Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). 
 - [x] Alternar comentário de linha; comentário de linha única e remoção
 - [x] Macros nomeados, salvos em arquivo, com atalho, reprodução várias vezes e menu Macro
 - [x] Comandos do menu Executar com atalho, variáveis e janela de edição
-- [ ] Cores das abas no menu e na barra de abas
+- [x] Cores das abas no menu e na barra de abas
 - [x] Impressão com cabeçalho, rodapé e cores
 - [ ] Dicas de mouse (tooltips) nos trechos
 - [ ] Nomes e posições dos menus iguais aos do original (conferir um a um)
 - [x] Tradução da interface para todos os idiomas do Notepad++, lendo os `nativeLang/*.xml`
-- [ ] Atributo somente leitura (`IDM_SETTING_...` do Windows) como permissão de escrita do arquivo no Linux
+- [x] Atributo somente leitura (`IDM_SETTING_...` do Windows) como permissão de escrita do arquivo no Linux
 - [x] Tornar o Quill o editor padrão de texto (substituir o Bloco de Notas no Linux)
 - [ ] Verificação visual de cada janela e painel
 
