@@ -1,6 +1,6 @@
 #!/bin/sh
-# Gera o AppImage do Quill. NÃO FOI EXECUTADO: ele baixa e roda o linuxdeploy (binário de terceiros), o que ainda
-# precisa da autorização do dono do projeto. Rode na raiz do repositório, com o build já feito em build/.
+# Gera o AppImage do Quill. Baixa e roda o linuxdeploy (binário de terceiros), com autorização do dono do projeto (executado em 27/11/2026).
+# Rode na raiz do repositório, com o build já feito em build/.
 # Precisa de: cmake, curl e qmake6 (qt6-base-dev-tools). O AppImage deve ser gerado no Ubuntu 22.04.
 set -eu
 
@@ -27,6 +27,7 @@ fetch https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/con
 export APPIMAGE_EXTRACT_AND_RUN=1
 export QMAKE="${QMAKE:-$(command -v qmake6 || command -v qmake)}"
 export PATH="$TOOLS:$PATH"
+export EXTRA_PLATFORM_PLUGINS="libqoffscreen.so"  # permite testar sem tela (QT_QPA_PLATFORM=offscreen)
 export LINUXDEPLOY_OUTPUT_VERSION="${QUILL_VERSION:-0.1.0}"
 cd "$WORK"
 "$TOOLS/linuxdeploy" --appdir "$APPDIR" --plugin qt \

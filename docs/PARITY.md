@@ -24,7 +24,7 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [x] Associação dos tipos de texto e código (`text/plain`, `text/x-*`, `application/xml`, `application/json`, `text/markdown`) [A]
 - [x] Comando `quill` no `PATH`
 - [n/a] Release separado, com tag `linux-vX.Y.Z` e workflow próprio (o projeto é pessoal e não é publicado; decisão do dono)
-- [ ] Pacote AppImage (o script `packaging/appimage/build-appimage.sh` está escrito e NÃO foi executado: ele baixa e roda o linuxdeploy, binário de terceiros, e a execução foi bloqueada; falta o dono autorizar)
+- [x] Pacote AppImage (`packaging/appimage/build-appimage.sh`: gera `Quill-0.1.0-x86_64.AppImage` de 39 MB, com o Qt, os plugins, os temas e as APIs; testado com `--smoke` e menus no Ubuntu 24.04; o dono testa no 22.04)
 - [x] Pacote `.tar.gz` (decidido: instalação universal)
 - [x] Pacote `.deb` (decidido)
 - [~] Dados do usuário em `~/.config/quill` e `~/.local/share/quill` (XDG) [A] (configurações em ~/.config/Quill; dados em ~/.local/share/quill)
