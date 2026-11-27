@@ -12,7 +12,9 @@
 #include <string>
 #include <vector>
 
+#include <QCoreApplication>
 #include <QDir>
+#include <QFileInfo>
 #include <QFile>
 #include <QStringList>
 #include <QXmlStreamReader>
@@ -322,6 +324,20 @@ std::vector<UserLanguage> loadAll() {
     const QDir dir(directory());
     for (const QString& file : dir.entryList({QStringLiteral("*.xml")}, QDir::Files, QDir::Name)) {
         for (const UserLanguage& lang : loadFile(dir.filePath(file))) out.push_back(lang);
+    }
+    // userDefineLang.xml e a pasta userDefineLangs da configuração (como no Notepad++), e as que acompanham o Quill.
+    const QString config = QDir::homePath() + QStringLiteral("/.config/quill");
+    QStringList more = {config + QStringLiteral("/userDefineLang.xml")};
+    for (const QString& file : QDir(config + QStringLiteral("/userDefineLangs")).entryList({QStringLiteral("*.xml")}, QDir::Files, QDir::Name)) more << config + QStringLiteral("/userDefineLangs/") + file;
+    const QString installed = QCoreApplication::applicationDirPath() + QStringLiteral("/../share/quill/udl");
+    const QString udlDir = QFileInfo(installed).isDir() ? installed : QStringLiteral(QUILL_UDL_DIR);
+    for (const QString& file : QDir(udlDir).entryList({QStringLiteral("*.xml")}, QDir::Files, QDir::Name)) more << udlDir + QStringLiteral("/") + file;
+    for (const QString& file : more) {
+        for (const UserLanguage& lang : loadFile(file)) {
+            bool exists = false;
+            for (const UserLanguage& have : out) exists = exists || have.name == lang.name;
+            if (!exists) out.push_back(lang);
+        }
     }
     for (const UserLanguage& builtin : builtinLanguages()) {
         bool overridden = false;

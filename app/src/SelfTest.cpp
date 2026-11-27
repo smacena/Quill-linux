@@ -38,6 +38,7 @@
 #include <QHeaderView>
 #include <QScrollBar>
 #include "Accessibility.h"
+#include "Hashes.h"
 #include <QTabBar>
 #include <QSpinBox>
 #include <QAbstractItemView>
@@ -793,6 +794,15 @@ int runSelfTest() {
     check(w.macroNames().contains("t1"), "macro nomeado na lista");
     check(w.runMacroNamed("t1", 3), "tocar macro nomeado três vezes");
     check(m->send(SCI_GETLENGTH, 0, 0) == 6, "macro com texto repete o texto");
+    {   // shortcuts.xml leva também os macros e os comandos do menu Executar.
+        w.addRunCommand("run-exp", "echo x", QKeySequence());
+        const QString sx = d + "/shortcuts-full.xml";
+        check(w.exportShortcutsFile(sx), "exportar shortcuts.xml completo");
+        QFile sf(sx);
+        sf.open(QIODevice::ReadOnly);
+        const QByteArray sb = sf.readAll();
+        check(sb.contains("<Macro name=\"t1\"") && sb.contains("<Command name=\"run-exp\""), "shortcuts.xml tem macros e comandos de executar");
+    }
     w.markAllSavedForTests();
 
     {
@@ -951,6 +961,11 @@ int runSelfTest() {
         check(sr->send(SCI_GETSELECTIONSTART, 0, 0) == 7 && sr->send(SCI_GETSELECTIONEND, 0, 0) == 12, "a sessão restaura a seleção");
         w.markAllSavedForTests();
         w.closeTab(w.tabCount() - 1);
+    }
+    {   // CRC-16 e HMAC.
+        check(Hashes::crc16(QByteArray("123456789")) == 0x29B1, "CRC-16 (CCITT) de '123456789'");
+        check(Hashes::hmac(QCryptographicHash::Sha256, "key", "The quick brown fox jumps over the lazy dog") ==
+                  "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8", "HMAC-SHA256 conhecido");
     }
     // Menu Executar: variáveis e comandos salvos.
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra outra"));
@@ -2420,6 +2435,7 @@ int runSelfTest() {
         check(back.size() == 1 && back[0].keywords[1] == "dolor" && back[0].prefix[2] && back[0].delimiters[3].close == "((EOL))" &&
                   back[0].folderCode1.close == "}" && back[0].styles[Udl::kKeywords1].fg == 0x112233,
               "importar devolve grupos, delimitadores, pastas e estilos");
+        check(Udl::findByName(Udl::loadAll(), "Markdown (preinstalled)") != nullptr, "a UDL Markdown do Notepad++ acompanha o Quill");
         const auto markdown = Udl::loadFile("/home/user/notepad-plus-plus/notepad-plus-plus/PowerEditor/bin/userDefineLangs/markdown._preinstalled.udl.xml");
         check(markdown.empty() || (markdown[0].keywords[0].find("http://") != std::string::npos && markdown[0].lineComment == "#"),
               "UDL do Notepad++ (Markdown) é lida");

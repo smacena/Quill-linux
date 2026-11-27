@@ -29,6 +29,7 @@ class QLabel;
 class QCloseEvent;
 class QMenu;
 class FindDialog;
+class QXmlStreamWriter;
 class QSystemTrayIcon;
 class QDragEnterEvent;
 class QDropEvent;
@@ -305,7 +306,9 @@ public:
     QString expandRunVariables(QString text) const;
     bool runCommandText(const QString& command);
     void saveRunCommands();
-    void loadRunCommands();
+    void loadRunCommands(const QString& path = QString());
+    void writeRunCommandsXml(QXmlStreamWriter& xml) const;
+    void writeMacrosXml(QXmlStreamWriter& xml) const;
     void rebuildRunMenu();
     void showRunDialog();
     void showRunCommandsEditor();

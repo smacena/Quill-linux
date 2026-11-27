@@ -1758,7 +1758,22 @@ int MainWindow::importShortcutsFile(const QString& path) {
             }
         }
     }
-    return xml.hasError() ? -1 : changed;
+    if (xml.hasError()) return -1;
+    // Macros e comandos do menu Executar do mesmo arquivo.
+    const size_t macrosBefore = macros_.size();
+    std::vector<Macro> keep = macros_;
+    loadMacros(path);
+    if (macros_.size() != macrosBefore || !keep.empty()) changed += static_cast<int>(macros_.size());
+    if (!macros_.empty()) { saveMacros(); rebuildMacroMenu(); }
+    else macros_ = keep;
+    QFile again(path);
+    if (again.open(QIODevice::ReadOnly) && QString::fromUtf8(again.readAll()).contains("<UserDefinedCommands")) {
+        loadRunCommands(path);
+        changed += static_cast<int>(runCommands_.size());
+        saveRunCommands();
+        rebuildRunMenu();
+    }
+    return changed;
 }
 
 bool MainWindow::exportShortcutsFile(const QString& path) {
@@ -1783,6 +1798,8 @@ bool MainWindow::exportShortcutsFile(const QString& path) {
         xml.writeAttribute(QStringLiteral("Key"), QString::number(vk));
     }
     xml.writeEndElement();
+    writeMacrosXml(xml);
+    writeRunCommandsXml(xml);
     xml.writeEndElement();
     xml.writeEndDocument();
     return true;

@@ -89,14 +89,7 @@ bool MainWindow::runCommandText(const QString& raw) {
     return QProcess::startDetached("/bin/sh", {"-c", cmd}, dir);
 }
 
-void MainWindow::saveRunCommands() {
-    QDir().mkpath(QFileInfo(runFile()).absolutePath());
-    QFile file(runFile());
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
-    QXmlStreamWriter xml(&file);
-    xml.setAutoFormatting(true);
-    xml.writeStartDocument();
-    xml.writeStartElement("NotepadPlus");
+void MainWindow::writeRunCommandsXml(QXmlStreamWriter& xml) const {
     xml.writeStartElement("UserDefinedCommands");
     for (const RunCommand& c : runCommands_) {
         xml.writeStartElement("Command");
@@ -110,13 +103,24 @@ void MainWindow::saveRunCommands() {
         xml.writeEndElement();
     }
     xml.writeEndElement();
+}
+
+void MainWindow::saveRunCommands() {
+    QDir().mkpath(QFileInfo(runFile()).absolutePath());
+    QFile file(runFile());
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
+    QXmlStreamWriter xml(&file);
+    xml.setAutoFormatting(true);
+    xml.writeStartDocument();
+    xml.writeStartElement("NotepadPlus");
+    writeRunCommandsXml(xml);
     xml.writeEndElement();
     xml.writeEndDocument();
 }
 
-void MainWindow::loadRunCommands() {
+void MainWindow::loadRunCommands(const QString& path) {
     runCommands_.clear();
-    QFile file(runFile());
+    QFile file(path.isEmpty() ? runFile() : path);
     if (file.open(QIODevice::ReadOnly)) {
         QXmlStreamReader xml(&file);
         while (!xml.atEnd()) {

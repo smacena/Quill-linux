@@ -139,14 +139,7 @@ QStringList MainWindow::macroNames() const {
     return names;
 }
 
-void MainWindow::saveMacros() {
-    QDir().mkpath(QFileInfo(macroFile()).absolutePath());
-    QFile file(macroFile());
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
-    QXmlStreamWriter xml(&file);
-    xml.setAutoFormatting(true);
-    xml.writeStartDocument();
-    xml.writeStartElement(QStringLiteral("NotepadPlus"));
+void MainWindow::writeMacrosXml(QXmlStreamWriter& xml) const {
     xml.writeStartElement(QStringLiteral("Macros"));
     for (const Macro& m : macros_) {
         xml.writeStartElement(QStringLiteral("Macro"));
@@ -167,6 +160,17 @@ void MainWindow::saveMacros() {
         xml.writeEndElement();
     }
     xml.writeEndElement();
+}
+
+void MainWindow::saveMacros() {
+    QDir().mkpath(QFileInfo(macroFile()).absolutePath());
+    QFile file(macroFile());
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
+    QXmlStreamWriter xml(&file);
+    xml.setAutoFormatting(true);
+    xml.writeStartDocument();
+    xml.writeStartElement(QStringLiteral("NotepadPlus"));
+    writeMacrosXml(xml);
     xml.writeEndElement();
     xml.writeEndDocument();
 }
