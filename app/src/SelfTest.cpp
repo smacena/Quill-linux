@@ -800,6 +800,12 @@ int runSelfTest() {
         lt.remove("langTab/C++");
         w.applyLanguageTabSettings(m, "C++");
     }
+    {
+        const QString fakeHome = d + "/fmhome";
+        const QStringList files = w.installFileManagerIntegration(fakeHome);
+        check(files.size() == 4 && QFileInfo(fakeHome + "/.local/share/nautilus/scripts/Edit with Quill").isExecutable(),
+              "integração com gerenciadores de arquivos (Editar com o Quill)");
+    }
     // Menu Executar: variáveis e comandos salvos.
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra outra"));
     m->send(SCI_GOTOPOS, 2, 0);

@@ -2067,6 +2067,11 @@ void MainWindow::createToolsAndMacroMenus() {
         setAsDefaultEditor(false);
         statusBar()->showMessage(tr("Quill is now the default editor for text files."), 5000);
     });
+    QAction* fileManager = settings->addAction(tr("Add \"Edit with Quill\" to the File Manager Menu"));
+    connect(fileManager, &QAction::triggered, this, [this]() {
+        const QStringList files = installFileManagerIntegration(QDir::homePath());
+        statusBar()->showMessage(tr("File manager integration installed: %1 file(s).").arg(files.size()), 5000);
+    });
     QAction* validateShortcuts = settings->addAction(tr("Validate shortcuts.xml..."));
     connect(validateShortcuts, &QAction::triggered, this, [this]() {
         const QString file = QFileDialog::getOpenFileName(this, tr("Validate shortcuts.xml"), QDir::homePath(), tr("XML (*.xml)"));
@@ -2406,4 +2411,27 @@ QStringList MainWindow::associateExtensions(const QStringList& extensions, bool 
         }
     }
     return commands;
+}
+
+// Equivalente da extensão de menu de contexto do Windows (IDD_REGEXT): o item "Editar com o Quill" nos
+// gerenciadores de arquivos. Nautilus, Nemo e Caja usam scripts; o Dolphin usa um serviço do KDE.
+QStringList MainWindow::installFileManagerIntegration(const QString& home) {
+    QStringList written;
+    auto write = [&](const QString& path, const QByteArray& content, bool executable) {
+        QDir().mkpath(QFileInfo(path).absolutePath());
+        QFile f(path);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
+        f.write(content);
+        f.close();
+        if (executable) f.setPermissions(f.permissions() | QFile::ExeOwner | QFile::ExeGroup | QFile::ExeOther);
+        written << path;
+    };
+    const QByteArray script = "#!/bin/sh\n# Abre os arquivos selecionados no Quill.\nIFS='\n'\nexec quill $NAUTILUS_SCRIPT_SELECTED_FILE_PATHS $NEMO_SCRIPT_SELECTED_FILE_PATHS $CAJA_SCRIPT_SELECTED_FILE_PATHS\n";
+    write(home + "/.local/share/nautilus/scripts/Edit with Quill", script, true);
+    write(home + "/.local/share/nemo/scripts/Edit with Quill", script, true);
+    write(home + "/.config/caja/scripts/Edit with Quill", script, true);
+    write(home + "/.local/share/kio/servicemenus/quill-edit.desktop",
+          "[Desktop Entry]\nType=Service\nServiceTypes=KonqPopupMenu/Plugin\nMimeType=all/allfiles;\nActions=editWithQuill;\n"
+          "X-KDE-Priority=TopLevel\n\n[Desktop Action editWithQuill]\nName=Edit with Quill\nIcon=quill\nExec=quill %F\n", true);
+    return written;
 }
