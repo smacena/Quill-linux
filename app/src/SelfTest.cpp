@@ -19,6 +19,7 @@
 #include "PluginsAdmin.h"
 #include "StyleConfigurator.h"
 #include "FindInFiles.h"
+#include "SingleInstance.h"
 #include <QTranslator>
 #include <QLineEdit>
 #include <QToolBar>
@@ -1159,6 +1160,19 @@ int runSelfTest() {
                 findAll->window()->close();
                 QCoreApplication::processEvents();
             }
+        }
+        {   // Instância única: a segunda execução entrega os argumentos à primeira
+            const QString channel = QString("quill-selftest-%1").arg(QCoreApplication::applicationPid());
+            check(!SingleInstance::sendToRunning(channel, {"x"}, 100), "instância única: sem janela aberta, a entrega falha");
+            SingleInstance::Listener listener(channel);
+            check(listener.listen(), "instância única: abre o canal");
+            QStringList got;
+            QObject::connect(&listener, &SingleInstance::Listener::received, &listener, [&](const QStringList& a) { got = a; });
+            check(SingleInstance::sendToRunning(channel, {"/tmp/a.txt", "-n5"}, 1000), "instância única: a entrega chega");
+            QElapsedTimer wait;
+            wait.start();
+            while (got.isEmpty() && wait.elapsed() < 3000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            check(got == QStringList({"/tmp/a.txt", "-n5"}), "instância única: os argumentos chegam iguais");
         }
         {   // NppExport: exporta com o realce para HTML e RTF, ao lado do arquivo
             writeBytes(d + "/export.c", std::string("int a = 1; // x < y\n"));

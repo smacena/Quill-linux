@@ -22,6 +22,8 @@
 #include <QUrl>
 
 #include <QCheckBox>
+#include <QLabel>
+#include <QRadioButton>
 #include <QDateTime>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -559,6 +561,21 @@ void MainWindow::showPreferences(const QString& page) {
     performanceLayout->addRow(tr("Disable highlighting for files larger than:"), highlightLimit);
     addPage(tr("Performance"), performance);
 
+    // Multi-instância: uma segunda execução entrega os arquivos à janela aberta, ou abre outra janela.
+    QRadioButton* singleInstance = new QRadioButton(tr("Default (single instance): open files in the window that is already open"));
+    QRadioButton* multiInstance = new QRadioButton(tr("Always in multi-instance mode: every run opens its own window"));
+    (settings.value("multiInstance", 0).toInt() == 2 ? multiInstance : singleInstance)->setChecked(true);
+    QCheckBox* sessionNewInstance = new QCheckBox(tr("Open a session file in a new instance"));
+    sessionNewInstance->setChecked(settings.value("sessionNewInstance", true).toBool());
+    QWidget* instances = new QWidget;
+    QVBoxLayout* instancesLayout = new QVBoxLayout(instances);
+    instancesLayout->addWidget(singleInstance);
+    instancesLayout->addWidget(multiInstance);
+    instancesLayout->addWidget(sessionNewInstance);
+    instancesLayout->addWidget(new QLabel(tr("Changes take effect the next time Quill starts.")));
+    instancesLayout->addStretch();
+    addPage(tr("Multi-instance"), instances);
+
     // Autocompletar: palavras do documento a partir de um número mínimo de letras (0: desligado).
     QSpinBox* autoMin = new QSpinBox;
     autoMin->setRange(0, 20);
@@ -689,6 +706,8 @@ void MainWindow::showPreferences(const QString& page) {
     settings.setValue("smartHighlight", smart->isChecked());
     settings.setValue("braceHighlight", braces->isChecked());
     settings.setValue("highlightLimitMB", highlightLimit->value());
+    settings.setValue("multiInstance", multiInstance->isChecked() ? 2 : 0);
+    settings.setValue("sessionNewInstance", sessionNewInstance->isChecked());
     settings.setValue("autoCompleteMin", autoMin->value());
     settings.setValue("autoCloseTags", closeTags->isChecked());
     settings.setValue("autoCompleteApi", apiWords->isChecked());

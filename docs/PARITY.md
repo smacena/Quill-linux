@@ -692,7 +692,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] **Indentação**: `IDD_PREFERENCE_SUB_INDENTATION`
 - [~] **Linguagem**: `IDD_PREFERENCE_SUB_LANGUAGE`, associação de extensões e padrão por linguagem
 - [~] **Diversos**: `IDD_PREFERENCE_SUB_MISC`
-- [ ] **Multi-instância**: `IDD_PREFERENCE_SUB_MULTIINSTANCE`
+- [x] **Multi-instância**: `IDD_PREFERENCE_SUB_MULTIINSTANCE` (padrão: instância única, a segunda execução entrega os arquivos à janela aberta; modo multi-instância e sessão em outra instância; `-multiInst`)
 - [~] **Novo documento**: `IDD_PREFERENCE_SUB_NEWDOCUMENT` (codificação, fim de linha, linguagem)
 - [~] **Desempenho**: `IDD_PREFERENCE_SUB_PERFORMANCE` (limite de realce em MB: acima dele, sem cor de sintaxe nem destaques; sem ajustes de carregamento)
 - [~] **Impressão**: `IDD_PREFERENCE_SUB_PRINT` (números de linha; sem cabeçalho e rodapé)
@@ -929,7 +929,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [x] Codificação padrão de novo documento (`IDD_PREFERENCE_SUB_NEWDOCUMENT`)
 - [x] Fim de linha: Windows (CRLF), Unix (LF) e Mac (CR), com conversão
 - [x] Mostrar a codificação e o fim de linha na barra de status
-- [ ] Lista completa de codificações: seção 11a
+- [~] Lista completa de codificações: seção 11a (todas, menos CP720, que o iconv do sistema não tem)
 
 
 ## 11a. Codificações (46, de `EncodingMapper.cpp`)

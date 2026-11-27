@@ -1,5 +1,5 @@
 # Aplicativo Quill para Linux. Por enquanto: uma janela com o editor.
-find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets PrintSupport)
+find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets PrintSupport Network)
 find_package(Boost 1.74 REQUIRED COMPONENTS regex)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(UCHARDET REQUIRED IMPORTED_TARGET uchardet)
@@ -43,7 +43,9 @@ add_executable(quill
   src/StyleConfigurator.cpp
   src/StyleConfigurator.h
   src/FindInFiles.cpp
-  src/FindInFiles.h)
+  src/FindInFiles.h
+  src/SingleInstance.cpp
+  src/SingleInstance.h)
 # Pasta dos temas do código-fonte (em desenvolvimento e nos testes); a instalada fica em share/quill/themes.
 target_compile_definitions(quill PRIVATE QUILL_THEMES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/themes"
   QUILL_APIS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/apis")
@@ -56,6 +58,7 @@ target_link_libraries(quill PRIVATE
   lexilla
   Qt6::Widgets
   Qt6::PrintSupport
+  Qt6::Network
   Boost::regex
   PkgConfig::UCHARDET
   PkgConfig::PUGIXML)

@@ -16,6 +16,10 @@
 #include "SelfTest.h"
 #include "Translations.h"
 #include "QuillSdkVersion.h"
+#include "SingleInstance.h"
+
+#include <QDir>
+#include <memory>
 
 #include <cstdio>
 
@@ -83,8 +87,56 @@ int main(int argc, char* argv[]) {
     const bool smoke = argc > 1 && std::strcmp(argv[1], "--smoke") == 0;
     installInterfaceLanguage(&app);  // antes da janela: o texto já sai no idioma escolhido
 
+    // Instância única (padrão): os arquivos vão para a janela que já está aberta. -multiInst, o modo multi-instância
+    // das Preferências e as configurações portáteis (-settingsDir, doLocalConf.xml) abrem uma janela própria.
+    bool portable = QFileInfo::exists(QCoreApplication::applicationDirPath() + QStringLiteral("/doLocalConf.xml"));
+    bool multiInstance = QSettings("Quill", "Quill").value("multiInstance", 0).toInt() == 2;
+    const bool sessionNewInstance = QSettings("Quill", "Quill").value("sessionNewInstance", true).toBool();
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "-multiInst") == 0) multiInstance = true;
+        if (std::strcmp(argv[i], "-settingsDir") == 0) portable = true;
+        if (std::strcmp(argv[i], "-openSession") == 0 && sessionNewInstance) multiInstance = true;
+        if (std::strcmp(argv[i], "-export=functionList") == 0 || std::strcmp(argv[i], "-quickPrint") == 0) multiInstance = true;
+    }
+    const bool shareWindow = !smoke && !multiInstance && !portable;
+    if (shareWindow) {
+        QStringList forwarded;
+        for (int i = 1; i < argc; ++i) {
+            const QString arg = QString::fromLocal8Bit(argv[i]);
+            forwarded << (arg.startsWith('-') || arg.isEmpty() ? arg : QDir::current().absoluteFilePath(arg));
+        }
+        if (SingleInstance::sendToRunning(SingleInstance::defaultName(), forwarded)) return 0;
+    }
+
     MainWindow window;
     window.show();
+    std::unique_ptr<SingleInstance::Listener> listener;
+    if (shareWindow) {
+        listener = std::make_unique<SingleInstance::Listener>(SingleInstance::defaultName());
+        if (listener->listen()) {
+            QObject::connect(listener.get(), &SingleInstance::Listener::received, &window, [&window](const QStringList& args) {
+                QStringList files;
+                bool readOnly = false;
+                int line = 0, column = 0;
+                for (int i = 0; i < args.size(); ++i) {
+                    const QString& a = args[i];
+                    if (a == "-z") { ++i; continue; }
+                    if (a == "-ro") readOnly = true;
+                    else if (a.size() > 2 && a[0] == '-' && a[2].isDigit() && a[1] == 'n') line = a.mid(2).toInt();
+                    else if (a.size() > 2 && a[0] == '-' && a[2].isDigit() && a[1] == 'c') column = a.mid(2).toInt();
+                    else if (!a.startsWith('-') && !a.isEmpty()) files << a;
+                }
+                for (int i = files.size() - 1; i >= 0; --i) {
+                    if (QFileInfo(files[i]).isDir()) { window.openFolderAsWorkspace(files[i]); files.removeAt(i); }
+                }
+                window.openFilesFromCommandLine(files, readOnly);
+                if (line > 0) window.gotoLineColumn(line, column);
+                window.setWindowState(window.windowState() & ~Qt::WindowMinimized);
+                window.raise();
+                window.activateWindow();
+            });
+        }
+    }
 
     // Opções: -nosession (não restaura a sessão) e -ro (arquivos seguintes somente leitura).
     bool noSession = false;
