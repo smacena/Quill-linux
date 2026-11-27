@@ -140,6 +140,23 @@ bool apply(ScintillaEditBase* e, const std::string& xmlPath) {
             if (hasBg) e->send(SCI_SETSELBACK, 1, bg);
         } else if (name == "Edge colour") {
             if (hasFg) e->send(SCI_SETEDGECOLOUR, fg, 0);
+        } else if (name == "Fold margin") {  // como o Notepad++: o primeiro plano é a cor de destaque da margem de dobras
+            if (hasBg) e->send(SCI_SETFOLDMARGINCOLOUR, 1, bg);
+            if (hasFg) e->send(SCI_SETFOLDMARGINHICOLOUR, 1, fg);
+        } else if (name == "Fold") {  // marcadores de dobra: no Notepad++ o fundo do estilo é o traço e o primeiro plano é o preenchimento
+            const int marks[] = {SC_MARKNUM_FOLDEROPEN, SC_MARKNUM_FOLDER, SC_MARKNUM_FOLDERSUB, SC_MARKNUM_FOLDERTAIL,
+                                 SC_MARKNUM_FOLDEREND, SC_MARKNUM_FOLDEROPENMID, SC_MARKNUM_FOLDERMIDTAIL};
+            for (const int mark : marks) {
+                if (hasBg) e->send(SCI_MARKERSETFORE, static_cast<uintptr_t>(mark), bg);
+                if (hasFg) e->send(SCI_MARKERSETBACK, static_cast<uintptr_t>(mark), fg);
+            }
+        } else if (name == "Fold active") {
+            const int marks[] = {SC_MARKNUM_FOLDEROPEN, SC_MARKNUM_FOLDER, SC_MARKNUM_FOLDERSUB, SC_MARKNUM_FOLDERTAIL,
+                                 SC_MARKNUM_FOLDEREND, SC_MARKNUM_FOLDEROPENMID, SC_MARKNUM_FOLDERMIDTAIL};
+            for (const int mark : marks)
+                if (hasFg) e->send(SCI_MARKERSETBACKSELECTED, static_cast<uintptr_t>(mark), fg);
+        } else if (name == "Multi-edit carets color") {
+            if (hasFg) e->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET_ADDITIONAL, 0xFF000000u | static_cast<unsigned>(fg));
         }
     }
     return true;

@@ -376,6 +376,7 @@ int main(int argc, char* argv[]) {
     if (const char* shot = std::getenv("QUILL_SCREENSHOT")) {
         window.resize(1000, 640);
         QTimer::singleShot(700, &app, [&window, &app, shot]() {
+            if (std::getenv("QUILL_SHOT_DEBUG")) std::fprintf(stderr, "linenumber back=%lx default back=%lx\n", (long)window.currentEditor()->send(SCI_STYLEGETBACK, STYLE_LINENUMBER, 0), (long)window.currentEditor()->send(SCI_STYLEGETBACK, STYLE_DEFAULT, 0));
             window.grab().save(QString::fromLocal8Bit(shot));
             app.quit();
         });

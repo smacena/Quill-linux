@@ -859,6 +859,8 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         editor->send(SCI_MARKERSETBACK, static_cast<uintptr_t>(mark[0]), 0x808080);
     }
     applyEditorPreferences(editor);  // Preferências: cursor, margens, dobras, edição
+    // O tema por último: STYLECLEARALL (acima) devolve a margem dos números ao cinza padrão do Scintilla.
+    if (!currentThemePath_.empty()) Themes::apply(editor, currentThemePath_);
 }
 
 ScintillaEditBase* MainWindow::newDocument() {

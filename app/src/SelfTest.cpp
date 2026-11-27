@@ -50,6 +50,7 @@
 #include <QAccessible>
 #include <QTcpSocket>
 #include <QProcess>
+#include <QTimer>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QToolBar>
@@ -711,6 +712,12 @@ int runSelfTest() {
         const intptr_t bespinBack = w.currentEditor()->send(SCI_STYLEGETBACK, STYLE_DEFAULT, 0);
         check(w.triggerAction("Monokai") && w.currentEditor()->send(SCI_STYLEGETBACK, STYLE_DEFAULT, 0) != bespinBack,
               "trocar de tema muda as cores");
+        check(w.currentEditor()->send(SCI_STYLEGETBACK, STYLE_LINENUMBER, 0) == 0x36342E && w.currentEditor()->send(SCI_STYLEGETFORE, STYLE_LINENUMBER, 0) == 0xECEEEE,
+              "tema Monokai: cores da margem dos números de linha (Line number margin)");
+        {   // um documento novo, criado depois da escolha do tema, nasce com as cores do tema (a margem não volta ao cinza)
+            ScintillaEditBase* later = w.newDocument();
+            check(later->send(SCI_STYLEGETBACK, STYLE_LINENUMBER, 0) == 0x36342E, "documento novo herda as cores da margem do tema");
+        }
         w.newDocument();
         w.triggerAction("C++");
         ScintillaEditBase* styled = w.currentEditor();
@@ -980,6 +987,17 @@ int runSelfTest() {
         mc->send(SCI_SETSEL, 0, 3);
         check(quill_host_send_message(nullptr, NPPM_MENUCOMMAND, 0, IDM_EDIT_UPPERCASE) == TRUE, "NPPM_MENUCOMMAND: IDM_EDIT_UPPERCASE");
         check(mc->send(SCI_GETCHARAT, 0, 0) == 'A', "NPPM_MENUCOMMAND executa o comando de menu");
+        {   // "Abrir..." da bandeja: abre a janela de arquivos; um temporizador a fecha, para o teste não travar
+            QTimer closer;
+            int seen = 0;
+            QObject::connect(&closer, &QTimer::timeout, [&]() {
+                if (QWidget* modal = QApplication::activeModalWidget()) { ++seen; modal->close(); }
+            });
+            closer.start(50);
+            const bool handled = quill_host_send_message(nullptr, NPPM_MENUCOMMAND, 0, IDM_SYSTRAYPOPUP_OPENFILE) == TRUE;
+            closer.stop();
+            check(handled && seen >= 1, "NPPM_MENUCOMMAND: IDM_SYSTRAYPOPUP_OPENFILE abre a janela de arquivos");
+        }
         check(quill_host_send_message(nullptr, NPPM_MENUCOMMAND, 0, IDM_LANG_PYTHON) == TRUE && [&]() { char lex[32] = {0}; mc->send(SCI_GETLEXERLANGUAGE, 0, reinterpret_cast<intptr_t>(lex)); return std::string(lex) == "python"; }(),
               "NPPM_MENUCOMMAND: IDM_LANG_PYTHON troca a linguagem");
         check(quill_host_send_message(nullptr, NPPM_MENUCOMMAND, 0, IDM_EDIT_DUP_LINE) == TRUE && mc->send(SCI_GETLINECOUNT, 0, 0) == 2,
@@ -2026,6 +2044,23 @@ int runSelfTest() {
             pdfFile.open(QIODevice::ReadOnly);
             const QByteArray pdfBytes = pdfFile.readAll();
             check(pdfBytes.startsWith("%PDF") && pdfBytes.count("/Type /Page\n") + pdfBytes.count("/Type /Page ") >= 2, "impressão: o documento longo ocupa várias páginas");
+            if (qEnvironmentVariableIsSet("QUILL_TEST_PRINTER")) {  // impressora de verdade (CUPS), que o ambiente de teste liga
+                const QString outFile = QString::fromLocal8Bit(qgetenv("QUILL_TEST_PRINTER_OUT"));
+                QFile::remove(outFile);
+                QFile(outFile).open(QIODevice::WriteOnly);
+                QPrinter real(QPrinter::HighResolution);
+                real.setPrinterName(QString::fromLocal8Bit(qgetenv("QUILL_TEST_PRINTER")));
+                check(pw.printEditor(&real, pr), "impressão em impressora real (CUPS): enviou o trabalho");
+                QElapsedTimer waitJob;
+                waitJob.start();
+                while (QFileInfo(outFile).size() < 2000 && waitJob.elapsed() < 20000) QCoreApplication::processEvents(QEventLoop::AllEvents, 200);
+                QFile job(outFile);
+                job.open(QIODevice::ReadOnly);
+                const QByteArray jobBytes = job.readAll();
+                check(jobBytes.startsWith("%!PS") && jobBytes.size() > 2000, "impressão em impressora real (CUPS): o trabalho chegou à impressora");
+            } else {
+                std::printf("[PULADO] impressão em impressora real: sem QUILL_TEST_PRINTER\n");
+            }
             check(pw.printHtml(pr).contains("color:#") && pw.expandPrintVariables("$(CURRENT_PRINTING_PAGE)/$(FILE_NAME)", pr, 3).startsWith("3/"),
                   "impressão: HTML com cores e variáveis do cabeçalho");
             if (keepHeader.isValid()) pref.setValue("printHeaderLeft", keepHeader); else pref.remove("printHeaderLeft");
