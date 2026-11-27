@@ -19,7 +19,15 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QActionGroup>
+#include <QContextMenuEvent>
+#include <QDirIterator>
+#include <QInputDialog>
+#include <QListWidgetItem>
+#include <QHeaderView>
+#include <QListWidget>
 #include <QSize>
+#include <QTableWidget>
+#include <QTimer>
 #include <QToolBar>
 #include "Themes.h"
 #include <QDockWidget>
@@ -173,6 +181,175 @@ void MainWindow::onFileChanged(const QString& path) {
     }
 }
 
+// ---------------------------------------------------------------- painéis extras
+
+void MainWindow::createExtraPanels() {
+    // Histórico da área de transferência: duplo clique cola no cursor.
+    clipDock_ = new QDockWidget(tr("Clipboard History"), this);
+    clipDock_->setObjectName(QStringLiteral("clipboardHistory"));
+    clipList_ = new QListWidget(clipDock_);
+    clipDock_->setWidget(clipList_);
+    addDockWidget(Qt::RightDockWidgetArea, clipDock_);
+    clipDock_->hide();
+    connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this, [this]() {
+        const QString text = QGuiApplication::clipboard()->text();
+        if (text.isEmpty() || (clipList_->count() > 0 && clipList_->item(0)->text() == text)) return;
+        clipList_->insertItem(0, text);
+        while (clipList_->count() > 20) delete clipList_->takeItem(clipList_->count() - 1);
+    });
+    connect(clipList_, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
+        if (ScintillaEditBase* e = currentEditor()) {
+            const QByteArray utf8 = item->text().toUtf8();
+            e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(utf8.constData()));
+        }
+    });
+
+    // Caracteres ANSI (32 a 255): duplo clique insere o caractere no cursor.
+    ansiDock_ = new QDockWidget(tr("ANSI Characters"), this);
+    ansiDock_->setObjectName(QStringLiteral("ansiCharacters"));
+    QTableWidget* grid = new QTableWidget(16, 16, ansiDock_);
+    grid->horizontalHeader()->hide();
+    grid->verticalHeader()->hide();
+    for (int r = 0; r < 16; ++r) {
+        for (int c = 0; c < 16; ++c) {
+            const int code = 0x20 + r * 16 + c;
+            grid->setItem(r, c, new QTableWidgetItem(code <= 0xFF ? QString(QChar(code)) : QString()));
+        }
+    }
+    grid->resizeColumnsToContents();
+    grid->resizeRowsToContents();
+    connect(grid, &QTableWidget::itemDoubleClicked, this, [this](QTableWidgetItem* item) {
+        if (item->text().isEmpty()) return;
+        if (ScintillaEditBase* e = currentEditor()) {
+            const QByteArray utf8 = item->text().toUtf8();
+            e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(utf8.constData()));
+        }
+    });
+    ansiDock_->setWidget(grid);
+    addDockWidget(Qt::RightDockWidgetArea, ansiDock_);
+    ansiDock_->hide();
+
+    // Lista de tarefas: linhas com TODO ou FIXME em todos os documentos. Duplo clique vai à linha.
+    taskDock_ = new QDockWidget(tr("Task List"), this);
+    taskDock_->setObjectName(QStringLiteral("taskList"));
+    taskList_ = new QListWidget(taskDock_);
+    taskDock_->setWidget(taskList_);
+    addDockWidget(Qt::BottomDockWidgetArea, taskDock_);
+    taskDock_->hide();
+    connect(taskList_, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
+        const QString path = item->data(Qt::UserRole).toString();
+        const int line = item->data(Qt::UserRole + 1).toInt();
+        if (!activatePath(path.toStdString()) && !openFile(path)) return;
+        if (ScintillaEditBase* e = currentEditor()) e->send(SCI_GOTOLINE, static_cast<uintptr_t>(line - 1), 0);
+    });
+
+    // Resultados de Localizar em arquivos: duplo clique abre o arquivo na linha.
+    resultsDock_ = new QDockWidget(tr("Find in Files"), this);
+    resultsDock_->setObjectName(QStringLiteral("findInFiles"));
+    resultsList_ = new QListWidget(resultsDock_);
+    resultsDock_->setWidget(resultsList_);
+    addDockWidget(Qt::BottomDockWidgetArea, resultsDock_);
+    resultsDock_->hide();
+    connect(resultsList_, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
+        const QString path = item->data(Qt::UserRole).toString();
+        const int line = item->data(Qt::UserRole + 1).toInt();
+        if (!activatePath(path.toStdString()) && !openFile(path)) return;
+        if (ScintillaEditBase* e = currentEditor()) e->send(SCI_GOTOLINE, static_cast<uintptr_t>(line - 1), 0);
+    });
+
+    // Backup: a cada 5 minutos, os documentos com alterações não salvas vão para ~/.local/share/quill/backup.
+    backupTimer_ = new QTimer(this);
+    backupTimer_->setInterval(5 * 60 * 1000);
+    connect(backupTimer_, &QTimer::timeout, this, [this]() { backupDirtyDocuments(); });
+    backupTimer_->start();
+}
+
+void MainWindow::refreshTaskList() {
+    if (!taskList_ || taskDock_->isHidden()) return;
+    taskList_->clear();
+    for (int i = 0; i < tabs_->count(); ++i) {
+        ScintillaEditBase* e = editorAt(i);
+        if (!e) continue;
+        const std::string path = documentPathAt(i);
+        const QString name = tabs_->tabText(i);
+        const std::string text = documentText(e);
+        int line = 1;
+        size_t start = 0;
+        while (true) {
+            size_t end = text.find('\n', start);
+            if (end == std::string::npos) end = text.size();
+            const std::string row = text.substr(start, end - start);
+            if (row.find("TODO") != std::string::npos || row.find("FIXME") != std::string::npos) {
+                const QString shown = QStringLiteral("%1:%2: %3")
+                                          .arg(name)
+                                          .arg(line)
+                                          .arg(QString::fromUtf8(row.data(), static_cast<int>(row.size())).trimmed());
+                auto* item = new QListWidgetItem(shown);
+                item->setData(Qt::UserRole, QString::fromStdString(path));
+                item->setData(Qt::UserRole + 1, line);
+                taskList_->addItem(item);
+            }
+            if (end == text.size()) break;
+            start = end + 1;
+            ++line;
+        }
+    }
+}
+
+int MainWindow::taskRows() const {
+    return taskList_ ? taskList_->count() : 0;
+}
+
+void MainWindow::backupDirtyDocuments() {
+    const QString dir = QDir::homePath() + QStringLiteral("/.local/share/quill/backup");
+    QDir().mkpath(dir);
+    for (int i = 0; i < tabs_->count(); ++i) {
+        ScintillaEditBase* e = editorAt(i);
+        const Document* d = documentFor(e);
+        if (!e || !d || !d->dirty || d->path.empty()) continue;
+        const QString name = QFileInfo(QString::fromStdString(d->path)).fileName() + QStringLiteral(".") +
+                             QString::number(i) + QStringLiteral(".bak");
+        QFile file(QDir(dir).filePath(name));
+        if (file.open(QIODevice::WriteOnly)) {
+            const std::string text = documentText(e);
+            file.write(text.data(), static_cast<qint64>(text.size()));
+        }
+    }
+}
+
+// Localizar em arquivos: texto (sem diferenciar maiúsculas) em todos os arquivos de uma pasta, recursivamente.
+void MainWindow::findInFiles() {
+    bool ok = false;
+    const QString text = QInputDialog::getText(this, tr("Find in Files"), tr("Find:"), QLineEdit::Normal, QString(), &ok);
+    if (!ok || text.isEmpty()) return;
+    const QString dir = QFileDialog::getExistingDirectory(this, tr("Folder"), QDir::homePath());
+    if (dir.isEmpty()) return;
+    resultsList_->clear();
+    constexpr int kMaxHits = 1000;
+    constexpr qint64 kMaxFileSize = 5 * 1024 * 1024;
+    QDirIterator it(dir, QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext() && resultsList_->count() < kMaxHits) {
+        const QString path = it.next();
+        QFile file(path);
+        if (file.size() > kMaxFileSize || !file.open(QIODevice::ReadOnly)) continue;
+        const QStringList rows = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
+        for (int n = 0; n < rows.size() && resultsList_->count() < kMaxHits; ++n) {
+            if (!rows[n].contains(text, Qt::CaseInsensitive)) continue;
+            auto* item = new QListWidgetItem(QStringLiteral("%1:%2: %3").arg(path).arg(n + 1).arg(rows[n].trimmed()));
+            item->setData(Qt::UserRole, path);
+            item->setData(Qt::UserRole + 1, n + 1);
+            resultsList_->addItem(item);
+        }
+    }
+    resultsDock_->show();
+}
+
+void MainWindow::openFolderAsWorkspace(const QString& dir) {
+    if (!fileModel_ || !fileTree_ || !QFileInfo(dir).isDir()) return;
+    fileTree_->setRootIndex(fileModel_->index(dir));
+    fileBrowser_->show();
+}
+
 // ---------------------------------------------------------------- temas de estilo
 
 // Aplica o tema a todos os documentos abertos e aos próximos.
@@ -267,6 +444,12 @@ void MainWindow::createToolBar() {
 
 // Duplo clique numa aba fecha a aba (quando a opção está ligada).
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
+    if (event->type() == QEvent::ContextMenu) {
+        if (auto* editor = qobject_cast<ScintillaEditBase*>(watched)) {
+            showEditorMenu(editor, static_cast<QContextMenuEvent*>(event)->globalPos());
+            return true;
+        }
+    }
     if (watched == tabs_->tabBar() && dblClickClose_ && event->type() == QEvent::MouseButtonDblClick) {
         const auto* mouse = static_cast<QMouseEvent*>(event);
         const int index = tabs_->tabBar()->tabAt(mouse->position().toPoint());
@@ -453,6 +636,13 @@ void MainWindow::createToolsAndMacroMenus() {
 
     // Configurações: ícone na bandeja.
     QMenu* settings = menuBar()->addMenu(tr("&Settings"));
+    QAction* prefs = settings->addAction(tr("Preferences..."));
+    connect(prefs, &QAction::triggered, this, [this]() { showPreferences(); });
+    QAction* importPluginAction = settings->addAction(tr("Import Plugin..."));
+    connect(importPluginAction, &QAction::triggered, this, [this]() { importPlugin(); });
+    QAction* pluginsAdmin = settings->addAction(tr("Plugins..."));
+    connect(pluginsAdmin, &QAction::triggered, this, [this]() { showPluginsList(); });
+
     // Temas de estilo do Notepad++ (cores globais). Um por vez.
     QMenu* themesMenu = settings->addMenu(tr("Themes"));
     QActionGroup* themeGroup = new QActionGroup(themesMenu);
@@ -521,6 +711,15 @@ void MainWindow::createViewExtras() {
         if (ScintillaEditBase* e = currentEditor()) FindOps::hideSelectedLines(e, false);
     }, false);
     act(tr("Summary..."), [this]() { showSummary(); }, false);
+    act(tr("Fold Current Line"), [this]() { foldCurrentLine(false); }, false);
+    act(tr("Unfold Current Line"), [this]() { foldCurrentLine(true); }, false);
+    act(tr("Show Control Characters and Unicode EOL"), [this]() { toggleControlCharsView(); }, false);
+    act(tr("Clipboard History"), [this](bool on) { clipDock_->setVisible(on); }, true);
+    act(tr("ANSI Characters"), [this](bool on) { ansiDock_->setVisible(on); }, true);
+    act(tr("Task List"), [this](bool on) {
+        taskDock_->setVisible(on);
+        refreshTaskList();
+    }, true);
     act(tr("Hide Toolbar"), [this](bool on) { setToolBarHidden(on); }, true);
     act(tr("Enlarge Toolbar Icons"), [this]() { setToolBarIconSize(32); }, false);
     act(tr("Enlarge Toolbar Icons (Set 2)"), [this]() { setToolBarIconSize(48); }, false);

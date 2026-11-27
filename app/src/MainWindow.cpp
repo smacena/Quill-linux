@@ -154,6 +154,7 @@ void MainWindow::createMenus() {
     createFormatMenu();
     createLanguageMenu();
     createDockPanels();
+    createExtraPanels();
     createExtraMenus();
     createToolsAndMacroMenus();
     createHelpMenu();
@@ -295,6 +296,21 @@ void MainWindow::createSearchMenu() {
         act(tr("Copy Style %1 Text to Clipboard").arg(style), QKeySequence(), [this, style]() { copyMarkedText(style); });
     }
     act(tr("Copy All Styles Text to Clipboard"), QKeySequence(), [this]() { copyMarkedText(0); });
+    act(tr("Go to Next Found"), QKeySequence(), [this]() {
+        if (ScintillaEditBase* e = currentEditor()) FindOps::findNext(e, currentFindOptions());
+    });
+    act(tr("Go to Previous Found"), QKeySequence(), [this]() {
+        if (ScintillaEditBase* e = currentEditor()) FindOps::findPrev(e, currentFindOptions());
+    });
+    act(tr("Go to Next Mark (Default)"), QKeySequence(), [this]() {
+        if (ScintillaEditBase* e = currentEditor()) FindOps::gotoMark(e, 1, true);
+    });
+    act(tr("Go to Previous Mark (Default)"), QKeySequence(), [this]() {
+        if (ScintillaEditBase* e = currentEditor()) FindOps::gotoMark(e, 1, false);
+    });
+    act(tr("Paste to Marked Lines"), QKeySequence(), [this]() { pasteToMarkedLines(); });
+    act(tr("Find in Files..."), QKeySequence(), [this]() { findInFiles(); });
+    act(tr("Find Characters in Range..."), QKeySequence(), [this]() { findCharacterInRange(); });
     for (int style = 1; style <= 5; ++style) {
         act(tr("Go to Next Mark Style %1").arg(style), QKeySequence(), [this, style]() {
             if (ScintillaEditBase* e = currentEditor()) FindOps::gotoMark(e, style, true);
@@ -435,6 +451,16 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     connect(streamCommentAction, &QAction::triggered, this, [this]() { commentStream(true); });
     QAction* streamUncommentAction = edit->addAction(tr("Stream Uncomment"));
     connect(streamUncommentAction, &QAction::triggered, this, [this]() { commentStream(false); });
+    QAction* copyBin = edit->addAction(tr("Copy Binary"));
+    connect(copyBin, &QAction::triggered, this, [this]() { copyBinary(false); });
+    QAction* cutBin = edit->addAction(tr("Cut Binary"));
+    connect(cutBin, &QAction::triggered, this, [this]() { copyBinary(true); });
+    QAction* pasteBin = edit->addAction(tr("Paste Binary"));
+    connect(pasteBin, &QAction::triggered, this, [this]() { pasteBinary(); });
+    QAction* dateCustom = edit->addAction(tr("Insert Date Time Customized..."));
+    connect(dateCustom, &QAction::triggered, this, [this]() { insertDateTimeCustom(); });
+    QAction* splitLines = edit->addAction(tr("Split Lines"));
+    connect(splitLines, &QAction::triggered, this, [this]() { splitLongLines(); });
     QAction* autocomplete = edit->addAction(tr("Autocomplete Word"));
     autocomplete->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return));
     connect(autocomplete, &QAction::triggered, this, [this]() {
@@ -529,6 +555,7 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         if (recording_) macro_.push_back({static_cast<unsigned int>(m), static_cast<uintptr_t>(w), static_cast<intptr_t>(l)});
     });
     if (!currentThemePath_.empty()) Themes::apply(editor, currentThemePath_);
+    editor->installEventFilter(this);  // menu de contexto do editor
     FindOps::setupBookmarks(editor);
     FindOps::setupMarkIndicators(editor);
 
@@ -645,6 +672,7 @@ bool MainWindow::saveEditor(ScintillaEditBase* editor, const std::string& path) 
     editor->send(SCI_SETSAVEPOINT, 0, 0);
     updateTab(editor);
     updateStatus();
+    if (tray_ && tray_->isVisible()) tray_->showMessage(tr("Quill"), tr("Saved: %1").arg(QString::fromStdString(path)));
     notifyPlugins(NPPN_FILESAVED);
     return true;
 }

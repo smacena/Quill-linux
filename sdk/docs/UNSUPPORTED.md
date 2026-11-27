@@ -9,9 +9,9 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 
 | Status | Quantidade |
 |---|---|
-| Suportada | 75 |
-| Planejada | 47 |
-| Depende do toolkit | 20 |
+| Suportada | 90 |
+| Planejada | 34 |
+| Depende do toolkit | 18 |
 | Somente Windows | 1 |
 | Obsoleta | 7 |
 
@@ -50,40 +50,25 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 | `NPPM_TRIGGERTABBARCONTEXTMENU` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_GETBUFFERLANGTYPE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_SETBUFFERLANGTYPE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_HIDETOOLBAR` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_ISTOOLBARHIDDEN` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_GETSHORTCUTBYCMDID` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_ALLOCATESUPPORTED_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
-| `NPPM_ALLOCATECMDID` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_ALLOCATEMARKER` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETLANGUAGENAME` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETLANGUAGEDESC` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_SHOWDOCLIST` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_ISDOCLISTSHOWN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_DOCLISTDISABLEEXTCOLUMN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_DOCLISTDISABLEPATHCOLUMN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_SETSMOOTHFONT` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_SETEDITORBORDEREDGE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_REMOVESHORTCUTBYCMDID` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_GETSETTINGSONCLOUDPATH` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_SETLINENUMBERWIDTHMODE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_GETLINENUMBERWIDTHMODE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_ADDTOOLBARICON_FORDARKMODE` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_GETEXTERNALLEXERAUTOINDENTMODE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_SETEXTERNALLEXERAUTOINDENTMODE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_ISAUTOINDENTON` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_GETCURRENTMACROSTATUS` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETDARKMODECOLORS` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_GETCURRENTCMDLINE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_CREATELEXER` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_DARKMODESUBCLASSANDTHEME` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_ALLOCATEINDICATOR` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETTABCOLORID` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_SETUNTITLEDNAME` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETNATIVELANGFILENAME` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_ADDSCNMODIFIEDFLAGS` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETTOOLBARICONSETCHOICE` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_GETFILENAMEATCURSOR` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPN_TBMODIFICATION` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPN_WORDSTYLESUPDATED` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPN_SHORTCUTREMAPPED` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |

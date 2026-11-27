@@ -61,13 +61,13 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_FILE_CLOSEALL_TOLEFT`
 - [~] `IDM_FILE_CLOSEALL_TORIGHT`
 - [~] `IDM_FILE_CLOSEALL_UNCHANGED`
-- [ ] `IDM_FILE_CONTAININGFOLDERASWORKSPACE`
+- [~] `IDM_FILE_CONTAININGFOLDERASWORKSPACE`
 - [~] `IDM_FILE_DELETE`
 - [x] `IDM_FILE_EXIT`
-- [ ] `IDM_FILE_LOADSESSION`
+- [~] `IDM_FILE_LOADSESSION`
 - [x] `IDM_FILE_NEW`
 - [x] `IDM_FILE_OPEN`
-- [ ] `IDM_FILE_OPENFOLDERASWORKSPACE`
+- [~] `IDM_FILE_OPENFOLDERASWORKSPACE`
 - [~] `IDM_FILE_OPEN_CMD`
 - [~] `IDM_FILE_OPEN_DEFAULT_VIEWER`
 - [~] `IDM_FILE_OPEN_FOLDER` [A]
@@ -80,7 +80,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_FILE_SAVEALL`
 - [x] `IDM_FILE_SAVEAS`
 - [~] `IDM_FILE_SAVECOPYAS`
-- [ ] `IDM_FILE_SAVESESSION`
+- [~] `IDM_FILE_SAVESESSION`
 
 ### 2.2 Editar (99)
 
@@ -92,25 +92,25 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_EDIT_BLOCK_COMMENT_SET`
 - [~] `IDM_EDIT_BLOCK_UNCOMMENT` (linguagens da tabela de comentários)
 - [ ] `IDM_EDIT_CHANGESEARCHENGINE`
-- [ ] `IDM_EDIT_CHAR_PANEL`
+- [~] `IDM_EDIT_CHAR_PANEL`
 - [x] `IDM_EDIT_CLEARREADONLYFORALLDOCS`
-- [ ] `IDM_EDIT_CLIPBOARDHISTORY_PANEL`
+- [~] `IDM_EDIT_CLIPBOARDHISTORY_PANEL`
 - [ ] `IDM_EDIT_COLUMNMODE`
 - [ ] `IDM_EDIT_COLUMNMODETIP`
 - [x] `IDM_EDIT_COPY`
 - [~] `IDM_EDIT_COPY_ALL_NAMES`
 - [~] `IDM_EDIT_COPY_ALL_PATHS`
-- [ ] `IDM_EDIT_COPY_BINARY`
+- [~] `IDM_EDIT_COPY_BINARY`
 - [x] `IDM_EDIT_COPY_LINK`
 - [x] `IDM_EDIT_CURRENTDIRTOCLIP`
 - [x] `IDM_EDIT_CUT`
-- [ ] `IDM_EDIT_CUT_BINARY`
+- [~] `IDM_EDIT_CUT_BINARY`
 - [x] `IDM_EDIT_DELETE`
 - [x] `IDM_EDIT_DUP_LINE`
 - [x] `IDM_EDIT_EOL2WS`
 - [x] `IDM_EDIT_FILENAMETOCLIP`
 - [x] `IDM_EDIT_FULLPATHTOCLIP`
-- [ ] `IDM_EDIT_INSERT_DATETIME_CUSTOMIZED`
+- [~] `IDM_EDIT_INSERT_DATETIME_CUSTOMIZED`
 - [x] `IDM_EDIT_INSERT_DATETIME_LONG`
 - [x] `IDM_EDIT_INSERT_DATETIME_SHORT`
 - [x] `IDM_EDIT_INS_TAB`
@@ -135,7 +135,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_EDIT_PASTE`
 - [ ] `IDM_EDIT_PASTE_AS_HTML`
 - [ ] `IDM_EDIT_PASTE_AS_RTF`
-- [ ] `IDM_EDIT_PASTE_BINARY`
+- [~] `IDM_EDIT_PASTE_BINARY`
 - [x] `IDM_EDIT_PROPERCASE_BLEND`
 - [x] `IDM_EDIT_PROPERCASE_FORCE`
 - [x] `IDM_EDIT_RANDOMCASE`
@@ -168,7 +168,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_EDIT_SORTLINES_LOCALE_DESCENDING`
 - [x] `IDM_EDIT_SORTLINES_RANDOMLY`
 - [x] `IDM_EDIT_SORTLINES_REVERSE_ORDER`
-- [ ] `IDM_EDIT_SPLIT_LINES`
+- [~] `IDM_EDIT_SPLIT_LINES`
 - [~] `IDM_EDIT_STREAM_COMMENT` (linguagens com comentário de bloco na tabela)
 - [~] `IDM_EDIT_STREAM_UNCOMMENT` (linguagens com comentário de bloco na tabela)
 - [x] `IDM_EDIT_SW2TAB_ALL` (espaços que cruzam uma parada de tabulação)
@@ -197,9 +197,9 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_SEARCH_DELETEMARKEDLINES`
 - [x] `IDM_SEARCH_DELETEUNMARKEDLINES`
 - [x] `IDM_SEARCH_FIND`
-- [ ] `IDM_SEARCH_FINDCHARINRANGE`
+- [~] `IDM_SEARCH_FINDCHARINRANGE`
 - [ ] `IDM_SEARCH_FINDINCREMENT`
-- [ ] `IDM_SEARCH_FINDINFILES`
+- [~] `IDM_SEARCH_FINDINFILES`
 - [x] `IDM_SEARCH_FINDNEXT`
 - [x] `IDM_SEARCH_FINDPREV`
 - [x] `IDM_SEARCH_GONEXTMARKER1` (estilos 1 a 5; sem marcas de padrão)
@@ -207,17 +207,17 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_SEARCH_GONEXTMARKER3`
 - [x] `IDM_SEARCH_GONEXTMARKER4`
 - [x] `IDM_SEARCH_GONEXTMARKER5`
-- [ ] `IDM_SEARCH_GONEXTMARKER_DEF`
+- [~] `IDM_SEARCH_GONEXTMARKER_DEF`
 - [x] `IDM_SEARCH_GOPREVMARKER1`
 - [x] `IDM_SEARCH_GOPREVMARKER2`
 - [x] `IDM_SEARCH_GOPREVMARKER3`
 - [x] `IDM_SEARCH_GOPREVMARKER4`
 - [x] `IDM_SEARCH_GOPREVMARKER5`
-- [ ] `IDM_SEARCH_GOPREVMARKER_DEF`
+- [~] `IDM_SEARCH_GOPREVMARKER_DEF`
 - [x] `IDM_SEARCH_GOTOLINE`
 - [x] `IDM_SEARCH_GOTOMATCHINGBRACE`
-- [ ] `IDM_SEARCH_GOTONEXTFOUND`
-- [ ] `IDM_SEARCH_GOTOPREVFOUND`
+- [~] `IDM_SEARCH_GOTONEXTFOUND`
+- [~] `IDM_SEARCH_GOTOPREVFOUND`
 - [x] `IDM_SEARCH_INVERSEMARKS`
 - [ ] `IDM_SEARCH_MARK`
 - [x] `IDM_SEARCH_MARKALLEXT1`
@@ -232,7 +232,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_SEARCH_MARKONEEXT4` (marca a palavra sob o cursor ou a seleção)
 - [x] `IDM_SEARCH_MARKONEEXT5` (marca a palavra sob o cursor ou a seleção)
 - [x] `IDM_SEARCH_NEXT_BOOKMARK`
-- [ ] `IDM_SEARCH_PASTEMARKEDLINES`
+- [~] `IDM_SEARCH_PASTEMARKEDLINES`
 - [x] `IDM_SEARCH_PREV_BOOKMARK`
 - [x] `IDM_SEARCH_REPLACE`
 - [x] `IDM_SEARCH_SELECTMATCHINGBRACES`
@@ -270,7 +270,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_VIEW_EDGENONE`
 - [x] `IDM_VIEW_EOL`
 - [x] `IDM_VIEW_FILEBROWSER`
-- [ ] `IDM_VIEW_FOLD`
+- [~] `IDM_VIEW_FOLD`
 - [~] `IDM_VIEW_FOLDALL` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
 - [x] `IDM_VIEW_FOLDERMARGIN`
 - [~] `IDM_VIEW_FOLDERMARGIN_ARROW`
@@ -300,8 +300,8 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_VIEW_LWDEF`
 - [~] `IDM_VIEW_MONITORING` (vai ao fim quando o arquivo muda no disco)
 - [~] `IDM_VIEW_NPC`
-- [ ] `IDM_VIEW_NPC_CCUNIEOL`
-- [ ] `IDM_VIEW_POSTIT`
+- [~] `IDM_VIEW_NPC_CCUNIEOL`
+- [~] `IDM_VIEW_POSTIT`
 - [ ] `IDM_VIEW_PROJECT_PANEL_1`
 - [ ] `IDM_VIEW_PROJECT_PANEL_2`
 - [ ] `IDM_VIEW_PROJECT_PANEL_3`
@@ -344,7 +344,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_VIEW_TOOLBAR_HIDE`
 - [~] `IDM_VIEW_TOOLBAR_REDUCE`
 - [~] `IDM_VIEW_TOOLBAR_STANDARD`
-- [ ] `IDM_VIEW_UNFOLD`
+- [~] `IDM_VIEW_UNFOLD`
 - [~] `IDM_VIEW_UNFOLDALL` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
 - [~] `IDM_VIEW_UNFOLD_1` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
 - [~] `IDM_VIEW_UNFOLD_2` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
@@ -535,11 +535,11 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 ### 2.7 Configurações (11)
 
 - [ ] `IDM_SETTING_EDITCONTEXTMENU`
-- [ ] `IDM_SETTING_IMPORTPLUGIN` [A]
+- [~] `IDM_SETTING_IMPORTPLUGIN` [A]
 - [ ] `IDM_SETTING_IMPORTSTYLETHEMES`
 - [~] `IDM_SETTING_OPENPLUGINSDIR` [A] (abre a pasta de plugins no gerenciador de arquivos)
-- [ ] `IDM_SETTING_PLUGINADM` [A]
-- [ ] `IDM_SETTING_PREFERENCE`
+- [~] `IDM_SETTING_PLUGINADM` [A]
+- [~] `IDM_SETTING_PREFERENCE`
 - [x] `IDM_SETTING_REMEMBER_LAST_SESSION`
 - [ ] `IDM_SETTING_SHORTCUT_MAPPER`
 - [ ] `IDM_SETTING_SHORTCUT_MAPPER_MACRO`
@@ -628,7 +628,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] Vistas divididas (duas vistas, horizontal e vertical), com `IDM_VIEW_*`
 - [~] Painéis acoplados à esquerda, à direita e embaixo, com abas, fixar e ocultar (`DockingWnd`)
 - [~] Margens do editor: números de linha, dobras, marcadores e símbolos
-- [ ] Menu de contexto do editor (`contextMenu.xml`)
+- [~] Menu de contexto do editor (`contextMenu.xml`)
 - [~] Menu de contexto das abas (`tabContextMenu_example.xml`)
 - [~] Tela cheia
 - [~] Modo sem distrações (`IDM_VIEW_DISTRACTIONFREE` e equivalentes)
@@ -642,9 +642,9 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 ## 4. Diálogos e painéis (39 IDs em `resource.h`)
 
 - [~] Sobre — `IDD_ABOUTBOX`
-- [ ] Caracteres ANSI (painel) — `IDD_ANSIASCII_PANEL`
+- [~] Caracteres ANSI (painel) — `IDD_ANSIASCII_PANEL`
 - [ ] Caixa de botões — `IDD_BUTTON_DLG`
-- [ ] Histórico da área de transferência — `IDD_CLIPBOARDHISTORY_PANEL`
+- [~] Histórico da área de transferência — `IDD_CLIPBOARDHISTORY_PANEL`
 - [ ] Seletor de cor — `IDD_COLOUR_POPUP`
 - [ ] Editor de colunas — `IDD_COLUMNEDIT`
 - [~] Argumentos de linha de comando — `IDD_COMMANDLINEARGSBOX`
@@ -659,7 +659,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] Navegador de arquivos — `IDD_FILEBROWSER`
 - [ ] Localizar arquivo movido — `IDD_FILERELOCALIZER_DIALOG`
 - [ ] Visualizar arquivo — `IDD_FILEVIEW_DIALOG`
-- [ ] Localizar caracteres em intervalo — `IDD_FINDCHARACTERS`
+- [~] Localizar caracteres em intervalo — `IDD_FINDCHARACTERS`
 - [~] Localizar e substituir — `IDD_FIND_REPLACE_DLG`
 - [ ] Lista de funções — `IDD_FUNCLIST_PANEL`
 - [ ] Estilos globais — `IDD_GLOBAL_STYLER_DLG`
@@ -668,8 +668,8 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] MD5 de arquivos — `IDD_MD5FROMFILES_DLG`
 - [~] MD5 de texto — `IDD_MD5FROMTEXT_DLG`
 - [ ] Aviso de caminho de rede — `IDD_NETWORKPATHWARNINGBOX`
-- [ ] Gerenciador de plugins — `IDD_PLUGINSADMIN_DLG`
-- [ ] Preferências — `IDD_PREFERENCE_BOX`
+- [~] Gerenciador de plugins — `IDD_PLUGINSADMIN_DLG`
+- [~] Preferências — `IDD_PREFERENCE_BOX`
 - [ ] Painel de projetos — `IDD_PROJECTPANEL`
 - [ ] Extensão do menu de contexto do sistema (ver seção 17) — `IDD_REGEXT`
 - [~] Executar — `IDD_RUN_DLG`
@@ -677,7 +677,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] Mapeador de atalhos — `IDD_SHORTCUTMAPPER_DLG`
 - [ ] Edição de atalho — `IDD_SHORTCUT_DLG`
 - [ ] Configurador de estilo — `IDD_STYLER_DLG`
-- [ ] Lista de tarefas — `IDD_TASKLIST_DLG`
+- [~] Lista de tarefas — `IDD_TASKLIST_DLG`
 - [ ] Linguagem definida pelo usuário — `IDD_USER_DEFINE_BOX`
 - [ ] Caixa de valor — `IDD_VALUE_DLG`
 
@@ -686,10 +686,10 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
-- [ ] **Geral**: `IDD_PREFERENCE_SUB_GENERAL`
-- [ ] **Edição**: `IDD_PREFERENCE_SUB_EDITING` e `IDD_PREFERENCE_SUB_EDITING2`
+- [~] **Geral**: `IDD_PREFERENCE_SUB_GENERAL`
+- [~] **Edição**: `IDD_PREFERENCE_SUB_EDITING` e `IDD_PREFERENCE_SUB_EDITING2`
 - [ ] **Realce**: `IDD_PREFERENCE_SUB_HIGHLIGHTING`
-- [ ] **Indentação**: `IDD_PREFERENCE_SUB_INDENTATION`
+- [~] **Indentação**: `IDD_PREFERENCE_SUB_INDENTATION`
 - [ ] **Linguagem**: `IDD_PREFERENCE_SUB_LANGUAGE`, associação de extensões e padrão por linguagem
 - [ ] **Diversos**: `IDD_PREFERENCE_SUB_MISC`
 - [ ] **Multi-instância**: `IDD_PREFERENCE_SUB_MULTIINSTANCE`
@@ -699,7 +699,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [ ] **Histórico de arquivos recentes**: `IDD_PREFERENCE_SUB_RECENTFILESHISTORY`
 - [ ] **Mecanismo de busca na web**: `IDD_PREFERENCE_SUB_SEARCHENGINE`
 - [ ] **Pesquisa**: `IDD_PREFERENCE_SUB_SEARCHING`
-- [ ] **Barra de abas**: `IDD_PREFERENCE_SUB_TABBAR`
+- [~] **Barra de abas**: `IDD_PREFERENCE_SUB_TABBAR`
 - [ ] **Barra de ferramentas**: `IDD_PREFERENCE_SUB_TOOLBAR`
 - [ ] **Autocompletar**: `IDD_PREFERENCE_SUB_AUTOCOMPLETION`. Ativar; por palavra, por função ou ambos; aceitar com Tab ou Enter; número mínimo de caracteres; ignorar números; fechar automaticamente colchetes, chaves, parênteses, aspas e tags
 - [ ] **Backup**: `IDD_PREFERENCE_SUB_BACKUP` (ver seção 7)
@@ -707,7 +707,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [ ] **Modo escuro**: `IDD_PREFERENCE_SUB_DARKMODE`
 - [ ] **Diretório padrão**: `IDD_PREFERENCE_SUB_DEFAULTDIRECTORY` (abrir e salvar)
 - [ ] **Delimitadores**: `IDD_PREFERENCE_SUB_DELIMITER` (seleção por palavra)
-- [ ] **Margem, borda e régua**: `IDD_PREFERENCE_SUB_MARGING_BORDER_EDGE`
+- [~] **Margem, borda e régua**: `IDD_PREFERENCE_SUB_MARGING_BORDER_EDGE`
 
 
 ## 6. Painéis e navegação
@@ -717,24 +717,24 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [x] **Lista de documentos** (`IDD_DOCLIST`)
 - [ ] **Painel de projetos**, com três projetos (`IDD_PROJECTPANEL`, `PROJECT_PANEL_1..3`)
 - [x] **Navegador de arquivos** da pasta, como espaço de trabalho (`WinControls/FileBrowser`) [A]
-- [ ] **Histórico da área de transferência** (`WinControls/ClipboardHistory`)
-- [ ] **Painel de caracteres ANSI** (`WinControls/AnsiCharPanel`)
+- [~] **Histórico da área de transferência** (`WinControls/ClipboardHistory`)
+- [~] **Painel de caracteres ANSI** (`WinControls/AnsiCharPanel`)
 - [ ] **Localizar caracteres em intervalo** (`WinControls/FindCharsInRange`)
-- [ ] **Lista de tarefas**, com marcadores como TODO e FIXME (`WinControls/TaskList`)
-- [ ] **Resultados de Localizar em arquivos**, em painel com navegação
+- [~] **Lista de tarefas**, com marcadores como TODO e FIXME (`WinControls/TaskList`)
+- [~] **Resultados de Localizar em arquivos**, em painel com navegação
 - [~] **Monitorar arquivo** (equivale a `tail -f`, `-monitor`)
 
 
 ## 7. Arquivo, sessão e backup
 
 - [~] Restaurar a sessão ao iniciar (`session.xml`); desligar com `-nosession` (formato próprio de sessão, não session.xml; -nosession desliga)
-- [ ] Backup de arquivos modificados em pasta própria, com intervalo configurável (`IDD_BACKUPDIR_*`)
+- [~] Backup de arquivos modificados em pasta própria, com intervalo configurável (`IDD_BACKUPDIR_*`)
 - [ ] Restaurar a sessão a partir da pasta de backup (`IDD_BACKUPDIR_RESTORESESSION_PATH_EDIT`)
 - [~] Lista de arquivos recentes, com tamanho configurável (tamanho configurável pendente)
 - [x] Reabrir aba fechada
 - [~] Recarregar o arquivo quando ele muda no disco, com aviso (sem a caixa de decisão quando há alterações não salvas)
 - [~] Somente leitura: `-ro`, `-fullReadOnly`, `-fullReadOnlySavingForbidden` (só -ro; -fullReadOnly pendentes)
-- [ ] Abrir pastas como espaço de trabalho (`-openFoldersAsWorkspace`)
+- [~] Abrir pastas como espaço de trabalho (`-openFoldersAsWorkspace`)
 - [ ] Mover pasta (`-moveFolder`)
 - [ ] Aviso ao abrir caminho de rede (`IDD_NETWORKPATHWARNINGBOX`) [A]
 - [~] Arrastar e soltar arquivos na janela para abrir
@@ -758,7 +758,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] Mostrar espaços, fim de linha e todos os caracteres
 - [ ] Zoom com Ctrl + roda do mouse (confirmado: `Ctrl+Mouse Wheel`)
 - [~] Quebra de linha com símbolo
-- [ ] Régua e borda de largura (`IDD_PREFERENCE_SUB_MARGING_BORDER_EDGE`)
+- [~] Régua e borda de largura (`IDD_PREFERENCE_SUB_MARGING_BORDER_EDGE`)
 - [ ] Caracteres de palavra e delimitadores de seleção (`IDD_PREFERENCE_SUB_DELIMITER`, aviso `IDD_STATIC_WORDCHAR_WARNING`)
 - [~] Autocompletar: palavras, funções pela lista de APIs (`installer/APIs`, 34 arquivos), caminhos e dica de parâmetros
 - [~] Inserir data e hora em formatos curto, longo e personalizado (`IDD_DATETIMEFORMAT_*`)
@@ -769,7 +769,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 ## 9. Pesquisar
 
 - [x] Localizar e substituir em uma janela só (`IDD_FIND_REPLACE_DLG`), com modos de localizar, substituir, em arquivos e marcar
-- [ ] Localizar em arquivos: filtros, pastas, recursivo e painel de resultados
+- [~] Localizar em arquivos: filtros, pastas, recursivo e painel de resultados
 - [~] Localizar tudo, com contagem de ocorrências
 - [ ] Busca incremental ao digitar
 - [ ] Busca estendida: `\n`, `\r`, `\t`, `\0`, `\d`, `\x`, `\u` (confirmado em `FindReplaceDlg.cpp`)
@@ -1040,7 +1040,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_GETBUFFERIDFROMPOS` (só a visão principal)
 - [ ] `NPPM_GETBUFFERLANGTYPE`
 - [~] `NPPM_GETCURRENTBUFFERID`
-- [ ] `NPPM_GETCURRENTCMDLINE`
+- [~] `NPPM_GETCURRENTCMDLINE`
 - [x] `NPPM_GETCURRENTCOLUMN`
 - [~] `NPPM_GETCURRENTDIRECTORY`
 - [~] `NPPM_GETCURRENTDOCINDEX`
@@ -1060,12 +1060,12 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_GETEXTERNALLEXERAUTOINDENTMODE`
 - [x] `NPPM_GETEXTPART`
 - [x] `NPPM_GETFILENAME`
-- [ ] `NPPM_GETFILENAMEATCURSOR`
+- [~] `NPPM_GETFILENAMEATCURSOR`
 - [x] `NPPM_GETFULLCURRENTPATH`
 - [~] `NPPM_GETFULLPATHFROMBUFFERID` (ID do buffer = índice da aba)
 - [ ] `NPPM_GETLANGUAGEDESC`
 - [ ] `NPPM_GETLANGUAGENAME`
-- [ ] `NPPM_GETLINENUMBERWIDTHMODE`
+- [~] `NPPM_GETLINENUMBERWIDTHMODE`
 - [ ] `NPPM_GETMENUHANDLE`
 - [x] `NPPM_GETNAMEPART`
 - [ ] `NPPM_GETNATIVELANGFILENAME`
@@ -1083,8 +1083,8 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_GETPLUGINSCONFIGDIR`
 - [~] `NPPM_GETPOSFROMBUFFERID` (só a visão principal)
 - [ ] `NPPM_GETSESSIONFILES`
-- [ ] `NPPM_GETSETTINGSCLOUDPATH`
-- [ ] `NPPM_GETSETTINGSONCLOUDPATH`
+- [x] `NPPM_GETSETTINGSCLOUDPATH` (mesma mensagem de NPPM_GETSETTINGSONCLOUDPATH)
+- [~] `NPPM_GETSETTINGSONCLOUDPATH`
 - [ ] `NPPM_GETSHORTCUTBYCMDID`
 - [ ] `NPPM_GETTABCOLORID`
 - [ ] `NPPM_GETTOOLBARICONSETCHOICE`
@@ -1094,7 +1094,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_HIDESTATUSBAR`
 - [x] `NPPM_HIDETABBAR`
 - [x] `NPPM_HIDETOOLBAR`
-- [ ] `NPPM_ISAUTOINDENTON`
+- [~] `NPPM_ISAUTOINDENTON`
 - [x] `NPPM_ISDARKMODEENABLED`
 - [x] `NPPM_ISDOCLISTSHOWN`
 - [~] `NPPM_ISMENUHIDDEN`
@@ -1122,7 +1122,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_SETCURRENTLANGTYPE`
 - [~] `NPPM_SETEDITORBORDEREDGE`
 - [ ] `NPPM_SETEXTERNALLEXERAUTOINDENTMODE`
-- [ ] `NPPM_SETLINENUMBERWIDTHMODE`
+- [~] `NPPM_SETLINENUMBERWIDTHMODE`
 - [ ] `NPPM_SETMENUITEMCHECK`
 - [~] `NPPM_SETSMOOTHFONT`
 - [~] `NPPM_SETSTATUSBAR` (texto na barra de status; não testado)
@@ -1187,9 +1187,9 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 - [~] `-noPlugin`
 - [~] `-nosession`
 - [~] `-notabbar`
-- [ ] `-notepadStyleCmdline`
+- [~] `-notepadStyleCmdline`
 - [ ] `-openFoldersAsWorkspace`
-- [ ] `-openSession`
+- [~] `-openSession`
 - [ ] `-options`
 - [ ] `-pluginMessage`
 - [ ] `-qSpeed`
@@ -1199,7 +1199,7 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 - [ ] `-quickPrint`
 - [ ] `-r`
 - [~] `-ro`
-- [ ] `-settingsDir`
+- [~] `-settingsDir`
 - [~] `-systemtray`
 - [~] `-titleAdd`
 - [ ] `-udl`
@@ -1223,7 +1223,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [ ] `disableNppAutoUpdate.xml` e `doLocalConf.xml` (`PowerEditor/installer/xml4Config`), para desativar a atualização e usar configuração local [A]
 - [ ] Importar as configurações do Notepad++ (XML) para o Quill
 - [ ] Exportar as configurações do Quill em XML
-- [ ] Modo portátil: configurações na pasta do programa (`-settingsDir`)
+- [~] Modo portátil: configurações na pasta do programa (`-settingsDir`)
 - [ ] Pastas de temas, APIs, listas de funções e idiomas, do sistema e do usuário
 
 
@@ -1331,7 +1331,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 
 - [ ] Verificar nova versão nas GitHub Releases, sem instalar sozinho [A] (decidido; equivale ao WinGup)
 - [ ] Desativar a atualização automática (`disableNppAutoUpdate.xml`)
-- [ ] Instalação para o usuário, sem root, e instalação para o sistema [A]
+- [~] Instalação para o usuário, sem root, e instalação para o sistema [A]
 - [ ] Instalador: NSIS (`nppSetup.nsi`) e MSI (`msi/`) viram AppImage e `.deb` no Linux [A]
 - [ ] Modo portátil (seção 14)
 
@@ -1345,7 +1345,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [ ] Abrir o arquivo no navegador (itens de navegador da seção 2) [A]
 - [ ] Impressão, com diálogo do sistema e cabeçalho e rodapé (`ScintillaComponent/Printer.cpp`) [A]
 - [x] Executar comandos externos e abrir arquivos pelo sistema (`ShellExecute`) [A]
-- [ ] Notificações do sistema [A]
+- [~] Notificações do sistema [A]
 
 
 ## 18. Ferramentas

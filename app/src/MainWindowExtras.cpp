@@ -19,7 +19,20 @@
 #include <QTextDocument>
 #include <QUrl>
 
+#include <QCheckBox>
+#include <QDateTime>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
 #include <QFrame>
+#include <QHBoxLayout>
+#include <QListWidget>
+#include <QSpinBox>
+#include <QStackedWidget>
+#include <QVBoxLayout>
+#include <QInputDialog>
+#include <QMenu>
+#include "PluginManager.h"
 #include <QTabBar>
 #include <cctype>
 #include <string>
@@ -81,6 +94,7 @@ bool MainWindow::setEditorBorderEdge(bool on) {
 
 // Fonte suavizada nos documentos abertos (SCI_SETFONTQUALITY).
 bool MainWindow::setSmoothFont(bool on) {
+    smoothFont_ = on;
     for (int i = 0; i < tabs_->count(); ++i) {
         if (ScintillaEditBase* e = editorAt(i)) {
             e->send(SCI_SETFONTQUALITY, on ? SC_EFF_QUALITY_LCD_OPTIMIZED : SC_EFF_QUALITY_DEFAULT, 0);
@@ -149,6 +163,307 @@ void MainWindow::showSummary() {
             .arg(words)
             .arg(e->send(SCI_GETLINECOUNT, 0, 0))
             .arg(static_cast<qlonglong>(text.size())));
+}
+
+// Copiar ou recortar sem converter os fins de linha (fica numa área interna, não no sistema).
+void MainWindow::copyBinary(bool cut) {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
+    const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
+    if (s == t) return;
+    binaryClip_ = textBetweenAt(indexOf(e), s, t);
+    if (cut) e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(""));
+    updateStatus();
+}
+
+void MainWindow::pasteBinary() {
+    if (binaryClip_.empty()) return;
+    if (ScintillaEditBase* e = currentEditor()) e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(binaryClip_.c_str()));
+}
+
+// Data e hora com um formato escolhido (formato do Qt, ex.: yyyy-MM-dd HH:mm:ss).
+void MainWindow::insertDateTimeCustom() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    bool ok = false;
+    const QString format = QInputDialog::getText(this, tr("Insert Date Time"), tr("Format:"), QLineEdit::Normal,
+                                                 QStringLiteral("yyyy-MM-dd HH:mm:ss"), &ok);
+    if (!ok || format.isEmpty()) return;
+    const QByteArray utf8 = QDateTime::currentDateTime().toString(format).toUtf8();
+    e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(utf8.constData()));
+}
+
+// Dobra ou desdobra o bloco da linha do cursor.
+void MainWindow::foldCurrentLine(bool expand) {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const auto line = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0);
+    e->send(SCI_FOLDLINE, static_cast<uintptr_t>(line), expand ? SC_FOLDACTION_EXPAND : SC_FOLDACTION_CONTRACT);
+}
+
+// Cola uma linha da área de transferência em cada linha marcada, na ordem.
+void MainWindow::pasteToMarkedLines() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const QStringList rows = QGuiApplication::clipboard()->text().split(QLatin1Char('\n'));
+    const intptr_t count = e->send(SCI_GETLINECOUNT, 0, 0);
+    size_t next = 0;
+    e->send(SCI_BEGINUNDOACTION, 0, 0);
+    for (intptr_t line = 0; line < count && next < static_cast<size_t>(rows.size()); ++line) {
+        if ((e->send(SCI_MARKERGET, static_cast<uintptr_t>(line), 0) & 2) == 0) continue;  // marcador 1
+        const intptr_t start = e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line), 0);
+        const intptr_t end = e->send(SCI_GETLINEENDPOSITION, static_cast<uintptr_t>(line), 0);
+        const QByteArray utf8 = QString(rows[static_cast<int>(next)]).remove(QLatin1Char('\r')).toUtf8();
+        e->send(SCI_SETSEL, static_cast<uintptr_t>(start), end);
+        e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(utf8.constData()));
+        ++next;
+    }
+    e->send(SCI_ENDUNDOACTION, 0, 0);
+    updateStatus();
+}
+
+// Mostra os caracteres de controle e o fim de linha (o ponto de controle é o símbolo '.').
+void MainWindow::toggleControlCharsView() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const bool on = e->send(SCI_GETVIEWEOL, 0, 0) == 0;
+    e->send(SCI_SETVIEWEOL, on ? 1 : 0, 0);
+    e->send(SCI_SETCONTROLCHARSYMBOL, on ? '.' : 0, 0);
+}
+
+// Preferências: as páginas que o Quill já aplica (geral, edição, indentação, barra de abas e régua).
+void MainWindow::showPreferences() {
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Preferences"));
+    QListWidget* pages = new QListWidget;
+    QStackedWidget* stack = new QStackedWidget;
+    auto addPage = [&](const QString& title, QWidget* page) {
+        pages->addItem(title);
+        stack->addWidget(page);
+    };
+    ScintillaEditBase* cur = currentEditor();
+    auto value = [cur](unsigned int message, int fallback) {
+        return cur ? static_cast<int>(cur->send(message, 0, 0)) : fallback;
+    };
+
+    QCheckBox* remember = new QCheckBox(tr("Remember last session"));
+    remember->setChecked(sessionEnabled_);
+    QWidget* general = new QWidget;
+    QFormLayout* generalLayout = new QFormLayout(general);
+    generalLayout->addRow(remember);
+    addPage(tr("General"), general);
+
+    QSpinBox* tabWidth = new QSpinBox;
+    tabWidth->setRange(1, 32);
+    tabWidth->setValue(value(SCI_GETTABWIDTH, 4));
+    QWidget* editing = new QWidget;
+    QFormLayout* editingLayout = new QFormLayout(editing);
+    editingLayout->addRow(tr("Tab width:"), tabWidth);
+    addPage(tr("Editing"), editing);
+
+    QCheckBox* useTabs = new QCheckBox(tr("Use tabs instead of spaces"));
+    useTabs->setChecked(value(SCI_GETUSETABS, 0) != 0);
+    QSpinBox* indent = new QSpinBox;
+    indent->setRange(1, 32);
+    indent->setValue(value(SCI_GETINDENT, 4) > 0 ? value(SCI_GETINDENT, 4) : 4);
+    QWidget* indentation = new QWidget;
+    QFormLayout* indentationLayout = new QFormLayout(indentation);
+    indentationLayout->addRow(useTabs);
+    indentationLayout->addRow(tr("Indentation width:"), indent);
+    addPage(tr("Indentation"), indentation);
+
+    QCheckBox* bottomTabs = new QCheckBox(tr("Tab bar at bottom"));
+    bottomTabs->setChecked(tabs_->tabPosition() == QTabWidget::South);
+    QCheckBox* closeButtons = new QCheckBox(tr("Close button on each tab"));
+    closeButtons->setChecked(tabs_->tabsClosable());
+    QWidget* tabBar = new QWidget;
+    QFormLayout* tabBarLayout = new QFormLayout(tabBar);
+    tabBarLayout->addRow(bottomTabs);
+    tabBarLayout->addRow(closeButtons);
+    addPage(tr("Tab Bar"), tabBar);
+
+    QSpinBox* edge = new QSpinBox;
+    edge->setRange(0, 1000);
+    edge->setSpecialValueText(tr("None"));
+    edge->setValue(value(SCI_GETEDGECOLUMN, 0));
+    QWidget* margin = new QWidget;
+    QFormLayout* marginLayout = new QFormLayout(margin);
+    marginLayout->addRow(tr("Edge column:"), edge);
+    addPage(tr("Margin, Border and Edge"), margin);
+
+    QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    QHBoxLayout* top = new QHBoxLayout;
+    top->addWidget(pages, 1);
+    top->addWidget(stack, 3);
+    QVBoxLayout* layout = new QVBoxLayout(&dialog);
+    layout->addLayout(top);
+    layout->addWidget(buttons);
+    connect(pages, &QListWidget::currentRowChanged, stack, &QStackedWidget::setCurrentIndex);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    pages->setCurrentRow(0);
+    if (dialog.exec() != QDialog::Accepted) return;
+
+    sessionEnabled_ = remember->isChecked();
+    for (int i = 0; i < tabs_->count(); ++i) {
+        ScintillaEditBase* e = editorAt(i);
+        if (!e) continue;
+        e->send(SCI_SETTABWIDTH, tabWidth->value(), 0);
+        e->send(SCI_SETUSETABS, useTabs->isChecked() ? 1 : 0, 0);
+        e->send(SCI_SETINDENT, indent->value(), 0);
+        e->send(SCI_SETEDGECOLUMN, edge->value(), 0);
+        e->send(SCI_SETEDGEMODE, edge->value() > 0 ? EDGE_LINE : EDGE_NONE, 0);
+    }
+    tabs_->setTabPosition(bottomTabs->isChecked() ? QTabWidget::South : QTabWidget::North);
+    tabs_->setTabsClosable(closeButtons->isChecked());
+}
+
+// Dividir linhas longas: cada linha da seleção (ou do documento) é quebrada no último espaço antes da régua.
+void MainWindow::splitLongLines() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const int edge = static_cast<int>(e->send(SCI_GETEDGECOLUMN, 0, 0));
+    const size_t limit = static_cast<size_t>(edge > 0 ? edge : 80);
+    const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
+    const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
+    const intptr_t first = s == t ? 0 : e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(s), 0);
+    const intptr_t last = s == t ? e->send(SCI_GETLINECOUNT, 0, 0) - 1
+                                 : e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(t), 0);
+    const int mode = static_cast<int>(e->send(SCI_GETEOLMODE, 0, 0));
+    const char* eol = mode == SC_EOL_CRLF ? "\r\n" : (mode == SC_EOL_CR ? "\r" : "\n");
+    const int index = indexOf(e);
+    e->send(SCI_BEGINUNDOACTION, 0, 0);
+    // De cima para baixo; depois de quebrar, o resto da linha passa a ser a linha seguinte e é conferido também.
+    intptr_t line = first;
+    intptr_t lastLine = last;
+    while (line <= lastLine) {
+        const intptr_t start = e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line), 0);
+        const intptr_t end = e->send(SCI_GETLINEENDPOSITION, static_cast<uintptr_t>(line), 0);
+        const std::string text = textBetweenAt(index, start, end);
+        const size_t cut = text.size() > limit ? text.rfind(' ', limit) : std::string::npos;
+        if (cut == std::string::npos || cut == 0) {
+            ++line;
+            continue;
+        }
+        e->send(SCI_SETSEL, static_cast<uintptr_t>(start + static_cast<intptr_t>(cut)),
+                start + static_cast<intptr_t>(cut) + 1);
+        e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(eol));
+        ++line;
+        ++lastLine;
+    }
+    e->send(SCI_ENDUNDOACTION, 0, 0);
+    updateStatus();
+}
+
+// Localizar caractere num intervalo: "a-f" ou "0-9" (um caractere de cada lado), a partir do cursor.
+void MainWindow::findCharacterInRange() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    bool ok = false;
+    const QString range = QInputDialog::getText(this, tr("Find Characters in Range"), tr("Range (for example a-f):"),
+                                                QLineEdit::Normal, QString(), &ok);
+    if (!ok || range.size() != 3 || range.at(1) != QLatin1Char('-')) return;
+    const unsigned char lo = static_cast<unsigned char>(range.at(0).toLatin1());
+    const unsigned char hi = static_cast<unsigned char>(range.at(2).toLatin1());
+    const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
+    const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
+    for (intptr_t p = caret; p < length; ++p) {
+        const auto c = static_cast<unsigned char>(e->send(SCI_GETCHARAT, static_cast<uintptr_t>(p), 0));
+        if (c >= lo && c <= hi) {
+            e->send(SCI_SETSEL, static_cast<uintptr_t>(p), p + 1);
+            return;
+        }
+    }
+}
+
+void MainWindow::gotoLineColumn(int line, int column) {
+    ScintillaEditBase* e = currentEditor();
+    if (!e || line < 1) return;
+    const intptr_t lines = e->send(SCI_GETLINECOUNT, 0, 0);
+    const intptr_t target = std::min<intptr_t>(line - 1, lines - 1);
+    const intptr_t start = e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(target), 0);
+    const intptr_t end = e->send(SCI_GETLINEENDPOSITION, static_cast<uintptr_t>(target), 0);
+    e->send(SCI_GOTOPOS, static_cast<uintptr_t>(std::min<intptr_t>(start + std::max(column, 1) - 1, end)), 0);
+}
+
+// Número de linhas: largura pelo maior número (dinâmica) ou fixa.
+void MainWindow::setLineNumberWidthDynamic(bool dynamic) {
+    lineNumDynamic_ = dynamic;
+    for (int i = 0; i < tabs_->count(); ++i) {
+        ScintillaEditBase* e = editorAt(i);
+        if (!e || e->send(SCI_GETMARGINWIDTHN, 0, 0) == 0) continue;
+        const std::string digits = std::to_string(e->send(SCI_GETLINECOUNT, 0, 0));
+        const intptr_t width = dynamic ? e->send(SCI_TEXTWIDTH, STYLE_LINENUMBER,
+                                                 reinterpret_cast<intptr_t>(("_" + digits).c_str())) + 6
+                                       : 40;
+        e->send(SCI_SETMARGINWIDTHN, 0, width);
+    }
+}
+
+// Importar um plugin: copia o .so para a pasta de plugins do usuário (vale na próxima abertura).
+void MainWindow::importPlugin() {
+    const QString source = QFileDialog::getOpenFileName(this, tr("Import Plugin"), QDir::homePath(), tr("Plugins (*.so)"));
+    if (source.isEmpty()) return;
+    const QString dir = QDir::homePath() + QStringLiteral("/.local/share/quill/plugins");
+    QDir().mkpath(dir);
+    const QString target = QDir(dir).filePath(QFileInfo(source).fileName());
+    if (QFile::exists(target)) QFile::remove(target);
+    if (!QFile::copy(source, target)) {
+        QMessageBox::warning(this, tr("Quill"), tr("The plugin could not be copied."));
+        return;
+    }
+    QMessageBox::information(this, tr("Quill"), tr("Plugin copied. Restart Quill to load it."));
+}
+
+// Menu de contexto do editor (botão direito).
+void MainWindow::showEditorMenu(ScintillaEditBase* e, const QPoint& globalPos) {
+    QMenu menu(this);
+    auto item = [&menu, e](const QString& text, unsigned int message) {
+        QAction* a = menu.addAction(text);
+        QObject::connect(a, &QAction::triggered, &menu, [e, message]() { e->send(message, 0, 0); });
+    };
+    item(tr("Undo"), SCI_UNDO);
+    item(tr("Redo"), SCI_REDO);
+    menu.addSeparator();
+    item(tr("Cut"), SCI_CUT);
+    item(tr("Copy"), SCI_COPY);
+    item(tr("Paste"), SCI_PASTE);
+    menu.addSeparator();
+    item(tr("Select All"), SCI_SELECTALL);
+    menu.exec(globalPos);
+}
+
+// Sessão: uma linha por arquivo aberto (só os que têm caminho).
+bool MainWindow::saveSessionFile(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) return false;
+    for (int i = 0; i < tabs_->count(); ++i) {
+        const std::string p = documentPathAt(i);
+        if (p.empty()) continue;
+        file.write(QByteArray::fromStdString(p));
+        file.write("\n");
+    }
+    return true;
+}
+
+bool MainWindow::loadSessionFile(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return false;
+    while (!file.atEnd()) {
+        const QString p = QString::fromUtf8(file.readLine()).trimmed();
+        if (!p.isEmpty() && QFileInfo::exists(p)) openFile(p);  // arquivos que sumiram ficam de fora, sem aviso
+    }
+    return true;
+}
+
+void MainWindow::showPluginsList() {
+    QStringList names;
+    if (plugins_) {
+        for (const PluginEntry& pe : plugins_->plugins()) names << QString::fromStdString(pe.name);
+    }
+    QMessageBox::information(this, tr("Plugins"),
+                             names.isEmpty() ? tr("No plugins loaded.") : names.join(QLatin1Char('\n')));
 }
 
 // Texto marcado com um estilo (0: todos) para a área de transferência.
@@ -423,6 +738,21 @@ void MainWindow::createExtraMenus() {
             } else {
                 notifyPlugins(NPPN_FILEDELETEFAILED, index);
             }
+        });
+        add(tr("Save Session As..."), [this]() {
+            const QString path = QFileDialog::getSaveFileName(this, tr("Save Session As"));
+            if (!path.isEmpty()) saveSessionFile(path);
+        });
+        add(tr("Load Session..."), [this]() {
+            const QString path = QFileDialog::getOpenFileName(this, tr("Load Session"));
+            if (!path.isEmpty()) loadSessionFile(path);
+        });
+        add(tr("Open Folder as Workspace"), [this]() {
+            const QString dir = QFileDialog::getExistingDirectory(this, tr("Open Folder as Workspace"));
+            if (!dir.isEmpty()) openFolderAsWorkspace(dir);
+        });
+        add(tr("Containing Folder as Workspace"), [this]() {
+            openFolderAsWorkspace(QString::fromStdString(documentDirectoryAt(tabs_->currentIndex())));
         });
         add(tr("Pin Tab"), [this]() { togglePinAt(tabs_->currentIndex()); });
         add(tr("Close All But Pinned"), [this]() { closeAllButPinned(); });

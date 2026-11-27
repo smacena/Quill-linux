@@ -604,6 +604,52 @@ int runSelfTest() {
         w.markAllSavedForTests();
     }
 
+    // Copiar e colar binário, colar nas linhas marcadas, e duas consultas de plugin.
+    {
+        w.newDocument();
+        ScintillaEditBase* bn = w.currentEditor();
+        bn->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\r\nb"));
+        bn->send(SCI_SETSEL, 0, 4);
+        w.triggerAction("Copy Binary");
+        bn->send(SCI_GOTOPOS, static_cast<uintptr_t>(bn->send(SCI_GETLENGTH, 0, 0)), 0);
+        check(w.triggerAction("Paste Binary") && textOf(bn) == "a\r\nba\r\nb", "copiar e colar binário mantém os fins de linha");
+
+        bn->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x\ny"));
+        bn->send(SCI_GOTOLINE, 0, 0);
+        w.triggerAction("Toggle Bookmark");
+        bn->send(SCI_GOTOLINE, 1, 0);
+        w.triggerAction("Toggle Bookmark");
+        QGuiApplication::clipboard()->setText(QStringLiteral("1\n2"));
+        check(w.triggerAction("Paste to Marked Lines") && textOf(bn) == "1\n2", "colar nas linhas marcadas, na ordem");
+        w.markAllSavedForTests();
+    }
+    {
+        w.newDocument();
+        ScintillaEditBase* sl = w.currentEditor();
+        sl->send(SCI_SETEDGECOLUMN, 5, 0);
+        sl->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("aaaa bbbb cccc"));
+        sl->send(SCI_SETSEL, 0, sl->send(SCI_GETLENGTH, 0, 0));
+        check(w.triggerAction("Split Lines") && textOf(sl) == "aaaa\nbbbb\ncccc", "dividir linhas longas na régua");
+        w.markAllSavedForTests();
+    }
+    check(quill_host_send_message(nullptr, NPPM_SETLINENUMBERWIDTHMODE, LINENUMWIDTH_DYNAMIC, 0) == TRUE
+          && quill_host_send_message(nullptr, NPPM_GETLINENUMBERWIDTHMODE, 0, 0) == LINENUMWIDTH_DYNAMIC,
+          "largura dinâmica da margem de números");
+    quill_host_send_message(nullptr, NPPM_SETLINENUMBERWIDTHMODE, LINENUMWIDTH_CONSTANT, 0);
+    check(quill_host_send_message(nullptr, NPPM_ISAUTOINDENTON, 0, 0) == TRUE, "NPPM_ISAUTOINDENTON: indentação automática");
+    check(quill_host_send_message(nullptr, NPPM_GETSETTINGSONCLOUDPATH, 0, 0) == 0, "sem pasta de configurações na nuvem");
+
+    // Lista de tarefas (TODO) e arquivo de sessão.
+    {
+        w.newDocument();
+        w.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nTODO: revisar\nb\n"));
+        check(w.triggerAction("Task List") && w.taskRows() == 1, "lista de tarefas mostra a linha com TODO");
+        w.triggerAction("Task List");
+        check(w.saveSessionFile(d + "/sessao.txt") && QFile::exists(d + "/sessao.txt") && w.loadSessionFile(d + "/sessao.txt"),
+              "salvar e carregar um arquivo de sessão");
+        w.markAllSavedForTests();
+    }
+
     // Temas de estilo: as cores globais do tema escolhido chegam ao editor.
     {
         w.newDocument();

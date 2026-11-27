@@ -257,6 +257,11 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
             return w->setSmoothFont(lParam != 0) ? TRUE : FALSE;
         case NPPM_ISDOCLISTSHOWN:
             return w->docListShown() ? TRUE : FALSE;
+        case NPPM_SETLINENUMBERWIDTHMODE:
+            w->setLineNumberWidthDynamic(lParam == LINENUMWIDTH_DYNAMIC);
+            return TRUE;
+        case NPPM_GETLINENUMBERWIDTHMODE:
+            return w->lineNumberWidthDynamic() ? LINENUMWIDTH_DYNAMIC : LINENUMWIDTH_CONSTANT;
         case NPPM_HIDETOOLBAR: {
             const bool wasHidden = w->toolBarHidden();
             w->setToolBarHidden(lParam != 0);
@@ -264,6 +269,17 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
         }
         case NPPM_ISTOOLBARHIDDEN:
             return w->toolBarHidden() ? TRUE : FALSE;
+        case NPPM_ISAUTOINDENTON:
+            return TRUE;  // o Scintilla mantém a indentação da linha anterior ao quebrar a linha
+        case NPPM_GETCURRENTCMDLINE:
+            return copyBool(QCoreApplication::arguments().join(QLatin1Char(' ')).toStdString(), wParam, lParam);
+        case NPPM_GETFILENAMEATCURSOR: {
+            const std::string word = w->wordAtCaretAt(current);
+            if (word.empty()) return FALSE;
+            return copyBool(word, wParam, lParam);
+        }
+        case NPPM_GETSETTINGSONCLOUDPATH:
+            return 0;  // o Quill não tem pasta de configurações na nuvem
         default:
             return 0;  // mensagem ainda não tratada: devolve 0 (ver sdk/docs/UNSUPPORTED.md)
     }

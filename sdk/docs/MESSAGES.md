@@ -804,7 +804,7 @@ Returns TRUE on success, FALSE otherwise
 
 ### `NPPM_HIDETOOLBAR`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_HIDETOOLBAR(0, BOOL hideOrNot)`
 
 Hide (or show) the toolbar.
@@ -818,7 +818,7 @@ return value: the old status value
 
 ### `NPPM_ISTOOLBARHIDDEN`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_ISTOOLBARHIDDEN(0, 0)`
 
 Get toolbar status.
@@ -961,7 +961,7 @@ returns TRUE if NPPM_ALLOCATECMDID is supported
 
 ### `NPPM_ALLOCATECMDID`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_ALLOCATECMDID(int numberRequested, int* startNumber)`
 
 Obtain a number of consecutive menu item IDs for creating menus dynamically, with the guarantee of these IDs not clashing with any other plugins.
@@ -980,7 +980,7 @@ then menu item ID 46581, 46582, 46583 and 46584 are preserved by Notepad++, and 
 
 ### `NPPM_ALLOCATEMARKER`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_ALLOCATEMARKER(int numberRequested, int* startNumber)`
 
 Allocate a number of consecutive marker IDs to a plugin: if a plugin need to add a marker on Notepad++'s Scintilla marker margin,
@@ -1048,7 +1048,7 @@ Return TRUE
 
 ### `NPPM_ISDOCLISTSHOWN`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_ISDOCLISTSHOWN(0, 0)`
 
 Checks the visibility of the Document List panel.
@@ -1146,7 +1146,7 @@ Return: the color as integer with hex format being 0x00bbggrr
 
 ### `NPPM_SETSMOOTHFONT`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_SETSMOOTHFONT(0, BOOL setSmoothFontOrNot)`
 
 Set (or remove) smooth font. The API uses underlying Scintilla command SCI_SETFONTQUALITY to manage the font quality.
@@ -1160,7 +1160,7 @@ Return TRUE
 
 ### `NPPM_SETEDITORBORDEREDGE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_SETEDITORBORDEREDGE(0, BOOL withEditorBorderEdgeOrNot)`
 
 Add (or remove) an additional sunken edge style to the Scintilla window else it removes the extended style from the window.
@@ -1231,7 +1231,7 @@ Return the number of wchar_t copied/to copy, 0 on copy failed
 
 ### `NPPM_GETSETTINGSONCLOUDPATH`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETSETTINGSCLOUDPATH(size_t strLen, wchar_t *settingsOnCloudPath)`
 
 Get settings on cloud path. It's useful if plugins want to store its settings on Cloud, if this path is set.
@@ -1246,7 +1246,7 @@ Returns the number of wchar_t copied/to copy. If the return value is 0, then thi
 
 ### `NPPM_SETLINENUMBERWIDTHMODE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -1255,7 +1255,7 @@ Returns the number of wchar_t copied/to copy. If the return value is 0, then thi
 
 ### `NPPM_GETLINENUMBERWIDTHMODE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETLINENUMBERWIDTHMODE(0, 0)`
 
 Get line number margin width in dynamic width mode (LINENUMWIDTH_DYNAMIC) or constant width mode (LINENUMWIDTH_CONSTANT)
@@ -1312,7 +1312,7 @@ return value: TRUE if function call was successful, otherwise FALSE.
 
 ### `NPPM_ISAUTOINDENTON`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_ISAUTOINDENTON(0, 0)`
 
 Get the current use Auto-Indentation setting in Notepad++ Preferences.
@@ -1326,7 +1326,7 @@ Return TRUE if Auto-Indentation is on, FALSE otherwise
 
 ### `NPPM_GETCURRENTMACROSTATUS`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `MacroStatus NPPM_GETCURRENTMACROSTATUS(0, 0)`
 
 Get current enum class MacroStatus { Idle, RecordInProgress, RecordingStopped, PlayingBack }
@@ -1393,7 +1393,7 @@ https://github.com/notepad-plus-plus/notepad-plus-plus/blob/master/PowerEditor/s
 
 ### `NPPM_GETCURRENTCMDLINE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETCURRENTCMDLINE(size_t strLen, wchar_t *commandLineStr)`
 
 Get the Current Command Line string.
@@ -1446,7 +1446,7 @@ Return bookmark ID
 
 ### `NPPM_ALLOCATEINDICATOR`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_ALLOCATEINDICATOR(int numberRequested, int* startNumber)`
 
 Allocates an indicator number to a plugin: if a plugin needs to add an indicator,
@@ -1651,7 +1651,7 @@ use NPPM_GETPLUGINSCONFIGDIR instead.
 
 ### `NPPM_GETFILENAMEATCURSOR`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp

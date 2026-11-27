@@ -29,6 +29,8 @@ class QDropEvent;
 class PluginManager;
 class QDockWidget;
 class QToolBar;
+class QTimer;
+class QPoint;
 class QListWidget;
 class QTreeView;
 class QFileSystemModel;
@@ -188,6 +190,42 @@ private:
     void createToolBar();
     void createDockPanels();
     void applyTheme(const std::string& path);
+    void createExtraPanels();
+    void refreshTaskList();
+    void backupDirtyDocuments();
+    void showEditorMenu(ScintillaEditBase* editor, const QPoint& globalPos);
+    QDockWidget* clipDock_ = nullptr;
+    QListWidget* clipList_ = nullptr;
+    QDockWidget* ansiDock_ = nullptr;
+    QDockWidget* taskDock_ = nullptr;
+    QListWidget* taskList_ = nullptr;
+    QTimer* backupTimer_ = nullptr;
+public:
+    int taskRows() const;
+    bool loadSessionFile(const QString& path);
+    bool saveSessionFile(const QString& path);
+    void openFolderAsWorkspace(const QString& dir);
+    void showPluginsList();
+    void gotoLineColumn(int line, int column);
+    void setLineNumberWidthDynamic(bool dynamic);
+    bool lineNumberWidthDynamic() const { return lineNumDynamic_; }
+    void importPlugin();
+    bool lineNumDynamic_ = false;
+private:
+    void findInFiles();
+    void showPreferences();
+    void splitLongLines();
+    void findCharacterInRange();
+    QDockWidget* resultsDock_ = nullptr;
+    QListWidget* resultsList_ = nullptr;
+    void copyBinary(bool cut);
+    void pasteBinary();
+    void insertDateTimeCustom();
+    void foldCurrentLine(bool expand);
+    void pasteToMarkedLines();
+    void toggleControlCharsView();
+    std::string binaryClip_;  // copiar/colar binário: texto com os fins de linha originais
+    bool smoothFont_ = false;
     QToolBar* toolBar_ = nullptr;   // barra de ferramentas padrão
     bool saveForbidden_ = false;    // -fullReadOnlySavingForbidden: não grava nada
 public:

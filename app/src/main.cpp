@@ -3,6 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QApplication>
 #include <QElapsedTimer>
+#include <QFileInfo>
+#include <QSettings>
+#include <cctype>
+#include <cstdlib>
 #include <QTimer>
 #include <cstring>
 
@@ -14,6 +18,14 @@
 
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
+
+    // -settingsDir PASTA: guarda as configurações (modo portátil) na pasta indicada, em formato INI.
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (std::strcmp(argv[i], "-settingsDir") == 0) {
+            QSettings::setDefaultFormat(QSettings::IniFormat);
+            QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, QString::fromLocal8Bit(argv[i + 1]));
+        }
+    }
 
     // --selftest: roda o autoteste e sai com o resultado.
     if (argc > 1 && std::strcmp(argv[1], "--selftest") == 0) {
@@ -67,7 +79,27 @@ int main(int argc, char* argv[]) {
     }();
     QElapsedTimer loadTimer;
     loadTimer.start();
+    // Pastas na linha de comando viram o espaço de trabalho (navegador de arquivos).
+    for (int i = files.size() - 1; i >= 0; --i) {
+        if (QFileInfo(files[i]).isDir()) {
+            window.openFolderAsWorkspace(files[i]);
+            files.removeAt(i);
+        }
+    }
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (std::strcmp(argv[i], "-openSession") == 0) window.loadSessionFile(QString::fromLocal8Bit(argv[i + 1]));
+    }
     window.openFilesFromCommandLine(files, readOnly);
+    // -nLINHA e -cCOLUNA (estilo do Notepad++): posiciona o cursor no último arquivo aberto.
+    int gotoLine = 0;
+    int gotoColumn = 0;
+    for (int i = 1; i < argc; ++i) {
+        if (argv[i][0] == '-' && std::isdigit(static_cast<unsigned char>(argv[i][2]))) {
+            if (argv[i][1] == 'n') gotoLine = std::atoi(argv[i] + 2);
+            if (argv[i][1] == 'c') gotoColumn = std::atoi(argv[i] + 2);
+        }
+    }
+    if (gotoLine > 0) window.gotoLineColumn(gotoLine, gotoColumn);
     if (loadingTime) std::fprintf(stderr, "[quill] carregamento: %lld ms\n", static_cast<long long>(loadTimer.elapsed()));
     if (smoke) {
         QTimer::singleShot(0, &app, &QCoreApplication::quit);
