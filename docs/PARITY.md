@@ -28,7 +28,7 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [x] Pacote `.tar.gz` (decidido: instalação universal)
 - [x] Pacote `.deb` (decidido)
 - [~] Dados do usuário em `~/.config/quill` e `~/.local/share/quill` (XDG) [A] (configurações em ~/.config/Quill; dados em ~/.local/share/quill)
-- [n/a] Verificação de nova versão nas GitHub Releases (equivale a `IDM_UPDATE`) (decidido: o projeto é de uso pessoal e não é publicado; não há versões para consultar)
+- [ ] Verificação de nova versão (alternativa: comparar o commit do programa com o mais novo do repositório do projeto, sem publicar versões)
 - [~] Desinstalação sem deixar resíduos (`cmake --build <build> --target uninstall` remove os arquivos instalados; dados do usuário ficam)
 
 
@@ -264,28 +264,28 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_VIEW_DRAWTABBAR_CLOSEBOTTUN`
 - [~] `IDM_VIEW_DRAWTABBAR_DBCLK2CLOSE`
 - [~] `IDM_VIEW_DRAWTABBAR_INACTIVETAB` (Exibir > Dim Inactive Tabs)
-- [n/a] `IDM_VIEW_DRAWTABBAR_MULTILINE` (a barra de abas do Qt não quebra em várias linhas)
+- [ ] `IDM_VIEW_DRAWTABBAR_MULTILINE` (alternativa: barra de abas própria que quebra em várias linhas)
 - [x] `IDM_VIEW_DRAWTABBAR_TOPBAR`
 - [x] `IDM_VIEW_DRAWTABBAR_VERTICAL`
 - [x] `IDM_VIEW_EDGENONE`
 - [x] `IDM_VIEW_EOL`
 - [x] `IDM_VIEW_FILEBROWSER`
 - [~] `IDM_VIEW_FOLD`
-- [~] `IDM_VIEW_FOLDALL` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [x] `IDM_VIEW_FOLDALL` (dobra por nível, nos lexers com dobra)
 - [x] `IDM_VIEW_FOLDERMARGIN`
 - [~] `IDM_VIEW_FOLDERMARGIN_ARROW`
 - [~] `IDM_VIEW_FOLDERMARGIN_BOX`
 - [~] `IDM_VIEW_FOLDERMARGIN_CIRCLE`
 - [~] `IDM_VIEW_FOLDERMARGIN_SIMPLE`
-- [~] `IDM_VIEW_FOLD_1` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_FOLD_2` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_FOLD_3` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_FOLD_4` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_FOLD_5` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_FOLD_6` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_FOLD_7` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_FOLD_8` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_FOLD_CURRENT` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [x] `IDM_VIEW_FOLD_1` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_FOLD_2` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_FOLD_3` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_FOLD_4` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_FOLD_5` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_FOLD_6` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_FOLD_7` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_FOLD_8` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_FOLD_CURRENT` (dobra por nível, nos lexers com dobra)
 - [x] `IDM_VIEW_FULLSCREENTOGGLE`
 - [x] `IDM_VIEW_FUNC_LIST` (Exibir > Function List)
 - [~] `IDM_VIEW_HIDELINES`
@@ -293,7 +293,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_VIEW_IN_CHROME` (Arquivo > Ver arquivo atual em)
 - [x] `IDM_VIEW_IN_EDGE` (Arquivo > Ver arquivo atual em)
 - [x] `IDM_VIEW_IN_FIREFOX` (Arquivo > Ver arquivo atual em)
-- [n/a] `IDM_VIEW_IN_IE` (Internet Explorer não existe no Linux)
+- [ ] `IDM_VIEW_IN_IE` (alternativa: abrir no navegador padrão com `xdg-open`, como o Quill do Mac usa o Safari)
 - [x] `IDM_VIEW_LINENUMBER`
 - [~] `IDM_VIEW_LOCKTABBAR`
 - [x] `IDM_VIEW_LWALIGN`
@@ -345,16 +345,16 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_VIEW_TOOLBAR_REDUCE`
 - [~] `IDM_VIEW_TOOLBAR_STANDARD`
 - [~] `IDM_VIEW_UNFOLD`
-- [~] `IDM_VIEW_UNFOLDALL` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_UNFOLD_1` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_UNFOLD_2` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_UNFOLD_3` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_UNFOLD_4` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_UNFOLD_5` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_UNFOLD_6` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_UNFOLD_7` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_UNFOLD_8` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
-- [~] `IDM_VIEW_UNFOLD_CURRENT` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [x] `IDM_VIEW_UNFOLDALL` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_UNFOLD_1` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_UNFOLD_2` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_UNFOLD_3` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_UNFOLD_4` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_UNFOLD_5` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_UNFOLD_6` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_UNFOLD_7` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_UNFOLD_8` (dobra por nível, nos lexers com dobra)
+- [x] `IDM_VIEW_UNFOLD_CURRENT` (dobra por nível, nos lexers com dobra)
 - [x] `IDM_VIEW_WRAP`
 - [x] `IDM_VIEW_WRAP_SYMBOL`
 - [x] `IDM_VIEW_ZOOMIN`
@@ -373,7 +373,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_FORMAT_CONV2_UTF_16LE`
 - [x] `IDM_FORMAT_CONV2_UTF_8`
 - [x] `IDM_FORMAT_DOS_437`
-- [n/a] `IDM_FORMAT_DOS_720` (o iconv do sistema não tem CP720)
+- [ ] `IDM_FORMAT_DOS_720` (alternativa: tabela CP720 própria, já que o iconv não tem)
 - [x] `IDM_FORMAT_DOS_737`
 - [x] `IDM_FORMAT_DOS_775`
 - [x] `IDM_FORMAT_DOS_850`
@@ -430,107 +430,107 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ### 2.6 Linguagem (101)
 
-- [~] `IDM_LANG_ADA` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [x] `IDM_LANG_ADA` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
 - [x] `IDM_LANG_ASCII`
-- [~] `IDM_LANG_ASM` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_ASN1` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_ASP` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_AU3` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_AVS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [x] `IDM_LANG_ASM` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_ASN1` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_ASP` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_AU3` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_AVS` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
 - [~] `IDM_LANG_BAANC`
-- [~] `IDM_LANG_BASH` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_BATCH` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_BLITZBASIC` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_C` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_CAML` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_CMAKE` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_COBOL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_COFFEESCRIPT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_CPP` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_CS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_CSOUND` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_CSS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_D` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_DIFF` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [x] `IDM_LANG_BASH` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_BATCH` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_BLITZBASIC` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_C` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_CAML` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_CMAKE` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_COBOL` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_COFFEESCRIPT` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_CPP` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_CS` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_CSOUND` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_CSS` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_D` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_DIFF` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
 - [~] `IDM_LANG_ERLANG`
-- [~] `IDM_LANG_ERRORLIST` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_ESCRIPT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_ESCSEQ` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [n/a] `IDM_LANG_EXTERNAL` (linguagens externas do Notepad++ são DLLs do Windows)
-- [n/a] `IDM_LANG_EXTERNAL_LIMIT` (linguagens externas do Notepad++ são DLLs do Windows)
-- [~] `IDM_LANG_FLASH` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_FORTH` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_FORTRAN` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_FORTRAN_77` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_FREEBASIC` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_GDSCRIPT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [x] `IDM_LANG_ERRORLIST` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_ESCRIPT` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_ESCSEQ` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [ ] `IDM_LANG_EXTERNAL` (alternativa: lexers externos como `.so` no formato do Lexilla)
+- [ ] `IDM_LANG_EXTERNAL_LIMIT` (alternativa: lexers externos `.so`)
+- [x] `IDM_LANG_FLASH` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_FORTH` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_FORTRAN` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_FORTRAN_77` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_FREEBASIC` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_GDSCRIPT` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
 - [~] `IDM_LANG_GOLANG` (definição interna; sem lexer do Lexilla)
-- [~] `IDM_LANG_GUI4CLI` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_HASKELL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_HOLLYWOOD` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_HTML` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_IHEX` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_INI` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_INNO` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_JAVA` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_JS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [x] `IDM_LANG_GUI4CLI` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_HASKELL` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_HOLLYWOOD` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_HTML` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_IHEX` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_INI` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_INNO` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_JAVA` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_JS` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
 - [~] `IDM_LANG_JSON`
 - [~] `IDM_LANG_JSON5`
-- [~] `IDM_LANG_JSP` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_KIX` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_LATEX` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_LISP` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_LUA` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_MAKEFILE` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_MATLAB` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_MMIXAL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_MSSQL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_NIM` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_NNCRONTAB` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_NSIS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_OBJC` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [x] `IDM_LANG_JSP` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_KIX` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_LATEX` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_LISP` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_LUA` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_MAKEFILE` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_MATLAB` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_MMIXAL` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_MSSQL` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_NIM` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_NNCRONTAB` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_NSIS` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_OBJC` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
 - [x] `IDM_LANG_OPENUDLDIR` (abre a pasta das linguagens do usuário)
-- [~] `IDM_LANG_OSCRIPT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_PASCAL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_PERL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_PHP` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_POWERSHELL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4) [A]
-- [~] `IDM_LANG_PROPS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_PS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_PUREBASIC` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_PYTHON` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_R` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_RAKU` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [x] `IDM_LANG_OSCRIPT` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_PASCAL` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_PERL` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_PHP` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_POWERSHELL` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema) [A]
+- [x] `IDM_LANG_PROPS` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_PS` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_PUREBASIC` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_PYTHON` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_R` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_RAKU` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
 - [~] `IDM_LANG_RC` (definição interna; sem lexer do Lexilla)
-- [~] `IDM_LANG_REBOL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [x] `IDM_LANG_REBOL` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
 - [~] `IDM_LANG_REGISTRY`
-- [~] `IDM_LANG_RUBY` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_RUST` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_SAS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [x] `IDM_LANG_RUBY` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_RUST` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_SAS` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
 - [~] `IDM_LANG_SCHEME`
-- [~] `IDM_LANG_SMALLTALK` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_SPICE` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_SQL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_SREC` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_STTXT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [x] `IDM_LANG_SMALLTALK` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_SPICE` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_SQL` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_SREC` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_STTXT` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
 - [~] `IDM_LANG_SWIFT` (definição interna; sem lexer do Lexilla)
-- [~] `IDM_LANG_TCL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_TEHEX` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_TEX` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [x] `IDM_LANG_TCL` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_TEHEX` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_TEX` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
 - [x] `IDM_LANG_TEXT`
-- [~] `IDM_LANG_TOML` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_TXT2TAGS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_TYPESCRIPT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [x] `IDM_LANG_TOML` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_TXT2TAGS` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_TYPESCRIPT` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
 - [~] `IDM_LANG_UDLCOLLECTION_PROJECT_SITE` (abre o repositório da coleção no GitHub)
 - [~] `IDM_LANG_USER` (submenu com as definições salvas; sem limite de quantidade)
 - [~] `IDM_LANG_USER_DLG` (formulário com nome, extensões, palavras-chave, comentários, delimitadores e operadores)
-- [n/a] `IDM_LANG_USER_LIMIT` (o Quill não limita o número de linguagens do usuário)
-- [~] `IDM_LANG_VB` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_VERILOG` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_VHDL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_VISUALPROLOG` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_XML` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [~] `IDM_LANG_YAML` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [ ] `IDM_LANG_USER_LIMIT` (alternativa: o menu aceita quantas linguagens do usuário houver)
+- [x] `IDM_LANG_VB` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_VERILOG` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_VHDL` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_VISUALPROLOG` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_XML` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
+- [x] `IDM_LANG_YAML` (lexer do Lexilla, palavras-chave do langs.xml e estilos do tema)
 
 ### 2.7 Configurações (11)
 
@@ -596,7 +596,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 ### 2.14 Ajuda, links e atualização (12)
 
 - [~] `IDM_CMDLINEARGUMENTS` (abre a lista de opções em uma caixa)
-- [n/a] `IDM_CONFUPDATERPROXY` [A] (o Quill não tem atualizador)
+- [ ] `IDM_CONFUPDATERPROXY` [A] (alternativa: proxy do verificador de versão)
 - [~] `IDM_DEBUGINFO` (caixa com versões)
 - [~] `IDM_FORUM` (link para as discussões do repositório)
 - [~] `IDM_HELP` (abre o README)
@@ -671,7 +671,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] Gerenciador de plugins — `IDD_PLUGINSADMIN_DLG`
 - [~] Preferências — `IDD_PREFERENCE_BOX`
 - [~] Painel de projetos — `IDD_PROJECTPANEL` (três painéis de pasta; sem projetos em XML)
-- [n/a] Extensão do menu de contexto do sistema (ver seção 17) — `IDD_REGEXT` (no Linux, vale o arquivo .desktop)
+- [ ] Extensão do menu de contexto do sistema (ver seção 17) — `IDD_REGEXT` (alternativa: "Abrir com Quill" nos gerenciadores de arquivos, pelo `.desktop` e scripts do Nautilus/Dolphin)
 - [~] Executar — `IDD_RUN_DLG`
 - [n/a] Configurações — `IDD_SETTING_DLG` (verificado: o ID só existe em `resource.h`; as configurações estão em Preferências)
 - [~] Mapeador de atalhos — `IDD_SHORTCUTMAPPER_DLG` (comandos de menu; sem as abas de macro e execução)
@@ -735,7 +735,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] Recarregar o arquivo quando ele muda no disco, com aviso (sem a caixa de decisão quando há alterações não salvas)
 - [~] Somente leitura: `-ro`, `-fullReadOnly`, `-fullReadOnlySavingForbidden` (só -ro; -fullReadOnly pendentes)
 - [~] Abrir pastas como espaço de trabalho (`-openFoldersAsWorkspace`)
-- [n/a] Mover pasta (`-moveFolder`) (usado pelo atualizador de plugins do Windows)
+- [ ] Mover pasta (`-moveFolder`) (alternativa: mover a pasta pelo sistema de arquivos)
 - [~] Aviso ao abrir caminho de rede (`IDD_NETWORKPATHWARNINGBOX`) [A] (aviso na barra de status)
 - [~] Arrastar e soltar arquivos na janela para abrir
 - [~] Arquivos grandes: carregamento com ajustes de desempenho (`IDD_PREFERENCE_SUB_PERFORMANCE`, `-loadingTime`, `-qSpeed`)
@@ -798,127 +798,127 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 ## 10a. Linguagens (96, de `langs.model.xml`)
 
 - [x] `normal`
-- [~] `actionscript`
-- [~] `ada`
-- [~] `asm` (lexer do Lexilla)
-- [~] `asn1` (lexer do Lexilla)
-- [~] `asp`
-- [~] `autoit`
-- [~] `avs`
-- [~] `baanc` (lexer do Lexilla)
-- [~] `bash`
-- [~] `batch`
-- [~] `blitzbasic`
-- [~] `c`
-- [~] `caml`
-- [~] `cmake`
-- [~] `cobol`
-- [~] `csound`
-- [~] `coffeescript`
-- [~] `cpp` (lexer do Lexilla)
-- [~] `cs` (lexer do Lexilla)
-- [~] `css`
-- [~] `d`
-- [~] `diff`
-- [~] `erlang` (lexer do Lexilla)
-- [~] `errorlist`
-- [~] `escseq`
-- [~] `escript`
-- [~] `forth`
-- [~] `fortran`
-- [~] `fortran77` (lexer do Lexilla)
-- [~] `freebasic`
+- [x] `actionscript`
+- [x] `ada`
+- [x] `asm` (lexer do Lexilla)
+- [x] `asn1` (lexer do Lexilla)
+- [x] `asp`
+- [x] `autoit`
+- [x] `avs`
+- [x] `baanc` (lexer do Lexilla)
+- [x] `bash`
+- [x] `batch`
+- [x] `blitzbasic`
+- [x] `c`
+- [x] `caml`
+- [x] `cmake`
+- [x] `cobol`
+- [x] `csound`
+- [x] `coffeescript`
+- [x] `cpp` (lexer do Lexilla)
+- [x] `cs` (lexer do Lexilla)
+- [x] `css`
+- [x] `d`
+- [x] `diff`
+- [x] `erlang` (lexer do Lexilla)
+- [x] `errorlist`
+- [x] `escseq`
+- [x] `escript`
+- [x] `forth`
+- [x] `fortran`
+- [x] `fortran77` (lexer do Lexilla)
+- [x] `freebasic`
 - [~] `go` (definição interna)
-- [~] `gui4cli`
-- [~] `haskell`
-- [~] `hollywood`
-- [~] `html`
-- [~] `ini`
-- [~] `inno` (lexer do Lexilla)
-- [~] `ihex`
-- [~] `java`
-- [~] `javascript`
-- [~] `javascript.js` (lexer do Lexilla)
-- [~] `json` (lexer do Lexilla)
-- [~] `json5` (lexer do Lexilla)
-- [~] `jsp`
-- [~] `kix` (lexer do Lexilla)
-- [~] `lisp`
-- [~] `latex`
-- [~] `lua`
-- [~] `makefile`
-- [~] `matlab`
-- [~] `mssql`
-- [~] `mmixal`
-- [~] `nim`
-- [~] `nncrontab`
+- [x] `gui4cli`
+- [x] `haskell`
+- [x] `hollywood`
+- [x] `html`
+- [x] `ini`
+- [x] `inno` (lexer do Lexilla)
+- [x] `ihex`
+- [x] `java`
+- [x] `javascript`
+- [x] `javascript.js` (lexer do Lexilla)
+- [x] `json` (lexer do Lexilla)
+- [x] `json5` (lexer do Lexilla)
+- [x] `jsp`
+- [x] `kix` (lexer do Lexilla)
+- [x] `lisp`
+- [x] `latex`
+- [x] `lua`
+- [x] `makefile`
+- [x] `matlab`
+- [x] `mssql`
+- [x] `mmixal`
+- [x] `nim`
+- [x] `nncrontab`
 - [~] `nfo` (texto simples, sem fonte OEM)
-- [~] `nsis`
-- [~] `oscript`
-- [~] `objc`
-- [~] `pascal`
-- [~] `perl`
-- [~] `php`
-- [~] `postscript`
-- [~] `powershell`
-- [~] `props` (lexer do Lexilla)
-- [~] `purebasic`
-- [~] `python`
-- [~] `gdscript`
-- [~] `r`
-- [~] `raku`
-- [~] `rebol`
-- [~] `registry` (lexer do Lexilla)
+- [x] `nsis`
+- [x] `oscript`
+- [x] `objc`
+- [x] `pascal`
+- [x] `perl`
+- [x] `php`
+- [x] `postscript`
+- [x] `powershell`
+- [x] `props` (lexer do Lexilla)
+- [x] `purebasic`
+- [x] `python`
+- [x] `gdscript`
+- [x] `r`
+- [x] `raku`
+- [x] `rebol`
+- [x] `registry` (lexer do Lexilla)
 - [~] `rc` (definição interna)
-- [~] `ruby`
-- [~] `rust`
-- [~] `sas`
-- [~] `scheme` (lexer do Lexilla)
-- [~] `smalltalk`
+- [x] `ruby`
+- [x] `rust`
+- [x] `sas`
+- [x] `scheme` (lexer do Lexilla)
+- [x] `smalltalk`
 - [~] `fcST` (definição interna)
-- [~] `spice`
-- [~] `sql`
-- [~] `srec`
+- [x] `spice`
+- [x] `sql`
+- [x] `srec`
 - [~] `swift` (definição interna)
-- [~] `tcl`
-- [~] `tehex`
-- [~] `tex`
-- [~] `toml`
-- [~] `vb` (lexer do Lexilla)
-- [~] `txt2tags`
-- [~] `typescript`
-- [~] `verilog`
-- [~] `vhdl`
-- [~] `visualprolog`
-- [~] `xml`
-- [~] `yaml`
+- [x] `tcl`
+- [x] `tehex`
+- [x] `tex`
+- [x] `toml`
+- [x] `vb` (lexer do Lexilla)
+- [x] `txt2tags`
+- [x] `typescript`
+- [x] `verilog`
+- [x] `vhdl`
+- [x] `visualprolog`
+- [x] `xml`
+- [x] `yaml`
 - [x] `searchResult` (estilos do painel de resultados: cabeçalho, arquivo, número da linha e palavra achada)
 
 
 ## 10b. Temas de estilo (22, de `installer/themes`)
 
-- [~] `Bespin` (cores globais do tema)
-- [~] `Black board` (cores globais do tema)
-- [~] `Choco` (cores globais do tema)
-- [~] `DansLeRuSH-Dark` (cores globais do tema)
-- [~] `DarkModeDefault` (cores globais do tema)
-- [~] `Deep Black` (cores globais do tema)
-- [~] `Hello Kitty` (cores globais do tema)
-- [~] `HotFudgeSundae` (cores globais do tema)
-- [~] `Mono Industrial` (cores globais do tema)
-- [~] `Monokai` (cores globais do tema)
-- [~] `MossyLawn` (cores globais do tema)
-- [~] `Navajo` (cores globais do tema)
-- [~] `Obsidian` (cores globais do tema)
-- [~] `Plastic Code Wrap` (cores globais do tema)
-- [~] `Ruby Blue` (cores globais do tema)
-- [~] `Solarized-light` (cores globais do tema)
-- [~] `Solarized` (cores globais do tema)
-- [~] `Twilight` (cores globais do tema)
-- [~] `Vibrant Ink` (cores globais do tema)
-- [~] `Zenburn` (cores globais do tema)
-- [~] `khaki` (cores globais do tema)
-- [~] `vim Dark Blue` (cores globais do tema)
+- [x] `Bespin` (cores globais do tema)
+- [x] `Black board` (cores globais do tema)
+- [x] `Choco` (cores globais do tema)
+- [x] `DansLeRuSH-Dark` (cores globais do tema)
+- [x] `DarkModeDefault` (cores globais do tema)
+- [x] `Deep Black` (cores globais do tema)
+- [x] `Hello Kitty` (cores globais do tema)
+- [x] `HotFudgeSundae` (cores globais do tema)
+- [x] `Mono Industrial` (cores globais do tema)
+- [x] `Monokai` (cores globais do tema)
+- [x] `MossyLawn` (cores globais do tema)
+- [x] `Navajo` (cores globais do tema)
+- [x] `Obsidian` (cores globais do tema)
+- [x] `Plastic Code Wrap` (cores globais do tema)
+- [x] `Ruby Blue` (cores globais do tema)
+- [x] `Solarized-light` (cores globais do tema)
+- [x] `Solarized` (cores globais do tema)
+- [x] `Twilight` (cores globais do tema)
+- [x] `Vibrant Ink` (cores globais do tema)
+- [x] `Zenburn` (cores globais do tema)
+- [x] `khaki` (cores globais do tema)
+- [x] `vim Dark Blue` (cores globais do tema)
 
 
 ## 11. Codificação e fim de linha
@@ -956,7 +956,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [x] `iso-celtic` (CP 28604)
 - [x] `Latin-9` (CP 28605)
 - [x] `IBM437` (CP 437)
-- [n/a] `IBM720` (CP 720) (o iconv do sistema não tem CP720)
+- [ ] `IBM720` (CP 720) (alternativa: tabela própria)
 - [x] `IBM737` (CP 737)
 - [x] `IBM775` (CP 775)
 - [x] `IBM850` (CP 850)
@@ -1013,25 +1013,25 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 
 - [x] `NPPM_ACTIVATEDOC`
 - [x] `NPPM_ADDSCNMODIFIEDFLAGS`
-- [n/a] `NPPM_ADDTOOLBARICON` (usa HBITMAP do Windows)
-- [n/a] `NPPM_ADDTOOLBARICON_DEPRECATED` (descontinuada; usa HBITMAP do Windows)
-- [n/a] `NPPM_ADDTOOLBARICON_FORDARKMODE` (usa HBITMAP do Windows)
+- [ ] `NPPM_ADDTOOLBARICON` (alternativa: ícone por caminho de PNG ou `QIcon`)
+- [ ] `NPPM_ADDTOOLBARICON_DEPRECATED` (alternativa: o mesmo ícone por PNG)
+- [ ] `NPPM_ADDTOOLBARICON_FORDARKMODE` (alternativa: ícone por PNG para o modo escuro)
 - [~] `NPPM_ALLOCATECMDID`
 - [~] `NPPM_ALLOCATEINDICATOR`
 - [~] `NPPM_ALLOCATEMARKER`
 - [n/a] `NPPM_ALLOCATESUPPORTED_DEPRECATED` (descontinuada)
 - [x] `NPPM_CREATELEXER` (nome do lexer em UTF-8; devolve o lexer do Lexilla)
 - [x] `NPPM_CREATESCINTILLAHANDLE`
-- [n/a] `NPPM_DARKMODESUBCLASSANDTHEME` (subclasse de janelas do Windows)
+- [ ] `NPPM_DARKMODESUBCLASSANDTHEME` (alternativa: aplicar a paleta escura a um `QWidget`)
 - [x] `NPPM_DECODESCI`
 - [n/a] `NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED` (descontinuada)
 - [x] `NPPM_DISABLEAUTOUPDATE`
-- [n/a] `NPPM_DMMGETPLUGINHWNDBYNAME` (docking por HWND do Windows)
-- [n/a] `NPPM_DMMHIDE` (docking por HWND do Windows)
-- [n/a] `NPPM_DMMREGASDCKDLG` (docking por HWND do Windows)
-- [n/a] `NPPM_DMMSHOW` (docking por HWND do Windows)
-- [n/a] `NPPM_DMMUPDATEDISPINFO` (docking por HWND do Windows)
-- [n/a] `NPPM_DMMVIEWOTHERTAB` (docking por HWND do Windows)
+- [ ] `NPPM_DMMGETPLUGINHWNDBYNAME` (alternativa: docking com `QWidget*`)
+- [ ] `NPPM_DMMHIDE` (alternativa: docking com `QWidget*`)
+- [ ] `NPPM_DMMREGASDCKDLG` (alternativa: docking com `QWidget*`)
+- [ ] `NPPM_DMMSHOW` (alternativa: docking com `QWidget*`)
+- [ ] `NPPM_DMMUPDATEDISPINFO` (alternativa: docking com `QWidget*`)
+- [ ] `NPPM_DMMVIEWOTHERTAB` (alternativa: docking com `QWidget*`)
 - [~] `NPPM_DOCLISTDISABLEEXTCOLUMN` (aceita e devolve TRUE: a lista de documentos não tem a coluna)
 - [~] `NPPM_DOCLISTDISABLEPATHCOLUMN` (aceita e devolve TRUE: a lista de documentos não tem a coluna)
 - [x] `NPPM_DOOPEN`
@@ -1058,9 +1058,9 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_GETDARKMODECOLORS`
 - [x] `NPPM_GETEDITORDEFAULTBACKGROUNDCOLOR`
 - [x] `NPPM_GETEDITORDEFAULTFOREGROUNDCOLOR`
-- [n/a] `NPPM_GETENABLETHEMETEXTUREFUNC` (depende do Windows)
+- [ ] `NPPM_GETENABLETHEMETEXTUREFUNC` (alternativa: ponteiro de função que não faz nada)
 - [n/a] `NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED` (descontinuada; depende do Windows)
-- [n/a] `NPPM_GETEXTERNALLEXERAUTOINDENTMODE` (sem lexers externos)
+- [ ] `NPPM_GETEXTERNALLEXERAUTOINDENTMODE` (alternativa: modo guardado por lexer externo)
 - [x] `NPPM_GETEXTPART`
 - [x] `NPPM_GETFILENAME`
 - [~] `NPPM_GETFILENAMEATCURSOR`
@@ -1069,7 +1069,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_GETLANGUAGEDESC` (tipos da tabela do Quill; os demais tipos não têm resposta)
 - [~] `NPPM_GETLANGUAGENAME` (tipos da tabela do Quill; os demais tipos não têm resposta)
 - [~] `NPPM_GETLINENUMBERWIDTHMODE`
-- [n/a] `NPPM_GETMENUHANDLE` (HMENU do Windows)
+- [ ] `NPPM_GETMENUHANDLE` (alternativa: o `QMenu*` do menu)
 - [x] `NPPM_GETNAMEPART`
 - [x] `NPPM_GETNATIVELANGFILENAME` (`brazilian_portuguese.xml`; inglês devolve 0)
 - [x] `NPPM_GETNBOPENFILES`
@@ -1091,7 +1091,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_GETSHORTCUTBYCMDID` (itens de plugin; testado só com cmdID inexistente)
 - [x] `NPPM_GETTABCOLORID` (0 amarelo, 1 verde, 2 azul, 3 laranja, 4 rosa)
 - [~] `NPPM_GETTOOLBARICONSETCHOICE` (só os ícones padrão)
-- [n/a] `NPPM_GETWINDOWSVERSION` (Windows)
+- [ ] `NPPM_GETWINDOWSVERSION` (alternativa: devolve o valor de "Linux")
 - [n/a] `NPPM_GETXXXXXXXXXXXXXXXX` (marcador do cabeçalho, não é uma mensagem)
 - [~] `NPPM_HIDEMENU`
 - [x] `NPPM_HIDESTATUSBAR`
@@ -1108,7 +1108,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_LOADSESSION` (caminho do arquivo de sessão em UTF-8)
 - [x] `NPPM_MAKECURRENTBUFFERDIRTY`
 - [~] `NPPM_MENUCOMMAND` (só comandos de plugin pelo cmdID)
-- [n/a] `NPPM_MODELESSDIALOG` (o Qt trata o teclado dos diálogos)
+- [ ] `NPPM_MODELESSDIALOG` (alternativa: aceita e não faz nada; o Qt já trata o teclado)
 - [~] `NPPM_MSGTOPLUGIN` (testado só sem o plugin de destino)
 - [~] `NPPM_RELOADBUFFERID` (só recarrega documento sem alterações; sem diálogo)
 - [~] `NPPM_RELOADFILE`
@@ -1124,7 +1124,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_SETBUFFERLANGTYPE` (tipos da tabela do Quill; os demais tipos não têm resposta)
 - [~] `NPPM_SETCURRENTLANGTYPE` (tipos da tabela do Quill; os demais tipos não têm resposta)
 - [~] `NPPM_SETEDITORBORDEREDGE`
-- [n/a] `NPPM_SETEXTERNALLEXERAUTOINDENTMODE` (sem lexers externos)
+- [ ] `NPPM_SETEXTERNALLEXERAUTOINDENTMODE` (alternativa: modo guardado por lexer externo)
 - [~] `NPPM_SETLINENUMBERWIDTHMODE`
 - [~] `NPPM_SETMENUITEMCHECK` (itens de plugin; testado só com cmdID inexistente)
 - [~] `NPPM_SETSMOOTHFONT`
@@ -1143,7 +1143,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPN_CMDLINEPLUGINMSG` (`-pluginMessage=`)
 - [x] `NPPN_DARKMODECHANGED` (enviado ao mudar o modo escuro)
 - [x] `NPPN_DOCORDERCHANGED`
-- [n/a] `NPPN_EXTERNALLEXERBUFFER` (sem lexers externos)
+- [ ] `NPPN_EXTERNALLEXERBUFFER` (alternativa: enviada com os lexers externos `.so`)
 - [x] `NPPN_FILEBEFORECLOSE`
 - [~] `NPPN_FILEBEFOREDELETE` (sem teste automático: depende de diálogo ou do sistema de arquivos)
 - [x] `NPPN_FILEBEFORELOAD`
@@ -1161,7 +1161,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPN_FIRST` (marcador do enum; não é enviado)
 - [~] `NPPN_GLOBALMODIFIED` (sem teste automático: depende de diálogo ou do sistema de arquivos)
 - [~] `NPPN_LANGCHANGED` (ID do buffer = índice da aba)
-- [n/a] `NPPN_NATIVELANGCHANGED` (o idioma só muda ao reiniciar)
+- [ ] `NPPN_NATIVELANGCHANGED` (alternativa: trocar o idioma sem reiniciar)
 - [~] `NPPN_READONLYCHANGED` (só ao alternar o documento atual)
 - [~] `NPPN_READY`
 - [~] `NPPN_SHORTCUTREMAPPED` (sem os dados do atalho)
@@ -1177,7 +1177,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns switches são internos, como `-clean` (usado pelo gerenciador de plugins). O significado de cada um deve ser confirmado antes da implementação.
 
 - [~] `-alwaysOnTop`
-- [n/a] `-clean` (interno do gerenciador de plugins do Windows)
+- [ ] `-clean` (alternativa: apaga as pastas temporárias de plugins)
 - [~] `-export` (`-export=functionList` e `-outFilePath=`)
 - [~] `-fullReadOnly`
 - [x] `-fullReadOnlySavingForbidden`
@@ -1185,7 +1185,7 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 - [~] `-loadingTime` (sem tela de tempo; efeito descrito na Ajuda)
 - [~] `-monitor` (liga o monitoramento ao abrir)
 - [~] `-monitoringMode` (liga o monitoramento)
-- [n/a] `-moveFolder` (interno do gerenciador de plugins do Windows)
+- [ ] `-moveFolder` (alternativa: move a pasta)
 - [~] `-multiInst` (sem tela de tempo; efeito descrito na Ajuda)
 - [~] `-noPlugin`
 - [~] `-nosession`
@@ -1197,7 +1197,7 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 - [x] `-pluginMessage` (`-pluginMessage=`)
 - [~] `-qSpeed` (`-qSpeed=1` a `3`)
 - [~] `-qf` (digita o conteúdo do arquivo)
-- [n/a] `-qn` (as citações do Notepad++ não acompanham o Quill)
+- [ ] `-qn` (alternativa: citações próprias do Quill)
 - [~] `-qt` (digita o texto)
 - [~] `-quickPrint` (imprime na impressora padrão; sem teste de impressora)
 - [~] `-r` (pastas e curingas viram arquivos)
@@ -1206,7 +1206,7 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 - [~] `-systemtray`
 - [~] `-titleAdd`
 - [~] `-udl` (`-udl=nome` no último arquivo aberto)
-- [n/a] `-unzipTo` (interno do gerenciador de plugins do Windows)
+- [ ] `-unzipTo` (alternativa: descompacta com o `unzip`)
 - [~] `-v`
 - [x] `-z`
 
@@ -1232,102 +1232,102 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 
 ## 15. Idiomas da interface (96, de `installer/nativeLang`)
 
-- [n/a] `abkhazian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `afrikaans` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `albanian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `arabic` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `aragonese` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `aranese` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `azerbaijani` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `basque` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `belarusian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `bengali` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `bosnian` (fora de escopo: só inglês e português, decisão do dono)
+- [ ] `abkhazian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `afrikaans` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `albanian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `arabic` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `aragonese` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `aranese` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `azerbaijani` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `basque` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `belarusian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `bengali` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `bosnian` (tradução lida do `nativeLang/*.xml` do Notepad++)
 - [~] `brazilian_portuguese` (dicionário com os textos principais; o restante fica em inglês)
-- [n/a] `breton` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `bulgarian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `catalan` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `chineseSimplified` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `corsican` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `croatian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `czech` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `danish` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `dutch` (fora de escopo: só inglês e português, decisão do dono)
+- [ ] `breton` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `bulgarian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `catalan` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `chineseSimplified` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `corsican` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `croatian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `czech` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `danish` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `dutch` (tradução lida do `nativeLang/*.xml` do Notepad++)
 - [x] `english` (interface em inglês, padrão do código)
-- [n/a] `english_customizable` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `esperanto` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `estonian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `extremaduran` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `farsi` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `finnish` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `french` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `friulian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `galician` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `georgian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `german` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `greek` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `gujarati` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `hebrew` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `hindi` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `hongKongCantonese` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `hungarian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `indonesian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `irish` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `italian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `japanese` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `kabyle` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `kannada` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `kazakh` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `korean` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `kurdish` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `kyrgyz` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `lao` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `latvian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `ligurian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `lithuanian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `luxembourgish` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `macedonian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `malay` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `malayalam` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `marathi` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `mongolian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `nepali` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `norwegian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `nynorsk` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `occitan` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `piglatin` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `polish` (fora de escopo: só inglês e português, decisão do dono)
+- [ ] `english_customizable` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `esperanto` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `estonian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `extremaduran` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `farsi` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `finnish` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `french` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `friulian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `galician` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `georgian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `german` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `greek` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `gujarati` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `hebrew` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `hindi` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `hongKongCantonese` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `hungarian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `indonesian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `irish` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `italian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `japanese` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `kabyle` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `kannada` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `kazakh` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `korean` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `kurdish` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `kyrgyz` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `lao` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `latvian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `ligurian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `lithuanian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `luxembourgish` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `macedonian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `malay` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `malayalam` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `marathi` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `mongolian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `nepali` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `norwegian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `nynorsk` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `occitan` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `piglatin` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `polish` (tradução lida do `nativeLang/*.xml` do Notepad++)
 - [~] `portuguese` (o sistema em português de Portugal recebe a mesma tradução do português do Brasil; sem variante própria)
-- [n/a] `punjabi` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `romanian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `russian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `samogitian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `sardinian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `serbian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `serbianCyrillic` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `sinhala` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `slovak` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `slovenian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `spanish` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `spanish_ar` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `swedish` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `tagalog` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `taiwaneseMandarin` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `tajikCyrillic` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `tamil` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `tatar` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `telugu` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `thai` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `turkish` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `ukrainian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `urdu` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `uyghur` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `uzbek` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `uzbekCyrillic` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `venetian` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `vietnamese` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `welsh` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `zulu` (fora de escopo: só inglês e português, decisão do dono)
+- [ ] `punjabi` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `romanian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `russian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `samogitian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `sardinian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `serbian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `serbianCyrillic` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `sinhala` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `slovak` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `slovenian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `spanish` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `spanish_ar` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `swedish` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `tagalog` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `taiwaneseMandarin` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `tajikCyrillic` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `tamil` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `tatar` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `telugu` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `thai` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `turkish` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `ukrainian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `urdu` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `uyghur` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `uzbek` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `uzbekCyrillic` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `venetian` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `vietnamese` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `welsh` (tradução lida do `nativeLang/*.xml` do Notepad++)
+- [ ] `zulu` (tradução lida do `nativeLang/*.xml` do Notepad++)
 
 
 ## 16. Atualização e instalação
@@ -1343,7 +1343,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 
 - [x] Item no menu de contexto do gerenciador de arquivos (ação do desktop) [A] (decidido: fazer) (ação do desktop "Nova janela")
 - [x] Associação de tipos de arquivo pelo sistema: arquivo `.desktop` e tipos MIME [A] (decidido)
-- [n/a] Substituir o Bloco de Notas (decidido: fora do escopo)
+- [ ] Substituir o Bloco de Notas (alternativa: "Tornar o Quill o editor de texto padrão" com `xdg-mime` e `update-alternatives`)
 - [x] Abrir a pasta do arquivo no gerenciador de arquivos (equivalente ao Explorer, comandos da seção 2) [A]
 - [x] Abrir o arquivo no navegador (itens de navegador da seção 2) [A]
 - [~] Impressão, com diálogo do sistema (sem cabeçalho e rodapé) (`ScintillaComponent/Printer.cpp`) [A]
@@ -1389,6 +1389,59 @@ Ordem sugerida. Cada fase termina com commit, CI verde e esta lista atualizada.
 - [~] **F8, integração e instalação**: seções 16 e 17
 - [~] **F9, localização e testes**: seções 15 e 19
 - [~] **F10, release Linux**: tag `linux-vX.Y.Z`, AppImage, `.deb` e `.tar.gz`
+
+## 20a. Auditoria contra o Notepad++ (lacunas confirmadas)
+
+Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). Todos a fazer.
+
+### Preferências (cada página, as opções que o original tem e o Quill não)
+- [ ] Global: ocultar a barra de ferramentas, abas, menu, barra de status; fechar com Esc; bloqueio da janela
+- [ ] Barra de ferramentas: ícones pequenos, grandes, padrão, fluentes e em tons de cinza; 20 opções
+- [ ] Barra de abas: reduzir, bloquear, desenhar a barra, cores, botão fechar, vertical, várias linhas, duplo clique, 17 opções
+- [ ] Editor 1: largura do cursor, fonte do cursor, linha atual, quebra de linha, espaço entre linhas, rolagem, suavização, 24 opções
+- [ ] Editor 2: múltiplas edições, digitação em colunas, colar em várias seleções, borda da linha, 14 opções
+- [ ] Modo escuro: cores personalizadas dos 12 elementos e tons predefinidos, 25 opções
+- [ ] Margens, bordas e régua: largura, margem de marcadores, dobra, alinhamento, 22 opções
+- [ ] Novo documento: formato, codificação, linguagem padrão, abrir em ANSI, 15 opções
+- [ ] Diretório padrão: seguir o documento atual, lembrar o último, 4 opções
+- [ ] Associação de arquivos: extensões registradas e pelo `xdg-mime`
+- [ ] Linguagem: tamanho da tabulação e substituição por espaço por linguagem
+- [ ] Indentação: automática por linguagem (nenhuma, básica, avançada)
+- [ ] Realce: marcar ocorrências, estilo de seleção, 14 opções
+- [ ] Impressão: margens, cabeçalho e rodapé com variáveis, cores, 35 opções
+- [ ] Pesquisa: opções de busca, mínimo de caracteres, janela, 10 opções
+- [ ] Arquivos recentes: submenu, posição, nome longo, 8 opções
+- [ ] Backup: sessão, cópia na pasta, modo verboso, 13 opções
+- [ ] Autocompletar: função, palavra, caminho, dica, mínimo, 20 opções
+- [ ] Delimitadores: seleção por palavra e delimitadores, 7 opções
+- [ ] Desempenho: arquivos grandes, tamanho, rolagem suave, 10 opções
+- [ ] Mecanismo de busca: URL e personalizado, 7 opções
+- [ ] Diversos: salvar ao perder o foco, atualização automática, monitoramento, notificações, 34 opções
+
+### Comportamentos
+- [ ] Restaurar documentos não salvos ao reabrir (hot exit), com a cópia de segurança
+- [ ] Fechar automaticamente parênteses, colchetes, chaves e aspas
+- [ ] Destacar a tag correspondente em HTML e XML
+- [ ] Lista de funções com os 48 arquivos de regras do original (`installer/functionList`)
+- [ ] Duas vistas reais: dividir a janela, mover e clonar documentos entre as vistas, sincronizar rolagem
+- [ ] Janela "Windows..." (listar, ordenar, fechar, salvar as abas)
+- [ ] Ctrl+Tab por ordem de uso, com a lista de documentos
+- [ ] Painel de caracteres ASCII
+- [ ] Lembrar o tamanho, a posição e o estado da janela
+- [ ] Linguagem definida pelo usuário completa (pastas, 8 delimitadores, 8 grupos de palavras, importar e exportar XML do Notepad++)
+- [ ] Menu Linguagem em submenus por letra e menu Codificação por conjuntos de caracteres
+- [ ] Selecionar e localizar o próximo e o anterior; selecionar entre chaves; desfazer e pular multisseleção
+- [ ] Alternar comentário de linha; comentário de linha única e remoção
+- [ ] Macros nomeados, salvos em arquivo, com atalho, reprodução várias vezes e menu Macro
+- [ ] Comandos do menu Executar com atalho, variáveis e janela de edição
+- [ ] Cores das abas no menu e na barra de abas
+- [ ] Impressão com cabeçalho, rodapé e cores
+- [ ] Dicas de mouse (tooltips) nos trechos
+- [ ] Nomes e posições dos menus iguais aos do original (conferir um a um)
+- [ ] Tradução da interface para todos os idiomas do Notepad++, lendo os `nativeLang/*.xml`
+- [ ] Atributo somente leitura (`IDM_SETTING_...` do Windows) como permissão de escrita do arquivo no Linux
+- [ ] Tornar o Quill o editor padrão de texto (substituir o Bloco de Notas no Linux)
+- [ ] Verificação visual de cada janela e painel
 
 
 ## 21. Decisões sobre os itens do Windows
