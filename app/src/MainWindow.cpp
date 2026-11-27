@@ -271,61 +271,6 @@ void MainWindow::startPlugins() {
     notifyPlugins(NPPN_READY);
 }
 
-void MainWindow::showFindDialog() {
-    if (!findDialog_) {
-        findDialog_ = new FindDialog(this);
-        connect(findDialog_, &FindDialog::findNextRequested, this, [this]() { FindOps::findNext(currentEditor(), currentFindOptions()); });
-        connect(findDialog_, &FindDialog::findPrevRequested, this, [this]() { FindOps::findPrev(currentEditor(), currentFindOptions()); });
-        connect(findDialog_, &FindDialog::replaceRequested, this, [this]() {
-            FindOps::replaceOne(currentEditor(), currentFindOptions(), findDialog_->replaceText().toStdString());
-        });
-        connect(findDialog_, &FindDialog::replaceAllRequested, this, [this]() {
-            FindOps::replaceAll(currentEditor(), currentFindOptions(), findDialog_->replaceText().toStdString());
-        });
-        connect(findDialog_, &FindDialog::markAllRequested, this, [this](int style) {
-            FindOps::markAll(currentEditor(), currentFindOptions(), style);
-        });
-        connect(findDialog_, &FindDialog::countRequested, this, [this]() { countMatchesFromDialog(); });
-        connect(findDialog_, &FindDialog::unmarkAllRequested, this, [this](int style) {
-            FindOps::unmarkAll(currentEditor(), style);
-        });
-    }
-    // Preferências > Pesquisa: o termo selecionado (uma linha) vai para o campo de busca.
-    if (ScintillaEditBase* e = currentEditor()) {
-        const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
-        const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
-        if (s == t && Prefs::flag("selectWordUnderCaret")) {  // sem seleção: a palavra sob o cursor
-            const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
-            e->send(SCI_SETSEL, static_cast<uintptr_t>(e->send(SCI_WORDSTARTPOSITION, static_cast<uintptr_t>(caret), 1)), e->send(SCI_WORDENDPOSITION, static_cast<uintptr_t>(caret), 1));
-        }
-        const intptr_t s2 = e->send(SCI_GETSELECTIONSTART, 0, 0);
-        const intptr_t t2 = e->send(SCI_GETSELECTIONEND, 0, 0);
-        if (t2 > s2 && t2 - s2 < Prefs::number("findMaxFill") && QSettings("Quill", "Quill").value("fillFindWithSelection", true).toBool()) {
-            std::vector<char> buf(static_cast<size_t>(t2 - s2) + 1, '\0');
-            e->send(SCI_GETSELTEXT, 0, reinterpret_cast<intptr_t>(buf.data()));
-            const std::string selected(buf.data());
-            if (selected.find('\n') == std::string::npos && selected.find('\r') == std::string::npos) {
-                findDialog_->setFindText(QString::fromUtf8(selected.c_str()));
-            }
-        }
-    }
-    findDialog_->show();
-    findDialog_->raise();
-}
-
-FindOptions MainWindow::currentFindOptions() {
-    if (findDialog_) {
-        lastFind_.text = findDialog_->findText().toStdString();
-        lastFind_.matchCase = findDialog_->matchCase();
-        lastFind_.wholeWord = findDialog_->wholeWord();
-        lastFind_.wrap = findDialog_->wrap();
-        lastFind_.extended = findDialog_->searchMode() == 1;
-        lastFind_.regex = findDialog_->searchMode() == 2;
-        lastFind_.dotMatchesNewline = findDialog_->dotMatchesNewline();
-    }
-    return lastFind_;
-}
-
 void MainWindow::createSearchMenu() {
     QMenu* search = menuBar()->addMenu(tr("&Search"));
     auto act = [search](const QString& text, const QKeySequence& key, auto slot) {
@@ -344,7 +289,8 @@ void MainWindow::createSearchMenu() {
     act(tr("&Find..."), QKeySequence::Find, [this]() { showFindDialog(); });
     act(tr("Find &Next"), QKeySequence(Qt::Key_F3), [this]() { FindOps::findNext(currentEditor(), currentFindOptions()); });
     act(tr("Find &Previous"), QKeySequence(Qt::SHIFT | Qt::Key_F3), [this]() { FindOps::findPrev(currentEditor(), currentFindOptions()); });
-    act(tr("&Replace..."), QKeySequence::Replace, [this]() { showFindDialog(); });
+    act(tr("&Replace..."), QKeySequence::Replace, [this]() { showFindDialog(1); });
+    act(tr("Find in Projects..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::ALT | Qt::Key_F), [this]() { showFindDialog(3); });
     search->addSeparator();
     act(tr("&Go To..."), QKeySequence(Qt::CTRL | Qt::Key_G), [this]() {
         ScintillaEditBase* e = currentEditor();
@@ -427,12 +373,12 @@ void MainWindow::createSearchMenu() {
         if (ScintillaEditBase* e = currentEditor()) FindOps::gotoMark(e, 1, false);
     });
     act(tr("Paste to Marked Lines"), QKeySequence(), [this]() { pasteToMarkedLines(); });
-    act(tr("Find in Files..."), QKeySequence(), [this]() { findInFiles(); });
+    act(tr("Find in Files..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F), [this]() { showFindDialog(2); });
     act(tr("Find Characters in Range..."), QKeySequence(), [this]() { findCharacterInRange(); });
     act(tr("Select All In-between {} [] or ()"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_B), [this]() {
         if (ScintillaEditBase* e = currentEditor()) FindOps::selectBetweenBraces(e);
     });
-    act(tr("Mark..."), QKeySequence(), [this]() { markWithDialog(); });
+    act(tr("Mark..."), QKeySequence(Qt::CTRL | Qt::Key_M), [this]() { showFindDialog(4); });
     act(tr("Incremental Search"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_I), [this]() { showIncrementalSearch(); });
     act(tr("Focus on Found Results"), QKeySequence(), [this]() {
         resultsDock_->show();
@@ -1877,7 +1823,10 @@ void MainWindow::loadPlugins(const std::string& directory) {
 
 void MainWindow::addPluginMenuItems() {
     if (!plugins_) return;
-    if (!pluginsMenu_) pluginsMenu_ = menuBar()->addMenu(tr("&Plugins"));
+    if (!pluginsMenu_) {
+        pluginsMenu_ = menuBar()->addMenu(tr("&Plugins"));
+        orderMenuBar();
+    }
     pluginsMenu_->clear();
     pluginCmdActions_.clear();
     int nextCmd = 22000;  // faixa de comandos de plugin do Notepad++ (ID_PLUGINS_CMD)

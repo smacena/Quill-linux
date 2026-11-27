@@ -33,17 +33,17 @@ namespace Prefs {
 const std::vector<Opt>& options() {
     static const std::vector<Opt> table = {
         // ---- General
-        {"General", "menuHidden", "&Hide (use Alt or F10 key to toggle)", 'b', false},
-        {"General", "statusBarHidden", "Hi&de", 'b', false},
-        {"General", "dialogFontName", "Dialog Font (Need to restart Notepad++) Name:", 's', QString()},
-        {"General", "dialogFontSize", "&Size:", 'i', 0, 0, 40},
+        {"General", "menuHidden", "Hide the &menu bar (use Alt or F10 key to toggle)", 'b', false},
+        {"General", "statusBarHidden", "Hide the &status bar", 'b', false},
+        {"General", "dialogFontName", "Dialog font (needs a restart) - name:", 's', QString()},
+        {"General", "dialogFontSize", "Dialog font size:", 'i', 0, 0, 40},
         // ---- Toolbar
         {"Toolbar", "toolbarTextMode", "Toolbar buttons show", 'c', 0, 0, 0, {"Icons only", "Text beside the icon", "Text under the icon"}},
         // ---- Tab Bar
         {"Tab Bar", "tabLocked", "Lock (no drag and drop)", 'b', false},
-        {"Tab Bar", "tabHidden", "Hide", 'b', false},
-        {"Tab Bar", "tabVertical", "Vertical", 'b', false},
-        {"Tab Bar", "tabReduce", "Reduce", 'b', false},
+        {"Tab Bar", "tabHidden", "Hide the tab bar", 'b', false},
+        {"Tab Bar", "tabVertical", "Vertical tab bar", 'b', false},
+        {"Tab Bar", "tabReduce", "Reduce tab bar width", 'b', false},
         {"Tab Bar", "tabColoredBar", "Draw a colored bar on active tab", 'b', true},
         {"Tab Bar", "tabInactiveColor", "Change inactive tab color", 'b', false},
         {"Tab Bar", "tabExitOnLast", "Exit on close the last tab", 'b', false},
@@ -79,7 +79,7 @@ const std::vector<Opt>& options() {
         // ---- Searching
         {"Searching", "selectWordUnderCaret", "Select Word Under Caret when Nothing Selected", 'b', false},
         {"Searching", "findMaxFill", "Max Characters to Auto-Fill Find Field from Selection:", 'i', 200, 10, 2000},
-        {"Searching", "findMonospace", "Use monospaced font in Find dialog (Need to restart Notepad++)", 'b', false},
+        {"Searching", "findMonospace", "Use monospaced font in Find dialog (needs a restart)", 'b', false},
         {"Searching", "findInFilesFillDir", "Fill Find in Files Directory Field Based On Active Document", 'b', true},
         // ---- Recent Files History
         {"Recent Files History", "recentDisplay", "Display", 'c', 2, 0, 0, {"Only File Name", "Full File Name Path", "Customize Maximum Length"}},

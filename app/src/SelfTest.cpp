@@ -35,6 +35,8 @@
 #include "LangKeywords.h"
 #include <QTranslator>
 #include <QLineEdit>
+#include <QCheckBox>
+#include <QComboBox>
 #include <QToolBar>
 #include <QCoreApplication>
 #include <QDir>
@@ -1237,24 +1239,18 @@ int runSelfTest() {
             const QByteArray after = replaced.readAll();
             check(after.contains("fee bar") && after.contains("Baz Fee"), "substituir em arquivo: o texto muda e o grupo vale");
         }
-        {   // Localizar em arquivos pela janela: a busca roda numa thread e os resultados chegam ao painel
+        {   // Localizar em arquivos: a busca roda numa thread e os resultados chegam ao painel
             FindInFiles::ResultsPanel threaded;
-            FindInFiles::showDialog(&pw, &threaded, "foo", d + "/fif", nullptr);
-            QPushButton* findAll = nullptr;
-            for (QWidget* widget : QApplication::allWidgets()) {
-                QPushButton* b = qobject_cast<QPushButton*>(widget);
-                if (b && b->text() == "Find All" && b->isVisible()) findAll = b;
-            }
-            check(findAll != nullptr, "janela de Localizar em arquivos abre");
-            if (findAll) {
-                findAll->click();
-                QElapsedTimer wait;
-                wait.start();
-                while (!threaded.plainText().contains("hits in") && wait.elapsed() < 5000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-                check(threaded.plainText().contains("hits in"), "a busca em thread entrega os resultados ao painel");
-                findAll->window()->close();
-                QCoreApplication::processEvents();
-            }
+            FindInFiles::Runner runner(&threaded, &pw);
+            FindInFiles::Options o;
+            o.text = "foo";
+            o.directory = d + "/fif";
+            runner.start(o, false);
+            QElapsedTimer wait;
+            wait.start();
+            while (!threaded.plainText().contains("hits in") && wait.elapsed() < 5000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            check(threaded.plainText().contains("hits in"), "a busca em thread entrega os resultados ao painel");
+            while (runner.running() && wait.elapsed() < 6000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
         }
         {   // Instância única: a segunda execução entrega os argumentos à primeira
             const QString channel = QString("quill-selftest-%1").arg(QCoreApplication::applicationPid());
@@ -2015,6 +2011,50 @@ int runSelfTest() {
         FindDialog* fd = w.findChild<FindDialog*>();
         check(fd && fd->findText() == QLatin1String("palavra"), "Localizar recebe o termo selecionado");
         fd->hide();
+        {   // A janela completa: abas, Localizar tudo, na seleção, substituir em todos os abertos, marcar.
+            ScintillaEditBase* ft = w.newDocument();
+            ft->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("ab ab\nab cd"));
+            w.triggerAction("Replace...");
+            check(fd->currentTab() == FindDialog::ReplaceTab && fd->isVisible(), "Substituir abre a aba Substituir da janela");
+            fd->setFindText("ab");
+            emit fd->countRequested();
+            emit fd->findAllCurrentRequested();
+            auto* panel = w.findChild<FindInFiles::ResultsPanel*>();
+            check(panel && panel->plainText().contains("3 hits"), "Localizar tudo no documento atual mostra 3 achados no painel");
+            // Na seleção: só a primeira linha muda.
+            ft->send(SCI_SETSEL, 0, 5);
+            QCheckBox* inSel = nullptr;
+            for (QCheckBox* c : fd->findChildren<QCheckBox*>()) if (c->text() == "In selection") inSel = c;
+            check(inSel != nullptr, "a janela tem 'In selection'");
+            if (inSel) inSel->setChecked(true);
+            QLineEdit* rep = fd->findChildren<QComboBox*>().at(1)->lineEdit();
+            rep->setText("X");
+            emit fd->replaceAllRequested();
+            const intptr_t len = ft->send(SCI_GETLENGTH, 0, 0);
+            std::vector<char> buf(static_cast<size_t>(len) + 1, '\0');
+            ft->send(SCI_GETTEXT, static_cast<uintptr_t>(len) + 1, reinterpret_cast<intptr_t>(buf.data()));
+            check(std::string(buf.data()) == "X X\nab cd", "Substituir tudo na seleção muda só o trecho selecionado");
+            if (inSel) inSel->setChecked(false);
+            // Em todos os documentos abertos.
+            ScintillaEditBase* ft2 = w.newDocument();
+            ft2->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("ab"));
+            emit fd->replaceAllOpenedRequested();
+            const intptr_t len2 = ft->send(SCI_GETLENGTH, 0, 0);
+            check(len2 == static_cast<intptr_t>(std::string("X X\nX cd").size()) && ft2->send(SCI_GETLENGTH, 0, 0) == 1,
+                  "Substituir em todos os documentos abertos");
+            w.markAllSavedForTests();
+            w.closeTab(w.tabCount() - 1);  // fecha o ft2: o ft volta a ser o atual
+            // Marcar com marcador de linha.
+            w.triggerAction("Mark...");
+            check(fd->currentTab() == FindDialog::MarkTab, "Marcar abre a aba Marcar");
+            fd->setFindText("cd");
+            for (QCheckBox* c : fd->findChildren<QCheckBox*>()) if (c->text() == "Bookmark line") c->setChecked(true);
+            emit fd->markAllRequested();
+            check(ft->send(SCI_MARKERGET, 1, 0) & 2, "Marcar com 'Bookmark line' põe o marcador na linha");
+            fd->hide();
+            w.markAllSavedForTests();
+            w.closeTab(w.tabCount() - 1);
+        }
 
         const QString session = d + "/sessao.xml";
         check(w.saveSessionFile(session), "salvar uma sessão para o teste");

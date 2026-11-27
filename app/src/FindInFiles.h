@@ -5,6 +5,7 @@
 #pragma once
 
 #include <QObject>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QString>
 #include <QStringList>
@@ -110,9 +111,24 @@ private:
     QString searchText_;
 };
 
-// Janela de Localizar em arquivos. `panel` recebe os resultados; `initialText` e `initialDir` preenchem os campos.
-void showDialog(QWidget* parent, ResultsPanel* panel, const QString& initialText, const QString& initialDir,
-                const std::function<void()>& onResultsShown);
+// Executa a busca (ou a substituição) numa thread e entrega os resultados ao painel.
+class Runner : public QObject {
+    Q_OBJECT
+public:
+    explicit Runner(ResultsPanel* panel, QObject* parent = nullptr);
+    bool running() const { return !worker_.isNull(); }
+    void start(const Options& options, bool replace);
+    void stop();
+
+signals:
+    void statusChanged(const QString& text);
+    void runningChanged(bool running);
+    void resultsShown();
+
+private:
+    ResultsPanel* panel_;
+    QPointer<Worker> worker_;
+};
 
 }  // namespace FindInFiles
 

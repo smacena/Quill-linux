@@ -204,4 +204,23 @@ void MainWindow::applyNppMenuLayout() {
         if (!acts.isEmpty() && acts.last()->isSeparator()) menu->removeAction(acts.last());
     };
     for (QMenu* top : used) tidy(top);
+    orderMenuBar();
+}
+
+// Ordem da barra de menus do Notepad++. Menus de plugins (outros nomes) ficam entre Executar e Plugins.
+void MainWindow::orderMenuBar() {
+    static const char* const kOrder[] = {"File", "Edit", "Search", "View", "Encoding", "Language", "Settings", "Tools", "Macro", "Run", "Plugins", "Window", "?"};
+    QList<QAction*> all = menuBar()->actions();
+    QList<QAction*> ordered;
+    for (const char* name : kOrder) {
+        for (QAction* a : all) if (plain(a->text()) == QLatin1String(name) && !ordered.contains(a)) ordered << a;
+    }
+    QList<QAction*> others;
+    for (QAction* a : all) if (!ordered.contains(a)) others << a;
+    // Plugins fora da lista entram antes de Plugins.
+    int pluginsAt = -1;
+    for (int i = 0; i < ordered.size(); ++i) if (plain(ordered[i]->text()) == QLatin1String("Plugins")) pluginsAt = i;
+    for (QAction* a : others) ordered.insert(pluginsAt < 0 ? ordered.size() : pluginsAt, a);
+    for (QAction* a : ordered) menuBar()->removeAction(a);
+    for (QAction* a : ordered) menuBar()->addAction(a);
 }

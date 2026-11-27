@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QApplication>
+#include <QRegularExpression>
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QFile>
@@ -315,6 +316,40 @@ int main(int argc, char* argv[]) {
             }
         };
         for (QAction* top : window.menuBar()->actions()) if (top->menu()) dump(top->menu(), QString(top->text()).remove('&'));
+        return 0;
+    }
+    // QUILL_SHOT_DIALOGS=pasta: abre cada janela do programa, grava uma imagem dela e fecha (conferência visual sem tela).
+    if (const char* dir = std::getenv("QUILL_SHOT_DIALOGS")) {
+        const QString out = QString::fromLocal8Bit(dir);
+        QDir().mkpath(out);
+        window.resize(1000, 640);
+        window.show();
+        const QStringList actions = {"Find...", "Replace...", "Find in Files...", "Mark...", "Go To...", "Column Editor...", "Preferences...",
+                                     "Style Configurator...", "Shortcut Mapper...", "Define your language...", "Run...", "Summary...", "About Quill",
+                                     "Save Currently Recorded Macro...", "Run a Macro Multiple Times...", "Modify Shortcut/Delete Macro...",
+                                     "Modify Shortcut/Delete Command...", "Windows...", "Plugins...", "Insert Date Time Customized...", "Docking Manager...",
+                                     "Find Characters in Range...", "Set Block Comment..."};
+        int n = 0;
+        for (const QString& name : actions) {
+            QTimer::singleShot(400, &app, [out, name, &n]() {
+                QWidget* w = QApplication::activeModalWidget();
+                if (!w) w = QApplication::activeWindow();
+                if (w) w->grab().save(out + QString("/%1-%2.png").arg(n, 2, 10, QChar('0')).arg(QString(name).remove(QRegularExpression("[^A-Za-z0-9]"))));
+                if (w) w->close();
+            });
+            const bool found = window.triggerAction(name);
+            std::fprintf(stderr, "%s: %s\n", name.toUtf8().constData(), found ? "aberto" : "SEM AÇÃO");
+            ++n;
+        }
+        // Janelas que não são modais (Localizar, Substituir...): fica aberta e todas as visíveis são gravadas.
+        for (const QString& name : QStringList{"Find...", "Replace...", "Find in Files...", "Mark..."}) {
+            window.triggerAction(name);
+            QApplication::processEvents();
+            for (QWidget* w : QApplication::topLevelWidgets()) {
+                if (w == &window || !w->isVisible()) continue;
+                w->grab().save(out + QString("/modeless-%1-%2.png").arg(QString(name).remove(QRegularExpression("[^A-Za-z0-9]"))).arg(QString(w->metaObject()->className())));
+            }
+        }
         return 0;
     }
     // QUILL_SCREENSHOT=arquivo.png: grava uma imagem da janela e sai (usado para conferir a aparência sem tela).

@@ -123,13 +123,6 @@ QByteArray hashBytes(QCryptographicHash::Algorithm alg, const QByteArray& data) 
 
 // ---------------------------------------------------------------- busca: contar
 
-void MainWindow::countMatchesFromDialog() {
-    ScintillaEditBase* e = currentEditor();
-    if (!e || !findDialog_) return;
-    const int n = FindOps::countMatches(e, currentFindOptions());
-    QMessageBox::information(this, tr("Quill"), tr("%1 occurrence(s) found.").arg(n));
-}
-
 // ---------------------------------------------------------------- arquivos recentes
 
 // Histórico de arquivos recentes de um config.xml do Notepad++ (History/File e nbMaxFile). Devolve quantos entraram;
@@ -529,32 +522,6 @@ void MainWindow::backupDirtyDocuments() {
             file.write(text.data(), static_cast<qint64>(text.size()));
         }
     }
-}
-
-// Localizar em arquivos: texto (sem diferenciar maiúsculas) em todos os arquivos de uma pasta, recursivamente.
-void MainWindow::findInFiles() {
-    QString initial;
-    QString directory;
-    if (ScintillaEditBase* e = currentEditor()) {
-        const intptr_t from = e->send(SCI_GETSELECTIONSTART, 0, 0);
-        const intptr_t to = e->send(SCI_GETSELECTIONEND, 0, 0);
-        if (to > from && to - from < 256) {
-            QByteArray bytes(static_cast<int>(to - from), '\0');
-            Sci_TextRangeFull range{};
-            range.chrg.cpMin = from;
-            range.chrg.cpMax = to;
-            range.lpstrText = bytes.data();
-            e->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
-            initial = QString::fromUtf8(bytes);
-            if (initial.contains('\n')) initial.clear();
-        }
-        const auto it = docs_.find(e);
-        if (it != docs_.end() && !it->second.path.empty()) directory = QFileInfo(QString::fromStdString(it->second.path)).absolutePath();
-    }
-    FindInFiles::showDialog(this, resultsPanel_, initial, directory, [this]() {
-        resultsDock_->show();
-        resultsDock_->raise();
-    });
 }
 
 void MainWindow::openFolderAsWorkspace(const QString& dir) {
@@ -1802,6 +1769,7 @@ void MainWindow::showShortcutMapper(const QString& menuTitle) {
     table->setSelectionMode(QAbstractItemView::SingleSelection);
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->horizontalHeader()->setStretchLastSection(true);
+    table->setColumnWidth(0, 320);
     table->verticalHeader()->setVisible(false);
     layout->addWidget(table);
     QHBoxLayout* row = new QHBoxLayout;

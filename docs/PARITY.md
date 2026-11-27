@@ -660,7 +660,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] Localizar arquivo movido — `IDD_FILERELOCALIZER_DIALOG` (procura ao lado; senão, pergunta)
 - [n/a] Visualizar arquivo — `IDD_FILEVIEW_DIALOG` (verificado: o ID só existe em `resource.h`; nenhum recurso nem código o usa)
 - [~] Localizar caracteres em intervalo — `IDD_FINDCHARACTERS`
-- [~] Localizar e substituir — `IDD_FIND_REPLACE_DLG`
+- [x] Localizar e substituir — `IDD_FIND_REPLACE_DLG` (abas Localizar, Substituir, em arquivos, em projetos e Marcar; direção, na seleção, modos, transparência, histórico)
 - [~] Lista de funções — `IDD_FUNCLIST_PANEL` (C/C++, Java, C#, JavaScript e Python; duplo clique vai à linha)
 - [~] Estilos globais — `IDD_GLOBAL_STYLER_DLG`
 - [~] Ir para linha — `IDD_GOLINE`
@@ -770,7 +770,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 - [x] Localizar e substituir em uma janela só (`IDD_FIND_REPLACE_DLG`), com modos de localizar, substituir, em arquivos e marcar
 - [x] Localizar em arquivos: filtros, pastas, recursivo, substituição em arquivos e painel de resultados
-- [~] Localizar tudo, com contagem de ocorrências
+- [x] Localizar tudo, com contagem de ocorrências (no documento atual e em todos os abertos, resultados no painel)
 - [x] Busca incremental ao digitar (Enter: próximo; Shift+Enter: anterior; Esc: fecha)
 - [x] Busca estendida: `\n`, `\r`, `\t`, `\0`, `\d`, `\x`, `\u` (confirmado em `FindReplaceDlg.cpp`); modo na janela Localizar
 - [x] Opção para `.` casar quebra de linha (confirmado: `. matches newline`)
@@ -1439,11 +1439,12 @@ Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). 
 - [x] Dicas de mouse (tooltips) nos trechos
 - [x] Editar > Auto-completar: dicas de parâmetros da função (mostrar, anterior, próxima) e completar caminhos de arquivo (`IDM_EDIT_FUNCCALLTIP`, `IDM_EDIT_FUNCCALLTIP_PREVIOUS`, `IDM_EDIT_FUNCCALLTIP_NEXT`, `IDM_EDIT_AUTOCOMPLETE_PATH`)
 - [x] Arquivo > Imprimir agora, sem janela (`IDM_FILE_PRINTNOW`); Exibir > Aba > Mover para o fim (`IDM_VIEW_GOTO_END`)
+- [x] Localizar em projetos (aba da janela Localizar, um painel de projeto por vez) e Marcar com linha marcada e limpeza a cada busca (`IDD_FIND_REPLACE_DLG`)
 - [x] Nomes e posições dos menus iguais aos do original (conferir um a um) (os menus Arquivo, Editar, Pesquisar, Exibir, Codificação, Configurações, Ferramentas, Macro, Executar e ? seguem o Notepad_plus.rc, 368 itens ligados; comandos que só o Quill tem ficam no submenu More; Linguagem, Plugins e Janela têm montagem própria; o item IE vira Default Browser)
 - [x] Tradução da interface para todos os idiomas do Notepad++, lendo os `nativeLang/*.xml`
 - [x] Atributo somente leitura (`IDM_SETTING_...` do Windows) como permissão de escrita do arquivo no Linux
 - [x] Tornar o Quill o editor padrão de texto (substituir o Bloco de Notas no Linux)
-- [ ] Verificação visual de cada janela e painel
+- [~] Verificação visual de cada janela e painel (conferidas por captura de tela: janela principal, Localizar (abas), Preferências, linguagem do usuário, mapeador de atalhos, Executar, estilos; as demais seguem só pelos testes)
 
 
 ## 21. Decisões sobre os itens do Windows

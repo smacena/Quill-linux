@@ -128,10 +128,13 @@ namespace FindOps {
 
 bool findNext(ScintillaEditBase* e, const FindOptions& opts) {
     if (opts.text.empty()) return false;
-    const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
-    const intptr_t from = e->send(SCI_GETSELECTIONEND, 0, 0);
+    const bool ranged = opts.rangeStart >= 0 && opts.rangeEnd > opts.rangeStart;
+    const intptr_t length = ranged ? opts.rangeEnd : e->send(SCI_GETLENGTH, 0, 0);
+    const intptr_t first = ranged ? opts.rangeStart : 0;
+    intptr_t from = e->send(SCI_GETSELECTIONEND, 0, 0);
+    if (from < first || from > length) from = first;
     intptr_t found = searchForward(e, opts, from, length);
-    if (found < 0 && opts.wrap) found = searchForward(e, opts, 0, length);
+    if (found < 0 && opts.wrap) found = searchForward(e, opts, first, length);
     if (found < 0) return false;
     selectFound(e, found, opts);
     return true;
@@ -139,9 +142,12 @@ bool findNext(ScintillaEditBase* e, const FindOptions& opts) {
 
 bool findPrev(ScintillaEditBase* e, const FindOptions& opts) {
     if (opts.text.empty()) return false;
-    const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
-    const intptr_t from = e->send(SCI_GETSELECTIONSTART, 0, 0);
-    intptr_t found = searchBackward(e, opts, from, 0);
+    const bool ranged = opts.rangeStart >= 0 && opts.rangeEnd > opts.rangeStart;
+    const intptr_t length = ranged ? opts.rangeEnd : e->send(SCI_GETLENGTH, 0, 0);
+    const intptr_t first = ranged ? opts.rangeStart : 0;
+    intptr_t from = e->send(SCI_GETSELECTIONSTART, 0, 0);
+    if (from > length || from < first) from = length;
+    intptr_t found = searchBackward(e, opts, from, first);
     if (found < 0 && opts.wrap) found = searchBackward(e, opts, length, from);
     if (found < 0) return false;
     selectFound(e, found, opts);
@@ -169,15 +175,18 @@ bool replaceOne(ScintillaEditBase* e, const FindOptions& opts, const std::string
 int replaceAll(ScintillaEditBase* e, const FindOptions& opts, const std::string& replacement) {
     if (opts.text.empty()) return 0;
     int count = 0;
+    const bool ranged = opts.rangeStart >= 0 && opts.rangeEnd > opts.rangeStart;
+    intptr_t limit = ranged ? opts.rangeEnd : -1;  // o fim do intervalo anda com as trocas
     e->send(SCI_BEGINUNDOACTION, 0, 0);
-    intptr_t pos = 0;
+    intptr_t pos = ranged ? opts.rangeStart : 0;
     while (true) {
-        const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
+        const intptr_t length = ranged ? limit : e->send(SCI_GETLENGTH, 0, 0);
         if (pos > length) break;
         const intptr_t hit = searchForward(e, opts, pos, length);
         if (hit < 0) break;
         const intptr_t end = e->send(SCI_GETTARGETEND, 0, 0);
         const intptr_t inserted = replaceTarget(e, opts, replacement, hit, end);
+        if (ranged) limit += inserted - (end - hit);
         pos = end > hit ? hit + inserted : hit + inserted + 1;  // casa vazia: avança para não repetir
         ++count;
     }
@@ -185,20 +194,24 @@ int replaceAll(ScintillaEditBase* e, const FindOptions& opts, const std::string&
     return count;
 }
 
-int countMatches(ScintillaEditBase* e, const FindOptions& opts) {
-    if (opts.text.empty()) return 0;
-    int count = 0;
-    intptr_t pos = 0;
-    while (true) {
-        const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
-        if (pos > length) break;
+std::vector<std::pair<intptr_t, intptr_t>> allMatches(ScintillaEditBase* e, const FindOptions& opts) {
+    std::vector<std::pair<intptr_t, intptr_t>> out;
+    if (opts.text.empty()) return out;
+    const bool ranged = opts.rangeStart >= 0 && opts.rangeEnd > opts.rangeStart;
+    const intptr_t length = ranged ? opts.rangeEnd : e->send(SCI_GETLENGTH, 0, 0);
+    intptr_t pos = ranged ? opts.rangeStart : 0;
+    while (pos <= length) {
         const intptr_t hit = searchForward(e, opts, pos, length);
         if (hit < 0) break;
-        ++count;
         const intptr_t end = e->send(SCI_GETTARGETEND, 0, 0);
+        out.emplace_back(hit, end);
         pos = end > hit ? end : hit + 1;  // casa vazia: avança
     }
-    return count;
+    return out;
+}
+
+int countMatches(ScintillaEditBase* e, const FindOptions& opts) {
+    return static_cast<int>(allMatches(e, opts).size());
 }
 
 void setupMarkIndicators(ScintillaEditBase* e) {
@@ -215,17 +228,10 @@ void setupMarkIndicators(ScintillaEditBase* e) {
 void markAll(ScintillaEditBase* e, const FindOptions& opts, int style) {
     if (opts.text.empty() || style < 1 || style > 5) return;
     const int indic = kFirstMarkIndicator + style - 1;
-    intptr_t pos = 0;
-    while (true) {
-        const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
-        if (pos > length) break;
-        const intptr_t hit = searchForward(e, opts, pos, length);
-        if (hit < 0) break;
-        const intptr_t end = e->send(SCI_GETTARGETEND, 0, 0);
+    for (const auto& m : allMatches(e, opts)) {
         e->send(SCI_SETINDICATORCURRENT, static_cast<uintptr_t>(indic), 0);
         e->send(SCI_SETINDICATORVALUE, 1, 0);
-        e->send(SCI_INDICATORFILLRANGE, static_cast<uintptr_t>(hit), end - hit);
-        pos = end > hit ? end : hit + 1;
+        e->send(SCI_INDICATORFILLRANGE, static_cast<uintptr_t>(m.first), m.second - m.first);
     }
 }
 

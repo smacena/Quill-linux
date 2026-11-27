@@ -300,146 +300,48 @@ bool ResultsPanel::activateLine(int line) {
     return true;
 }
 
-// ---------------------------------------------------------------- janela
+// ---------------------------------------------------------------- execução
 
-void showDialog(QWidget* parent, ResultsPanel* panel, const QString& initialText, const QString& initialDir,
-                const std::function<void()>& onResultsShown) {
-    QSettings settings("Quill", "Quill");
-    QDialog* dialog = new QDialog(parent);
-    dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->setWindowTitle(QObject::tr("Find in Files"));
-    dialog->resize(560, 260);
+Runner::Runner(ResultsPanel* panel, QObject* parent) : QObject(parent), panel_(panel) {}
 
-    QLineEdit* find = new QLineEdit(initialText, dialog);
-    QLineEdit* replace = new QLineEdit(settings.value("findInFiles/replace").toString(), dialog);
-    QLineEdit* filters = new QLineEdit(settings.value("findInFiles/filters", "*.*").toString(), dialog);
-    QLineEdit* directory = new QLineEdit(initialDir.isEmpty() ? settings.value("findInFiles/directory", QDir::homePath()).toString() : initialDir, dialog);
-    QPushButton* browse = new QPushButton(QObject::tr("..."), dialog);
-    QCheckBox* matchCase = new QCheckBox(QObject::tr("Match case"), dialog);
-    QCheckBox* wholeWord = new QCheckBox(QObject::tr("Whole word"), dialog);
-    QCheckBox* regex = new QCheckBox(QObject::tr("Regular expression"), dialog);
-    QCheckBox* subfolders = new QCheckBox(QObject::tr("In all sub-folders"), dialog);
-    QCheckBox* hidden = new QCheckBox(QObject::tr("In hidden folders"), dialog);
-    matchCase->setChecked(settings.value("findInFiles/matchCase", false).toBool());
-    wholeWord->setChecked(settings.value("findInFiles/wholeWord", false).toBool());
-    regex->setChecked(settings.value("findInFiles/regex", false).toBool());
-    subfolders->setChecked(settings.value("findInFiles/subfolders", true).toBool());
-    hidden->setChecked(settings.value("findInFiles/hidden", false).toBool());
+void Runner::stop() {
+    if (worker_) worker_->cancel();
+}
 
-    QFormLayout* form = new QFormLayout;
-    form->addRow(QObject::tr("Find what:"), find);
-    form->addRow(QObject::tr("Replace with:"), replace);
-    form->addRow(QObject::tr("Filters:"), filters);
-    QHBoxLayout* dirRow = new QHBoxLayout;
-    dirRow->addWidget(directory, 1);
-    dirRow->addWidget(browse);
-    form->addRow(QObject::tr("Directory:"), dirRow);
-    QGridLayout* checks = new QGridLayout;
-    checks->addWidget(matchCase, 0, 0);
-    checks->addWidget(wholeWord, 0, 1);
-    checks->addWidget(regex, 1, 0);
-    checks->addWidget(subfolders, 1, 1);
-    checks->addWidget(hidden, 2, 0);
-
-    QPushButton* findAll = new QPushButton(QObject::tr("Find All"), dialog);
-    QPushButton* replaceAll = new QPushButton(QObject::tr("Replace in Files"), dialog);
-    QPushButton* stop = new QPushButton(QObject::tr("Stop"), dialog);
-    QPushButton* close = new QPushButton(QObject::tr("Close"), dialog);
-    stop->setEnabled(false);
-    QHBoxLayout* buttons = new QHBoxLayout;
-    buttons->addWidget(findAll);
-    buttons->addWidget(replaceAll);
-    buttons->addWidget(stop);
-    buttons->addStretch();
-    buttons->addWidget(close);
-    QLabel* status = new QLabel(dialog);
-
-    QVBoxLayout* root = new QVBoxLayout(dialog);
-    root->addLayout(form);
-    root->addLayout(checks);
-    root->addWidget(status);
-    root->addLayout(buttons);
-
-    QObject::connect(browse, &QPushButton::clicked, dialog, [dialog, directory]() {
-        const QString d = QFileDialog::getExistingDirectory(dialog, QObject::tr("Folder"), directory->text());
-        if (!d.isEmpty()) directory->setText(d);
+void Runner::start(const Options& o, bool doReplace) {
+    if (worker_) return;
+    if (o.text.isEmpty() || !QDir(o.directory).exists()) {
+        emit statusChanged(tr("Type a text and choose an existing folder."));
+        return;
+    }
+    if (!buildPattern(o).isValid()) {
+        emit statusChanged(tr("The regular expression is not valid."));
+        return;
+    }
+    if (panel_) {
+        panel_->begin(doReplace ? tr("%1 -> %2").arg(o.text, o.replacement) : o.text);
+        emit resultsShown();
+    }
+    Worker* w = new Worker(o, doReplace);
+    worker_ = w;
+    QThread* thread = new QThread;
+    w->moveToThread(thread);
+    qRegisterMetaType<FindInFiles::FileHits>("FindInFiles::FileHits");
+    connect(thread, &QThread::started, w, &Worker::run);
+    QPointer<ResultsPanel> results(panel_);
+    connect(w, &Worker::fileDone, this, [results](const FileHits& fh) { if (results) results->addFile(fh); });
+    connect(w, &Worker::progress, this, [this](int n) { emit statusChanged(tr("%1 files searched...").arg(n)); });
+    connect(w, &Worker::finished, this, [this, results, thread](int total, int withHits, int searched, bool cancelled) {
+        if (results) results->end(total, withHits, searched, cancelled);
+        emit statusChanged(tr("%1 hits in %2 files of %3 searched.").arg(total).arg(withHits).arg(searched));
+        emit runningChanged(false);
+        thread->quit();
     });
-
-    QPointer<ResultsPanel> results(panel);
-    auto worker = std::make_shared<QPointer<Worker>>();
-    auto optionsFromUi = [=]() {
-        Options o;
-        o.text = find->text();
-        o.replacement = replace->text();
-        o.directory = directory->text();
-        o.filters = filters->text();
-        o.matchCase = matchCase->isChecked();
-        o.wholeWord = wholeWord->isChecked();
-        o.regex = regex->isChecked();
-        o.subfolders = subfolders->isChecked();
-        o.hidden = hidden->isChecked();
-        return o;
-    };
-    auto start = [=](bool doReplace) {
-        if (*worker) return;
-        const Options o = optionsFromUi();
-        if (o.text.isEmpty() || !QDir(o.directory).exists()) {
-            status->setText(QObject::tr("Type a text and choose an existing folder."));
-            return;
-        }
-        if (!buildPattern(o).isValid()) {
-            status->setText(QObject::tr("The regular expression is not valid."));
-            return;
-        }
-        if (doReplace && QMessageBox::question(dialog, QObject::tr("Replace in Files"),
-                                               QObject::tr("Replace \"%1\" with \"%2\" in the files of %3? This cannot be undone.")
-                                                   .arg(o.text, o.replacement, o.directory)) != QMessageBox::Yes) {
-            return;
-        }
-        QSettings s("Quill", "Quill");
-        s.setValue("findInFiles/replace", o.replacement);
-        s.setValue("findInFiles/filters", o.filters);
-        s.setValue("findInFiles/directory", o.directory);
-        s.setValue("findInFiles/matchCase", o.matchCase);
-        s.setValue("findInFiles/wholeWord", o.wholeWord);
-        s.setValue("findInFiles/regex", o.regex);
-        s.setValue("findInFiles/subfolders", o.subfolders);
-        s.setValue("findInFiles/hidden", o.hidden);
-        if (results) {
-            results->begin(doReplace ? QObject::tr("%1 -> %2").arg(o.text, o.replacement) : o.text);
-            if (onResultsShown) onResultsShown();
-        }
-        Worker* w = new Worker(o, doReplace);
-        *worker = w;
-        QThread* thread = new QThread;
-        w->moveToThread(thread);
-        qRegisterMetaType<FindInFiles::FileHits>("FindInFiles::FileHits");
-        QObject::connect(thread, &QThread::started, w, &Worker::run);
-        QObject::connect(w, &Worker::fileDone, dialog, [results](const FileHits& fh) { if (results) results->addFile(fh); });
-        QObject::connect(w, &Worker::progress, dialog, [status](int n) { status->setText(QObject::tr("%1 files searched...").arg(n)); });
-        QObject::connect(w, &Worker::finished, dialog, [=](int total, int withHits, int searched, bool cancelled) {
-            if (results) results->end(total, withHits, searched, cancelled);
-            status->setText(QObject::tr("%1 hits in %2 files of %3 searched.").arg(total).arg(withHits).arg(searched));
-            findAll->setEnabled(true);
-            replaceAll->setEnabled(true);
-            stop->setEnabled(false);
-            thread->quit();
-        });
-        QObject::connect(thread, &QThread::finished, w, &QObject::deleteLater);
-        QObject::connect(thread, &QThread::finished, thread, &QObject::deleteLater);
-        findAll->setEnabled(false);
-        replaceAll->setEnabled(false);
-        stop->setEnabled(true);
-        status->setText(QObject::tr("Searching..."));
-        thread->start();
-    };
-    QObject::connect(findAll, &QPushButton::clicked, dialog, [=]() { start(false); });
-    QObject::connect(find, &QLineEdit::returnPressed, dialog, [=]() { start(false); });
-    QObject::connect(replaceAll, &QPushButton::clicked, dialog, [=]() { start(true); });
-    QObject::connect(stop, &QPushButton::clicked, dialog, [=]() { if (*worker) (*worker)->cancel(); });
-    QObject::connect(close, &QPushButton::clicked, dialog, &QDialog::close);
-    QObject::connect(dialog, &QDialog::finished, dialog, [=]() { if (*worker) (*worker)->cancel(); });
-    dialog->show();
+    connect(thread, &QThread::finished, w, &QObject::deleteLater);
+    connect(thread, &QThread::finished, thread, &QObject::deleteLater);
+    emit runningChanged(true);
+    emit statusChanged(tr("Searching..."));
+    thread->start();
 }
 
 }  // namespace FindInFiles

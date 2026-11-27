@@ -382,20 +382,6 @@ void MainWindow::restoreBackups(const QString& folder) {
 }
 
 // Marcar (Procurar > Marcar...): o texto pedido, com um dos cinco estilos de marca.
-void MainWindow::markWithDialog() {
-    ScintillaEditBase* e = currentEditor();
-    if (!e) return;
-    bool ok = false;
-    const QString text = QInputDialog::getText(this, tr("Mark"), tr("Find:"), QLineEdit::Normal, QString(), &ok);
-    if (!ok || text.isEmpty()) return;
-    const QStringList styles = {tr("Style 1"), tr("Style 2"), tr("Style 3"), tr("Style 4"), tr("Style 5")};
-    const QString choice = QInputDialog::getItem(this, tr("Mark"), tr("Style:"), styles, 0, false, &ok);
-    if (!ok) return;
-    FindOptions opts = currentFindOptions();
-    opts.text = text.toUtf8().toStdString();
-    FindOps::markAll(e, opts, styles.indexOf(choice) + 1);
-}
-
 // Copiar ou recortar sem converter os fins de linha (fica numa área interna, não no sistema).
 void MainWindow::copyBinary(bool cut) {
     ScintillaEditBase* e = currentEditor();

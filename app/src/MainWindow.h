@@ -238,6 +238,7 @@ public:
     void functionHint(int step);   // dica de parâmetros: 0 mostra, +1/-1 troca a sobrecarga
     void pathCompletion();         // completa caminhos de arquivo
     void printNow();               // imprime na impressora padrão, sem janela
+    void orderMenuBar();           // File Edit Search View Encoding Language Settings Tools Macro Run Plugins Window ?
     void applyNppMenuLayout();                       // menus na estrutura e nos nomes do Notepad++
     static QString commandKey(const QAction* action);  // texto original do comando (antes dos nomes do Notepad++)
     QStringList associateExtensions(const QStringList& extensions, bool dryRun);  // xdg-mime default quill.desktop <tipo>
@@ -347,7 +348,6 @@ public:
     void applySavedShortcuts();
     bool openInBrowser(const QStringList& candidates);
     void showColumnEditor();
-    void markWithDialog();
     void restoreBackups(const QString& dir = QString());
 private:
     std::map<ScintillaEditBase*, std::set<intptr_t>> changeLines_;  // linhas alteradas, por documento
@@ -487,8 +487,13 @@ private:
     void setTabColour(int colour);
     bool toggleTabBarOption(const char* which);
     FindOptions currentFindOptions();
-    void countMatchesFromDialog();
-    void showFindDialog();
+    void showFindDialog(int tab = 0);  // 0 Localizar, 1 Substituir, 2 em arquivos, 3 em projetos, 4 Marcar
+    void findAllIn(const QList<ScintillaEditBase*>& editors, const FindOptions& options);
+    void replaceAllInOpened();
+    int replaceAllIn(ScintillaEditBase* editor, const FindOptions& options, const std::string& replacement);
+    void startFindInFiles(bool replace);
+    void startFindInProjects(bool replace);
+    void runProjectSearchQueue();
     void connectEditor(ScintillaEditBase* editor);
     void updateTab(ScintillaEditBase* editor);
     void updateStatus();
@@ -508,6 +513,10 @@ private:
     FindDialog* findDialog_ = nullptr;
     bool distractionFree_ = false;
     FindOptions lastFind_;
+    intptr_t findRangeStart_ = -1;  // "Na seleção": o intervalo guardado
+    intptr_t findRangeEnd_ = -1;
+    FindInFiles::Runner* findRunner_ = nullptr;
+    QList<QPair<FindInFiles::Options, bool>> projectQueue_;
     bool recordNotifications_ = false;
     std::vector<std::pair<unsigned int, uintptr_t>> recorded_;
 };

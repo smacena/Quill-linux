@@ -458,7 +458,7 @@
 {1, 'P', "&Run", ""},
 {2, 'I', "&Run...", "Run/Run..."},
 {2, 'S', "", ""},
-{2, 'I', "Validate shortcuts.xml", "Run/Validate shortcuts.xml"},
+{2, 'I', "Validate shortcuts.xml", "Settings/Validate shortcuts.xml..."},
 {1, 'P', "&?", ""},
 {2, 'I', "Command Line Arguments...", "Help/Command Line Arguments"},
 {2, 'S', "", ""},

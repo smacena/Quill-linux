@@ -19,6 +19,8 @@ struct FindOptions {
     bool extended = false;  // modo estendido: \n \r \t \0 \\ \d123 \x41 A no termo e na substituição
     bool dotMatchesNewline = false;  // no modo regex, o '.' também casa com quebra de linha
     bool regex = false;     // expressão regular (motor Boost.Regex do Scintilla); \1 a \9 na substituição
+    intptr_t rangeStart = -1;  // "Na seleção": procura só em [rangeStart, rangeEnd] (-1: o documento todo)
+    intptr_t rangeEnd = -1;
 };
 
 namespace FindOps {
@@ -32,6 +34,9 @@ bool replaceOne(ScintillaEditBase* editor, const FindOptions& opts, const std::s
 
 // Substitui todas as ocorrências. Devolve o número de substituições.
 int replaceAll(ScintillaEditBase* editor, const FindOptions& opts, const std::string& replacement);
+
+// Todas as ocorrências (início, fim) no documento ou no intervalo de opts.
+std::vector<std::pair<intptr_t, intptr_t>> allMatches(ScintillaEditBase* editor, const FindOptions& opts);
 
 // Conta as ocorrências do termo no documento.
 int countMatches(ScintillaEditBase* editor, const FindOptions& opts);
