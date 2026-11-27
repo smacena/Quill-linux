@@ -430,107 +430,107 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ### 2.6 Linguagem (101)
 
-- [ ] `IDM_LANG_ADA`
-- [ ] `IDM_LANG_ASCII`
-- [ ] `IDM_LANG_ASM`
-- [ ] `IDM_LANG_ASN1`
-- [ ] `IDM_LANG_ASP`
-- [ ] `IDM_LANG_AU3`
-- [ ] `IDM_LANG_AVS`
+- [~] `IDM_LANG_ADA` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [x] `IDM_LANG_ASCII`
+- [~] `IDM_LANG_ASM` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_ASN1` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_ASP` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_AU3` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_AVS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [ ] `IDM_LANG_BAANC`
-- [ ] `IDM_LANG_BASH`
-- [ ] `IDM_LANG_BATCH`
-- [ ] `IDM_LANG_BLITZBASIC`
-- [ ] `IDM_LANG_C`
-- [ ] `IDM_LANG_CAML`
-- [ ] `IDM_LANG_CMAKE`
-- [ ] `IDM_LANG_COBOL`
-- [ ] `IDM_LANG_COFFEESCRIPT`
-- [ ] `IDM_LANG_CPP`
-- [ ] `IDM_LANG_CS`
-- [ ] `IDM_LANG_CSOUND`
-- [ ] `IDM_LANG_CSS`
-- [ ] `IDM_LANG_D`
-- [ ] `IDM_LANG_DIFF`
+- [~] `IDM_LANG_BASH` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_BATCH` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_BLITZBASIC` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_C` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_CAML` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_CMAKE` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_COBOL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_COFFEESCRIPT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_CPP` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_CS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_CSOUND` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_CSS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_D` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_DIFF` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [ ] `IDM_LANG_ERLANG`
-- [ ] `IDM_LANG_ERRORLIST`
-- [ ] `IDM_LANG_ESCRIPT`
-- [ ] `IDM_LANG_ESCSEQ`
+- [~] `IDM_LANG_ERRORLIST` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_ESCRIPT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_ESCSEQ` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [ ] `IDM_LANG_EXTERNAL`
 - [ ] `IDM_LANG_EXTERNAL_LIMIT`
-- [ ] `IDM_LANG_FLASH`
-- [ ] `IDM_LANG_FORTH`
-- [ ] `IDM_LANG_FORTRAN`
-- [ ] `IDM_LANG_FORTRAN_77`
-- [ ] `IDM_LANG_FREEBASIC`
-- [ ] `IDM_LANG_GDSCRIPT`
+- [~] `IDM_LANG_FLASH` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_FORTH` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_FORTRAN` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_FORTRAN_77` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_FREEBASIC` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_GDSCRIPT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [ ] `IDM_LANG_GOLANG`
-- [ ] `IDM_LANG_GUI4CLI`
-- [ ] `IDM_LANG_HASKELL`
-- [ ] `IDM_LANG_HOLLYWOOD`
-- [ ] `IDM_LANG_HTML`
-- [ ] `IDM_LANG_IHEX`
-- [ ] `IDM_LANG_INI`
-- [ ] `IDM_LANG_INNO`
-- [ ] `IDM_LANG_JAVA`
-- [ ] `IDM_LANG_JS`
+- [~] `IDM_LANG_GUI4CLI` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_HASKELL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_HOLLYWOOD` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_HTML` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_IHEX` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_INI` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_INNO` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_JAVA` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_JS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [ ] `IDM_LANG_JSON`
 - [ ] `IDM_LANG_JSON5`
-- [ ] `IDM_LANG_JSP`
-- [ ] `IDM_LANG_KIX`
-- [ ] `IDM_LANG_LATEX`
-- [ ] `IDM_LANG_LISP`
-- [ ] `IDM_LANG_LUA`
-- [ ] `IDM_LANG_MAKEFILE`
-- [ ] `IDM_LANG_MATLAB`
-- [ ] `IDM_LANG_MMIXAL`
-- [ ] `IDM_LANG_MSSQL`
-- [ ] `IDM_LANG_NIM`
-- [ ] `IDM_LANG_NNCRONTAB`
-- [ ] `IDM_LANG_NSIS`
-- [ ] `IDM_LANG_OBJC`
+- [~] `IDM_LANG_JSP` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_KIX` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_LATEX` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_LISP` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_LUA` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_MAKEFILE` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_MATLAB` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_MMIXAL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_MSSQL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_NIM` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_NNCRONTAB` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_NSIS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_OBJC` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [ ] `IDM_LANG_OPENUDLDIR`
-- [ ] `IDM_LANG_OSCRIPT`
-- [ ] `IDM_LANG_PASCAL`
-- [ ] `IDM_LANG_PERL`
-- [ ] `IDM_LANG_PHP`
-- [ ] `IDM_LANG_POWERSHELL` [A]
-- [ ] `IDM_LANG_PROPS`
-- [ ] `IDM_LANG_PS`
-- [ ] `IDM_LANG_PUREBASIC`
-- [ ] `IDM_LANG_PYTHON`
-- [ ] `IDM_LANG_R`
-- [ ] `IDM_LANG_RAKU`
+- [~] `IDM_LANG_OSCRIPT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_PASCAL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_PERL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_PHP` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_POWERSHELL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4) [A]
+- [~] `IDM_LANG_PROPS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_PS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_PUREBASIC` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_PYTHON` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_R` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_RAKU` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [ ] `IDM_LANG_RC`
-- [ ] `IDM_LANG_REBOL`
+- [~] `IDM_LANG_REBOL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [ ] `IDM_LANG_REGISTRY`
-- [ ] `IDM_LANG_RUBY`
-- [ ] `IDM_LANG_RUST`
-- [ ] `IDM_LANG_SAS`
+- [~] `IDM_LANG_RUBY` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_RUST` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_SAS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [ ] `IDM_LANG_SCHEME`
-- [ ] `IDM_LANG_SMALLTALK`
-- [ ] `IDM_LANG_SPICE`
-- [ ] `IDM_LANG_SQL`
-- [ ] `IDM_LANG_SREC`
-- [ ] `IDM_LANG_STTXT`
+- [~] `IDM_LANG_SMALLTALK` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_SPICE` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_SQL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_SREC` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_STTXT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [ ] `IDM_LANG_SWIFT`
-- [ ] `IDM_LANG_TCL`
-- [ ] `IDM_LANG_TEHEX`
-- [ ] `IDM_LANG_TEX`
-- [ ] `IDM_LANG_TEXT`
-- [ ] `IDM_LANG_TOML`
-- [ ] `IDM_LANG_TXT2TAGS`
-- [ ] `IDM_LANG_TYPESCRIPT`
+- [~] `IDM_LANG_TCL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_TEHEX` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_TEX` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [x] `IDM_LANG_TEXT`
+- [~] `IDM_LANG_TOML` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_TXT2TAGS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_TYPESCRIPT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [ ] `IDM_LANG_UDLCOLLECTION_PROJECT_SITE`
 - [ ] `IDM_LANG_USER`
 - [ ] `IDM_LANG_USER_DLG`
 - [ ] `IDM_LANG_USER_LIMIT`
-- [ ] `IDM_LANG_VB`
-- [ ] `IDM_LANG_VERILOG`
-- [ ] `IDM_LANG_VHDL`
-- [ ] `IDM_LANG_VISUALPROLOG`
-- [ ] `IDM_LANG_XML`
-- [ ] `IDM_LANG_YAML`
+- [~] `IDM_LANG_VB` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_VERILOG` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_VHDL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_VISUALPROLOG` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_XML` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
+- [~] `IDM_LANG_YAML` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 
 ### 2.7 Configurações (11)
 
@@ -798,100 +798,100 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 ## 10a. Linguagens (96, de `langs.model.xml`)
 
 - [ ] `normal`
-- [ ] `actionscript`
-- [ ] `ada`
+- [~] `actionscript`
+- [~] `ada`
 - [ ] `asm`
 - [ ] `asn1`
-- [ ] `asp`
-- [ ] `autoit`
-- [ ] `avs`
+- [~] `asp`
+- [~] `autoit`
+- [~] `avs`
 - [ ] `baanc`
-- [ ] `bash`
-- [ ] `batch`
-- [ ] `blitzbasic`
-- [ ] `c`
-- [ ] `caml`
-- [ ] `cmake`
-- [ ] `cobol`
-- [ ] `csound`
-- [ ] `coffeescript`
+- [~] `bash`
+- [~] `batch`
+- [~] `blitzbasic`
+- [~] `c`
+- [~] `caml`
+- [~] `cmake`
+- [~] `cobol`
+- [~] `csound`
+- [~] `coffeescript`
 - [ ] `cpp`
 - [ ] `cs`
-- [ ] `css`
-- [ ] `d`
-- [ ] `diff`
+- [~] `css`
+- [~] `d`
+- [~] `diff`
 - [ ] `erlang`
-- [ ] `errorlist`
-- [ ] `escseq`
-- [ ] `escript`
-- [ ] `forth`
-- [ ] `fortran`
+- [~] `errorlist`
+- [~] `escseq`
+- [~] `escript`
+- [~] `forth`
+- [~] `fortran`
 - [ ] `fortran77`
-- [ ] `freebasic`
+- [~] `freebasic`
 - [ ] `go`
-- [ ] `gui4cli`
-- [ ] `haskell`
-- [ ] `hollywood`
-- [ ] `html`
-- [ ] `ini`
+- [~] `gui4cli`
+- [~] `haskell`
+- [~] `hollywood`
+- [~] `html`
+- [~] `ini`
 - [ ] `inno`
-- [ ] `ihex`
-- [ ] `java`
-- [ ] `javascript`
+- [~] `ihex`
+- [~] `java`
+- [~] `javascript`
 - [ ] `javascript.js`
 - [ ] `json`
 - [ ] `json5`
-- [ ] `jsp`
+- [~] `jsp`
 - [ ] `kix`
-- [ ] `lisp`
-- [ ] `latex`
-- [ ] `lua`
-- [ ] `makefile`
-- [ ] `matlab`
-- [ ] `mssql`
-- [ ] `mmixal`
-- [ ] `nim`
-- [ ] `nncrontab`
+- [~] `lisp`
+- [~] `latex`
+- [~] `lua`
+- [~] `makefile`
+- [~] `matlab`
+- [~] `mssql`
+- [~] `mmixal`
+- [~] `nim`
+- [~] `nncrontab`
 - [ ] `nfo`
-- [ ] `nsis`
-- [ ] `oscript`
-- [ ] `objc`
-- [ ] `pascal`
-- [ ] `perl`
-- [ ] `php`
-- [ ] `postscript`
-- [ ] `powershell`
+- [~] `nsis`
+- [~] `oscript`
+- [~] `objc`
+- [~] `pascal`
+- [~] `perl`
+- [~] `php`
+- [~] `postscript`
+- [~] `powershell`
 - [ ] `props`
-- [ ] `purebasic`
-- [ ] `python`
-- [ ] `gdscript`
-- [ ] `r`
-- [ ] `raku`
-- [ ] `rebol`
+- [~] `purebasic`
+- [~] `python`
+- [~] `gdscript`
+- [~] `r`
+- [~] `raku`
+- [~] `rebol`
 - [ ] `registry`
 - [ ] `rc`
-- [ ] `ruby`
-- [ ] `rust`
-- [ ] `sas`
+- [~] `ruby`
+- [~] `rust`
+- [~] `sas`
 - [ ] `scheme`
-- [ ] `smalltalk`
+- [~] `smalltalk`
 - [ ] `fcST`
-- [ ] `spice`
-- [ ] `sql`
-- [ ] `srec`
+- [~] `spice`
+- [~] `sql`
+- [~] `srec`
 - [ ] `swift`
-- [ ] `tcl`
-- [ ] `tehex`
-- [ ] `tex`
-- [ ] `toml`
+- [~] `tcl`
+- [~] `tehex`
+- [~] `tex`
+- [~] `toml`
 - [ ] `vb`
-- [ ] `txt2tags`
-- [ ] `typescript`
-- [ ] `verilog`
-- [ ] `vhdl`
-- [ ] `visualprolog`
-- [ ] `xml`
-- [ ] `yaml`
+- [~] `txt2tags`
+- [~] `typescript`
+- [~] `verilog`
+- [~] `vhdl`
+- [~] `visualprolog`
+- [~] `xml`
+- [~] `yaml`
 - [ ] `searchResult`
 
 

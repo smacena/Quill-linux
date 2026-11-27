@@ -17,6 +17,11 @@
 #include <QTabWidget>
 
 #include "Encodings.h"
+#include "Languages.h"
+#include "ILexer.h"
+#include "Lexilla.h"
+
+#include <cctype>
 #include "EditOps.h"
 #include "FindDialog.h"
 #include <QInputDialog>
@@ -82,7 +87,8 @@ MainWindow::MainWindow(QWidget* parent)
     connect(tabs_, &QTabWidget::tabCloseRequested, this, [this](int index) { closeTab(index); });
     connect(tabs_, &QTabWidget::currentChanged, this, [this](int) { updateStatus(); });
 
-    for (QLabel* label : {posLabel_, lengthLabel_, eolLabel_, encodingLabel_, modeLabel_}) {
+    languageLabel_ = new QLabel(this);
+    for (QLabel* label : {posLabel_, lengthLabel_, eolLabel_, encodingLabel_, modeLabel_, languageLabel_}) {
         statusBar()->addPermanentWidget(label);
     }
 
@@ -129,6 +135,7 @@ void MainWindow::createMenus() {
     createSearchMenu();
     createViewMenu();
     createFormatMenu();
+    createLanguageMenu();
 }
 
 void MainWindow::showFindDialog() {
@@ -202,7 +209,7 @@ void MainWindow::createSearchMenu() {
         const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
         const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
         if (s == t) return {};
-        std::string buf(static_cast<size_t>(t - s) + 1, ' ');
+        std::string buf(static_cast<size_t>(t - s) + 1, '\0');
         e->send(SCI_GETSELTEXT, 0, reinterpret_cast<intptr_t>(buf.data()));
         buf.resize(static_cast<size_t>(t - s));
         return buf;
@@ -453,13 +460,23 @@ bool MainWindow::openFile(const QString& path) {
     Document doc;
     doc.path = utf8Path;
     doc.format = file;
+    std::string label;
+    const std::string lexer = languageForPath(utf8Path, label);
+    doc.language = label;
     docs_[editor] = doc;
+    if (lexer != "null") {
+        setLanguage(lexer, label);  // ainda sem efeito: o editor é trocado logo abaixo
+    }
 
     editor->send(SCI_SETCODEPAGE, SC_CP_UTF8, 0);
     editor->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(file.utf8.c_str()));
     editor->send(SCI_EMPTYUNDOBUFFER, 0, 0);
     editor->send(SCI_SETEOLMODE, scintillaEolMode(file.eol), 0);
     editor->send(SCI_SETSAVEPOINT, 0, 0);
+    if (lexer != "null") {
+        Scintilla::ILexer5* lx = CreateLexer(lexer.c_str());
+        editor->send(SCI_SETILEXER, 0, reinterpret_cast<intptr_t>(lx));
+    }
 
     tabs_->addTab(editor, "");
     tabs_->setCurrentWidget(editor);
@@ -585,6 +602,7 @@ void MainWindow::updateStatus() {
         eolLabel_->clear();
         encodingLabel_->clear();
         modeLabel_->clear();
+        languageLabel_->clear();
         return;
     }
     const Document& doc = docs_.at(editor);
@@ -597,6 +615,7 @@ void MainWindow::updateStatus() {
     posLabel_->setText(tr("Ln : %1    Col : %2").arg(line + 1).arg(col));
     lengthLabel_->setText(tr("length : %1    lines : %2").arg(length).arg(lines));
     eolLabel_->setText(eolLabelFor(eolFromScintilla(static_cast<int>(editor->send(SCI_GETEOLMODE, 0, 0)))));
+    languageLabel_->setText(QString::fromStdString(doc.language));
     encodingLabel_->setText(encodingLabelFor(doc.format));
     modeLabel_->setText(editor->send(SCI_GETOVERTYPE, 0, 0) ? "OVR" : "INS");
 }
@@ -882,5 +901,48 @@ void MainWindow::createFormatMenu() {
 
     QMenu* convert = format->addMenu(tr("Convert to"));
     addEncodingActions(convert, convertChoices());
+}
+
+// ---------------------------------------------------------------- menu Linguagem
+
+void MainWindow::setLanguage(const std::string& lexer, const std::string& label) {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    if (lexer == "null") {
+        e->send(SCI_SETILEXER, 0, 0);
+    } else {
+        e->send(SCI_SETILEXER, 0, reinterpret_cast<intptr_t>(CreateLexer(lexer.c_str())));
+    }
+    auto it = docs_.find(e);
+    if (it != docs_.end()) it->second.language = label;
+    e->send(SCI_COLOURISE, 0, -1);
+    updateStatus();
+}
+
+std::string MainWindow::languageForPath(const std::string& path, std::string& label) {
+    const size_t dot = path.rfind('.');
+    label = "Normal text";
+    if (dot == std::string::npos) return "null";
+    std::string ext = path.substr(dot + 1);
+    for (auto& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    for (const LanguageDef& def : languageDefs()) {
+        const std::string exts = std::string(" ") + def.exts + " ";
+        if (exts.find(" " + ext + " ") != std::string::npos && std::string(def.lexer) != "") {
+            label = def.label;
+            return def.lexer;
+        }
+    }
+    return "null";
+}
+
+void MainWindow::createLanguageMenu() {
+    QMenu* lang = menuBar()->addMenu(tr("&Language"));
+    for (const LanguageDef& def : languageDefs()) {
+        QAction* a = new QAction(QString::fromUtf8(def.label), lang);
+        const std::string lexer = def.lexer;
+        const std::string label = def.label;
+        QObject::connect(a, &QAction::triggered, lang, [this, lexer, label]() { setLanguage(lexer, label); });
+        lang->addAction(a);
+    }
 }
 

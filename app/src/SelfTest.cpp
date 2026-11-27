@@ -55,6 +55,13 @@ bool roundTripIsIdentical(MainWindow& w, const QString& path, const std::string&
     return readBytes(path) == original;
 }
 
+
+std::string lexerName(ScintillaEditBase* e) {
+    char buf[64] = {0};
+    e->send(SCI_GETLEXERLANGUAGE, 0, reinterpret_cast<intptr_t>(buf));
+    return buf;
+}
+
 }  // namespace
 
 int runSelfTest() {
@@ -248,6 +255,20 @@ int runSelfTest() {
     }
     check(iconvOk == static_cast<int>(encodingChoices().size()),
           "todas as codificações do menu Formatar existem no iconv");
+
+    // Menu Linguagem e detecção pela extensão.
+    writeBytes(d + "/prog.cpp", std::string("int main() { return 0; }\n"));
+    check(w.openFile(d + "/prog.cpp"), "abrir arquivo .cpp");
+    ScintillaEditBase* cpp = w.currentEditor();
+    check(w.documentFor(cpp)->language == "C++" && lexerName(cpp) == "cpp",
+          "extensão .cpp: linguagem C++ e lexer cpp");
+    check(w.triggerAction("Python") && lexerName(cpp) == "python" && w.documentFor(cpp)->language == "Python",
+          "escolher Python no menu troca o lexer");
+    check(w.triggerAction("Normal text") && w.documentFor(cpp)->language == "Normal text",
+          "Normal text volta para texto puro");
+    cpp->send(SCI_SETSAVEPOINT, 0, 0);
+    QCoreApplication::processEvents();
+    w.closeTab(w.tabCount() - 1);
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;

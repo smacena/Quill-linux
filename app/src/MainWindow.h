@@ -26,6 +26,7 @@ struct Document {
     TextFile format;      // codificação, BOM e fim de linha
     int untitled = 0;     // número de "Sem título N"
     bool dirty = false;   // há alterações não salvas
+    std::string language = "Normal text";  // rótulo da linguagem na barra de status
 };
 
 class MainWindow : public QMainWindow {
@@ -57,6 +58,9 @@ private:
     void createSearchMenu();
     void createViewMenu();
     void createFormatMenu();
+    void createLanguageMenu();
+    void setLanguage(const std::string& lexer, const std::string& label);
+    std::string languageForPath(const std::string& path, std::string& label);
     void setDocumentEncoding(const std::string& iconvName, bool bom);
     void addEncodingActions(QMenu* menu, const std::vector<struct EncodingChoice>& list);
     void foldLevel(ScintillaEditBase* editor, int level, bool expand);
@@ -77,6 +81,7 @@ private:
     QLabel* eolLabel_;
     QLabel* encodingLabel_;
     QLabel* modeLabel_;
+    QLabel* languageLabel_ = nullptr;
     std::map<ScintillaEditBase*, Document> docs_;
     int untitledCounter_ = 0;
     FindDialog* findDialog_ = nullptr;
