@@ -6,6 +6,7 @@
 #include <QDialog>
 
 class QCheckBox;
+class QComboBox;
 class QLineEdit;
 class QPushButton;
 
@@ -20,6 +21,7 @@ public:
     bool matchCase() const;
     bool wholeWord() const;
     bool wrap() const;
+    int searchMode() const;  // 0 normal, 1 estendida, 2 expressão regular
     void setFindText(const QString& text);
 
 signals:
@@ -37,4 +39,5 @@ private:
     QCheckBox* matchCase_;
     QCheckBox* wholeWord_;
     QCheckBox* wrap_;
+    QComboBox* mode_;
 };

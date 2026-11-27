@@ -23,16 +23,89 @@ int searchFlags(const FindOptions& opts) {
     int flags = 0;
     if (opts.matchCase) flags |= SCFIND_MATCHCASE;
     if (opts.wholeWord) flags |= SCFIND_WHOLEWORD;
+    if (opts.regex) flags |= SCFIND_REGEXP;
     return flags;
 }
 
+int digitValue(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+// Escapes do modo estendido: \n \r \t \0 \\, \d123 (decimal), \x41 (hexadecimal) e A (Unicode, em UTF-8).
+// Uma barra sem escape válido fica como está.
+std::string expandEscapes(const std::string& in) {
+    std::string out;
+    for (size_t i = 0; i < in.size(); ++i) {
+        if (in[i] != '\\' || i + 1 >= in.size()) {
+            out += in[i];
+            continue;
+        }
+        const char kind = in[i + 1];
+        switch (kind) {
+            case 'n': out += '\n'; ++i; continue;
+            case 'r': out += '\r'; ++i; continue;
+            case 't': out += '\t'; ++i; continue;
+            case '0': out += '\0'; ++i; continue;
+            case '\\': out += '\\'; ++i; continue;
+            default: break;
+        }
+        const int base = kind == 'd' ? 10 : (kind == 'x' || kind == 'u') ? 16 : 0;
+        if (base == 0) {
+            out += in[i];
+            continue;
+        }
+        const size_t maxDigits = kind == 'u' ? 4 : kind == 'x' ? 2 : 3;
+        unsigned long value = 0;
+        size_t n = 0;
+        while (n < maxDigits && i + 2 + n < in.size()) {
+            const int d = digitValue(in[i + 2 + n]);
+            if (d < 0 || d >= base) break;
+            value = value * static_cast<unsigned long>(base) + static_cast<unsigned long>(d);
+            ++n;
+        }
+        if (n == 0) {
+            out += in[i];
+            continue;
+        }
+        if (kind == 'u' && value >= 0x80) {  // Unicode: UTF-8
+            if (value < 0x800) {
+                out += static_cast<char>(0xC0 | (value >> 6));
+                out += static_cast<char>(0x80 | (value & 0x3F));
+            } else {
+                out += static_cast<char>(0xE0 | (value >> 12));
+                out += static_cast<char>(0x80 | ((value >> 6) & 0x3F));
+                out += static_cast<char>(0x80 | (value & 0x3F));
+            }
+        } else {
+            out += static_cast<char>(value);
+        }
+        i += 1 + n;  // pula a letra do escape e os dígitos
+    }
+    return out;
+}
+
+// Troca o alvo [start, end) pela substituição. Com expressão regular, \1 a \9 valem os grupos do achado.
+// Devolve o tamanho do texto inserido.
+intptr_t replaceTarget(ScintillaEditBase* e, const FindOptions& opts, const std::string& replacement,
+                       intptr_t start, intptr_t end) {
+    const std::string text = opts.extended && !opts.regex ? expandEscapes(replacement) : replacement;
+    e->send(SCI_SETTARGETRANGE, static_cast<uintptr_t>(start), end);
+    const uintptr_t size = static_cast<uintptr_t>(text.size());
+    const intptr_t data = reinterpret_cast<intptr_t>(text.c_str());
+    return opts.regex ? e->send(SCI_REPLACETARGETRE, size, data) : e->send(SCI_REPLACETARGET, size, data);
+}
+
 // Procura para frente a partir de `from` até `to` no alvo; devolve a posição ou -1.
+// Depois da busca, a fim do achado fica no alvo (SCI_GETTARGETEND), também para expressão regular.
 intptr_t searchForward(ScintillaEditBase* e, const FindOptions& opts, intptr_t from, intptr_t to) {
+    const std::string pattern = opts.extended && !opts.regex ? expandEscapes(opts.text) : opts.text;
     e->send(SCI_SETSEARCHFLAGS, static_cast<uintptr_t>(searchFlags(opts)), 0);
     e->send(SCI_SETTARGETRANGE, static_cast<uintptr_t>(from), to);
-    const intptr_t found = e->send(SCI_SEARCHINTARGET, static_cast<uintptr_t>(opts.text.size()),
-                                   reinterpret_cast<intptr_t>(opts.text.c_str()));
-    return found;
+    return e->send(SCI_SEARCHINTARGET, static_cast<uintptr_t>(pattern.size()),
+                   reinterpret_cast<intptr_t>(pattern.c_str()));
 }
 
 // Procura para trás: a partir de `from` (mais perto do fim) até `to` (início).
@@ -41,8 +114,8 @@ intptr_t searchBackward(ScintillaEditBase* e, const FindOptions& opts, intptr_t 
     return searchForward(e, opts, from, to);
 }
 
-void selectFound(ScintillaEditBase* e, intptr_t start, const FindOptions& opts) {
-    const intptr_t end = start + static_cast<intptr_t>(opts.text.size());
+void selectFound(ScintillaEditBase* e, intptr_t start, const FindOptions&) {
+    const intptr_t end = e->send(SCI_GETTARGETEND, 0, 0);  // a fim do achado (vale para expressão regular)
     e->send(SCI_SETSEL, static_cast<uintptr_t>(start), end);
     e->send(SCI_SCROLLCARET, 0, 0);
 }
@@ -78,17 +151,13 @@ bool replaceOne(ScintillaEditBase* e, const FindOptions& opts, const std::string
     const intptr_t selStart = e->send(SCI_GETSELECTIONSTART, 0, 0);
     const intptr_t selEnd = e->send(SCI_GETSELECTIONEND, 0, 0);
     bool replaced = false;
-    if (selEnd - selStart == static_cast<intptr_t>(opts.text.size())) {
-        const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
+    if (selEnd > selStart) {
         const intptr_t hit = searchForward(e, opts, selStart, selEnd);
-        if (hit == selStart) {
+        if (hit == selStart && e->send(SCI_GETTARGETEND, 0, 0) == selEnd) {
             e->send(SCI_BEGINUNDOACTION, 0, 0);
-            e->send(SCI_SETTARGETRANGE, static_cast<uintptr_t>(selStart), selEnd);
-            e->send(SCI_REPLACETARGET, static_cast<uintptr_t>(replacement.size()),
-                    reinterpret_cast<intptr_t>(replacement.c_str()));
+            replaceTarget(e, opts, replacement, selStart, selEnd);
             e->send(SCI_ENDUNDOACTION, 0, 0);
             replaced = true;
-            (void)length;
         }
     }
     findNext(e, opts);
@@ -101,13 +170,13 @@ int replaceAll(ScintillaEditBase* e, const FindOptions& opts, const std::string&
     e->send(SCI_BEGINUNDOACTION, 0, 0);
     intptr_t pos = 0;
     while (true) {
-        intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
-        intptr_t hit = searchForward(e, opts, pos, length);
+        const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
+        if (pos > length) break;
+        const intptr_t hit = searchForward(e, opts, pos, length);
         if (hit < 0) break;
-        e->send(SCI_SETTARGETRANGE, static_cast<uintptr_t>(hit), hit + static_cast<intptr_t>(opts.text.size()));
-        e->send(SCI_REPLACETARGET, static_cast<uintptr_t>(replacement.size()),
-                reinterpret_cast<intptr_t>(replacement.c_str()));
-        pos = hit + static_cast<intptr_t>(replacement.size());
+        const intptr_t end = e->send(SCI_GETTARGETEND, 0, 0);
+        const intptr_t inserted = replaceTarget(e, opts, replacement, hit, end);
+        pos = end > hit ? hit + inserted : hit + inserted + 1;  // casa vazia: avança para não repetir
         ++count;
     }
     e->send(SCI_ENDUNDOACTION, 0, 0);
@@ -120,10 +189,12 @@ int countMatches(ScintillaEditBase* e, const FindOptions& opts) {
     intptr_t pos = 0;
     while (true) {
         const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
+        if (pos > length) break;
         const intptr_t hit = searchForward(e, opts, pos, length);
         if (hit < 0) break;
         ++count;
-        pos = hit + static_cast<intptr_t>(opts.text.size());
+        const intptr_t end = e->send(SCI_GETTARGETEND, 0, 0);
+        pos = end > hit ? end : hit + 1;  // casa vazia: avança
     }
     return count;
 }
@@ -145,12 +216,14 @@ void markAll(ScintillaEditBase* e, const FindOptions& opts, int style) {
     intptr_t pos = 0;
     while (true) {
         const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
+        if (pos > length) break;
         const intptr_t hit = searchForward(e, opts, pos, length);
         if (hit < 0) break;
+        const intptr_t end = e->send(SCI_GETTARGETEND, 0, 0);
         e->send(SCI_SETINDICATORCURRENT, static_cast<uintptr_t>(indic), 0);
         e->send(SCI_SETINDICATORVALUE, 1, 0);
-        e->send(SCI_INDICATORFILLRANGE, static_cast<uintptr_t>(hit), static_cast<intptr_t>(opts.text.size()));
-        pos = hit + static_cast<intptr_t>(opts.text.size());
+        e->send(SCI_INDICATORFILLRANGE, static_cast<uintptr_t>(hit), end - hit);
+        pos = end > hit ? end : hit + 1;
     }
 }
 

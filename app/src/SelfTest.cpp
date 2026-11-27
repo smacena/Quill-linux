@@ -1070,6 +1070,40 @@ int runSelfTest() {
         check(w.triggerAction("Switch to Project Panel 2"), "trocar para o painel de projeto 2 existe");
     }
 
+    // Modo de busca: expressão regular (achado inteiro e grupos na substituição) e modo estendido (escapes).
+    {
+        auto textOf = [](ScintillaEditBase* e) {
+            const size_t len = static_cast<size_t>(e->send(SCI_GETLENGTH, 0, 0));
+            std::vector<char> buf(len + 1, '\0');
+            e->send(SCI_GETTEXT, static_cast<uintptr_t>(len + 1), reinterpret_cast<intptr_t>(buf.data()));
+            return std::string(buf.data(), len);
+        };
+        ScintillaEditBase* rx = w.newDocument();
+        rx->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("abc 123 abc"));
+        FindOptions re;
+        re.text = "a.c";
+        re.regex = true;
+        check(FindOps::countMatches(rx, re) == 2, "expressão regular conta as ocorrências");
+        check(FindOps::findNext(rx, re) &&
+                  rx->send(SCI_GETSELECTIONEND, 0, 0) - rx->send(SCI_GETSELECTIONSTART, 0, 0) == 3,
+              "expressão regular seleciona o achado inteiro");
+        FindOptions digits;
+        digits.text = "\\([0-9]+\\)";  // grupos no dialeto do Scintilla: \( e \)
+        digits.regex = true;
+        check(FindOps::replaceAll(rx, digits, "<\\1>") == 1 && textOf(rx) == "abc <123> abc",
+              "substituição por expressão regular usa o grupo");
+        rx->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("xAy"));
+        FindOptions hex;
+        hex.text = "\\x41";
+        hex.extended = true;
+        check(FindOps::countMatches(rx, hex) == 1, "modo estendido entende \\x41");
+        rx->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("um\ndois"));
+        FindOptions newline;
+        newline.text = "\\n";
+        newline.extended = true;
+        check(FindOps::countMatches(rx, newline) == 1, "modo estendido entende \\n");
+    }
+
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;
 }

@@ -12,6 +12,8 @@ struct FindOptions {
     bool matchCase = false;
     bool wholeWord = false;
     bool wrap = true;       // voltar ao início (ou ao fim) ao chegar no limite
+    bool extended = false;  // modo estendido: \n \r \t \0 \\ \d123 \x41 A no termo e na substituição
+    bool regex = false;     // expressão regular (motor Boost.Regex do Scintilla); \1 a \9 na substituição
 };
 
 namespace FindOps {

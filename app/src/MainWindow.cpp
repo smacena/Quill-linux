@@ -223,6 +223,8 @@ FindOptions MainWindow::currentFindOptions() {
         lastFind_.matchCase = findDialog_->matchCase();
         lastFind_.wholeWord = findDialog_->wholeWord();
         lastFind_.wrap = findDialog_->wrap();
+        lastFind_.extended = findDialog_->searchMode() == 1;
+        lastFind_.regex = findDialog_->searchMode() == 2;
     }
     return lastFind_;
 }

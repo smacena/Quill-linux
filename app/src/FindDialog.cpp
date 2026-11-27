@@ -4,6 +4,7 @@
 #include "FindDialog.h"
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -19,6 +20,9 @@ FindDialog::FindDialog(QWidget* parent) : QDialog(parent) {
     matchCase_ = new QCheckBox(tr("Match case"), this);
     wholeWord_ = new QCheckBox(tr("Whole word"), this);
     wrap_ = new QCheckBox(tr("Wrap around"), this);
+    mode_ = new QComboBox(this);
+    mode_->addItems({tr("Normal"), tr("Extended"), tr("Regular expression")});
+    mode_->setToolTip(tr("Search mode"));
     wrap_->setChecked(true);
 
     QGridLayout* grid = new QGridLayout;
@@ -46,6 +50,7 @@ FindDialog::FindDialog(QWidget* parent) : QDialog(parent) {
     options->addWidget(matchCase_);
     options->addWidget(wholeWord_);
     options->addWidget(wrap_);
+    options->addWidget(mode_);
 
     QVBoxLayout* left = new QVBoxLayout;
     left->addLayout(grid);
@@ -61,4 +66,5 @@ QString FindDialog::replaceText() const { return replace_->text(); }
 bool FindDialog::matchCase() const { return matchCase_->isChecked(); }
 bool FindDialog::wholeWord() const { return wholeWord_->isChecked(); }
 bool FindDialog::wrap() const { return wrap_->isChecked(); }
+int FindDialog::searchMode() const { return mode_->currentIndex(); }
 void FindDialog::setFindText(const QString& text) { find_->setText(text); }

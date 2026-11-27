@@ -38,7 +38,7 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [x] **Lexilla**, na versão 555 do Notepad++ (128 lexers em `lexilla/lexers`) (usado pelo realce, F4)
 - [x] **uchardet**: detecção automática de codificação (`PowerEditor/src/uchardet`)
 - [~] **pugixml**: leitura dos XML de tema (escrita dos XML de configuração pendente) (`PowerEditor/src/pugixml`)
-- [x] **Expressões regulares**: Boost.Regex, o mesmo motor do Notepad++ (`boostregex/`). Validar com `PowerEditor/installer/filesForTesting/regexGlobalTest.xml`
+- [~] **Expressões regulares**: Boost.Regex ligado ao Scintilla, com modo na janela Localizar. Grupos com `\(` `\)` (dialeto do Scintilla). Validar com `PowerEditor/installer/filesForTesting/regexGlobalTest.xml`
 - [~] **Hashes**: MD5, SHA-1, SHA-2, SHA-512, HMAC, CRC16 (`PowerEditor/src/MISC/md5`, `sha1`, `sha2`, `sha512`, `hmac`, `crc16`) (MD5, SHA-1, SHA-256, SHA-512 pelo Qt; CRC16 e HMAC pendentes)
 - [ ] **Threads** para busca em arquivos, FTP e Exec, sem travar a interface
 - [x] **Monitoramento de arquivos** com inotify (no Windows, `ReadDirectoryChanges`) [A] (QFileSystemWatcher usa inotify no Linux)
@@ -772,7 +772,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] Localizar em arquivos: filtros, pastas, recursivo e painel de resultados
 - [~] Localizar tudo, com contagem de ocorrências
 - [x] Busca incremental ao digitar (Enter: próximo; Shift+Enter: anterior; Esc: fecha)
-- [ ] Busca estendida: `\n`, `\r`, `\t`, `\0`, `\d`, `\x`, `\u` (confirmado em `FindReplaceDlg.cpp`)
+- [x] Busca estendida: `\n`, `\r`, `\t`, `\0`, `\d`, `\x`, `\u` (confirmado em `FindReplaceDlg.cpp`); modo na janela Localizar
 - [ ] Opção para `.` casar quebra de linha (confirmado: `. matches newline`)
 - [~] Pesquisar a seleção na web (`IDM_SEARCH_SEARCHONINTERNET`) e escolher o mecanismo (`IDD_PREFERENCE_SUB_SEARCHENGINE`)
 - [~] Preencher o campo de busca com a seleção (`IDD_FILL_FIND_FIELD_GRP_STATIC`)
@@ -1405,7 +1405,7 @@ Todos os casos `[W]` foram decididos:
 Não são itens de implementação. Precisam de escolha antes da fase F0.
 
 - [x] **Toolkit de interface**: Qt 6
-- [x] **Motor de regex**: Boost.Regex (mesma sintaxe do Notepad++)
+- [~] **Motor de regex**: Boost.Regex ligado (sintaxe do dialeto do Scintilla; igualdade com o Notepad++ não verificada)
 - [x] **Versões de Scintilla e Lexilla**: as da versão de referência do Notepad++ (a versão lançada mais recente, fixada no início)
 - [x] **Compatibilidade de plugins** (decidido: SDK próprio em `.so`, em `sdk/`): a API `NPPM_`/`NPPN_` é a mesma em Windows e Linux, mas as DLLs não rodam. Escolha: recompilar plugins como `.so` com um SDK próprio deste projeto, ou não oferecer compatibilidade
 - [x] **Pacote `.deb` e Qt**: o `.deb` usa o Qt 6.2 do Ubuntu 22.04. O AppImage traz o próprio Qt. O aplicativo precisa funcionar com as APIs do Qt 6.2
