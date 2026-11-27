@@ -992,7 +992,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
   - [x] Plugins só em DLL: aparecem como indisponíveis, sem instalação
 - [x] Menu Plugins e os comandos de cada plugin
 - [x] Desativar todos os plugins na linha de comando (`-noPlugin`, testado em processo próprio)
-- [n/a] Compatibilidade binária com DLLs do Windows (decidido: SDK próprio em `.so`, em `sdk/`)
+- [x] Compatibilidade binária com DLLs do Windows (decidido: SDK próprio em `.so`, em `sdk/`)
 - [x] Plugin **NppExport**: equivalente (`plugins/nppexport`): HTML e RTF, em arquivo e na área de transferência; sem as opções do arquivo de configuração
 - [x] Plugin **Converter**: port do código do Notepad++ (`plugins/converter`): ASCII/HEX e painel de conversão
 - [x] Plugin **mimeTools**: port do código do Notepad++ (`plugins/mimetools`): Base64, Quoted-printable, URL e SAML
