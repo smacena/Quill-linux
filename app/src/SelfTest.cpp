@@ -933,6 +933,28 @@ int runSelfTest() {
         run("ASCII -> HEX", "Hi!", "486921", "Converter: ASCII -> HEX");
         run("HEX -> ASCII", "48 69 21", "Hi!", "Converter: HEX -> ASCII com espaços");
         run("HEX -> ASCII", "486921", "Hi!", "Converter: HEX -> ASCII sem espaços");
+        run("Format JSON", "{\"a\":1,\"b\":[1,2]}", "{\n    \"a\": 1,\n    \"b\": [\n        1,\n        2\n    ]\n}", "JSON Viewer: Format JSON");
+        run("Minify JSON", "{\n  \"a\": 1,\n  \"b\": [1, 2]\n}", "{\"a\":1,\"b\":[1,2]}", "JSON Viewer: Minify JSON");
+        run("Pretty print (XML only)", "<a><b>x</b></a>", "<a>\n    <b>x</b>\n</a>", "XML Tools: Pretty print");
+        run("Linearize XML", "<a>\n  <b>x</b>\n</a>", "<a><b>x</b></a>", "XML Tools: Linearize XML");
+        {   // Hex Editor: despeja o texto em um documento novo e converte de volta
+            pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("Hi"));
+            pe->send(SCI_SELECTALL, 0, 0);
+            const int before = pw.tabCount();
+            check(pw.triggerAction("View in HEX") && pw.tabCount() == before + 1, "Hex Editor: View in HEX abre um documento");
+            ScintillaEditBase* hx = pw.currentEditor();
+            std::vector<char> hb(static_cast<size_t>(hx->send(SCI_GETLENGTH, 0, 0)) + 1, '\0');
+            hx->send(SCI_GETTEXT, hb.size(), reinterpret_cast<intptr_t>(hb.data()));
+            check(std::string(hb.data()).rfind("00000000  48 69 ", 0) == 0, "Hex Editor: o despejo mostra os bytes");
+            check(pw.triggerAction("HEX to text (new document)"), "Hex Editor: HEX to text");
+            ScintillaEditBase* back = pw.currentEditor();
+            std::vector<char> bb(static_cast<size_t>(back->send(SCI_GETLENGTH, 0, 0)) + 1, '\0');
+            back->send(SCI_GETTEXT, bb.size(), reinterpret_cast<intptr_t>(bb.data()));
+            check(std::string(bb.data()) == "Hi", "Hex Editor: a conversão de volta devolve o texto");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+            pw.closeTab(pw.tabCount() - 1);
+        }
         {   // NppExport: exporta com o realce para HTML e RTF, ao lado do arquivo
             writeBytes(d + "/export.c", std::string("int a = 1; // x < y\n"));
             check(pw.openFile(d + "/export.c"), "abrir arquivo para exportar");

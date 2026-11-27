@@ -1,4 +1,5 @@
 find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
+find_package(PkgConfig REQUIRED)
 
 # Plugins que acompanham o Quill (.so). Cada pasta gera um plugin; instalados em share/quill/plugins.
 set(QUILL_BUNDLED_PLUGINS "")
@@ -19,3 +20,7 @@ quill_plugin(mimetools SOURCES mimetools/MimeToolsPlugin.cpp mimetools/b64.cpp m
              mimetools/url.cpp mimetools/saml.cpp mimetools/tinflate.c)
 quill_plugin(converter SOURCES converter/ConverterPlugin.cpp LIBS Qt6::Widgets)
 quill_plugin(nppexport SOURCES nppexport/NppExportPlugin.cpp LIBS Qt6::Widgets)
+quill_plugin(jsonviewer SOURCES jsonviewer/JsonViewerPlugin.cpp LIBS Qt6::Widgets)
+pkg_check_modules(PUGIXML_PLUGIN REQUIRED IMPORTED_TARGET pugixml)
+quill_plugin(xmltools SOURCES xmltools/XmlToolsPlugin.cpp LIBS Qt6::Widgets PkgConfig::PUGIXML_PLUGIN)
+quill_plugin(hexeditor SOURCES hexeditor/HexEditorPlugin.cpp LIBS Qt6::Widgets)
