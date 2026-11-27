@@ -24,3 +24,4 @@ quill_plugin(jsonviewer SOURCES jsonviewer/JsonViewerPlugin.cpp LIBS Qt6::Widget
 pkg_check_modules(PUGIXML_PLUGIN REQUIRED IMPORTED_TARGET pugixml)
 quill_plugin(xmltools SOURCES xmltools/XmlToolsPlugin.cpp LIBS Qt6::Widgets PkgConfig::PUGIXML_PLUGIN)
 quill_plugin(hexeditor SOURCES hexeditor/HexEditorPlugin.cpp LIBS Qt6::Widgets)
+quill_plugin(compare SOURCES compare/ComparePlugin.cpp LIBS Qt6::Widgets)

@@ -955,6 +955,36 @@ int runSelfTest() {
             pw.closeTab(pw.tabCount() - 1);
             pw.closeTab(pw.tabCount() - 1);
         }
+        {   // Compare: dois documentos abertos, e documento contra o arquivo salvo
+            check(pw.tabCount() == 2, "Compare: dois documentos abertos para comparar");
+            pw.activateIndex(1);
+            pw.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nx\nc\n"));
+            pw.activateIndex(0);
+            ScintillaEditBase* first = pw.currentEditor();
+            first->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc\n"));
+            first->send(SCI_GOTOLINE, 0, 0);
+            check(pw.triggerAction("Compare with another document"), "Compare: compara com o outro documento");
+            check(pw.triggerAction("Next difference") && first->send(SCI_LINEFROMPOSITION, first->send(SCI_GETCURRENTPOS, 0, 0), 0) == 1,
+                  "Compare: 'Next difference' vai à linha diferente");
+            first->send(SCI_GOTOLINE, 2, 0);
+            check(pw.triggerAction("Previous difference") && first->send(SCI_LINEFROMPOSITION, first->send(SCI_GETCURRENTPOS, 0, 0), 0) == 1,
+                  "Compare: 'Previous difference' volta à linha diferente");
+            check(pw.triggerAction("Clear compare"), "Compare: limpa as marcas");
+            first->send(SCI_GOTOLINE, 0, 0);
+            pw.triggerAction("Next difference");
+            check(first->send(SCI_LINEFROMPOSITION, first->send(SCI_GETCURRENTPOS, 0, 0), 0) == 0, "Compare: sem marcas, o cursor não anda");
+            writeBytes(d + "/cmp.txt", std::string("l1\nl2\nl3\n"));
+            check(pw.openFile(d + "/cmp.txt"), "abrir arquivo para comparar com o disco");
+            ScintillaEditBase* disk = pw.currentEditor();
+            disk->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("l1\nL2\nl3\n"));
+            disk->send(SCI_GOTOLINE, 0, 0);
+            pw.triggerAction("Compare with the saved file");
+            pw.triggerAction("Next difference");
+            check(disk->send(SCI_LINEFROMPOSITION, disk->send(SCI_GETCURRENTPOS, 0, 0), 0) == 1, "Compare: contra o arquivo salvo marca a linha mudada");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+            pw.markAllSavedForTests();
+        }
         {   // NppExport: exporta com o realce para HTML e RTF, ao lado do arquivo
             writeBytes(d + "/export.c", std::string("int a = 1; // x < y\n"));
             check(pw.openFile(d + "/export.c"), "abrir arquivo para exportar");
