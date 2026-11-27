@@ -227,6 +227,7 @@ public:
     // Recarrega a aba sem perguntar. Recusa se há alterações não salvas (o host não abre diálogos).
     bool reloadAt(int index);
     void restoreLastSession() { restoreSession(); }
+    void saveSessionNow() { saveSession(); }
     void openFilesFromCommandLine(const QStringList& files, bool readOnly);
 private:
     QMenu* findMenu(const QString& title) const;

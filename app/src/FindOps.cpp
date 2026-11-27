@@ -632,6 +632,110 @@ void highlightBraces(ScintillaEditBase* e) {
     }
 }
 
+void autoCloseChar(ScintillaEditBase* e, char typed, int mask) {
+    const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
+    const char next = caret < e->send(SCI_GETLENGTH, 0, 0) ? static_cast<char>(e->send(SCI_GETCHARAT, static_cast<uintptr_t>(caret), 0)) : '\0';
+    const char before = caret >= 2 ? static_cast<char>(e->send(SCI_GETCHARAT, static_cast<uintptr_t>(caret - 2), 0)) : '\0';
+    struct Pair { char open, close; int bit; };
+    static const Pair pairs[] = {{'(', ')', 1}, {'[', ']', 2}, {'{', '}', 4}, {'\'', '\'', 8}, {'"', '"', 16}};
+    for (const Pair& p : pairs) {
+        if (!(mask & p.bit)) continue;
+        if (typed == p.close && p.open != p.close && next == p.close) {  // digitou o fecho que já está ali: pula
+            e->send(SCI_DELETERANGE, static_cast<uintptr_t>(caret - 1), 1);
+            e->send(SCI_GOTOPOS, static_cast<uintptr_t>(caret), 0);
+            return;
+        }
+        if (p.open == p.close && typed == p.open) {
+            if (next == p.close) {  // aspas fechando: pula
+                e->send(SCI_DELETERANGE, static_cast<uintptr_t>(caret - 1), 1);
+                e->send(SCI_GOTOPOS, static_cast<uintptr_t>(caret), 0);
+                return;
+            }
+            if (std::isalnum(static_cast<unsigned char>(before))) return;  // apóstrofo no meio de uma palavra
+        }
+        if (typed == p.open) {
+            const char closer[2] = {p.close, 0};
+            e->send(SCI_INSERTTEXT, static_cast<uintptr_t>(caret), reinterpret_cast<intptr_t>(closer));
+            return;
+        }
+    }
+}
+
+namespace {
+constexpr int kTagIndicator = 13;  // 8 a 12 são das marcas, 14 da seleção, 15 em diante dos plugins
+}
+
+void clearMatchingTags(ScintillaEditBase* e) {
+    e->send(SCI_SETINDICATORCURRENT, kTagIndicator, 0);
+    e->send(SCI_INDICATORCLEARRANGE, 0, e->send(SCI_GETLENGTH, 0, 0));
+}
+
+void highlightMatchingTags(ScintillaEditBase* e) {
+    clearMatchingTags(e);
+    const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
+    if (length == 0 || length > 2 * 1024 * 1024) return;
+    const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
+    const std::string text = bookmarkDocText(e);
+    // A tag sob o cursor: do '<' anterior ao '>' seguinte, sem outro '<' ou '>' no meio.
+    const size_t c = static_cast<size_t>(caret);
+    const size_t open = text.rfind('<', c == 0 ? 0 : c - 1);
+    if (open == std::string::npos) return;
+    const size_t close = text.find('>', open);
+    if (close == std::string::npos || close < c - (c > 0 ? 1 : 0)) return;
+    if (text.find('<', open + 1) < close) return;
+    if (text[open + 1] == '!' || text[open + 1] == '?') return;
+    const bool closing = text[open + 1] == '/';
+    const bool selfClosing = text[close - 1] == '/';
+    if (selfClosing) return;
+    size_t n = open + 1 + (closing ? 1 : 0);
+    size_t nameEnd = n;
+    while (nameEnd < close && !std::isspace(static_cast<unsigned char>(text[nameEnd])) && text[nameEnd] != '/' && text[nameEnd] != '>') ++nameEnd;
+    const std::string name = text.substr(n, nameEnd - n);
+    if (name.empty()) return;
+    // Procura o par contando as tags de mesmo nome.
+    long depth = 0;
+    size_t matchOpen = std::string::npos, matchClose = std::string::npos;
+    auto scanTag = [&](size_t lt, bool& isClose, bool& isSelf, size_t& gt) -> bool {
+        gt = text.find('>', lt);
+        if (gt == std::string::npos) return false;
+        isClose = text[lt + 1] == '/';
+        isSelf = text[gt - 1] == '/';
+        size_t s = lt + 1 + (isClose ? 1 : 0), e2 = s;
+        while (e2 < gt && !std::isspace(static_cast<unsigned char>(text[e2])) && text[e2] != '/' && text[e2] != '>') ++e2;
+        return text.compare(s, e2 - s, name) == 0 && e2 - s == name.size();
+    };
+    if (!closing) {
+        size_t pos = close;
+        while ((pos = text.find('<', pos + 1)) != std::string::npos) {
+            if (text[pos + 1] == '!' || text[pos + 1] == '?') continue;
+            bool isClose, isSelf; size_t gt;
+            if (!scanTag(pos, isClose, isSelf, gt)) continue;
+            if (isSelf) continue;
+            if (!isClose) ++depth;
+            else if (depth == 0) { matchOpen = pos; matchClose = gt; break; }
+            else --depth;
+        }
+    } else {
+        size_t pos = open;
+        while (pos > 0 && (pos = text.rfind('<', pos - 1)) != std::string::npos) {
+            if (text[pos + 1] == '!' || text[pos + 1] == '?') { if (pos == 0) break; continue; }
+            bool isClose, isSelf; size_t gt;
+            if (scanTag(pos, isClose, isSelf, gt) && !isSelf) {
+                if (isClose) ++depth;
+                else if (depth == 0) { matchOpen = pos; matchClose = gt; break; }
+                else --depth;
+            }
+            if (pos == 0) break;
+        }
+    }
+    e->send(SCI_INDICSETSTYLE, kTagIndicator, INDIC_STRAIGHTBOX);
+    e->send(SCI_INDICSETFORE, kTagIndicator, 0x0080FF);
+    e->send(SCI_INDICSETALPHA, kTagIndicator, 80);
+    e->send(SCI_SETINDICATORCURRENT, kTagIndicator, 0);
+    e->send(SCI_INDICATORFILLRANGE, static_cast<uintptr_t>(open), static_cast<intptr_t>(close - open + 1));
+    if (matchOpen != std::string::npos) e->send(SCI_INDICATORFILLRANGE, static_cast<uintptr_t>(matchOpen), static_cast<intptr_t>(matchClose - matchOpen + 1));
+}
+
 void autoIndentNewLine(ScintillaEditBase* e, bool advanced) {
     const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
     const intptr_t line = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(caret), 0);

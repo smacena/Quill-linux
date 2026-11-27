@@ -649,6 +649,10 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         const bool large = isLargeDocument(editor);
         if (!large && prefs.value("smartHighlight", true).toBool()) FindOps::highlightSelection(editor);
         if (!large && prefs.value("braceHighlight", true).toBool()) FindOps::highlightBraces(editor);
+        if (!large && prefs.value("tagHighlight", true).toBool() && docs_.count(editor)) {
+            const std::string& lang = docs_[editor].language;
+            if (lang == "HTML" || lang == "XML" || lang == "PHP" || lang == "ASP" || lang == "JSP") FindOps::highlightMatchingTags(editor);
+        }
     });
     connect(editor, &ScintillaEditBase::macroRecord, this, [this](Scintilla::Message m, Scintilla::uptr_t w, Scintilla::sptr_t l) {
         if (recording_) macro_.push_back({static_cast<unsigned int>(m), static_cast<uintptr_t>(w), static_cast<intptr_t>(l)});
@@ -687,6 +691,12 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
                 const bool crMode = editor->send(SCI_GETEOLMODE, 0, 0) == SC_EOL_CR;
                 if (n->ch == '\n' || (n->ch == '\r' && crMode)) FindOps::autoIndentNewLine(editor, autoIndent == 2);
                 else if (n->ch == '}' && autoIndent == 2) FindOps::autoIndentCloseBrace(editor);
+            }
+            {   // fecha ( [ { ' " sozinho (Preferências > Autocompletar)
+                const int closeMask = (prefs.value("autoClose.paren", false).toBool() ? 1 : 0) | (prefs.value("autoClose.bracket", false).toBool() ? 2 : 0) |
+                                      (prefs.value("autoClose.brace", false).toBool() ? 4 : 0) | (prefs.value("autoClose.squote", false).toBool() ? 8 : 0) |
+                                      (prefs.value("autoClose.dquote", false).toBool() ? 16 : 0);
+                if (closeMask && n->ch < 128) FindOps::autoCloseChar(editor, static_cast<char>(n->ch), closeMask);
             }
             const int minLen = prefs.value("autoCompleteMin", 0).toInt();
             const intptr_t pos = editor->send(SCI_GETCURRENTPOS, 0, 0);
@@ -979,6 +989,13 @@ bool MainWindow::closeAll() {
 void MainWindow::closeEvent(QCloseEvent* event) {
     notifyPlugins(NPPN_BEFORESHUTDOWN);
     if (sessionEnabled_) saveSession();
+    if (sessionEnabled_ && QSettings("Quill", "Quill").value("hotExit", true).toBool()) {
+        // Com a sessão lembrada, os textos não salvos ficam na cópia da sessão e voltam na próxima abertura: sem perguntar.
+        markAllSavedForTests();
+        notifyPlugins(NPPN_SHUTDOWN);
+        event->accept();
+        return;
+    }
     if (closeAll()) {
         notifyPlugins(NPPN_SHUTDOWN);
         event->accept();

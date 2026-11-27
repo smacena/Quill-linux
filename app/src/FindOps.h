@@ -71,6 +71,13 @@ void highlightBraces(ScintillaEditBase* editor);
 void autoIndentNewLine(ScintillaEditBase* editor, bool advanced);
 void autoIndentCloseBrace(ScintillaEditBase* editor);
 
+// Fecha sozinho ( [ { ' " ao digitar, e pula o fecho já existente. `mask`: bit 0 (), 1 [], 2 {}, 3 ', 4 ".
+void autoCloseChar(ScintillaEditBase* editor, char typed, int mask);
+
+// Destaca a tag de abertura e a de fechamento que se correspondem, quando o cursor está dentro de uma tag (HTML e XML).
+void highlightMatchingTags(ScintillaEditBase* editor);
+void clearMatchingTags(ScintillaEditBase* editor);
+
 void autoCompleteWords(ScintillaEditBase* editor, const Apis::Api* api = nullptr);  // api: acrescenta os nomes da linguagem
 // Insere o texto numa coluna de cada linha da seleção (editor de colunas).
 void insertTextAtColumn(ScintillaEditBase* editor, const std::string& text, int column);

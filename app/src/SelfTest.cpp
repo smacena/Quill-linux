@@ -1309,6 +1309,57 @@ int runSelfTest() {
                       quill_host_send_message(nullptr, NPPM_DOCLISTDISABLEPATHCOLUMN, 0, 0) == TRUE,
                   "NPPM_DOCLISTDISABLE*COLUMN aceita (a lista não tem colunas)");
         }
+        {   // Sessão com textos não salvos (hot exit): grava, e outra janela devolve tudo
+            const QByteArray oldHome = qgetenv("HOME");
+            qputenv("HOME", dir.path().toUtf8());
+            writeBytes(d + "/hot.txt", std::string("disco\n"));
+            {
+                MainWindow first;
+                first.markAllSavedForTests();
+                first.closeAll();
+                first.openFile(d + "/hot.txt");
+                first.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("editado"));
+                ScintillaEditBase* fresh = first.newDocument();
+                fresh->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("rascunho novo"));
+                first.saveSessionNow();
+                first.markAllSavedForTests();
+            }
+            MainWindow second;
+            second.markAllSavedForTests();
+            second.closeAll();
+            second.restoreLastSession();
+            auto textAt = [&](int i) {
+                ScintillaEditBase* e = second.editorAt(i);
+                const intptr_t n = e->send(SCI_GETLENGTH, 0, 0);
+                std::vector<char> b(static_cast<size_t>(n) + 1, '\0');
+                e->send(SCI_GETTEXT, b.size(), reinterpret_cast<intptr_t>(b.data()));
+                return std::string(b.data());
+            };
+            check(second.tabCount() == 2, "sessão: os dois documentos voltam");
+            check(second.tabCount() == 2 && textAt(0) == "editado" && second.documentPathAt(0) == (d + "/hot.txt").toStdString(),
+                  "sessão: o arquivo volta com o texto editado, não salvo");
+            check(second.tabCount() == 2 && textAt(1) == "rascunho novo" && second.documentPathAt(1).empty(),
+                  "sessão: o documento novo volta com o rascunho");
+            second.markAllSavedForTests();
+            qputenv("HOME", oldHome);
+            pw.makeHostInstance();
+        }
+        {   // Fechar sozinho e tags correspondentes
+            ScintillaEditBase* ce = pw.newDocument();
+            ce->send(SCI_ADDTEXT, 1, reinterpret_cast<intptr_t>("("));
+            FindOps::autoCloseChar(ce, '(', 1);
+            check(ce->send(SCI_GETLENGTH, 0, 0) == 2, "fechar sozinho: '(' ganha ')'");
+            ce->send(SCI_ADDTEXT, 1, reinterpret_cast<intptr_t>(")"));
+            FindOps::autoCloseChar(ce, ')', 1);
+            check(ce->send(SCI_GETLENGTH, 0, 0) == 2 && ce->send(SCI_GETCURRENTPOS, 0, 0) == 2, "fechar sozinho: digitar ')' pula o fecho");
+            ce->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("<a><b>x</b></a>"));
+            ce->send(SCI_GOTOPOS, 4, 0);  // dentro de <b>
+            FindOps::highlightMatchingTags(ce);
+            check(ce->send(SCI_INDICATORVALUEAT, 13, 3) != 0 && ce->send(SCI_INDICATORVALUEAT, 13, 9) != 0 && ce->send(SCI_INDICATORVALUEAT, 13, 1) == 0,
+                  "tag correspondente: <b> e </b> destacadas, <a> não");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+        }
         {   // shortcuts.xml: importa e exporta os atalhos dos comandos conhecidos
             writeBytes(d + "/shortcuts.xml",
                        "<NotepadPlus><InternalCommands><Shortcut id=\"41001\" Ctrl=\"yes\" Alt=\"yes\" Shift=\"no\" Key=\"78\" />"

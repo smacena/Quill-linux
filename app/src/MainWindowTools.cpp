@@ -31,6 +31,7 @@
 #include <QStyle>
 #include <QToolBar>
 #include "Themes.h"
+#include "Languages.h"
 #include "menuCmdID.h"
 #include "StyleConfigurator.h"
 #include <QDockWidget>
@@ -211,23 +212,109 @@ void MainWindow::rebuildRecentMenu() {
 
 // ---------------------------------------------------------------- sessão
 
+// Sessão no formato do Notepad++ (session.xml), com os textos não salvos em ~/.local/share/quill/backup/session (hot exit).
 void MainWindow::saveSession() {
     QDir().mkpath(configDir());
-    QFile f(configDir() + "/session.txt");
+    const QString backupDir = QDir::homePath() + QStringLiteral("/.local/share/quill/backup/session");
+    QDir old(backupDir);
+    for (const QString& f : old.entryList(QDir::Files)) old.remove(f);  // a sessão anterior sai
+    QDir().mkpath(backupDir);
+    QFile f(configDir() + "/session.xml");
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) return;
+    QXmlStreamWriter xml(&f);
+    xml.setAutoFormatting(true);
+    xml.writeStartDocument();
+    xml.writeStartElement(QStringLiteral("NotepadPlus"));
+    xml.writeStartElement(QStringLiteral("Session"));
+    xml.writeAttribute(QStringLiteral("activeView"), QStringLiteral("0"));
+    xml.writeStartElement(QStringLiteral("mainView"));
+    xml.writeAttribute(QStringLiteral("activeIndex"), QString::number(tabs_->currentIndex()));
     for (int i = 0; i < tabs_->count(); ++i) {
-        const Document* d = documentFor(qobject_cast<ScintillaEditBase*>(tabs_->widget(i)));
-        if (d && !d->path.empty()) f.write((QString::fromStdString(d->path) + "\n").toUtf8());
+        ScintillaEditBase* e = editorAt(i);
+        const Document* d = documentFor(e);
+        if (!e || !d) continue;
+        const bool hasPath = !d->path.empty();
+        const bool hasText = e->send(SCI_GETLENGTH, 0, 0) > 0;
+        if (!hasPath && !hasText) continue;  // documento novo e vazio não entra
+        xml.writeEmptyElement(QStringLiteral("File"));
+        xml.writeAttribute(QStringLiteral("firstVisibleLine"), QString::number(e->send(SCI_GETFIRSTVISIBLELINE, 0, 0)));
+        xml.writeAttribute(QStringLiteral("startPos"), QString::number(e->send(SCI_GETCURRENTPOS, 0, 0)));
+        xml.writeAttribute(QStringLiteral("endPos"), QString::number(e->send(SCI_GETCURRENTPOS, 0, 0)));
+        xml.writeAttribute(QStringLiteral("lang"), QString::fromStdString(d->language));
+        xml.writeAttribute(QStringLiteral("encoding"), QString::fromStdString(d->format.encoding));
+        xml.writeAttribute(QStringLiteral("filename"), hasPath ? QString::fromStdString(d->path) : QStringLiteral("new %1").arg(d->untitled));
+        if (d->dirty || !hasPath) {
+            const QString name = QStringLiteral("%1@%2").arg(hasPath ? QFileInfo(QString::fromStdString(d->path)).fileName() : QStringLiteral("new%1").arg(d->untitled)).arg(i);
+            QFile backup(QDir(backupDir).filePath(name));
+            if (backup.open(QIODevice::WriteOnly)) {
+                const std::string text = documentText(e);
+                backup.write(text.data(), static_cast<qint64>(text.size()));
+                xml.writeAttribute(QStringLiteral("backupFilePath"), backup.fileName());
+            }
+        }
     }
+    xml.writeEndElement();
+    xml.writeEndElement();
+    xml.writeEndElement();
+    xml.writeEndDocument();
 }
 
 void MainWindow::restoreSession() {
-    QFile f(configDir() + "/session.txt");
-    if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) return;
-    while (!f.atEnd()) {
-        const QString line = QString::fromUtf8(f.readLine()).trimmed();
-        if (!line.isEmpty() && QFileInfo::exists(line)) openFile(line);
+    QFile f(configDir() + "/session.xml");
+    if (!f.open(QIODevice::ReadOnly)) {  // sessão antiga: uma linha por arquivo
+        QFile old(configDir() + "/session.txt");
+        if (!old.open(QIODevice::ReadOnly | QIODevice::Text)) return;
+        while (!old.atEnd()) {
+            const QString line = QString::fromUtf8(old.readLine()).trimmed();
+            if (!line.isEmpty() && QFileInfo::exists(line)) openFile(line);
+        }
+        return;
     }
+    QXmlStreamReader xml(&f);
+    int active = 0;
+    int restored = 0;
+    while (!xml.atEnd()) {
+        xml.readNext();
+        if (!xml.isStartElement()) continue;
+        if (xml.name() == QLatin1String("mainView")) active = xml.attributes().value(QLatin1String("activeIndex")).toInt();
+        if (xml.name() != QLatin1String("File")) continue;
+        const QXmlStreamAttributes a = xml.attributes();
+        const QString filename = a.value(QLatin1String("filename")).toString();
+        const QString backupPath = a.value(QLatin1String("backupFilePath")).toString();
+        const bool real = QFileInfo(filename).isAbsolute();
+        ScintillaEditBase* e = nullptr;
+        if (real && QFileInfo::exists(filename)) {
+            if (!openFile(filename)) continue;
+            e = currentEditor();
+        } else if (!backupPath.isEmpty() && QFileInfo::exists(backupPath)) {
+            e = newDocument();
+            const std::string enc = a.value(QLatin1String("encoding")).toString().toStdString();
+            if (!enc.empty()) docs_[e].format.encoding = enc;
+            if (real) docs_[e].path = filename.toStdString();  // o arquivo sumiu: o texto volta com o nome antigo
+        } else {
+            continue;
+        }
+        if (!backupPath.isEmpty()) {  // texto não salvo da sessão anterior
+            QFile backup(backupPath);
+            if (backup.open(QIODevice::ReadOnly)) {
+                const QByteArray text = backup.readAll();
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(text.constData()));
+                e->send(SCI_EMPTYUNDOBUFFER, 0, 0);
+            }
+        }
+        const QString lang = a.value(QLatin1String("lang")).toString();
+        if (!lang.isEmpty() && lang != QLatin1String("Normal text")) {
+            for (const LanguageDef& def : languageDefs()) {
+                if (lang == QLatin1String(def.label)) { setLexerAt(indexOf(e), def.lexer, def.label); break; }
+            }
+        }
+        const intptr_t pos = a.value(QLatin1String("startPos")).toLongLong();
+        e->send(SCI_GOTOPOS, static_cast<uintptr_t>(qMin<intptr_t>(pos, e->send(SCI_GETLENGTH, 0, 0))), 0);
+        e->send(SCI_SETFIRSTVISIBLELINE, static_cast<uintptr_t>(a.value(QLatin1String("firstVisibleLine")).toLongLong()), 0);
+        updateTab(e);
+        ++restored;
+    }
+    if (restored > 0 && active >= 0 && active < tabs_->count()) tabs_->setCurrentIndex(active);
 }
 
 void MainWindow::openFilesFromCommandLine(const QStringList& files, bool readOnly) {
@@ -355,7 +442,10 @@ void MainWindow::createExtraPanels() {
     // Backup: a cada 5 minutos, os documentos com alterações não salvas vão para ~/.local/share/quill/backup.
     backupTimer_ = new QTimer(this);
     backupTimer_->setInterval(QSettings("Quill", "Quill").value("backupMinutes", 5).toInt() * 60 * 1000);
-    connect(backupTimer_, &QTimer::timeout, this, [this]() { backupDirtyDocuments(); });
+    connect(backupTimer_, &QTimer::timeout, this, [this]() {
+        backupDirtyDocuments();
+        if (sessionEnabled_) saveSession();  // a sessão também sobrevive a uma queda
+    });
     backupTimer_->start();
 }
 
