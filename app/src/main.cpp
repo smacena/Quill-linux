@@ -17,10 +17,13 @@
 #include "Translations.h"
 #include "QuillSdkVersion.h"
 #include "SingleInstance.h"
+#include "ScintillaEditBase.h"
+#include "Scintilla.h"
 
 #include <QDir>
 #include <QMenu>
 #include <QMenuBar>
+#include <filesystem>
 #include <functional>
 #include <memory>
 
@@ -64,6 +67,23 @@ int main(int argc, char* argv[]) {
         }
     }
 
+    // Operações de arquivos pedidas pela linha de comando, sem abrir a janela (o gerenciador de plugins do Notepad++ as usa).
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "-unzipTo") == 0 && i + 2 < argc) {  // -unzipTo ARQUIVO.zip PASTA
+            return std::system((std::string("unzip -o -q '") + argv[i + 1] + "' -d '" + argv[i + 2] + "'").c_str()) == 0 ? 0 : 1;
+        }
+        if (std::strcmp(argv[i], "-moveFolder") == 0 && i + 2 < argc) {  // -moveFolder ORIGEM DESTINO
+            std::error_code ec;
+            std::filesystem::rename(argv[i + 1], argv[i + 2], ec);
+            return ec ? 1 : 0;
+        }
+        if (std::strcmp(argv[i], "-clean") == 0) {  // apaga as pastas temporárias de plugins
+            std::error_code ec;
+            const char* home = std::getenv("HOME");
+            if (home) std::filesystem::remove_all(std::string(home) + "/.cache/quill/plugins-tmp", ec);
+            return 0;
+        }
+    }
     QApplication app(argc, argv);
 
     // doLocalConf.xml ao lado do executável: modo portátil, com as configurações numa pasta ao lado dele.
@@ -162,6 +182,7 @@ int main(int argc, char* argv[]) {
     bool quickPrint = false;
     std::string userLanguage;
     std::string pluginMessage;
+    std::string quoteName;  // -qn=NOME: abre um documento com a citação pelo nome
     QString outFile;
     QString ghostText;
     QString ghostFile;
@@ -174,6 +195,7 @@ int main(int argc, char* argv[]) {
         if (arg.rfind("-outFilePath=", 0) == 0) outFile = QString::fromLocal8Bit(argv[i] + 13);
         if (arg.rfind("-udl=", 0) == 0) userLanguage = arg.substr(5);
         if (arg.rfind("-pluginMessage=", 0) == 0) pluginMessage = arg.substr(15);
+        if (arg.rfind("-qn=", 0) == 0) quoteName = arg.substr(4);
         if (arg.rfind("-qt=", 0) == 0) ghostText = QString::fromLocal8Bit(argv[i] + 4);
         if (arg.rfind("-qf=", 0) == 0) ghostFile = QString::fromLocal8Bit(argv[i] + 4);
         if (arg.rfind("-qSpeed=", 0) == 0) ghostSpeed = std::atoi(argv[i] + 8);
@@ -248,6 +270,18 @@ int main(int argc, char* argv[]) {
             window.printQuiet();
         }
         return 0;
+    }
+    if (!quoteName.empty()) {
+        static const std::pair<const char*, const char*> quotes[] = {
+            {"Quill", "Quill: um editor de texto e código para Linux, com o comportamento do Notepad++."},
+            {"Penna", "Escrever é riscar, apagar, recomeçar. Um bom editor ajuda a não perder o fio."},
+            {"Unix", "Faça uma coisa e faça bem feita."},
+            {"Linux", "Talk is cheap. Show me the code. (Linus Torvalds)"}};
+        QString text = QString::fromLocal8Bit("Citação não encontrada: ") + QString::fromStdString(quoteName);
+        for (const auto& q : quotes) if (quoteName == q.first) text = QString::fromUtf8(q.second);
+        ScintillaEditBase* quoteDoc = window.newDocument();
+        const QByteArray bytes = text.toUtf8();
+        quoteDoc->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(bytes.constData()));
     }
     if (!ghostFile.isEmpty()) {
         QFile file(ghostFile);

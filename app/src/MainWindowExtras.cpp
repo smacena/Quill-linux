@@ -1388,6 +1388,10 @@ void MainWindow::createExtraMenus() {
             openInBrowser({QStringLiteral("google-chrome"), QStringLiteral("google-chrome-stable"),
                            QStringLiteral("chromium"), QStringLiteral("chromium-browser")});
         });
+        QAction* defaultBrowser = viewIn->addAction(tr("Default Browser"));  // no lugar do Internet Explorer do Windows
+        connect(defaultBrowser, &QAction::triggered, this, [this]() {
+            openInBrowser({QStringLiteral("sensible-browser"), QStringLiteral("x-www-browser"), QStringLiteral("www-browser"), QStringLiteral("xdg-open")});
+        });
         QAction* edge = viewIn->addAction(tr("Edge"));
         connect(edge, &QAction::triggered, this, [this]() {
             openInBrowser({QStringLiteral("microsoft-edge"), QStringLiteral("microsoft-edge-stable")});

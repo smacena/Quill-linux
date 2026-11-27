@@ -52,6 +52,8 @@
 #include <QKeySequenceEdit>
 #include <QPushButton>
 #include <QSet>
+#include <QJsonObject>
+#include <QJsonDocument>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <algorithm>
@@ -815,8 +817,16 @@ void MainWindow::createHelpMenu() {
     });
     QAction* project = help->addAction(tr("Quill Project Page"));
     connect(project, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo)); });
-    QAction* updates = help->addAction(tr("Check for Updates..."));  // só abre a página de releases
-    connect(updates, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo + "/releases")); });
+    QAction* updates = help->addAction(tr("Check for Updates..."));
+    connect(updates, &QAction::triggered, this, [this]() { checkForUpdates(); });
+    QAction* updaterProxy = help->addAction(tr("Set Updater Proxy..."));
+    connect(updaterProxy, &QAction::triggered, this, [this]() {
+        bool ok = false;
+        QSettings prefs("Quill", "Quill");
+        const QString proxy = QInputDialog::getText(this, tr("Set Updater Proxy"), tr("Proxy (http://host:port, empty for none):"), QLineEdit::Normal,
+                                                    prefs.value("updaterProxy").toString(), &ok);
+        if (ok) prefs.setValue("updaterProxy", proxy.trimmed());
+    });
     QAction* helpPage = help->addAction(tr("Help"));
     connect(helpPage, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo + "#readme")); });
     QAction* support = help->addAction(tr("Online Support"));
@@ -2067,6 +2077,11 @@ void MainWindow::createToolsAndMacroMenus() {
         const QString file = QFileDialog::getSaveFileName(this, tr("Export Shortcuts"), QDir::homePath() + QStringLiteral("/shortcuts.xml"), tr("XML (*.xml)"));
         if (!file.isEmpty()) exportShortcutsFile(file);
     });
+    QAction* defaultEditor = settings->addAction(tr("Set Quill as the Default Text Editor"));
+    connect(defaultEditor, &QAction::triggered, this, [this]() {
+        setAsDefaultEditor(false);
+        statusBar()->showMessage(tr("Quill is now the default editor for text files."), 5000);
+    });
     QAction* validateShortcuts = settings->addAction(tr("Validate shortcuts.xml..."));
     connect(validateShortcuts, &QAction::triggered, this, [this]() {
         const QString file = QFileDialog::getOpenFileName(this, tr("Validate shortcuts.xml"), QDir::homePath(), tr("XML (*.xml)"));
@@ -2302,4 +2317,54 @@ bool MainWindow::addPluginToolbarIcon(int cmdId, const QString& imagePath, const
 
 void* MainWindow::pluginMenuHandle(bool mainMenu) {
     return mainMenu ? static_cast<void*>(menuBar()) : static_cast<void*>(pluginsMenu_);
+}
+
+
+// ---------------------------------------------------------------- verificar atualizações e editor padrão
+
+QString MainWindow::latestCommitFromJson(const QByteArray& json) {
+    const QJsonDocument doc = QJsonDocument::fromJson(json);
+    return doc.isObject() ? doc.object().value(QStringLiteral("sha")).toString() : QString();
+}
+
+void MainWindow::checkForUpdates() {
+    const QString curl = QStandardPaths::findExecutable(QStringLiteral("curl"));
+    if (curl.isEmpty()) {
+        QMessageBox::warning(this, tr("Check for Updates"), tr("The 'curl' program is needed to check for updates."));
+        return;
+    }
+    QStringList args = {QStringLiteral("-sS"), QStringLiteral("--connect-timeout"), QStringLiteral("15"), QStringLiteral("-m"), QStringLiteral("30"),
+                        QStringLiteral("-H"), QStringLiteral("Accept: application/vnd.github+json")};
+    const QString proxy = QSettings("Quill", "Quill").value("updaterProxy").toString();
+    if (!proxy.isEmpty()) args << QStringLiteral("-x") << proxy;
+    args << QStringLiteral("https://api.github.com/repos/smacena/Quill-linux/commits/main");
+    QProcess* process = new QProcess(this);
+    connect(process, &QProcess::finished, this, [this, process](int code, QProcess::ExitStatus) {
+        const QString latest = latestCommitFromJson(process->readAllStandardOutput());
+        process->deleteLater();
+        const QString mine = QStringLiteral(QUILL_GIT_COMMIT);
+        if (code != 0 || latest.isEmpty()) {
+            QMessageBox::warning(this, tr("Check for Updates"), tr("Could not check for updates."));
+        } else if (mine.isEmpty() || latest.startsWith(mine) || mine.startsWith(latest)) {
+            QMessageBox::information(this, tr("Check for Updates"), tr("You have the latest version."));
+        } else {
+            QMessageBox::information(this, tr("Check for Updates"),
+                                     tr("There is a newer version (%1). Update the source code (git pull) and build it again.").arg(latest.left(8)));
+        }
+    });
+    process->start(curl, args);
+}
+
+QStringList MainWindow::setAsDefaultEditor(bool dryRun) {
+    QStringList commands;
+    for (const char* mime : {"text/plain", "text/x-csrc", "text/x-c++src", "text/x-python", "text/x-shellscript", "text/markdown", "application/json", "application/xml"}) {
+        commands << QStringLiteral("xdg-mime default quill.desktop %1").arg(QLatin1String(mime));
+    }
+    if (!dryRun) {
+        for (const QString& command : commands) {
+            const QStringList parts = command.split(' ');
+            QProcess::execute(parts.first(), parts.mid(1));
+        }
+    }
+    return commands;
 }

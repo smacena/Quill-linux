@@ -52,6 +52,10 @@ add_executable(quill
 target_compile_definitions(quill PRIVATE QUILL_THEMES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/themes"
   QUILL_APIS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/apis"
   QUILL_LANGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/langs")
+# Commit do código-fonte, para a verificação de versão (Ajuda > Verificar atualizações).
+execute_process(COMMAND git rev-parse HEAD WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+                OUTPUT_VARIABLE QUILL_GIT_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+target_compile_definitions(quill PRIVATE QUILL_GIT_COMMIT="${QUILL_GIT_COMMIT}")
 target_compile_features(quill PRIVATE cxx_std_17)
 # O host exporta quill_host_send_message para os plugins; o SDK fica em sdk/include.
 set_target_properties(quill PROPERTIES ENABLE_EXPORTS ON)

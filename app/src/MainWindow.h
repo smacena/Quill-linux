@@ -235,6 +235,11 @@ public:
     QWidget* pluginDockClientByTitle(const QString& title) const;
     bool addPluginToolbarIcon(int cmdId, const QString& imagePath, const QString& darkImagePath);
     void* pluginMenuHandle(bool mainMenu);
+    // Verificação de versão: compara o commit deste programa com o mais novo do repositório (sem versões publicadas).
+    static QString latestCommitFromJson(const QByteArray& json);  // "sha" do commit mais novo, ou vazio
+    void checkForUpdates();
+    // Torna o Quill o editor padrão dos arquivos de texto. dryRun: só devolve os comandos.
+    QStringList setAsDefaultEditor(bool dryRun);
     void toggleLineComment();  // comenta, ou descomenta se todas as linhas já estão comentadas
     void openFilesFromCommandLine(const QStringList& files, bool readOnly);
 private:

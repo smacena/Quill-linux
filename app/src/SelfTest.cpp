@@ -1374,6 +1374,15 @@ int runSelfTest() {
             QSettings("Quill", "Quill").remove("externalLexerIndent/fooLang");
             check(quill_host_send_message(nullptr, NPPM_ADDTOOLBARICON_FORDARKMODE, 99999, 0) == FALSE, "ícone da barra: sem comando, recusa");
         }
+        {   // Verificar atualizações e editor padrão
+            check(MainWindow::latestCommitFromJson("{\"sha\":\"abc123\"}") == "abc123" && MainWindow::latestCommitFromJson("lixo").isEmpty(),
+                  "verificar atualizações: lê o commit mais novo do JSON do GitHub");
+            const QStringList cmds = pw.setAsDefaultEditor(true);
+            check(cmds.size() >= 5 && cmds.first() == "xdg-mime default quill.desktop text/plain", "editor padrão: comandos do xdg-mime para os tipos de texto");
+            bool hasDefaultBrowser = false;
+            for (QAction* a : pw.findChildren<QAction*>()) if (a->text() == "Default Browser") hasDefaultBrowser = true;
+            check(hasDefaultBrowser, "ver em: o navegador padrão está no menu");
+        }
         {   // CP720 (árabe DOS): tabela própria
             std::string cpOut, back;
             const std::string arabic = "\xD8\xB3\xD9\x84\xD8\xA7\xD9\x85";  // "سلام"
