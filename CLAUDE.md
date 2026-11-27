@@ -1,6 +1,6 @@
 # Quill para Linux
 
-## Status: aguardando agendamento
+## Status: em desenvolvimento (até 30% do projeto)
 
 Não iniciar desenvolvimento sem autorização explícita do dono do projeto.
 Isso vale para código, testes, CI, dependências, alterações no SDK e novos commits com mudanças de código.
@@ -18,3 +18,7 @@ Quando o desenvolvimento for autorizado, a autorização cobre o projeto inteiro
 - Parar e perguntar só quando uma decisão fechada precisar mudar, ou quando houver um bloqueio que impeça de continuar.
 - Ações destrutivas (apagar branches ou repositórios, forçar push, reescrever histórico) continuam exigindo autorização explícita do dono.
 - O dono testa somente o produto final, no Ubuntu 22.04. Não há teste por bloco pedido ao dono.
+
+## Limite atual
+
+O dono autorizou o desenvolvimento até 30% do projeto. Ao atingir 30%, parar, relatar e não continuar sem nova autorização. A medida conta só as funções das seções 0 a 20 de `docs/PARITY.md`.
