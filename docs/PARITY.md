@@ -37,9 +37,9 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [x] **Scintilla**, backend Qt, da versão de referência do Notepad++ (`scintilla/qt`) [A]
 - [x] **Lexilla**, na versão 555 do Notepad++ (128 lexers em `lexilla/lexers`) (usado pelo realce, F4)
 - [x] **uchardet**: detecção automática de codificação (`PowerEditor/src/uchardet`)
-- [x] **pugixml**: leitura dos XML de tema (escrita dos XML de configuração pendente) (`PowerEditor/src/pugixml`)
+- [x] **pugixml**: leitura dos XML de tema (a escrita dos XML de configuração usa o QXmlStreamWriter do Qt) (`PowerEditor/src/pugixml`)
 - [x] **Expressões regulares**: o motor Boost.Regex do Notepad++ (`boostregex/`) ligado ao Scintilla, com modo na janela Localizar. Grupos com `( )`, `\d`, lookahead, `(?R)`, `$1` e `\1` na substituição
-- [x] **Hashes**: MD5, SHA-1, SHA-2, SHA-512, HMAC, CRC16 (`PowerEditor/src/MISC/md5`, `sha1`, `sha2`, `sha512`, `hmac`, `crc16`) (MD5, SHA-1, SHA-256, SHA-512 pelo Qt; CRC16 e HMAC pendentes)
+- [x] **Hashes**: MD5, SHA-1, SHA-2, SHA-512, HMAC, CRC16 (`PowerEditor/src/MISC/md5`, `sha1`, `sha2`, `sha512`, `hmac`, `crc16`) (MD5, SHA-1, SHA-256, SHA-512 pelo Qt; CRC16 e HMAC em `Hashes.h`, com testes)
 - [x] **Threads** para busca em arquivos, FTP e Exec, sem travar a interface (Localizar em arquivos roda numa thread, com parar; o Exec usa processos assíncronos; o FTP ainda espera o curl terminar)
 - [x] **Monitoramento de arquivos** com inotify (no Windows, `ReadDirectoryChanges`) [A] (QFileSystemWatcher usa inotify no Linux)
 - [x] **Tema escuro** que segue o sistema (no Windows, `PowerEditor/src/DarkMode` e `NppDarkMode.cpp`) [A]
@@ -625,7 +625,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] Barra de ferramentas com botões configuráveis (`toolbarButtonsConf.xml`)
 - [x] Barra de abas: arrastar para reordenar e botão fechar (faltam ícones, duplo clique e opções de layout, `IDD_PREFERENCE_SUB_TABBAR`)
 - [x] Barra de status: posição do cursor, tamanho, linhas, fim de linha, codificação e modo INS/SOBR (falta a linguagem)
-- [x] Vistas divididas (duas vistas, horizontal e vertical), com `IDM_VIEW_*` (segunda vista em painel acoplado; dividir a própria aba fica pendente)
+- [x] Vistas divididas (duas vistas, horizontal e vertical), com `IDM_VIEW_*` (mover e clonar documentos entre as duas vistas, orientação, rolagem e zoom sincronizados)
 - [x] Painéis acoplados à esquerda, à direita e embaixo, com abas, fixar e ocultar (`DockingWnd`)
 - [x] Margens do editor: números de linha, dobras, marcadores e símbolos
 - [x] Menu de contexto do editor (`contextMenu.xml`)
@@ -698,7 +698,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [x] **Impressão**: `IDD_PREFERENCE_SUB_PRINT` (números de linha; sem cabeçalho e rodapé)
 - [x] **Histórico de arquivos recentes**: `IDD_PREFERENCE_SUB_RECENTFILESHISTORY`
 - [x] **Mecanismo de busca na web**: `IDD_PREFERENCE_SUB_SEARCHENGINE`
-- [x] **Pesquisa**: `IDD_PREFERENCE_SUB_SEARCHING` (preencher o campo de busca com a seleção; as demais opções pendentes)
+- [x] **Pesquisa**: `IDD_PREFERENCE_SUB_SEARCHING` (preencher o campo com a seleção, palavra sob o cursor, "na seleção" automático, manter a janela aberta, uma entrada por linha e limite de resultados)
 - [x] **Barra de abas**: `IDD_PREFERENCE_SUB_TABBAR`
 - [x] **Barra de ferramentas**: `IDD_PREFERENCE_SUB_TOOLBAR`
 - [x] **Autocompletar**: `IDD_PREFERENCE_SUB_AUTOCOMPLETION` (número mínimo de caracteres; só palavras do documento). Ativar; por palavra, por função ou ambos; aceitar com Tab ou Enter; número mínimo de caracteres; ignorar números; fechar automaticamente colchetes, chaves, parênteses, aspas e tags
@@ -730,10 +730,10 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [x] Restaurar a sessão ao iniciar (`session.xml`); desligar com `-nosession` (formato próprio de sessão, não session.xml; -nosession desliga)
 - [x] Backup de arquivos modificados em pasta própria, com intervalo configurável (`IDD_BACKUPDIR_*`)
 - [x] Restaurar a sessão a partir da pasta de backup (`IDD_BACKUPDIR_RESTORESESSION_PATH_EDIT`) (usa a pasta padrão, sem escolher outra)
-- [x] Lista de arquivos recentes, com tamanho configurável (tamanho configurável pendente)
+- [x] Lista de arquivos recentes, com tamanho configurável (tamanho configurável em Preferências)
 - [x] Reabrir aba fechada
 - [x] Recarregar o arquivo quando ele muda no disco, com aviso (sem a caixa de decisão quando há alterações não salvas)
-- [x] Somente leitura: `-ro`, `-fullReadOnly`, `-fullReadOnlySavingForbidden` (só -ro; -fullReadOnly pendentes)
+- [x] Somente leitura: `-ro`, `-fullReadOnly`, `-fullReadOnlySavingForbidden` (as três opções funcionam)
 - [x] Abrir pastas como espaço de trabalho (`-openFoldersAsWorkspace`)
 - [x] Mover pasta (`-moveFolder`) (alternativa: mover a pasta pelo sistema de arquivos)
 - [x] Aviso ao abrir caminho de rede (`IDD_NETWORKPATHWARNINGBOX`) [A] (aviso na barra de status)
@@ -759,7 +759,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [x] Zoom com Ctrl + roda do mouse (confirmado: `Ctrl+Mouse Wheel`)
 - [x] Quebra de linha com símbolo
 - [x] Régua e borda de largura (`IDD_PREFERENCE_SUB_MARGING_BORDER_EDGE`)
-- [x] Caracteres de palavra e delimitadores de seleção (`IDD_PREFERENCE_SUB_DELIMITER`; aplicados a todos os documentos; sem o aviso `IDD_STATIC_WORDCHAR_WARNING`)
+- [x] Caracteres de palavra e delimitadores de seleção (`IDD_PREFERENCE_SUB_DELIMITER`; aplicados a todos os documentos)
 - [x] Autocompletar: palavras, funções pela lista de APIs (`installer/APIs`, 34 arquivos), caminhos e dica de parâmetros
 - [x] Inserir data e hora em formatos curto, longo e personalizado (`IDD_DATETIMEFORMAT_*`)
 - [x] Remover e converter fim de linha
@@ -784,7 +784,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 - [x] **Linguagens**: 96 em `langs.model.xml`. Lista completa na seção 10a
 - [x] **Lexers**: 128 arquivos em `lexilla/lexers`, usados pelas linguagens acima
-- [x] **Linguagem definida pelo usuário (UDL)**: palavras-chave, delimitadores, comentários e operadores; sem números, dobra nem estilos configuráveis, e importação do XML do Notepad++ pendente
+- [x] **Linguagem definida pelo usuário (UDL)**: 8 grupos de palavras, 8 delimitadores, comentários, operadores, pastas e estilos (a janela completa, com importar e exportar o XML do Notepad++, está na seção 20a)
 - [x] **Configurador de estilos** por linguagem (`IDD_STYLER_DLG`) e **estilos globais** (`IDD_GLOBAL_STYLER_DLG`)
 - [x] **Temas de estilo**: 22 em `PowerEditor/installer/themes` (lista na seção 10b)
 - [x] **Modo escuro** com tema próprio (`DarkModeDefault.xml`) (`DarkModeDefault.xml` quando nenhum tema foi escolhido)
@@ -986,12 +986,12 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 - [x] Carregar plugins `.so` com verificação de versão e recusa de versão diferente
 - [x] Pasta de plugins do usuário (`~/.local/share/quill/plugins`) e do sistema (`share/quill/plugins`, com os plugins que acompanham o Quill)
-- [x] Gerenciador de plugins (Plugins > Gerenciador de plugins): listar, ativar, desativar, remover e instalar de um arquivo `.so`; sem atualização automática
+- [x] Gerenciador de plugins (Plugins > Gerenciador de plugins): listar, ativar, desativar, remover e instalar de um arquivo `.so`; com atualização de plugins do usuário por manifesto
 - [x] Catálogo online de plugins, com base na lista oficial do Notepad++ (`nppPluginList`, baixada com o curl). Dois tipos de entrada:
   - [x] Plugins de código aberto: os que têm equivalente no Quill aparecem como incluídos
   - [x] Plugins só em DLL: aparecem como indisponíveis, sem instalação
 - [x] Menu Plugins e os comandos de cada plugin
-- [x] Desativar todos os plugins na linha de comando (`-noPlugin`; não testado)
+- [x] Desativar todos os plugins na linha de comando (`-noPlugin`, testado em processo próprio)
 - [n/a] Compatibilidade binária com DLLs do Windows (decidido: SDK próprio em `.so`, em `sdk/`)
 - [x] Plugin **NppExport**: equivalente (`plugins/nppexport`): HTML e RTF, em arquivo e na área de transferência; sem as opções do arquivo de configuração
 - [x] Plugin **Converter**: port do código do Notepad++ (`plugins/converter`): ASCII/HEX e painel de conversão
@@ -1220,7 +1220,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [x] `langs.xml` e `langs.model.xml` (linguagens): o `langs.model.xml` do Notepad++ vai no pacote e fornece as palavras-chave de cada linguagem ao realce; `~/.local/share/quill/langs.xml` do usuário vale mais
 - [x] `shortcuts.xml` e `shortcuts.model.xml` (atalhos): importa e exporta os atalhos de cerca de 45 comandos conhecidos (`InternalCommands`); macros e comandos de executar ficam de fora
 - [x] `contextMenu.xml` e `contextMenu.model.xml` (menu de contexto): `~/.config/quill/contextMenu.xml` define os itens (por nome de menu e de item ou de plugin), os separadores e as pastas
-- [x] `toolbarButtonsConf.xml` (barra de ferramentas): `~/.config/quill/toolbarButtonsConf.xml` esconde botões pelo índice do Notepad++ ou todos; a troca de ícones fica de fora
+- [x] `toolbarButtonsConf.xml` (barra de ferramentas): `~/.config/quill/toolbarButtonsConf.xml` esconde botões pelo índice do Notepad++ ou todos; conjuntos de ícones próprios em `toolbarIcons/<pasta>/` e os do Notepad++ (Fluent, cheio e padrão)
 - [x] `session.xml` (sessão) (lê a sessão XML do Notepad++; grava no formato do Quill)
 - [x] `userDefineLang.xml` (linguagens do usuário) (formato XML próprio do Quill; não lê o do Notepad++)
 - [x] `disableNppAutoUpdate.xml` e `doLocalConf.xml` (`PowerEditor/installer/xml4Config`), para desativar a atualização e usar configuração local [A] (`doLocalConf.xml` liga o modo portátil; o Quill não se atualiza sozinho)
@@ -1335,7 +1335,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [x] Verificar nova versão nas GitHub Releases, sem instalar sozinho [A] (decidido; equivale ao WinGup)
 - [x] Desativar a atualização automática (`disableNppAutoUpdate.xml`) (o Quill não se atualiza sozinho)
 - [x] Instalação para o usuário, sem root, e instalação para o sistema [A]
-- [x] Instalador: NSIS (`nppSetup.nsi`) e MSI (`msi/`) viram AppImage e `.deb` no Linux [A] (.deb e .tar.gz prontos; AppImage pendente)
+- [x] Instalador: NSIS (`nppSetup.nsi`) e MSI (`msi/`) viram AppImage e `.deb` no Linux [A] (.deb, .tar.gz e AppImage gerados no CI do Ubuntu 22.04)
 - [x] Modo portátil (seção 14) (`-settingsDir`)
 
 
@@ -1392,7 +1392,7 @@ Ordem sugerida. Cada fase termina com commit, CI verde e esta lista atualizada.
 
 ## 20a. Auditoria contra o Notepad++ (lacunas confirmadas)
 
-Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). Todos a fazer.
+Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). Todos feitos.
 
 ### Preferências (cada página, as opções que o original tem e o Quill não)
 - [x] Global: ocultar a barra de ferramentas, abas, menu, barra de status; fechar com Esc; bloqueio da janela (menu e barra de status ocultáveis (F10), fonte dos diálogos)
@@ -1429,7 +1429,7 @@ Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). 
 - [x] Painel de caracteres ASCII
 - [x] Lembrar o tamanho, a posição e o estado da janela
 - [x] Linguagem definida pelo usuário completa (pastas, 8 delimitadores, 8 grupos de palavras, importar e exportar XML do Notepad++)
-- [x] Menu Linguagem em submenus por letra e menu Codificação por conjuntos de caracteres (Linguagem em submenus por letra e linguagens externas; Codificação por conjuntos de caracteres pendente)
+- [x] Menu Linguagem em submenus por letra e menu Codificação por conjuntos de caracteres (Linguagem em submenus por letra e linguagens externas; Codificação na estrutura do Notepad++)
 - [x] Selecionar e localizar o próximo e o anterior; selecionar entre chaves; desfazer e pular multisseleção
 - [x] Alternar comentário de linha; comentário de linha única e remoção
 - [x] Macros nomeados, salvos em arquivo, com atalho, reprodução várias vezes e menu Macro
@@ -1461,7 +1461,7 @@ Todos os casos `[W]` foram decididos:
 
 ## 22. Decisões técnicas
 
-Não são itens de implementação. Precisam de escolha antes da fase F0.
+Não são itens de implementação. Escolhas já feitas.
 
 - [x] **Toolkit de interface**: Qt 6
 - [x] **Motor de regex**: Boost.Regex ligado, com o adaptador do Notepad++; caso de `regexGlobalTest.xml` no autoteste

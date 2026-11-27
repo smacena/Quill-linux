@@ -1,12 +1,14 @@
 # Auditoria: Quill para Linux contra o Notepad++ original
 
+> Este documento registra duas conferências. A primeira (seções 1 em diante) foi feita no começo do desenvolvimento e **todas as lacunas que ela lista foram corrigidas**; as contagens da seção 1 são daquele momento. A segunda, a mais recente, está no fim do arquivo.
+
 Feita lendo o código e os arquivos de idioma do Notepad++ (`PowerEditor/`) e comparando com o Quill (menus
 gerados do próprio programa, preferências, código-fonte). Não é um teste de uso: onde não tenho certeza, digo.
 
 ## 1. Tamanho
 
 - Notepad++ (`PowerEditor/src`): cerca de 160 mil linhas de C++.
-- Quill: cerca de 18 mil linhas no aplicativo, mais os plugins.
+- Quill (hoje): cerca de 20782 linhas no aplicativo e 3496 nos 12 plugins (na primeira conferência eram 18 mil no aplicativo).
 - Dos 1075 itens contados como feitos, 617 são `[~]` (parciais). Várias notas dessas linhas estão velhas
   (dizem "cores pendentes" para linguagens que agora têm tema e palavras-chave), então o 88,6% está inflado.
   Uma conta honesta: só `[x]` dá cerca de 458 itens (38%).

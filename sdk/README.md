@@ -42,7 +42,7 @@ QUILL_DECLARE_API_VERSION()
 ## Mensagens
 
 - Lista completa com assinatura, descrição e exemplo: `docs/MESSAGES.md`.
-- Mensagens que ainda não funcionam, com o motivo: `docs/UNSUPPORTED.md`.
+- Mensagens que o host não trata (hoje nenhuma): `docs/UNSUPPORTED.md`.
 
 Uma mensagem não suportada devolve `0` ao plugin, e o host registra um aviso com o nome dela.
 

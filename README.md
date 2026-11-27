@@ -1,27 +1,35 @@
 # Quill para Linux
 
-Editor de texto e código para Linux. A referência de recursos é o Notepad++.
+Editor de texto e código para Linux com o comportamento do Notepad++: abas, duas vistas, Localizar com regex (motor do Notepad++), realce de 90 linguagens, linguagens definidas pelo usuário, macros, lista de funções, mapa do documento, sessões, plugins e tradução da interface para os idiomas do Notepad++.
 
-## Estado
+## Baixar e usar
 
-- SDK de plugins: em andamento (`sdk/`).
-- Aplicativo: ainda não começou. A lista de recursos está em `docs/PARITY.md`.
+Na página de releases do repositório:
+
+- **AppImage**: roda em qualquer Linux atual, sem instalar. `chmod +x Quill-*.AppImage && ./Quill-*.AppImage`
+- **.deb**: Ubuntu 22.04 ou mais novo (`sudo apt install ./quill-*.deb`).
+- **.tar.gz**: instalação manual. `packaging/install-user.sh` instala para o usuário, sem root.
+- **quill-sdk**: SDK para escrever plugins (manual em `sdk/docs/MANUAL.md`).
 
 ## Estrutura
 
-- `sdk/`: SDK de plugins (cabeçalhos, exemplo, testes, documentação).
-- `docs/PARITY.md`: lista de recursos a implementar, com status.
+- `app/`: o aplicativo (Qt 6 e Scintilla), com temas, listas de funções, APIs, idiomas e UDLs do Notepad++.
+- `plugins/`: 12 plugins que acompanham o Quill (MIME Tools, Converter, NppExport, JSON Viewer, XML Tools, Hex Editor, Compare, Spell Check, NppExec, Explorer, Markdown Viewer, FTP).
+- `sdk/`: SDK de plugins (cabeçalhos, exemplo, testes e o manual completo).
+- `docs/PARITY.md`: lista de recursos do Notepad++ com o estado de cada um. `docs/AUDITORIA.md`: conferências feitas contra o código do Notepad++.
+- `packaging/`: AppImage, `.desktop`, ícones e instalador do usuário.
 - `NOTICE.md`: avisos de licença de terceiros.
 
 ## Compilar e testar
 
 ```sh
-cmake -S . -B build
-cmake --build build
-ctest --test-dir build --output-on-failure
+sudo apt install cmake g++ pkg-config qt6-base-dev libqt6core5compat6-dev libgl-dev libegl-dev libboost-regex-dev libuchardet-dev libpugixml-dev
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+ctest --test-dir build --output-on-failure      # autoteste: build/app/quill --selftest
 ```
 
-Requisitos: CMake 3.21 ou mais novo, e um compilador com C++17.
+Opcionais: `hunspell` (plugin de ortografia), `curl` (FTP e catálogo de plugins), `xsltproc` e `xmllint` (XSLT e validação no XML Tools).
 
 ## Licença
 
