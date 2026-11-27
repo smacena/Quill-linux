@@ -16,7 +16,7 @@ include/        cabeçalhos da API (compatibilidade, mensagens, helpers)
 examples/hello/ plugin de exemplo; copie a pasta para criar um plugin
 tests/          host de teste e testes do SDK (sem o aplicativo)
 support/        lista de mensagens que o host trata
-docs/           MESSAGES.md e UNSUPPORTED.md (gerados por tools/make_docs.py)
+docs/           MANUAL.md; MESSAGES.md e UNSUPPORTED.md (gerados por tools/make_docs.py)
 tools/          gerador de documentação e empacotamento
 licenses/       licenças de terceiros
 ```
@@ -68,19 +68,12 @@ sh tools/package.sh   # gera dist/quill-sdk-<versão>.tar.gz
 
 O SDK é GPL-3.0. Os cabeçalhos da API são do Notepad++ (GPL-3.0) e do Scintilla. Veja `../NOTICE.md`.
 
+## Manual
+
+O manual completo está em `docs/MANUAL.md`: conceitos, plugin mínimo, exports, texto e UTF-8, mensagens, notificações, painéis e ícones com Qt, receitas, instalação, atualização, testes, compatibilidade com o Notepad++ e problemas comuns.
+
 ## Portar um plugin do Notepad++ para Linux
 
-1. Mantenha a lógica do plugin. Troque `windows.h` por `QuillPluginKit.h`.
-2. `SendMessage` e `MessageBox` funcionam como no Windows. O SDK repassa as chamadas ao host.
-3. Reescreva o que é exclusivo do Windows: `DllMain`, janelas e diálogos (`CreateWindow`, `DialogBox`) e o registro do sistema.
-4. Painéis e diálogos dependem do toolkit de interface, que ainda não foi escolhido (`docs/PARITY.md`, seção 22). Plugins com painel não estão prontos para Linux.
-5. Atalhos: `_isCtrl` corresponde a Ctrl e `_isAlt` a Alt.
-6. Compile com CMake, como no exemplo. O resultado é um `.so`.
-7. Pasta de plugins do usuário: ainda não definida pelo aplicativo. Proposta: `~/.local/share/quill/plugins/`.
+Veja a seção 12 do manual. Resumo: troque `windows.h` por `QuillPluginKit.h`, mantenha a lógica de `SendMessage`/`NPPM_*`/`SCI_*`, reescreva janelas em Qt e compile com CMake.
 
-## O que ainda falta
-
-- Escolha do toolkit de interface (Qt 6 ou GTK 4).
-- Aplicativo Linux com host real. O host de teste não abre janelas.
-- Painéis e itens de interface (`NPPM_DMM*`, menus, barra de ferramentas).
-- Plugins de exemplo mais completos.
+Pasta de plugins do usuário: `~/.local/share/quill/plugins/`. Os que acompanham o Quill ficam em `<prefixo>/share/quill/plugins/`.

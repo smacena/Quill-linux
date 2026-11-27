@@ -629,7 +629,7 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message,
             return reinterpret_cast<LRESULT>(info->sessionFilePathName);
         }
         case NPPM_MSGTOPLUGIN:  // wParam: nome do plugin de destino (UTF-8); entrega ao messageProc dele
-            return w ? w->relayToPlugin(reinterpret_cast<const char*>(wParam), NPPM_MSGTOPLUGIN, wParam, lParam) : FALSE;
+            return w && wParam ? w->relayToPlugin(quill::wide_to_utf8(reinterpret_cast<const wchar_t*>(wParam)), NPPM_MSGTOPLUGIN, wParam, lParam) : FALSE;  // wParam: wchar_t* (nome do módulo)
         case NPPM_SAVECURRENTSESSION:  // grava as abas abertas no caminho dado; devolve o caminho ou 0
             return w->saveSessionFile(QString::fromUtf8(reinterpret_cast<const char*>(lParam))) ? lParam : 0;
         case NPPM_LOADSESSION:  // arquivo de sessão pelo caminho (UTF-8)

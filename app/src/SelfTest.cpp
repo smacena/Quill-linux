@@ -1476,9 +1476,9 @@ int runSelfTest() {
             ci.internalMsg = 1;
             ci.srcModuleName = L"selftest.so";
             ci.info = nullptr;
-            check(quill_host_send_message(nullptr, NPPM_MSGTOPLUGIN, reinterpret_cast<uintptr_t>("ftp"), reinterpret_cast<intptr_t>(&ci)) == TRUE,
+            check(quill_host_send_message(nullptr, NPPM_MSGTOPLUGIN, reinterpret_cast<uintptr_t>(L"ftp.so"), reinterpret_cast<intptr_t>(&ci)) == TRUE,
                   "NPPM_MSGTOPLUGIN chega ao messageProc do plugin de destino");
-            check(quill_host_send_message(nullptr, NPPM_MSGTOPLUGIN, reinterpret_cast<uintptr_t>("nao-existe"), reinterpret_cast<intptr_t>(&ci)) == FALSE,
+            check(quill_host_send_message(nullptr, NPPM_MSGTOPLUGIN, reinterpret_cast<uintptr_t>(L"nao-existe.so"), reinterpret_cast<intptr_t>(&ci)) == FALSE,
                   "NPPM_MSGTOPLUGIN recusa um plugin que não existe");
         }
         {   // Comandos de plugin pelo cmdID: marcar o item, ler e tirar o atalho.
@@ -2882,7 +2882,7 @@ int runSelfTest() {
             cur->send(SCI_CLEARALL, 0, 0);
         }
         check(quill_host_send_message(nullptr, NPPM_MENUCOMMAND, 0, 99999) == FALSE, "NPPM_MENUCOMMAND recusa cmdID que não existe");
-        check(quill_host_send_message(nullptr, NPPM_MSGTOPLUGIN, reinterpret_cast<WPARAM>("nenhum"), 0) == 0,
+        check(quill_host_send_message(nullptr, NPPM_MSGTOPLUGIN, reinterpret_cast<WPARAM>(L"nenhum"), 0) == 0,
               "NPPM_MSGTOPLUGIN sem o plugin de destino devolve 0");
         check(QFileInfo::exists(QString::fromStdString(Themes::pathFor("DarkModeDefault"))), "tema escuro padrão acompanha o Quill");
 

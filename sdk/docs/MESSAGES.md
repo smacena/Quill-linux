@@ -177,7 +177,7 @@ return the handle of created Scintilla handle
 
 ### `NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED`
 
-- **Status:** Obsoleta
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED(0, HWND hScintilla) - DEPRECATED: It is kept for the compatibility.`
 
 Notepad++ will deallocate every created Scintilla control on exit, this message returns TRUE but does nothing.
@@ -946,7 +946,7 @@ return value: the current native language encoding
 
 ### `NPPM_ALLOCATESUPPORTED_DEPRECATED`
 
-- **Status:** Obsoleta
+- **Status:** Suportada
 - **Assinatura:** `DEPRECATED: the message has been made (since 2010 AD) for checking if NPPM_ALLOCATECMDID is supported. This message is no more needed.`
 
 BOOL NPPM_ALLOCATESUPPORTED_DEPRECATED(0, 0)
@@ -1712,7 +1712,7 @@ scnNotification->nmhdr.idFrom = 0;
 
 ### `NPPN_TBMODIFICATION`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_TBMODIFICATION;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1792,7 +1792,7 @@ scnNotification->nmhdr.idFrom = currentBufferID;
 
 ### `NPPN_WORDSTYLESUPDATED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_WORDSTYLESUPDATED;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1800,7 +1800,7 @@ scnNotification->nmhdr.idFrom = currentBufferID;
 
 ### `NPPN_SHORTCUTREMAPPED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_SHORTCUTREMAPPED;`
 
 scnNotification->nmhdr.hwndFrom = ShortcutKeyStructurePointer;
@@ -1849,7 +1849,7 @@ scnNotification->nmhdr.idFrom = BufferID;
 
 ### `NPPN_SNAPSHOTDIRTYFILELOADED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_SNAPSHOTDIRTYFILELOADED;`
 
 scnNotification->nmhdr.hwndFrom = NULL;
@@ -1921,7 +1921,7 @@ scnNotification->nmhdr.idFrom = BufferID;
 
 ### `NPPN_DARKMODECHANGED`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_DARKMODECHANGED;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1929,7 +1929,7 @@ scnNotification->nmhdr.idFrom = 0;
 
 ### `NPPN_CMDLINEPLUGINMSG`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_CMDLINEPLUGINMSG;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1950,7 +1950,7 @@ Interpretation:
 
 ### `NPPN_EXTERNALLEXERBUFFER`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_EXTERNALLEXERBUFFER;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1969,7 +1969,7 @@ scnNotification->nmhdr.idFrom = 0; // preserved for the future use, must be zero
 
 ### `NPPN_NATIVELANGCHANGED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `Use NPPM_GETNATIVELANGFILENAME to get current native language file name.`
 
 Use NPPM_GETMENUHANDLE(NPPPLUGINMENU, 0) to get submenu "Plugins" handle (HMENU)
@@ -1979,7 +1979,7 @@ scnNotification->nmhdr.idFrom = 0; // preserved for the future use, must be zero
 
 ### `NPPN_TOOLBARICONSETCHANGED`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_TOOLBARICONSETCHANGED;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;

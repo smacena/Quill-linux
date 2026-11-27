@@ -9,24 +9,13 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 
 | Status | Quantidade |
 |---|---|
-| Suportada | 139 |
-| Planejada | 7 |
-| Depende do toolkit | 2 |
+| Suportada | 150 |
+| Planejada | 0 |
+| Depende do toolkit | 0 |
 | Somente Windows | 0 |
-| Obsoleta | 2 |
+| Obsoleta | 0 |
 
 ## Lista
 
 | Mensagem | Status | Motivo |
 |---|---|---|
-| `NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
-| `NPPM_ALLOCATESUPPORTED_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
-| `NPPN_TBMODIFICATION` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPN_WORDSTYLESUPDATED` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPN_SHORTCUTREMAPPED` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPN_SNAPSHOTDIRTYFILELOADED` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPN_DARKMODECHANGED` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPN_CMDLINEPLUGINMSG` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPN_EXTERNALLEXERBUFFER` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPN_NATIVELANGCHANGED` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPN_TOOLBARICONSETCHANGED` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
