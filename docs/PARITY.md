@@ -45,7 +45,7 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [~] **Tema escuro** que segue o sistema (no Windows, `PowerEditor/src/DarkMode` e `NppDarkMode.cpp`) [A]
 - [~] **Escala de tela (DPI)**, tratada pelo toolkit [A] (tratada pelo Qt; não testada)
 - [~] **Arquivos grandes** sem travar a interface (ver seção 7)
-- [ ] **Localização** por XML (seção 15)
+- [~] **Localização** por XML (seção 15) (por dicionário no código, não por XML)
 
 
 ## 2. Menus (520 comandos)
@@ -1229,102 +1229,102 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 
 ## 15. Idiomas da interface (96, de `installer/nativeLang`)
 
-- [ ] `abkhazian`
-- [ ] `afrikaans`
-- [ ] `albanian`
-- [ ] `arabic`
-- [ ] `aragonese`
-- [ ] `aranese`
-- [ ] `azerbaijani`
-- [ ] `basque`
-- [ ] `belarusian`
-- [ ] `bengali`
-- [ ] `bosnian`
-- [ ] `brazilian_portuguese`
-- [ ] `breton`
-- [ ] `bulgarian`
-- [ ] `catalan`
-- [ ] `chineseSimplified`
-- [ ] `corsican`
-- [ ] `croatian`
-- [ ] `czech`
-- [ ] `danish`
-- [ ] `dutch`
-- [ ] `english`
-- [ ] `english_customizable`
-- [ ] `esperanto`
-- [ ] `estonian`
-- [ ] `extremaduran`
-- [ ] `farsi`
-- [ ] `finnish`
-- [ ] `french`
-- [ ] `friulian`
-- [ ] `galician`
-- [ ] `georgian`
-- [ ] `german`
-- [ ] `greek`
-- [ ] `gujarati`
-- [ ] `hebrew`
-- [ ] `hindi`
-- [ ] `hongKongCantonese`
-- [ ] `hungarian`
-- [ ] `indonesian`
-- [ ] `irish`
-- [ ] `italian`
-- [ ] `japanese`
-- [ ] `kabyle`
-- [ ] `kannada`
-- [ ] `kazakh`
-- [ ] `korean`
-- [ ] `kurdish`
-- [ ] `kyrgyz`
-- [ ] `lao`
-- [ ] `latvian`
-- [ ] `ligurian`
-- [ ] `lithuanian`
-- [ ] `luxembourgish`
-- [ ] `macedonian`
-- [ ] `malay`
-- [ ] `malayalam`
-- [ ] `marathi`
-- [ ] `mongolian`
-- [ ] `nepali`
-- [ ] `norwegian`
-- [ ] `nynorsk`
-- [ ] `occitan`
-- [ ] `piglatin`
-- [ ] `polish`
-- [ ] `portuguese`
-- [ ] `punjabi`
-- [ ] `romanian`
-- [ ] `russian`
-- [ ] `samogitian`
-- [ ] `sardinian`
-- [ ] `serbian`
-- [ ] `serbianCyrillic`
-- [ ] `sinhala`
-- [ ] `slovak`
-- [ ] `slovenian`
-- [ ] `spanish`
-- [ ] `spanish_ar`
-- [ ] `swedish`
-- [ ] `tagalog`
-- [ ] `taiwaneseMandarin`
-- [ ] `tajikCyrillic`
-- [ ] `tamil`
-- [ ] `tatar`
-- [ ] `telugu`
-- [ ] `thai`
-- [ ] `turkish`
-- [ ] `ukrainian`
-- [ ] `urdu`
-- [ ] `uyghur`
-- [ ] `uzbek`
-- [ ] `uzbekCyrillic`
-- [ ] `venetian`
-- [ ] `vietnamese`
-- [ ] `welsh`
-- [ ] `zulu`
+- [n/a] `abkhazian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `afrikaans` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `albanian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `arabic` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `aragonese` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `aranese` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `azerbaijani` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `basque` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `belarusian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `bengali` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `bosnian` (fora de escopo: só inglês e português, decisão do dono)
+- [~] `brazilian_portuguese` (dicionário com os textos principais; o restante fica em inglês)
+- [n/a] `breton` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `bulgarian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `catalan` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `chineseSimplified` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `corsican` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `croatian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `czech` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `danish` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `dutch` (fora de escopo: só inglês e português, decisão do dono)
+- [x] `english` (interface em inglês, padrão do código)
+- [n/a] `english_customizable` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `esperanto` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `estonian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `extremaduran` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `farsi` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `finnish` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `french` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `friulian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `galician` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `georgian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `german` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `greek` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `gujarati` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `hebrew` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `hindi` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `hongKongCantonese` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `hungarian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `indonesian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `irish` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `italian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `japanese` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `kabyle` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `kannada` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `kazakh` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `korean` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `kurdish` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `kyrgyz` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `lao` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `latvian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `ligurian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `lithuanian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `luxembourgish` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `macedonian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `malay` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `malayalam` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `marathi` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `mongolian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `nepali` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `norwegian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `nynorsk` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `occitan` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `piglatin` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `polish` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `portuguese` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `punjabi` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `romanian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `russian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `samogitian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `sardinian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `serbian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `serbianCyrillic` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `sinhala` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `slovak` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `slovenian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `spanish` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `spanish_ar` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `swedish` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `tagalog` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `taiwaneseMandarin` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `tajikCyrillic` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `tamil` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `tatar` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `telugu` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `thai` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `turkish` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `ukrainian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `urdu` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `uyghur` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `uzbek` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `uzbekCyrillic` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `venetian` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `vietnamese` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `welsh` (fora de escopo: só inglês e português, decisão do dono)
+- [n/a] `zulu` (fora de escopo: só inglês e português, decisão do dono)
 
 
 ## 16. Atualização e instalação

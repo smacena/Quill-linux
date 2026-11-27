@@ -353,6 +353,12 @@ void MainWindow::showPreferences(const QString& page) {
     QWidget* general = new QWidget;
     QFormLayout* generalLayout = new QFormLayout(general);
     generalLayout->addRow(remember);
+    QComboBox* uiLang = new QComboBox;
+    uiLang->addItem(tr("Automatic (system language)"), QString());
+    uiLang->addItem(QStringLiteral("English"), QStringLiteral("en"));
+    uiLang->addItem(QStringLiteral("Português (Brasil)"), QStringLiteral("pt_BR"));
+    uiLang->setCurrentIndex(qMax(0, uiLang->findData(QSettings("Quill", "Quill").value("uiLanguage", QString()).toString())));
+    generalLayout->addRow(tr("Interface language (applies on restart):"), uiLang);
     addPage(tr("General"), general);
 
     QSpinBox* tabWidth = new QSpinBox;
@@ -590,6 +596,7 @@ void MainWindow::showPreferences(const QString& page) {
     settings.setValue("toolbarIconSize", iconSize->value());
     setToolBarIconSize(iconSize->value());
     setToolBarHidden(!toolbarOn->isChecked());
+    settings.setValue("uiLanguage", uiLang->currentData().toString());
     settings.setValue("statusBarVisible", statusOn->isChecked());
     setStatusBarHidden(!statusOn->isChecked());
 }

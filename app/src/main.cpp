@@ -12,6 +12,7 @@
 
 #include "MainWindow.h"
 #include "SelfTest.h"
+#include "Translations.h"
 #include "QuillSdkVersion.h"
 
 #include <cstdio>
@@ -34,6 +35,7 @@ int main(int argc, char* argv[]) {
 
     // --smoke: abre a janela e fecha logo em seguida (usado pelo teste de fumaça).
     const bool smoke = argc > 1 && std::strcmp(argv[1], "--smoke") == 0;
+    installInterfaceLanguage(&app);  // antes da janela: o texto já sai no idioma escolhido
 
     MainWindow window;
     window.show();

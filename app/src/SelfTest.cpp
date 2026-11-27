@@ -7,6 +7,8 @@
 #include <QDockWidget>
 #include <QListWidget>
 #include "FindDialog.h"
+#include "Translations.h"
+#include <QTranslator>
 #include <QLineEdit>
 #include <QToolBar>
 #include <QCoreApplication>
@@ -1249,6 +1251,18 @@ int runSelfTest() {
         check(quill_host_send_message(nullptr, NPPM_GETNBSESSIONFILES, reinterpret_cast<WPARAM>(&isXml),
                                       reinterpret_cast<LPARAM>(notXml.constData())) == 0 && isXml == FALSE,
               "NPPM_GETNBSESSIONFILES recusa um arquivo que não é XML");
+    }
+
+    // Idioma da interface: o dicionário traduz o que existe e devolve o inglês para o resto.
+    {
+        QTranslator* pt = createPortugueseTranslator();
+        QCoreApplication::installTranslator(pt);
+        check(QCoreApplication::translate("MainWindow", "Save All") == QStringLiteral("Salvar tudo"),
+              "tradução para português de um comando");
+        check(QCoreApplication::translate("MainWindow", "Sem tradução neste texto") == QStringLiteral("Sem tradução neste texto"),
+              "texto sem tradução continua em inglês");
+        QCoreApplication::removeTranslator(pt);
+        delete pt;
     }
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
