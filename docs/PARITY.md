@@ -260,7 +260,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_VIEW_DISTRACTIONFREE`
 - [x] `IDM_VIEW_DOCCHANGEMARGIN` (Exibir > Document Change Margin)
 - [x] `IDM_VIEW_DOCLIST`
-- [ ] `IDM_VIEW_DOC_MAP`
+- [~] `IDM_VIEW_DOC_MAP` (miniatura; clique vai à linha; sem o retângulo da área visível)
 - [x] `IDM_VIEW_DRAWTABBAR_CLOSEBOTTUN`
 - [~] `IDM_VIEW_DRAWTABBAR_DBCLK2CLOSE`
 - [ ] `IDM_VIEW_DRAWTABBAR_INACTIVETAB`
@@ -287,7 +287,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_VIEW_FOLD_8` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
 - [~] `IDM_VIEW_FOLD_CURRENT` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
 - [x] `IDM_VIEW_FULLSCREENTOGGLE`
-- [ ] `IDM_VIEW_FUNC_LIST`
+- [x] `IDM_VIEW_FUNC_LIST` (Exibir > Function List)
 - [~] `IDM_VIEW_HIDELINES`
 - [x] `IDM_VIEW_INDENT_GUIDE`
 - [x] `IDM_VIEW_IN_CHROME` (Arquivo > Ver arquivo atual em)
@@ -310,7 +310,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_VIEW_SUMMARY`
 - [~] `IDM_VIEW_SWITCHTO_DOCLIST`
 - [~] `IDM_VIEW_SWITCHTO_FILEBROWSER`
-- [ ] `IDM_VIEW_SWITCHTO_FUNC_LIST`
+- [x] `IDM_VIEW_SWITCHTO_FUNC_LIST`
 - [ ] `IDM_VIEW_SWITCHTO_OTHER_VIEW`
 - [x] `IDM_VIEW_SWITCHTO_PROJECT_PANEL_1`
 - [x] `IDM_VIEW_SWITCHTO_PROJECT_PANEL_2`
@@ -653,7 +653,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] Gerenciador de painéis acoplados — `IDD_DOCKING_MNG`
 - [x] Lista de documentos — `IDD_DOCLIST`
 - [ ] Instantâneo do documento — `IDD_DOCUMENSNAPSHOT`
-- [ ] Mapa do documento — `IDD_DOCUMENTMAP`
+- [~] Mapa do documento — `IDD_DOCUMENTMAP` (miniatura; clique vai à linha)
 - [~] Salvar todos — `IDD_DOSAVEALLBOX`
 - [~] Salvar ou não — `IDD_DOSAVEORNOTBOX`
 - [x] Navegador de arquivos — `IDD_FILEBROWSER`
@@ -661,7 +661,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] Visualizar arquivo — `IDD_FILEVIEW_DIALOG`
 - [~] Localizar caracteres em intervalo — `IDD_FINDCHARACTERS`
 - [~] Localizar e substituir — `IDD_FIND_REPLACE_DLG`
-- [ ] Lista de funções — `IDD_FUNCLIST_PANEL`
+- [~] Lista de funções — `IDD_FUNCLIST_PANEL` (C/C++, Java, C#, JavaScript e Python; duplo clique vai à linha)
 - [~] Estilos globais — `IDD_GLOBAL_STYLER_DLG`
 - [~] Ir para linha — `IDD_GOLINE`
 - [ ] Inserir texto — `IDD_INSERT_INPUT_TEXT`
@@ -712,8 +712,8 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 ## 6. Painéis e navegação
 
-- [ ] **Lista de funções**, com parser por linguagem (`PowerEditor/installer/functionList`, 48 arquivos) e ordenação
-- [ ] **Mapa do documento** (`WinControls/DocumentMap`)
+- [~] **Lista de funções**, com parser por linguagem (`PowerEditor/installer/functionList`, 48 arquivos) e ordenação
+- [~] **Mapa do documento** (`WinControls/DocumentMap`)
 - [x] **Lista de documentos** (`IDD_DOCLIST`)
 - [~] **Painel de projetos**, com três projetos (`IDD_PROJECTPANEL`, `PROJECT_PANEL_1..3`): três painéis de pasta, sem projetos em XML
 - [x] **Navegador de arquivos** da pasta, como espaço de trabalho (`WinControls/FileBrowser`) [A]
@@ -788,7 +788,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] **Configurador de estilos** por linguagem (`IDD_STYLER_DLG`) e **estilos globais** (`IDD_GLOBAL_STYLER_DLG`)
 - [~] **Temas de estilo**: 22 em `PowerEditor/installer/themes` (lista na seção 10b)
 - [ ] **Modo escuro** com tema próprio (`DarkModeDefault.xml`)
-- [ ] **Listas de funções**: 48 parsers em `installer/functionList`
+- [~] **Listas de funções**: 48 parsers em `installer/functionList`
 - [ ] **APIs de autocompletar**: 34 arquivos em `installer/APIs`
 - [~] Associação de extensões a linguagens (`IDD_PREFERENCE_SUB_LANGUAGE`)
 - [ ] Tags HTML e XML: destaque da tag correspondente e fechamento automático

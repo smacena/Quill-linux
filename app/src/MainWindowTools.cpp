@@ -49,6 +49,8 @@
 #include <QSet>
 #include <QStandardPaths>
 #include <QStatusBar>
+#include <QEvent>
+#include <QRegularExpression>
 #include <QApplication>
 #include <QLineEdit>
 #include <QPalette>
@@ -538,6 +540,155 @@ void MainWindow::createHelpMenu() {
                 .arg(QString::fromLatin1(qVersion()))
                 .arg(pluginCount()));
     });
+}
+
+// ---------------------------------------------------------------- lista de funções e mapa do documento
+
+namespace {
+
+// Definição de função, aproximada. C/C++, Java, C# e JavaScript: "tipo nome(...) {" na mesma linha.
+// Python: "def nome" e "class nome". Outras linguagens não têm lista.
+const QString kCLikeFunction = QStringLiteral(
+    R"(^[ \t]*[A-Za-z_][\w:<>,\*&\[\] ~]*?[ \t\*&]([A-Za-z_~][\w:]*)[ \t]*\([^;{}]*\)[ \t]*(?:const[ \t]*)?\{)");
+const QString kPythonFunction = QStringLiteral(
+    R"(^[ \t]*(?:async[ \t]+)?def[ \t]+([A-Za-z_]\w*)|^[ \t]*class[ \t]+([A-Za-z_]\w*))");
+
+struct FoundFunction {
+    QString name;
+    int line;  // 0 a n-1
+};
+
+QList<FoundFunction> findFunctions(const QString& lexer, const QString& source) {
+    static const QSet<QString> keywords{QStringLiteral("if"),     QStringLiteral("for"),    QStringLiteral("while"),
+                                        QStringLiteral("switch"), QStringLiteral("catch"),  QStringLiteral("return"),
+                                        QStringLiteral("else"),   QStringLiteral("do"),     QStringLiteral("new"),
+                                        QStringLiteral("delete"), QStringLiteral("throw"),  QStringLiteral("case"),
+                                        QStringLiteral("sizeof"), QStringLiteral("typeof")};
+    QList<FoundFunction> out;
+    const bool python = lexer == QLatin1String("python");
+    const bool clike = lexer == QLatin1String("cpp") || lexer == QLatin1String("cppnocase") ||
+                       lexer == QLatin1String("csharp") || lexer == QLatin1String("java") ||
+                       lexer == QLatin1String("javascript");
+    if (!python && !clike) return out;
+    const QRegularExpression re(python ? kPythonFunction : kCLikeFunction, QRegularExpression::MultilineOption);
+    int line = 0;
+    qsizetype last = 0;
+    QRegularExpressionMatchIterator it = re.globalMatch(source);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch m = it.next();
+        line += source.mid(last, m.capturedStart() - last).count(QLatin1Char('\n'));  // linhas até o achado
+        last = m.capturedStart();
+        QString name = m.captured(1);
+        if (name.isEmpty()) name = m.captured(2);
+        if (name.isEmpty() || keywords.contains(name)) continue;
+        out.append({name, line});
+    }
+    return out;
+}
+
+// Filtro da miniatura: o clique leva a linha clicada para o documento principal.
+class MapClickFilter : public QObject {
+public:
+    MapClickFilter(std::function<void(const QPoint&)> onClick, QObject* parent)
+        : QObject(parent), onClick_(std::move(onClick)) {}
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        if (event->type() == QEvent::MouseButtonPress) onClick_(static_cast<QMouseEvent*>(event)->pos());
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    std::function<void(const QPoint&)> onClick_;
+};
+
+}  // namespace
+
+void MainWindow::createFunctionList() {
+    funcDock_ = new QDockWidget(tr("Function List"), this);
+    funcDock_->setObjectName(QStringLiteral("functionList"));
+    funcList_ = new QListWidget(funcDock_);
+    funcDock_->setWidget(funcList_);
+    addDockWidget(Qt::RightDockWidgetArea, funcDock_);
+    funcDock_->hide();
+    funcTimer_ = new QTimer(this);
+    funcTimer_->setSingleShot(true);
+    funcTimer_->setInterval(400);
+    connect(funcTimer_, &QTimer::timeout, this, [this]() { refreshFunctionList(); });
+    connect(funcList_, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
+        ScintillaEditBase* e = currentEditor();
+        if (!e || !item->data(Qt::UserRole).isValid()) return;
+        e->send(SCI_GOTOLINE, static_cast<uintptr_t>(item->data(Qt::UserRole).toInt()), 0);
+        e->setFocus();
+    });
+}
+
+void MainWindow::setFunctionListVisible(bool on) {
+    if (!funcDock_) return;
+    funcDock_->setVisible(on);
+    refreshFunctionList();
+}
+
+// Refaz a lista com as funções do documento da aba atual (documentos grandes não têm lista).
+void MainWindow::refreshFunctionList() {
+    if (!funcDock_ || funcDock_->isHidden() || !funcList_) return;
+    funcList_->clear();
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    if (e->send(SCI_GETLENGTH, 0, 0) > 5 * 1024 * 1024) {
+        funcList_->addItem(tr("The document is too large for the function list."));
+        return;
+    }
+    char lexer[64] = {0};
+    e->send(SCI_GETLEXERLANGUAGE, 0, reinterpret_cast<intptr_t>(lexer));
+    const QList<FoundFunction> found =
+        findFunctions(QString::fromLatin1(lexer), QString::fromUtf8(documentText(e).c_str()));
+    if (found.isEmpty()) {
+        funcList_->addItem(tr("No functions found (or no function list for this language)."));
+        return;
+    }
+    for (const FoundFunction& f : found) {
+        QListWidgetItem* item = new QListWidgetItem(QStringLiteral("%1  (%2)").arg(f.name).arg(f.line + 1));
+        item->setData(Qt::UserRole, f.line);
+        funcList_->addItem(item);
+    }
+}
+
+// Miniatura do documento (Exibir > Document Map). Compartilha o texto da aba atual; clique leva à linha.
+void MainWindow::createDocumentMap() {
+    mapDock_ = new QDockWidget(tr("Document Map"), this);
+    mapDock_->setObjectName(QStringLiteral("documentMap"));
+    docMap_ = new ScintillaEditBase(mapDock_);
+    for (int margin = 0; margin < 3; ++margin) docMap_->send(SCI_SETMARGINWIDTHN, static_cast<uintptr_t>(margin), 0);
+    docMap_->send(SCI_SETZOOM, static_cast<uintptr_t>(-10), 0);  // miniatura: fonte bem menor
+    docMap_->send(SCI_SETREADONLY, 1, 0);
+    mapDock_->setWidget(docMap_);
+    addDockWidget(Qt::RightDockWidgetArea, mapDock_);
+    mapDock_->hide();
+    auto onClick = [this](const QPoint& p) {
+        ScintillaEditBase* main = currentEditor();
+        if (!main || !docMap_) return;
+        const intptr_t pos = docMap_->send(SCI_POSITIONFROMPOINT, static_cast<uintptr_t>(p.x()), p.y());
+        const intptr_t line = docMap_->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(pos), 0);
+        main->send(SCI_GOTOLINE, static_cast<uintptr_t>(line), 0);
+    };
+    auto* filter = new MapClickFilter(onClick, docMap_);
+    docMap_->installEventFilter(filter);
+    docMap_->viewport()->installEventFilter(filter);
+}
+
+void MainWindow::setDocumentMapVisible(bool on) {
+    if (!mapDock_) return;
+    mapDock_->setVisible(on);
+    if (on) syncDocumentMap();
+}
+
+// A miniatura mostra o documento da aba atual (o mesmo texto, com o estilo próprio da miniatura).
+void MainWindow::syncDocumentMap() {
+    if (!docMap_) return;
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    docMap_->send(SCI_SETDOCPOINTER, 0, e->send(SCI_GETDOCPOINTER, 0, 0));
 }
 
 // ---------------------------------------------------------------- painéis de projeto e margem de alterações
@@ -1124,6 +1275,17 @@ void MainWindow::createViewExtras() {
     changeMargin->setCheckable(true);
     changeMargin->setChecked(QSettings("Quill", "Quill").value("changeMargin", false).toBool());
     connect(changeMargin, &QAction::toggled, this, [this](bool on) { setChangeMargin(on); });
+    QAction* functionList = view->addAction(tr("Function List"));
+    functionList->setCheckable(true);
+    connect(functionList, &QAction::toggled, this, [this](bool on) { setFunctionListVisible(on); });
+    QAction* switchFunctions = view->addAction(tr("Switch to Function List"));
+    connect(switchFunctions, &QAction::triggered, this, [this]() {
+        setFunctionListVisible(true);
+        funcList_->setFocus();
+    });
+    QAction* documentMap = view->addAction(tr("Document Map"));
+    documentMap->setCheckable(true);
+    connect(documentMap, &QAction::toggled, this, [this](bool on) { setDocumentMapVisible(on); });
     act(tr("File Browser"), [this](bool on) { fileBrowser_->setVisible(on); }, true);
     act(tr("Switch to File Browser"), [this]() {
         fileBrowser_->show();

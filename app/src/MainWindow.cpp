@@ -48,6 +48,7 @@ bool isLargeDocument(ScintillaEditBase* e) {
 #include <QClipboard>
 #include <QDockWidget>
 #include <QListWidget>
+#include <QTimer>
 #include <QGuiApplication>
 
 MainWindow* g_hostInstance = nullptr;
@@ -110,6 +111,8 @@ MainWindow::MainWindow(QWidget* parent)
     connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
         updateStatus();
         refreshDocList();
+        refreshFunctionList();
+        syncDocumentMap();
         if (index >= 0) notifyPlugins(NPPN_BUFFERACTIVATED, static_cast<uintptr_t>(index));
     });
     connect(tabs_->tabBar(), &QTabBar::tabMoved, this, [this](int, int) { notifyPlugins(NPPN_DOCORDERCHANGED); });
@@ -170,6 +173,8 @@ void MainWindow::createMenus() {
     createLanguageMenu();
     createDockPanels();
     createProjectPanels();
+    createFunctionList();
+    createDocumentMap();
     createExtraPanels();
     createExtraMenus();
     createToolsAndMacroMenus();
@@ -608,6 +613,7 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
             const intptr_t line = editor->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(n->position), 0);
             if (lines.size() < 100000) lines.insert(line);
             editor->send(SCI_MARKERADD, static_cast<uintptr_t>(line), 25);  // margem de alterações: amarelo
+            if (funcTimer_ && funcDock_ && !funcDock_->isHidden()) funcTimer_->start();  // lista de funções
         } else if (static_cast<int>(n->nmhdr.code) == SCN_CHARADDED) {
             const int minLen = QSettings("Quill", "Quill").value("autoCompleteMin", 0).toInt();
             const intptr_t pos = editor->send(SCI_GETCURRENTPOS, 0, 0);

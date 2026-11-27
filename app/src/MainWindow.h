@@ -245,6 +245,17 @@ private:
     void configureChangeMargin(ScintillaEditBase* e, bool on);
     void markSavedChanges(ScintillaEditBase* e);
     void clearChangeHistory(ScintillaEditBase* e);
+    void createFunctionList();
+    void refreshFunctionList();
+    void setFunctionListVisible(bool on);
+    void createDocumentMap();
+    void setDocumentMapVisible(bool on);
+    void syncDocumentMap();
+    QDockWidget* funcDock_ = nullptr;
+    QListWidget* funcList_ = nullptr;
+    QTimer* funcTimer_ = nullptr;        // atualiza a lista depois de uma pausa na digitação
+    QDockWidget* mapDock_ = nullptr;
+    ScintillaEditBase* docMap_ = nullptr;  // miniatura do documento da aba atual (mesmo texto)
     QWidget* incBar_ = nullptr;   // barra de busca incremental (criada na primeira vez)
     intptr_t incStart_ = 0;       // onde a busca incremental começa
     void splitLongLines();

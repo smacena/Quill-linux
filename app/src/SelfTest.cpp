@@ -5,6 +5,7 @@
 
 #include <QAction>
 #include <QDockWidget>
+#include <QListWidget>
 #include <QLineEdit>
 #include <QToolBar>
 #include <QCoreApplication>
@@ -1102,6 +1103,27 @@ int runSelfTest() {
         newline.text = "\\n";
         newline.extended = true;
         check(FindOps::countMatches(rx, newline) == 1, "modo estendido entende \\n");
+    }
+
+    // Lista de funções (C/C++) e mapa do documento (mostra o documento da aba atual).
+    {
+        writeBytes(d + "/funcoes.cpp", "int main(int argc) {\n  return 0;\n}\n\nvoid ajuda() {\n}\n");
+        check(w.openFile(d + "/funcoes.cpp"), "abrir arquivo C++ para a lista de funções");
+        w.triggerAction("Function List");
+        QDockWidget* fdock = w.findChild<QDockWidget*>(QStringLiteral("functionList"));
+        QListWidget* flist = fdock ? fdock->findChild<QListWidget*>() : nullptr;
+        check(flist && !fdock->isHidden() && flist->count() == 2, "lista de funções mostra as duas funções");
+        w.triggerAction("Function List");
+        check(fdock && fdock->isHidden(), "lista de funções fecha pelo menu");
+
+        w.triggerAction("Document Map");
+        QDockWidget* mdock = w.findChild<QDockWidget*>(QStringLiteral("documentMap"));
+        ScintillaEditBase* map = mdock ? mdock->findChild<ScintillaEditBase*>() : nullptr;
+        check(map && !mdock->isHidden() &&
+                  map->send(SCI_GETDOCPOINTER, 0, 0) == w.currentEditor()->send(SCI_GETDOCPOINTER, 0, 0),
+              "mapa do documento mostra o documento da aba atual");
+        w.triggerAction("Document Map");
+        w.closeTab(w.tabCount() - 1);
     }
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
