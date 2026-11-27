@@ -325,7 +325,7 @@ void MainWindow::toggleControlCharsView() {
 }
 
 // Preferências: as páginas que o Quill já aplica (geral, edição, indentação, barra de abas e régua).
-void MainWindow::showPreferences() {
+void MainWindow::showPreferences(const QString& page) {
     QDialog dialog(this);
     dialog.setWindowTitle(tr("Preferences"));
     QListWidget* pages = new QListWidget;
@@ -481,6 +481,20 @@ void MainWindow::showPreferences() {
     miscLayout->addRow(statusOn);
     addPage(tr("Miscellaneous"), misc);
 
+    QCheckBox* darkMode = new QCheckBox(tr("Dark colours for the interface (the editor colours come from the theme)"));
+    darkMode->setChecked(settings.value("darkMode", false).toBool());
+    QWidget* dark = new QWidget;
+    QVBoxLayout* darkLayout = new QVBoxLayout(dark);
+    darkLayout->addWidget(darkMode);
+    darkLayout->addStretch();
+    addPage(tr("Dark Mode"), dark);
+
+    if (!page.isEmpty()) {
+        for (int i = 0; i < pages->count(); ++i) {
+            if (pages->item(i)->text() == page) pages->setCurrentRow(i);
+        }
+    }
+
     QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     QHBoxLayout* top = new QHBoxLayout;
     top->addWidget(pages, 1);
@@ -526,6 +540,8 @@ void MainWindow::showPreferences() {
     settings.setValue("braceHighlight", braces->isChecked());
     settings.setValue("highlightLimitMB", highlightLimit->value());
     settings.setValue("autoCompleteMin", autoMin->value());
+    settings.setValue("darkMode", darkMode->isChecked());
+    applyDarkMode(darkMode->isChecked());
     settings.setValue("toolbarVisible", toolbarOn->isChecked());
     settings.setValue("toolbarIconSize", iconSize->value());
     setToolBarIconSize(iconSize->value());
@@ -785,10 +801,36 @@ void MainWindow::commentLines(bool comment) {
 }
 
 // Comentário de bloco em volta da seleção. Só desfaz se a seleção começa e termina com os marcadores.
+// Editar > Definir comentário de bloco: abertura e fechamento para a linguagem do documento.
+void MainWindow::setBlockComment() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const std::string lexer = lexerNameOf(e);
+    const CommentTokens current = commentTokensFor(lexer);
+    bool ok = false;
+    const QString open = QInputDialog::getText(this, tr("Block Comment"), tr("Block comment start:"),
+                                               QLineEdit::Normal, QString::fromUtf8(current.open), &ok);
+    if (!ok) return;
+    const QString close = QInputDialog::getText(this, tr("Block Comment"), tr("Block comment end:"),
+                                                QLineEdit::Normal, QString::fromUtf8(current.close), &ok);
+    if (!ok) return;
+    customComment_[lexer] = open.toStdString() + "\n" + close.toStdString();
+}
+
 void MainWindow::commentStream(bool comment) {
     ScintillaEditBase* e = currentEditor();
     if (!e) return;
-    const CommentTokens t = commentTokensFor(lexerNameOf(e));
+    const std::string lexer = lexerNameOf(e);
+    CommentTokens t = commentTokensFor(lexer);
+    // Comentário de bloco definido pelo usuário: "abertura\nfechamento".
+    std::string custom[2];
+    if (const auto found = customComment_.find(lexer); found != customComment_.end()) {
+        const size_t split = found->second.find('\n');
+        custom[0] = found->second.substr(0, split);
+        custom[1] = split == std::string::npos ? std::string() : found->second.substr(split + 1);
+        t.open = custom[0].c_str();
+        t.close = custom[1].c_str();
+    }
     if (t.open[0] == '\0') return;
     const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
     const intptr_t en = e->send(SCI_GETSELECTIONEND, 0, 0);

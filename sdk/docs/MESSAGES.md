@@ -1409,7 +1409,7 @@ Return the number of wchar_t copied/to copy
 
 ### `NPPM_CREATELEXER`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `void* NPPM_CREATELEXER(0, const wchar_t* lexer_name)`
 
 Get the ILexer pointer created by Lexilla. Call the lexilla "CreateLexer()" function to allow plugins to set the lexer for a Scintilla instance created by NPPM_CREATESCINTILLAHANDLE.

@@ -4,6 +4,8 @@
 #include "SelfTest.h"
 
 #include <QAction>
+#include <QLineEdit>
+#include <QToolBar>
 #include <QCoreApplication>
 #include <QDir>
 #include <QClipboard>
@@ -1026,6 +1028,24 @@ int runSelfTest() {
               "arquivo acima do limite de realce abre sem cor de sintaxe");
         w.closeTab(w.tabCount() - 1);
         settings.remove("highlightLimitMB");
+    }
+
+    // Busca incremental: a barra procura enquanto o texto é digitado. NPPM_CREATELEXER devolve o lexer.
+    {
+        ScintillaEditBase* inc = w.newDocument();
+        inc->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("uma palavra dois tres"));
+        inc->send(SCI_GOTOPOS, 0, 0);
+        check(w.triggerAction("Incremental Search"), "busca incremental existe no menu");
+        QToolBar* bar = w.findChild<QToolBar*>(QStringLiteral("incrementalSearch"));
+        QLineEdit* edit = bar ? bar->findChild<QLineEdit*>() : nullptr;
+        check(bar && !bar->isHidden() && edit, "a barra de busca incremental aparece");
+        if (edit) {
+            edit->setText(QStringLiteral("dois"));
+            check(inc->send(SCI_GETSELECTIONSTART, 0, 0) == 12, "busca incremental seleciona o texto digitado");
+            bar->hide();
+        }
+        check(quill_host_send_message(nullptr, NPPM_CREATELEXER, 0, reinterpret_cast<intptr_t>("cpp")) != 0,
+              "NPPM_CREATELEXER devolve o lexer pelo nome");
     }
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);

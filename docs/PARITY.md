@@ -89,9 +89,9 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_EDIT_BLANKLINEABOVECURRENT`
 - [x] `IDM_EDIT_BLANKLINEBELOWCURRENT`
 - [~] `IDM_EDIT_BLOCK_COMMENT` (linguagens da tabela de comentários)
-- [ ] `IDM_EDIT_BLOCK_COMMENT_SET`
+- [x] `IDM_EDIT_BLOCK_COMMENT_SET` (Editar > Definir comentário de bloco)
 - [~] `IDM_EDIT_BLOCK_UNCOMMENT` (linguagens da tabela de comentários)
-- [ ] `IDM_EDIT_CHANGESEARCHENGINE`
+- [x] `IDM_EDIT_CHANGESEARCHENGINE` (Editar > Alterar mecanismo de busca; abre a página em Preferências)
 - [~] `IDM_EDIT_CHAR_PANEL`
 - [x] `IDM_EDIT_CLEARREADONLYFORALLDOCS`
 - [~] `IDM_EDIT_CLIPBOARDHISTORY_PANEL`
@@ -198,7 +198,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_SEARCH_DELETEUNMARKEDLINES`
 - [x] `IDM_SEARCH_FIND`
 - [~] `IDM_SEARCH_FINDCHARINRANGE`
-- [ ] `IDM_SEARCH_FINDINCREMENT`
+- [x] `IDM_SEARCH_FINDINCREMENT` (Pesquisar > Busca incremental, Ctrl+Alt+I)
 - [~] `IDM_SEARCH_FINDINFILES`
 - [x] `IDM_SEARCH_FINDNEXT`
 - [x] `IDM_SEARCH_FINDPREV`
@@ -704,7 +704,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] **Autocompletar**: `IDD_PREFERENCE_SUB_AUTOCOMPLETION` (número mínimo de caracteres; só palavras do documento). Ativar; por palavra, por função ou ambos; aceitar com Tab ou Enter; número mínimo de caracteres; ignorar números; fechar automaticamente colchetes, chaves, parênteses, aspas e tags
 - [~] **Backup**: `IDD_PREFERENCE_SUB_BACKUP` (ver seção 7)
 - [ ] **Vinculação na nuvem**: `IDD_PREFERENCE_SUB_CLOUD_LINK` (pasta sincronizada para as configurações) [A]
-- [ ] **Modo escuro**: `IDD_PREFERENCE_SUB_DARKMODE`
+- [~] **Modo escuro**: `IDD_PREFERENCE_SUB_DARKMODE` (cores escuras da interface; as cores do editor vêm do tema)
 - [~] **Diretório padrão**: `IDD_PREFERENCE_SUB_DEFAULTDIRECTORY` (abrir e salvar)
 - [~] **Delimitadores**: `IDD_PREFERENCE_SUB_DELIMITER` (seleção por palavra)
 - [~] **Margem, borda e régua**: `IDD_PREFERENCE_SUB_MARGING_BORDER_EDGE`
@@ -756,7 +756,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] Dobra de código pela margem, com níveis (`FOLD_1..8`, `UNFOLD_1..8`)
 - [x] Números de linha
 - [~] Mostrar espaços, fim de linha e todos os caracteres
-- [ ] Zoom com Ctrl + roda do mouse (confirmado: `Ctrl+Mouse Wheel`)
+- [x] Zoom com Ctrl + roda do mouse (confirmado: `Ctrl+Mouse Wheel`)
 - [~] Quebra de linha com símbolo
 - [~] Régua e borda de largura (`IDD_PREFERENCE_SUB_MARGING_BORDER_EDGE`)
 - [~] Caracteres de palavra e delimitadores de seleção (`IDD_PREFERENCE_SUB_DELIMITER`; aplicados a todos os documentos; sem o aviso `IDD_STATIC_WORDCHAR_WARNING`)
@@ -771,7 +771,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [x] Localizar e substituir em uma janela só (`IDD_FIND_REPLACE_DLG`), com modos de localizar, substituir, em arquivos e marcar
 - [~] Localizar em arquivos: filtros, pastas, recursivo e painel de resultados
 - [~] Localizar tudo, com contagem de ocorrências
-- [ ] Busca incremental ao digitar
+- [x] Busca incremental ao digitar (Enter: próximo; Shift+Enter: anterior; Esc: fecha)
 - [ ] Busca estendida: `\n`, `\r`, `\t`, `\0`, `\d`, `\x`, `\u` (confirmado em `FindReplaceDlg.cpp`)
 - [ ] Opção para `.` casar quebra de linha (confirmado: `. matches newline`)
 - [~] Pesquisar a seleção na web (`IDM_SEARCH_SEARCHONINTERNET`) e escolher o mecanismo (`IDD_PREFERENCE_SUB_SEARCHENGINE`)
@@ -925,9 +925,9 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 - [x] Detecção automática de codificação (uchardet)
 - [ ] Reabrir o arquivo com outra codificação, sem converter o conteúdo
-- [ ] Converter o texto para outra codificação e salvar
+- [~] Converter o texto para outra codificação e salvar (Formatar > Converter para; salvar depois)
 - [ ] Codificação padrão de novo documento (`IDD_PREFERENCE_SUB_NEWDOCUMENT`)
-- [ ] Fim de linha: Windows (CRLF), Unix (LF) e Mac (CR), com conversão
+- [x] Fim de linha: Windows (CRLF), Unix (LF) e Mac (CR), com conversão
 - [x] Mostrar a codificação e o fim de linha na barra de status
 - [ ] Lista completa de codificações: seção 11a
 
@@ -1017,7 +1017,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_ALLOCATEINDICATOR`
 - [~] `NPPM_ALLOCATEMARKER`
 - [ ] `NPPM_ALLOCATESUPPORTED_DEPRECATED`
-- [ ] `NPPM_CREATELEXER`
+- [x] `NPPM_CREATELEXER` (nome do lexer em UTF-8; devolve o lexer do Lexilla)
 - [ ] `NPPM_CREATESCINTILLAHANDLE`
 - [ ] `NPPM_DARKMODESUBCLASSANDTHEME`
 - [ ] `NPPM_DECODESCI`
@@ -1329,11 +1329,11 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 
 ## 16. Atualização e instalação
 
-- [ ] Verificar nova versão nas GitHub Releases, sem instalar sozinho [A] (decidido; equivale ao WinGup)
-- [ ] Desativar a atualização automática (`disableNppAutoUpdate.xml`)
+- [~] Verificar nova versão nas GitHub Releases, sem instalar sozinho [A] (decidido; equivale ao WinGup)
+- [x] Desativar a atualização automática (`disableNppAutoUpdate.xml`) (o Quill não se atualiza sozinho)
 - [~] Instalação para o usuário, sem root, e instalação para o sistema [A]
 - [ ] Instalador: NSIS (`nppSetup.nsi`) e MSI (`msi/`) viram AppImage e `.deb` no Linux [A]
-- [ ] Modo portátil (seção 14)
+- [~] Modo portátil (seção 14) (`-settingsDir`)
 
 
 ## 17. Integração com o sistema
@@ -1342,8 +1342,8 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [x] Associação de tipos de arquivo pelo sistema: arquivo `.desktop` e tipos MIME [A] (decidido)
 - [n/a] Substituir o Bloco de Notas (decidido: fora do escopo)
 - [x] Abrir a pasta do arquivo no gerenciador de arquivos (equivalente ao Explorer, comandos da seção 2) [A]
-- [ ] Abrir o arquivo no navegador (itens de navegador da seção 2) [A]
-- [ ] Impressão, com diálogo do sistema e cabeçalho e rodapé (`ScintillaComponent/Printer.cpp`) [A]
+- [x] Abrir o arquivo no navegador (itens de navegador da seção 2) [A]
+- [~] Impressão, com diálogo do sistema (sem cabeçalho e rodapé) (`ScintillaComponent/Printer.cpp`) [A]
 - [x] Executar comandos externos e abrir arquivos pelo sistema (`ShellExecute`) [A]
 - [~] Notificações do sistema [A]
 
@@ -1355,7 +1355,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [ ] Caixa de valor (`IDD_VALUE_DLG`)
 - [ ] Caixa de botões para escolhas (`IDD_BUTTON_DLG`)
 - [ ] Caixa de entrada de texto para inserção (`IDD_INSERT_INPUT_TEXT`)
-- [ ] Informações de depuração e de sistema (`IDD_DEBUGINFOBOX`)
+- [~] Informações de depuração e de sistema (`IDD_DEBUGINFOBOX`) (versões e plugins; sem dados do sistema)
 
 
 ## 19. Testes e qualidade

@@ -10,6 +10,8 @@
 
 #include <string>
 
+#include "ILexer.h"
+#include "Lexilla.h"
 #include "MainWindow.h"
 #include "PluginInterface.h"
 #include "QuillPluginKit.h"
@@ -260,6 +262,8 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
         case NPPM_SHOWDOCLIST:
             w->setDocListVisible(lParam != 0);
             return TRUE;
+        case NPPM_CREATELEXER:  // o lexer do Lexilla pelo nome (UTF-8); o plugin o aplica com SCI_SETILEXER
+            return reinterpret_cast<intptr_t>(CreateLexer(reinterpret_cast<const char*>(lParam)));
         case NPPM_SETLINENUMBERWIDTHMODE:
             w->setLineNumberWidthDynamic(lParam == LINENUMWIDTH_DYNAMIC);
             return TRUE;

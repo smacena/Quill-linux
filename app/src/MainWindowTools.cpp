@@ -49,6 +49,11 @@
 #include <QSet>
 #include <QStandardPaths>
 #include <QStatusBar>
+#include <QApplication>
+#include <QLineEdit>
+#include <QPalette>
+#include <QShortcut>
+#include <QStyleFactory>
 #include <QTableWidgetItem>
 #include <QVBoxLayout>
 #include <QUrl>
@@ -533,6 +538,76 @@ void MainWindow::createHelpMenu() {
                 .arg(QString::fromLatin1(qVersion()))
                 .arg(pluginCount()));
     });
+}
+
+// ---------------------------------------------------------------- aparência e busca incremental
+
+// Cores escuras da interface (Preferências > Modo escuro). As cores do editor continuam vindo do tema.
+void MainWindow::applyDarkMode(bool on) {
+    if (!on) {
+        QApplication::setPalette(QPalette());
+        return;
+    }
+    QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+    const QColor back(45, 45, 48);
+    const QColor text(230, 230, 230);
+    QPalette p;
+    p.setColor(QPalette::Window, back);
+    p.setColor(QPalette::WindowText, text);
+    p.setColor(QPalette::Base, QColor(30, 30, 30));
+    p.setColor(QPalette::AlternateBase, back);
+    p.setColor(QPalette::Text, text);
+    p.setColor(QPalette::Button, back);
+    p.setColor(QPalette::ButtonText, text);
+    p.setColor(QPalette::ToolTipBase, back);
+    p.setColor(QPalette::ToolTipText, text);
+    p.setColor(QPalette::Highlight, QColor(38, 79, 120));
+    p.setColor(QPalette::HighlightedText, Qt::white);
+    p.setColor(QPalette::Disabled, QPalette::Text, Qt::gray);
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, Qt::gray);
+    QApplication::setPalette(p);
+}
+
+// Busca incremental: a barra procura enquanto o texto é digitado. Enter: próximo; Shift+Enter: anterior; Esc: fecha.
+void MainWindow::showIncrementalSearch() {
+    if (!incBar_) {
+        QToolBar* bar = new QToolBar(tr("Incremental Search Bar"), this);
+        bar->setObjectName(QStringLiteral("incrementalSearch"));
+        bar->setMovable(false);
+        QLineEdit* edit = new QLineEdit(bar);
+        edit->setPlaceholderText(tr("Incremental search"));
+        bar->addWidget(edit);
+        addToolBar(Qt::BottomToolBarArea, bar);
+        incBar_ = bar;
+        auto options = [edit]() {
+            FindOptions opts;
+            opts.text = edit->text().toUtf8().toStdString();
+            return opts;
+        };
+        connect(edit, &QLineEdit::textChanged, this, [this, options]() {
+            ScintillaEditBase* e = currentEditor();
+            if (!e) return;
+            e->send(SCI_SETSEL, static_cast<uintptr_t>(incStart_), incStart_);  // a busca recomeça do ponto inicial
+            FindOps::findNext(e, options());
+        });
+        connect(edit, &QLineEdit::returnPressed, this, [this, options]() {
+            ScintillaEditBase* e = currentEditor();
+            if (!e) return;
+            if (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) {
+                FindOps::findPrev(e, options());
+            } else {
+                FindOps::findNext(e, options());
+            }
+        });
+        QShortcut* close = new QShortcut(QKeySequence(Qt::Key_Escape), edit);
+        close->setContext(Qt::WidgetShortcut);
+        connect(close, &QShortcut::activated, bar, [bar]() { bar->hide(); });
+    }
+    if (ScintillaEditBase* e = currentEditor()) incStart_ = e->send(SCI_GETSELECTIONSTART, 0, 0);
+    incBar_->show();
+    QLineEdit* edit = incBar_->findChild<QLineEdit*>();
+    edit->setFocus();
+    edit->selectAll();
 }
 
 // ---------------------------------------------------------------- temas de estilo

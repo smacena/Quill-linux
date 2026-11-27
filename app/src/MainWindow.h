@@ -234,7 +234,12 @@ public:
     bool lineNumDynamic_ = false;
 private:
     void findInFiles();
-    void showPreferences();
+    void showPreferences(const QString& page = QString());  // página escolhida pelo título, se houver
+    void setBlockComment();
+    void applyDarkMode(bool on);
+    void showIncrementalSearch();
+    QWidget* incBar_ = nullptr;   // barra de busca incremental (criada na primeira vez)
+    intptr_t incStart_ = 0;       // onde a busca incremental começa
     void splitLongLines();
     void findCharacterInRange();
     QDockWidget* resultsDock_ = nullptr;

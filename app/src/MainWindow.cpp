@@ -177,6 +177,7 @@ void MainWindow::createMenus() {
     g_hostInstance = this;
     createViewExtras();
     applySavedShortcuts();  // depois dos menus: os atalhos guardados substituem os padrões
+    applyDarkMode(QSettings("Quill", "Quill").value("darkMode", false).toBool());
     setAcceptDrops(true);
     watcher_ = new QFileSystemWatcher(this);
     connect(watcher_, &QFileSystemWatcher::fileChanged, this, &MainWindow::onFileChanged);
@@ -329,6 +330,7 @@ void MainWindow::createSearchMenu() {
     act(tr("Find in Files..."), QKeySequence(), [this]() { findInFiles(); });
     act(tr("Find Characters in Range..."), QKeySequence(), [this]() { findCharacterInRange(); });
     act(tr("Mark..."), QKeySequence(), [this]() { markWithDialog(); });
+    act(tr("Incremental Search"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_I), [this]() { showIncrementalSearch(); });
     act(tr("Focus on Found Results"), QKeySequence(), [this]() {
         resultsDock_->show();
         resultsDock_->raise();
@@ -480,6 +482,10 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     connect(blockComment, &QAction::triggered, this, [this]() { commentLines(true); });
     QAction* blockUncomment = edit->addAction(tr("Block Uncomment"));
     connect(blockUncomment, &QAction::triggered, this, [this]() { commentLines(false); });
+    QAction* setComment = edit->addAction(tr("Set Block Comment..."));
+    connect(setComment, &QAction::triggered, this, [this]() { setBlockComment(); });
+    QAction* changeEngine = edit->addAction(tr("Change Search Engine..."));
+    connect(changeEngine, &QAction::triggered, this, [this]() { showPreferences(tr("Search Engine")); });
     QAction* streamCommentAction = edit->addAction(tr("Stream Comment"));
     connect(streamCommentAction, &QAction::triggered, this, [this]() { commentStream(true); });
     QAction* streamUncommentAction = edit->addAction(tr("Stream Uncomment"));
