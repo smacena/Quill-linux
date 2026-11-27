@@ -4,6 +4,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
+#include "menuCmdID.h"
 
 #include <cstdlib>
 #include <functional>
@@ -26,6 +27,14 @@ struct Row {
 
 const Row kRows[] = {
 #include "NppMenuLayout.inc"
+};
+
+struct IdmRow {
+    int idm;
+    const char* quill;
+};
+const IdmRow kIdm[] = {
+#include "NppMenuLayoutCommands.inc"
 };
 
 QString plain(const QString& s) { return QString(s).remove('&'); }
@@ -62,6 +71,12 @@ void MainWindow::applyNppMenuLayout() {
         if (!top->menu() || skipped(top->text())) continue;
         tops.insert(plain(top->text()), top->menu());
         collect(top->menu(), plain(top->text()));
+    }
+
+    // Comando do Notepad++ (IDM_) -> ação, para NPPM_MENUCOMMAND.
+    idmActions_.clear();
+    for (const IdmRow& r : kIdm) {
+        if (QAction* a = byPath.value(QString::fromUtf8(r.quill))) idmActions_.insert(r.idm, a);
     }
 
     // 2. Menus do Notepad++ e o que no Quill tem outro título.

@@ -17,12 +17,13 @@
 namespace {
 
 NppData g_nppData;
-constexpr int kCount = 8;
+constexpr int kCount = 9;
 FuncItem g_funcs[kCount];
 
 int g_markerAdded = -1;
 int g_markerRemoved = -1;
 int g_markerChanged = -1;
+int g_indicator = -1;  // diferença dentro da linha
 
 std::vector<std::string> splitLines(const std::string& text) {
     std::vector<std::string> lines;
@@ -127,6 +128,49 @@ std::string titleOf(int index) {
     return path.empty() ? "Untitled " + std::to_string(index + 1) : path;
 }
 
+int ensureIndicator() {
+    if (g_indicator < 0) {
+        int id = 0;
+        SendMessage(g_nppData._nppHandle, NPPM_ALLOCATEINDICATOR, 1, reinterpret_cast<LPARAM>(&id));
+        g_indicator = id > 0 ? id : 20;
+    }
+    return g_indicator;
+}
+
+void clearIndicator(HWND view) {
+    if (g_indicator < 0) return;
+    qp::sci(view, SCI_SETINDICATORCURRENT, static_cast<WPARAM>(g_indicator));
+    qp::sci(view, SCI_INDICATORCLEARRANGE, 0, qp::sci(view, SCI_GETLENGTH));
+}
+
+// Dentro de cada par de linhas alteradas, destaca só o trecho do meio (o que sobra sem o início e o fim iguais).
+void markInline(HWND view, const std::vector<std::string>& mine, const std::vector<std::string>& other, int start, bool isA, const std::vector<Hunk>& hunks) {
+    const int indicator = ensureIndicator();
+    qp::sci(view, SCI_INDICSETSTYLE, static_cast<WPARAM>(indicator), INDIC_STRAIGHTBOX);
+    qp::sci(view, SCI_INDICSETFORE, static_cast<WPARAM>(indicator), isA ? 0x4040FF : 0x30B030);
+    qp::sci(view, SCI_INDICSETALPHA, static_cast<WPARAM>(indicator), 110);
+    qp::sci(view, SCI_SETINDICATORCURRENT, static_cast<WPARAM>(indicator));
+    (void)start;
+    for (const Hunk& h : hunks) {
+        if (h.aCount == 0 || h.bCount == 0) continue;
+        const int pairs = std::min(h.aCount, h.bCount);
+        for (int k = 0; k < pairs; ++k) {
+            const std::string& a = isA ? mine[static_cast<size_t>(h.aStart + k)] : other[static_cast<size_t>(h.aStart + k)];
+            const std::string& b = isA ? other[static_cast<size_t>(h.bStart + k)] : mine[static_cast<size_t>(h.bStart + k)];
+            size_t pre = 0;
+            while (pre < a.size() && pre < b.size() && a[pre] == b[pre]) ++pre;
+            size_t suf = 0;
+            while (suf < a.size() - pre && suf < b.size() - pre && a[a.size() - 1 - suf] == b[b.size() - 1 - suf]) ++suf;
+            const std::string& me = isA ? a : b;
+            const size_t len = me.size() - pre - suf;
+            if (len == 0) continue;
+            const int line = isA ? h.aStart + k : h.bStart + k;
+            const LRESULT lineStart = qp::sci(view, SCI_POSITIONFROMLINE, static_cast<WPARAM>(line));
+            qp::sci(view, SCI_INDICATORFILLRANGE, static_cast<WPARAM>(lineStart + static_cast<LRESULT>(pre)), static_cast<LPARAM>(len));
+        }
+    }
+}
+
 void report(const std::vector<Hunk>& hunks) {
     if (hunks.empty()) qp::message(g_nppData, "The texts are identical.", "Compare");
     else qp::message(g_nppData, std::to_string(hunks.size()) + " difference block(s) found.", "Compare");
@@ -160,9 +204,12 @@ void compareWithOpen() {
     const std::string textA = qp::allText(view);
     activate(second);
     const std::string textB = qp::allText(view);
-    const std::vector<Hunk> hunks = diffLines(splitLines(textA), splitLines(textB));
+    const std::vector<std::string> linesA = splitLines(textA), linesB = splitLines(textB);
+    const std::vector<Hunk> hunks = diffLines(linesA, linesB);
     defineMarkers(view);
     clearMarks(view);
+    clearIndicator(view);
+    markInline(view, linesB, linesA, 0, false, hunks);
     // O segundo documento (ativo agora) recebe as marcas de "só no segundo" e "alterado".
     for (const Hunk& h : hunks) {
         const bool changed = h.aCount > 0 && h.bCount > 0;
@@ -171,6 +218,8 @@ void compareWithOpen() {
     activate(first);
     defineMarkers(view);
     clearMarks(view);
+    clearIndicator(view);
+    markInline(view, linesA, linesB, 0, true, hunks);
     for (const Hunk& h : hunks) {
         const bool changed = h.aCount > 0 && h.bCount > 0;
         for (int k = 0; k < h.aCount; ++k) qp::sci(view, SCI_MARKERADD, static_cast<WPARAM>(h.aStart + k), changed ? g_markerChanged : g_markerRemoved);
@@ -210,8 +259,13 @@ void clearCompare() {
     for (int i = 0; i < total; ++i) {
         activate(i);
         clearMarks(view);
+        clearIndicator(view);
     }
     activate(back);
+    for (HWND v : {reinterpret_cast<HWND>(g_nppData._scintillaMainHandle), reinterpret_cast<HWND>(g_nppData._scintillaSecondHandle)}) {
+        clearMarks(v);
+        clearIndicator(v);
+    }
 }
 
 void jump(bool forward) {
@@ -236,6 +290,37 @@ void jump(bool forward) {
     }
 }
 
+// Lado a lado: o documento atual fica numa vista e o outro na segunda, com rolagem sincronizada.
+void compareSideBySide() {
+    if (openCount() < 2) {
+        qp::message(g_nppData, "Open a second document to compare.", "Compare");
+        return;
+    }
+    HWND main = reinterpret_cast<HWND>(g_nppData._scintillaMainHandle);
+    HWND second = reinterpret_cast<HWND>(g_nppData._scintillaSecondHandle);
+    const int first = currentIndex();
+    // Leva o outro documento para a segunda vista.
+    activate(openCount() - 1 == first ? first - 1 : openCount() - 1);
+    SendMessage(g_nppData._nppHandle, NPPM_MENUCOMMAND, 0, IDM_VIEW_GOTO_ANOTHER_VIEW);
+    SendMessage(g_nppData._nppHandle, NPPM_MENUCOMMAND, 0, IDM_VIEW_SYNSCROLLV);
+    const std::vector<std::string> a = splitLines(qp::allText(main));
+    const std::vector<std::string> b = splitLines(qp::allText(second));
+    const std::vector<Hunk> hunks = diffLines(a, b);
+    for (HWND v : {main, second}) {
+        defineMarkers(v);
+        clearMarks(v);
+        clearIndicator(v);
+    }
+    markInline(main, a, b, 0, true, hunks);
+    markInline(second, b, a, 0, false, hunks);
+    for (const Hunk& h : hunks) {
+        const bool changed = h.aCount > 0 && h.bCount > 0;
+        for (int k = 0; k < h.aCount; ++k) qp::sci(main, SCI_MARKERADD, static_cast<WPARAM>(h.aStart + k), changed ? g_markerChanged : g_markerRemoved);
+        for (int k = 0; k < h.bCount; ++k) qp::sci(second, SCI_MARKERADD, static_cast<WPARAM>(h.bStart + k), changed ? g_markerChanged : g_markerAdded);
+    }
+    report(hunks);
+}
+
 void nextDiff() { jump(true); }
 void prevDiff() { jump(false); }
 
@@ -247,7 +332,7 @@ FuncItem* funcs() {
     static bool ready = false;
     if (!ready) {
         const struct { const wchar_t* name; PFUNCPLUGINCMD func; } items[kCount] = {
-            {L"Compare with another document", compareWithOpen}, {L"Compare with the saved file", compareWithDisk},
+            {L"Compare with another document", compareWithOpen}, {L"Compare with the saved file", compareWithDisk}, {L"Compare side by side", compareSideBySide},
             {L"Next difference", nextDiff}, {L"Previous difference", prevDiff}, {L"Clear compare", clearCompare},
             {L"-SEPARATOR-", nullptr}, {L"About", about}, {L"-SEPARATOR-", nullptr}};
         for (int i = 0; i < kCount; ++i) qp::setItem(g_funcs[i], items[i].name, items[i].func);

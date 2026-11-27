@@ -241,11 +241,13 @@ public:
     void printNow();               // imprime na impressora padrão, sem janela
     void applyAccessibleNames();   // nomes para leitores de tela nos painéis e barras
     bool writeSessionXml(const QString& path, const QString& backupDir);
+    QHash<int, QAction*> idmActions_;
     bool pluginHideAll_ = false;
     QList<bool> pluginButtonHidden_;
     int pluginButtonCount_ = 0;
     void applySciKeys();
     static int sciCommandId(const QString& name);
+    QAction* idmAction(int idm) const { return idmActions_.value(idm); }  // comando IDM_ do Notepad++
     void orderMenuBar();           // File Edit Search View Encoding Language Settings Tools Macro Run Plugins Window ?
     void applyNppMenuLayout();                       // menus na estrutura e nos nomes do Notepad++
     static QString commandKey(const QAction* action);  // texto original do comando (antes dos nomes do Notepad++)

@@ -166,7 +166,7 @@ def match(path_stack, kind_text, idm):
     return bp if best >= 0.92 else None
 
 TOP_SKIP = {'language', 'plugins', 'window'}
-lines = []; unmatched = []; used = set()
+lines = []; unmatched = []; used = set(); IDM_ACTIONS = []
 stack = []
 skip_top = False
 for d, kind, text, idm in tree:
@@ -182,6 +182,7 @@ for d, kind, text, idm in tree:
         p = match(stack[:d - 1], text, idm)
         if p is None: unmatched.append('/'.join(norm(x) for x in stack[:d - 1]) + ' | ' + text + ' [' + idm + ']'); continue
         used.add(p)
+        IDM_ACTIONS.append((idm, p))
         if text.replace('&', '') == 'IE': text = '&Default Browser'  # sem Internet Explorer no Linux: o navegador padrão
         lines.append((d, 'I', text, p))
 
@@ -193,3 +194,14 @@ with open(out_path, 'w') as f:
         f.write('{%d, \'%s\', "%s", "%s"},\n' % (d, k, esc(t), esc(p)))
 sys.stderr.write('itens ligados: %d; sem equivalente: %d; ações do Quill usadas: %d de %d\n' % (sum(1 for l in lines if l[1] == 'I'), len(unmatched), len(used), len(quill)))
 open(out_path + '.unmatched.txt', 'w').write('\n'.join(unmatched))
+# IDM_ -> caminho da ação, para NPPM_MENUCOMMAND (só os IDM que o menuCmdID.h do SDK define)
+import os
+header = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sdk', 'include', 'menuCmdID.h')
+defined = set(re.findall(r'#define\s+(IDM_\w+)', open(header).read())) if os.path.exists(header) else set()
+with open(os.path.splitext(out_path)[0] + 'Commands.inc', 'w') as f:
+    f.write('// Gerado por tools/gen_menu_layout.py: comando do Notepad++ (IDM_) -> caminho da ação no Quill.\n')
+    seen = set()
+    for idm, path in IDM_ACTIONS:
+        if idm in defined and idm not in seen:
+            seen.add(idm)
+            f.write('{%s, "%s"},\n' % (idm, esc(path)))

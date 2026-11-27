@@ -38,6 +38,7 @@
 #include <QHeaderView>
 #include <QScrollBar>
 #include "Accessibility.h"
+#include "menuCmdID.h"
 #include "Hashes.h"
 #include <QTabBar>
 #include <QSpinBox>
@@ -970,6 +971,17 @@ int runSelfTest() {
     check(quill_host_send_message(nullptr, NPPM_ALLOCATESUPPORTED_DEPRECATED, 0, 0) == TRUE &&
               quill_host_send_message(nullptr, NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED, 0, 0) == TRUE,
           "mensagens obsoletas ALLOCATESUPPORTED e DESTROYSCINTILLAHANDLE respondem");
+    {   // NPPM_MENUCOMMAND com qualquer IDM_ do menu: aqui, "Duplicar linha" e "Maiúsculas".
+        ScintillaEditBase* mc = w.newDocument();
+        mc->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("abc"));
+        mc->send(SCI_SETSEL, 0, 3);
+        check(quill_host_send_message(nullptr, NPPM_MENUCOMMAND, 0, IDM_EDIT_UPPERCASE) == TRUE, "NPPM_MENUCOMMAND: IDM_EDIT_UPPERCASE");
+        check(mc->send(SCI_GETCHARAT, 0, 0) == 'A', "NPPM_MENUCOMMAND executa o comando de menu");
+        check(quill_host_send_message(nullptr, NPPM_MENUCOMMAND, 0, IDM_EDIT_DUP_LINE) == TRUE && mc->send(SCI_GETLINECOUNT, 0, 0) == 2,
+              "NPPM_MENUCOMMAND: IDM_EDIT_DUP_LINE duplica a linha");
+        w.markAllSavedForTests();
+        w.closeTab(w.tabCount() - 1);
+    }
     // Menu Executar: variáveis e comandos salvos.
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra outra"));
     m->send(SCI_GOTOPOS, 2, 0);
@@ -1243,6 +1255,15 @@ int runSelfTest() {
             first->send(SCI_GOTOLINE, 2, 0);
             check(pw.triggerAction("Previous difference") && first->send(SCI_LINEFROMPOSITION, first->send(SCI_GETCURRENTPOS, 0, 0), 0) == 1,
                   "Compare: 'Previous difference' volta à linha diferente");
+            {   // Diferença dentro da linha: só o trecho alterado é destacado (a letra "b" na posição 2).
+                ScintillaEditBase* cur = pw.currentEditor();
+                bool onB = false, onA = false;
+                for (int ind = 0; ind < 40; ++ind) {
+                    onB = onB || cur->send(SCI_INDICATORVALUEAT, static_cast<uintptr_t>(ind), 2) != 0;
+                    onA = onA || cur->send(SCI_INDICATORVALUEAT, static_cast<uintptr_t>(ind), 0) != 0;
+                }
+                check(onB && !onA, "Compare: destaca só o trecho alterado dentro da linha");
+            }
             check(pw.triggerAction("Clear compare"), "Compare: limpa as marcas");
             first->send(SCI_GOTOLINE, 0, 0);
             pw.triggerAction("Next difference");
@@ -1258,6 +1279,23 @@ int runSelfTest() {
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
             pw.markAllSavedForTests();
+        }
+        {   // Compare lado a lado: cada documento numa vista, com marcas nas duas.
+            MainWindow cw;
+            cw.loadPlugins(pluginDir.toStdString());
+            cw.makeHostInstance();
+            ScintillaEditBase* ca = cw.newDocument();
+            ca->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("um\ndois\ntres\n"));
+            ScintillaEditBase* cb = cw.newDocument();
+            cb->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("um\nDOIS\ntres\n"));
+            cw.activateIndex(0);
+            check(cw.triggerAction("Compare side by side"), "Compare lado a lado: comando existe");
+            ScintillaEditBase* other = cw.subEditorAt(0);
+            bool marked = false;
+            for (int mk = 0; mk < 32 && other; ++mk) marked = marked || (other->send(SCI_MARKERGET, 1, 0) & (1 << mk)) != 0;
+            check(other != nullptr && marked, "Compare lado a lado: o documento da segunda vista recebe marcas");
+            cw.markAllSavedForTests();
+            pw.makeHostInstance();
         }
         if (QFile::exists("/usr/bin/hunspell") && QFile::exists("/usr/share/hunspell/en_US.dic")) {  // Spell Check, se o Hunspell estiver instalado
             QSettings spell("Quill", "Quill");
