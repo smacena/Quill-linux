@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "PluginManager.h"
 
+#include <algorithm>
+
 #include <cctype>
 #include <dlfcn.h>
 
@@ -35,6 +37,9 @@ int PluginManager::loadFrom(const std::string& directory, void* nppHandle, void*
     int accepted = 0;
     for (const auto& entry : fs::directory_iterator(directory, ec)) {
         if (entry.path().extension() != ".so") continue;
+        const std::string fileName = entry.path().filename().string();
+        const bool already = std::any_of(plugins_.begin(), plugins_.end(), [&](const PluginEntry& p) { return p.file == fileName; });
+        if (already) continue;  // a pasta do usuário vem primeiro e vale mais que a do sistema
         void* lib = dlopen(entry.path().c_str(), RTLD_NOW | RTLD_LOCAL);
         if (!lib) continue;
 
@@ -60,6 +65,7 @@ int PluginManager::loadFrom(const std::string& directory, void* nppHandle, void*
 
         PluginEntry pe;
         pe.library = lib;
+        pe.file = fileName;
         const wchar_t* name = getName();
         for (const wchar_t* c = name; c && *c; ++c) pe.name.push_back(static_cast<char>(*c));
         pe.beNotified = beNotified;

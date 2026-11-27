@@ -199,6 +199,12 @@ void MainWindow::startPlugins() {
     const char* env = std::getenv("QUILL_PLUGIN_DIR");
     const QString dir = env ? QString::fromLocal8Bit(env) : QDir::homePath() + "/.local/share/quill/plugins";
     loadPlugins(dir.toStdString());
+    if (!env) {  // plugins que acompanham o Quill: instalados em share/quill/plugins (ou ao lado do build)
+        for (const char* relative : {"/../share/quill/plugins", "/../plugins-out"}) {
+            const QString bundled = QCoreApplication::applicationDirPath() + QLatin1String(relative);
+            if (QFileInfo(bundled).isDir()) loadPlugins(QFileInfo(bundled).absoluteFilePath().toStdString());
+        }
+    }
     notifyPlugins(NPPN_TBMODIFICATION);  // a barra de ferramentas já existe: plugins podem adicionar ícones
     notifyPlugins(NPPN_READY);
 }
@@ -1571,13 +1577,37 @@ void MainWindow::addPluginMenuItems() {
     if (!pluginsMenu_) pluginsMenu_ = menuBar()->addMenu(tr("&Plugins"));
     pluginsMenu_->clear();
     pluginCmdActions_.clear();
+    int nextCmd = 22000;  // faixa de comandos de plugin do Notepad++ (ID_PLUGINS_CMD)
     for (const PluginEntry& pe : plugins_->plugins()) {
         QMenu* sub = pluginsMenu_->addMenu(QString::fromStdString(pe.name));
         for (int i = 0; i < pe.funcCount; ++i) {
             FuncItem* item = &pe.funcs[i];
             QString text;
             for (int c = 0; c < menuItemSize && item->_itemName[c]; ++c) text.append(QChar(static_cast<uint>(item->_itemName[c])));
+            if (text == QLatin1String("-SEPARATOR-")) {  // a convenção do Notepad++ para a linha separadora
+                sub->addSeparator();
+                continue;
+            }
             QAction* a = new QAction(text, sub);
+            if (item->_init2Check) {
+                a->setCheckable(true);
+                a->setChecked(true);
+            }
+            if (item->_pShKey && item->_pShKey->_key != 0) {  // atalho: o código da tecla segue o do Windows (VK_)
+                const unsigned char vk = item->_pShKey->_key;
+                int key = 0;
+                if ((vk >= 0x30 && vk <= 0x39) || (vk >= 0x41 && vk <= 0x5A)) key = vk;
+                else if (vk >= 0x70 && vk <= 0x7B) key = Qt::Key_F1 + (vk - 0x70);
+                if (key != 0) {
+                    Qt::KeyboardModifiers mods;
+                    if (item->_pShKey->_isCtrl) mods |= Qt::ControlModifier;
+                    if (item->_pShKey->_isAlt) mods |= Qt::AltModifier;
+                    if (item->_pShKey->_isShift) mods |= Qt::ShiftModifier;
+                    a->setShortcut(QKeySequence(static_cast<int>(mods) | key));
+                }
+            }
+            if (item->_cmdID == 0) item->_cmdID = nextCmd;  // o host numera os comandos que o plugin não numerou
+            ++nextCmd;
             QObject::connect(a, &QAction::triggered, sub, [item]() {
                 if (item->_pFunc) item->_pFunc();
             });

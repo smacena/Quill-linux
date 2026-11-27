@@ -993,9 +993,9 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [x] Menu Plugins e os comandos de cada plugin
 - [~] Desativar todos os plugins na linha de comando (`-noPlugin`; não testado)
 - [n/a] Compatibilidade binária com DLLs do Windows (decidido: SDK próprio em `.so`, em `sdk/`)
-- [ ] Plugin **NppExport** (referenciado em `PowerEditor/src`): port ou equivalente [A]
-- [ ] Plugin **Converter** (referenciado em `PowerEditor/src`): port ou equivalente [A]
-- [ ] Plugin **mimeTools** (referenciado em `PowerEditor/src`): port ou equivalente [A]
+- [~] Plugin **NppExport**: equivalente (`plugins/nppexport`): HTML e RTF, em arquivo e na área de transferência; sem as opções do arquivo de configuração
+- [x] Plugin **Converter**: port do código do Notepad++ (`plugins/converter`): ASCII/HEX e painel de conversão
+- [x] Plugin **mimeTools**: port do código do Notepad++ (`plugins/mimetools`): Base64, Quoted-printable, URL e SAML
 - [ ] Plugin **Hex Editor** (referenciado em `PowerEditor/src`): port ou equivalente [A]
 - [ ] Plugin **DSpellCheck** (referenciado em `PowerEditor/src`): port ou equivalente [A]
 - [ ] Plugin **Compare** (referenciado em `PowerEditor/src`): port ou equivalente [A]

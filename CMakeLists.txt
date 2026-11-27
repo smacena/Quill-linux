@@ -12,6 +12,9 @@ add_subdirectory(app)
 # SDK de plugins.
 add_subdirectory(sdk)
 
+# Plugins que acompanham o Quill.
+add_subdirectory(plugins)
+
 # Pacotes: .tar.gz (instalação universal) e .deb. Gere com `cpack` na pasta de build.
 set(CPACK_PACKAGE_NAME "quill")
 set(CPACK_PACKAGE_VERSION "0.1.0")

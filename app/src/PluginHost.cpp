@@ -22,9 +22,11 @@
 #include "ILexer.h"
 #include "Lexilla.h"
 #include "MainWindow.h"
+#include "ScintillaEditBase.h"
 #include <QAction>
 #include <QKeySequence>
 #include "PluginInterface.h"
+#include "menuCmdID.h"
 #include "QuillPluginKit.h"
 
 namespace {
@@ -258,7 +260,7 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message,
         case NPPM_GETNPPDIRECTORY:
             return copyToPlugin(QDir::homePath().append("/.config/quill").toStdString(), wParam, lParam);
         case NPPM_GETPLUGINSCONFIGDIR:
-            return copyToPlugin(QDir::homePath().append("/.local/share/quill/plugins").toStdString(), wParam, lParam);
+            return copyToPlugin(QDir::homePath().append("/.config/quill/plugins/Config").toStdString(), wParam, lParam);  // como plugins/Config do Notepad++
         case NPPM_GETCURRENTLINE:
             return w->cursorLineAt(current);  // base 0, como o Scintilla
         case NPPM_GETCURRENTCOLUMN:
@@ -483,7 +485,28 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message,
             }
             return TRUE;
         }
-        case NPPM_MENUCOMMAND: {  // comando de plugin pelo cmdID (os IDM_ do Notepad++ não têm número equivalente)
+        case NPPM_MENUCOMMAND: {  // comandos básicos do Notepad++ (IDM_) e comandos de plugin pelo cmdID
+            switch (lParam) {
+                case IDM_FILE_NEW: w->newDocument(); return TRUE;
+                case IDM_FILE_CLOSE: return w->closeTab(current) ? TRUE : FALSE;
+                case IDM_FILE_SAVE: return w->saveDocumentAt(current) ? TRUE : FALSE;
+                case IDM_FILE_SAVEALL: {
+                    bool all = true;
+                    for (int i = 0; i < w->documentCount(); ++i) all = w->saveDocumentAt(i) && all;
+                    return all ? TRUE : FALSE;
+                }
+                case IDM_EDIT_UNDO: case IDM_EDIT_REDO: case IDM_EDIT_CUT: case IDM_EDIT_COPY:
+                case IDM_EDIT_PASTE: case IDM_EDIT_SELECTALL: {
+                    ScintillaEditBase* e = w->currentEditor();
+                    if (!e) return FALSE;
+                    const int sci = lParam == IDM_EDIT_UNDO ? SCI_UNDO : lParam == IDM_EDIT_REDO ? SCI_REDO
+                                  : lParam == IDM_EDIT_CUT ? SCI_CUT : lParam == IDM_EDIT_COPY ? SCI_COPY
+                                  : lParam == IDM_EDIT_PASTE ? SCI_PASTE : SCI_SELECTALL;
+                    e->send(sci, 0, 0);
+                    return TRUE;
+                }
+                default: break;
+            }
             QAction* action = w ? w->pluginCommandAction(static_cast<int>(lParam)) : nullptr;
             if (!action) return FALSE;
             action->trigger();

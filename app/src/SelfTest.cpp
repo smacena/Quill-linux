@@ -904,6 +904,58 @@ int runSelfTest() {
     }
     w.makeHostInstance();  // a janela de teste dos plugins foi destruída
 
+    // Plugins que acompanham o Quill (pasta plugins-out do build): carregam e fazem o que o menu promete.
+    {
+        const QString bundled = QCoreApplication::applicationDirPath() + "/../plugins-out";
+        const QString pluginDir = dir.path() + "/bundled";
+        QDir().mkpath(pluginDir);
+        int copied = 0;
+        for (const QFileInfo& so : QDir(bundled).entryInfoList({"*.so"})) copied += QFile::copy(so.filePath(), pluginDir + "/" + so.fileName());
+        MainWindow pw;
+        pw.loadPlugins(pluginDir.toStdString());
+        check(copied > 0 && pw.pluginCount() == copied, "os plugins do Quill são aceitos");
+        pw.makeHostInstance();
+        ScintillaEditBase* pe = pw.newDocument();
+        auto run = [&](const char* item, const char* input, const char* expected, const char* label) {
+            pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(input));
+            pe->send(SCI_SELECTALL, 0, 0);
+            const bool found = pw.triggerAction(item);
+            std::vector<char> buf(static_cast<size_t>(pe->send(SCI_GETLENGTH, 0, 0)) + 1, '\0');
+            pe->send(SCI_GETTEXT, buf.size(), reinterpret_cast<intptr_t>(buf.data()));
+            check(found && std::string(buf.data()) == expected, label);
+        };
+        run("Base64 Encode with padding", "Hello", "SGVsbG8=", "MIME Tools: Base64 Encode");
+        run("Base64 Decode", "SGVsbG8=", "Hello", "MIME Tools: Base64 Decode");
+        run("URL Encode (Full)", "a b", "%61%20%62", "MIME Tools: URL Encode (Full)");
+        run("URL Decode", "a%20b", "a b", "MIME Tools: URL Decode");
+        run("Quoted-printable Encode", "caf\xC3\xA9", "caf=C3=A9", "MIME Tools: Quoted-printable Encode");
+        run("Quoted-printable Decode", "caf=C3=A9", "caf\xC3\xA9", "MIME Tools: Quoted-printable Decode");
+        run("ASCII -> HEX", "Hi!", "486921", "Converter: ASCII -> HEX");
+        run("HEX -> ASCII", "48 69 21", "Hi!", "Converter: HEX -> ASCII com espaços");
+        run("HEX -> ASCII", "486921", "Hi!", "Converter: HEX -> ASCII sem espaços");
+        {   // NppExport: exporta com o realce para HTML e RTF, ao lado do arquivo
+            writeBytes(d + "/export.c", std::string("int a = 1; // x < y\n"));
+            check(pw.openFile(d + "/export.c"), "abrir arquivo para exportar");
+            ScintillaEditBase* ee = pw.currentEditor();
+            ee->send(SCI_SELECTALL, 0, 0);
+            check(pw.triggerAction("Export to HTML") && QFile::exists(d + "/export.c.html"), "NppExport grava o HTML");
+            QFile html(d + "/export.c.html");
+            html.open(QIODevice::ReadOnly);
+            const QByteArray htmlText = html.readAll();
+            check(htmlText.contains("<span class=") && htmlText.contains("&lt;") && htmlText.contains("int"), "o HTML tem os estilos e escapa '<'");
+            check(pw.triggerAction("Export to RTF") && QFile::exists(d + "/export.c.rtf"), "NppExport grava o RTF");
+            QFile rtf(d + "/export.c.rtf");
+            rtf.open(QIODevice::ReadOnly);
+            check(rtf.readAll().startsWith("{\\rtf1"), "o RTF começa com o cabeçalho");
+            check(pw.triggerAction("Copy HTML to clipboard") && QGuiApplication::clipboard()->mimeData()->hasHtml(),
+                  "NppExport copia o HTML para a área de transferência");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+        }
+        pw.markAllSavedForTests();
+    }
+    w.makeHostInstance();
+
     // Plugins: mensagens de arquivos e menu.
     writeBytes(d + "/sw1.txt", std::string("1\n"));
     writeBytes(d + "/sw2.txt", std::string("2\n"));

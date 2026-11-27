@@ -12,6 +12,7 @@ struct FuncItem;
 struct PluginEntry {
     void* library = nullptr;
     std::string name;
+    std::string file;  // nome do arquivo .so: o mesmo plugin não é carregado duas vezes
     void (*beNotified)(struct SCNotification*) = nullptr;
     unsigned int messageCount = 0;
     FuncItem* funcs = nullptr;   // itens de menu do plugin
