@@ -7,10 +7,13 @@
 #include <QFile>
 #include <QTemporaryDir>
 
+#include <iconv.h>
+
 #include <cstdio>
 #include <string>
 
 #include "EditOps.h"
+#include "Encodings.h"
 #include "FileIO.h"
 #include "FindOps.h"
 #include "MainWindow.h"
@@ -218,6 +221,33 @@ int runSelfTest() {
         tmp->send(SCI_SETSAVEPOINT, 0, 0);
         w.closeTab(w.tabCount() - 1);
     }
+
+    // Menu Formatar: codificação e fim de linha.
+    ScintillaEditBase* f = w.newDocument();
+    f->send(SCI_INSERTTEXT, 0, reinterpret_cast<intptr_t>("\xC5\x82\n" "a"));  // "ł" e uma linha
+    check(w.triggerAction("Windows-1250"), "Formatar: codificar em Windows-1250 pelo menu");
+    const std::string p1250 = d.toStdString() + "/cp1250.txt";
+    check(w.saveCurrentTo(QString::fromStdString(p1250)) && readBytes(QString::fromStdString(p1250)) == std::string("\xB3\n" "a", 3),
+          "Windows-1250: 'ł' é gravado como 0xB3 no arquivo");
+
+    f->send(SCI_CLEARALL, 0, 0);
+    f->send(SCI_INSERTTEXT, 0, reinterpret_cast<intptr_t>("a\nb"));
+    check(w.triggerAction("Windows (CR LF)") && f->send(SCI_GETEOLMODE, 0, 0) == SC_EOL_CRLF,
+          "Formatar: fim de linha Windows converte as quebras");
+    const std::string pEol = d.toStdString() + "/eol.txt";
+    check(w.saveCurrentTo(QString::fromStdString(pEol)) && readBytes(QString::fromStdString(pEol)) == "a\r\nb",
+          "fim de linha Windows é gravado como CRLF");
+    f->send(SCI_SETSAVEPOINT, 0, 0);
+    QCoreApplication::processEvents();
+    w.closeTab(w.tabCount() - 1);
+
+    int iconvOk = 0;
+    for (const auto& c : encodingChoices()) {
+        iconv_t cd = iconv_open("UTF-8", c.iconv);
+        if (cd != reinterpret_cast<iconv_t>(-1)) { ++iconvOk; iconv_close(cd); }
+    }
+    check(iconvOk == static_cast<int>(encodingChoices().size()),
+          "todas as codificações do menu Formatar existem no iconv");
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;

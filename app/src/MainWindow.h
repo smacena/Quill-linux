@@ -18,6 +18,7 @@ class QLabel;
 class QCloseEvent;
 class QMenu;
 class FindDialog;
+struct EncodingChoice;
 
 // Estado de cada aba que não fica dentro do editor.
 struct Document {
@@ -55,6 +56,9 @@ private:
     void createEditSubmenus(QMenu* edit);
     void createSearchMenu();
     void createViewMenu();
+    void createFormatMenu();
+    void setDocumentEncoding(const std::string& iconvName, bool bom);
+    void addEncodingActions(QMenu* menu, const std::vector<struct EncodingChoice>& list);
     void foldLevel(ScintillaEditBase* editor, int level, bool expand);
     void setTabColour(int colour);
     bool toggleTabBarOption(const char* which);

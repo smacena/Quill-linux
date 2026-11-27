@@ -364,69 +364,69 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ### 2.5 Formatar (codificação e fim de linha) (63)
 
-- [ ] `IDM_FORMAT_ANSI` [A] (decidido: codificação local do sistema)
-- [ ] `IDM_FORMAT_AS_UTF_8`
-- [ ] `IDM_FORMAT_BIG5`
-- [ ] `IDM_FORMAT_CONV2_ANSI` [A] (decidido: codificação local do sistema)
-- [ ] `IDM_FORMAT_CONV2_AS_UTF_8`
-- [ ] `IDM_FORMAT_CONV2_UTF_16BE`
-- [ ] `IDM_FORMAT_CONV2_UTF_16LE`
-- [ ] `IDM_FORMAT_CONV2_UTF_8`
-- [ ] `IDM_FORMAT_DOS_437`
-- [ ] `IDM_FORMAT_DOS_720`
-- [ ] `IDM_FORMAT_DOS_737`
-- [ ] `IDM_FORMAT_DOS_775`
-- [ ] `IDM_FORMAT_DOS_850`
-- [ ] `IDM_FORMAT_DOS_852`
-- [ ] `IDM_FORMAT_DOS_855`
-- [ ] `IDM_FORMAT_DOS_857`
-- [ ] `IDM_FORMAT_DOS_858`
-- [ ] `IDM_FORMAT_DOS_860`
-- [ ] `IDM_FORMAT_DOS_861`
-- [ ] `IDM_FORMAT_DOS_862`
-- [ ] `IDM_FORMAT_DOS_863`
-- [ ] `IDM_FORMAT_DOS_865`
-- [ ] `IDM_FORMAT_DOS_866`
-- [ ] `IDM_FORMAT_DOS_869`
-- [ ] `IDM_FORMAT_ENCODE`
-- [ ] `IDM_FORMAT_EUC_KR`
-- [ ] `IDM_FORMAT_GB2312`
-- [ ] `IDM_FORMAT_ISO_8859_1`
-- [ ] `IDM_FORMAT_ISO_8859_10`
-- [ ] `IDM_FORMAT_ISO_8859_11`
-- [ ] `IDM_FORMAT_ISO_8859_13`
-- [ ] `IDM_FORMAT_ISO_8859_14`
-- [ ] `IDM_FORMAT_ISO_8859_15`
-- [ ] `IDM_FORMAT_ISO_8859_16`
-- [ ] `IDM_FORMAT_ISO_8859_2`
-- [ ] `IDM_FORMAT_ISO_8859_3`
-- [ ] `IDM_FORMAT_ISO_8859_4`
-- [ ] `IDM_FORMAT_ISO_8859_5`
-- [ ] `IDM_FORMAT_ISO_8859_6`
-- [ ] `IDM_FORMAT_ISO_8859_7`
-- [ ] `IDM_FORMAT_ISO_8859_8`
-- [ ] `IDM_FORMAT_ISO_8859_9`
-- [ ] `IDM_FORMAT_KOI8R_CYRILLIC`
-- [ ] `IDM_FORMAT_KOI8U_CYRILLIC`
-- [ ] `IDM_FORMAT_KOREAN_WIN`
-- [ ] `IDM_FORMAT_MAC_CYRILLIC`
-- [ ] `IDM_FORMAT_SHIFT_JIS`
-- [ ] `IDM_FORMAT_TIS_620`
-- [ ] `IDM_FORMAT_TODOS`
-- [ ] `IDM_FORMAT_TOMAC`
-- [ ] `IDM_FORMAT_TOUNIX`
-- [ ] `IDM_FORMAT_UTF_16BE`
-- [ ] `IDM_FORMAT_UTF_16LE`
-- [ ] `IDM_FORMAT_UTF_8`
-- [ ] `IDM_FORMAT_WIN_1250`
-- [ ] `IDM_FORMAT_WIN_1251`
-- [ ] `IDM_FORMAT_WIN_1252`
-- [ ] `IDM_FORMAT_WIN_1253`
-- [ ] `IDM_FORMAT_WIN_1254`
-- [ ] `IDM_FORMAT_WIN_1255`
-- [ ] `IDM_FORMAT_WIN_1256`
-- [ ] `IDM_FORMAT_WIN_1257`
-- [ ] `IDM_FORMAT_WIN_1258`
+- [x] `IDM_FORMAT_ANSI` [A] (decidido: codificação local do sistema)
+- [x] `IDM_FORMAT_AS_UTF_8`
+- [x] `IDM_FORMAT_BIG5`
+- [x] `IDM_FORMAT_CONV2_ANSI` [A] (decidido: codificação local do sistema)
+- [x] `IDM_FORMAT_CONV2_AS_UTF_8`
+- [x] `IDM_FORMAT_CONV2_UTF_16BE`
+- [x] `IDM_FORMAT_CONV2_UTF_16LE`
+- [x] `IDM_FORMAT_CONV2_UTF_8`
+- [x] `IDM_FORMAT_DOS_437`
+- [ ] `IDM_FORMAT_DOS_720` (o iconv do sistema não tem CP720)
+- [x] `IDM_FORMAT_DOS_737`
+- [x] `IDM_FORMAT_DOS_775`
+- [x] `IDM_FORMAT_DOS_850`
+- [x] `IDM_FORMAT_DOS_852`
+- [x] `IDM_FORMAT_DOS_855`
+- [x] `IDM_FORMAT_DOS_857`
+- [x] `IDM_FORMAT_DOS_858`
+- [x] `IDM_FORMAT_DOS_860`
+- [x] `IDM_FORMAT_DOS_861`
+- [x] `IDM_FORMAT_DOS_862`
+- [x] `IDM_FORMAT_DOS_863`
+- [x] `IDM_FORMAT_DOS_865`
+- [x] `IDM_FORMAT_DOS_866`
+- [x] `IDM_FORMAT_DOS_869`
+- [x] `IDM_FORMAT_ENCODE`
+- [x] `IDM_FORMAT_EUC_KR`
+- [x] `IDM_FORMAT_GB2312`
+- [x] `IDM_FORMAT_ISO_8859_1`
+- [x] `IDM_FORMAT_ISO_8859_10`
+- [x] `IDM_FORMAT_ISO_8859_11`
+- [x] `IDM_FORMAT_ISO_8859_13`
+- [x] `IDM_FORMAT_ISO_8859_14`
+- [x] `IDM_FORMAT_ISO_8859_15`
+- [x] `IDM_FORMAT_ISO_8859_16`
+- [x] `IDM_FORMAT_ISO_8859_2`
+- [x] `IDM_FORMAT_ISO_8859_3`
+- [x] `IDM_FORMAT_ISO_8859_4`
+- [x] `IDM_FORMAT_ISO_8859_5`
+- [x] `IDM_FORMAT_ISO_8859_6`
+- [x] `IDM_FORMAT_ISO_8859_7`
+- [x] `IDM_FORMAT_ISO_8859_8`
+- [x] `IDM_FORMAT_ISO_8859_9`
+- [x] `IDM_FORMAT_KOI8R_CYRILLIC`
+- [x] `IDM_FORMAT_KOI8U_CYRILLIC`
+- [x] `IDM_FORMAT_KOREAN_WIN`
+- [x] `IDM_FORMAT_MAC_CYRILLIC`
+- [x] `IDM_FORMAT_SHIFT_JIS`
+- [x] `IDM_FORMAT_TIS_620`
+- [x] `IDM_FORMAT_TODOS`
+- [x] `IDM_FORMAT_TOMAC`
+- [x] `IDM_FORMAT_TOUNIX`
+- [x] `IDM_FORMAT_UTF_16BE`
+- [x] `IDM_FORMAT_UTF_16LE`
+- [x] `IDM_FORMAT_UTF_8`
+- [x] `IDM_FORMAT_WIN_1250`
+- [x] `IDM_FORMAT_WIN_1251`
+- [x] `IDM_FORMAT_WIN_1252`
+- [x] `IDM_FORMAT_WIN_1253`
+- [x] `IDM_FORMAT_WIN_1254`
+- [x] `IDM_FORMAT_WIN_1255`
+- [x] `IDM_FORMAT_WIN_1256`
+- [x] `IDM_FORMAT_WIN_1257`
+- [x] `IDM_FORMAT_WIN_1258`
 
 ### 2.6 Linguagem (101)
 
@@ -934,52 +934,52 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 ## 11a. Codificações (46, de `EncodingMapper.cpp`)
 
-- [ ] `windows-1250` (CP 1250)
-- [ ] `windows-1251` (CP 1251)
-- [ ] `windows-1252` (CP 1252)
-- [ ] `windows-1253` (CP 1253)
-- [ ] `windows-1254` (CP 1254)
-- [ ] `windows-1255` (CP 1255)
-- [ ] `windows-1256` (CP 1256)
-- [ ] `windows-1257` (CP 1257)
-- [ ] `windows-1258` (CP 1258)
-- [ ] `latin1` (CP 28591)
-- [ ] `latin2` (CP 28592)
-- [ ] `latin3` (CP 28593)
-- [ ] `latin4` (CP 28594)
-- [ ] `cyrillic` (CP 28595)
-- [ ] `arabic` (CP 28596)
-- [ ] `greek` (CP 28597)
-- [ ] `hebrew` (CP 28598)
-- [ ] `latin5` (CP 28599)
-- [ ] `ISO_8859-13` (CP 28603)
-- [ ] `iso-celtic` (CP 28604)
-- [ ] `Latin-9` (CP 28605)
-- [ ] `IBM437` (CP 437)
+- [x] `windows-1250` (CP 1250)
+- [x] `windows-1251` (CP 1251)
+- [x] `windows-1252` (CP 1252)
+- [x] `windows-1253` (CP 1253)
+- [x] `windows-1254` (CP 1254)
+- [x] `windows-1255` (CP 1255)
+- [x] `windows-1256` (CP 1256)
+- [x] `windows-1257` (CP 1257)
+- [x] `windows-1258` (CP 1258)
+- [x] `latin1` (CP 28591)
+- [x] `latin2` (CP 28592)
+- [x] `latin3` (CP 28593)
+- [x] `latin4` (CP 28594)
+- [x] `cyrillic` (CP 28595)
+- [x] `arabic` (CP 28596)
+- [x] `greek` (CP 28597)
+- [x] `hebrew` (CP 28598)
+- [x] `latin5` (CP 28599)
+- [x] `ISO_8859-13` (CP 28603)
+- [x] `iso-celtic` (CP 28604)
+- [x] `Latin-9` (CP 28605)
+- [x] `IBM437` (CP 437)
 - [ ] `IBM720` (CP 720)
-- [ ] `IBM737` (CP 737)
-- [ ] `IBM775` (CP 775)
-- [ ] `IBM850` (CP 850)
-- [ ] `IBM852` (CP 852)
-- [ ] `IBM855` (CP 855)
-- [ ] `IBM857` (CP 857)
-- [ ] `IBM858` (CP 858)
-- [ ] `IBM860` (CP 860)
-- [ ] `IBM861` (CP 861)
-- [ ] `IBM862` (CP 862)
-- [ ] `IBM863` (CP 863)
-- [ ] `IBM865` (CP 865)
-- [ ] `IBM866` (CP 866)
-- [ ] `IBM869` (CP 869)
-- [ ] `big5` (CP 950)
-- [ ] `gb2312` (CP 936)
-- [ ] `Shift_JIS` (CP 932)
-- [ ] `windows-949` (CP 949)
-- [ ] `euc-kr` (CP 51949)
-- [ ] `tis-620` (CP 874)
-- [ ] `x-mac-cyrillic` (CP 10007)
-- [ ] `koi8_u` (CP 21866)
-- [ ] `koi8_r` (CP 20866)
+- [x] `IBM737` (CP 737)
+- [x] `IBM775` (CP 775)
+- [x] `IBM850` (CP 850)
+- [x] `IBM852` (CP 852)
+- [x] `IBM855` (CP 855)
+- [x] `IBM857` (CP 857)
+- [x] `IBM858` (CP 858)
+- [x] `IBM860` (CP 860)
+- [x] `IBM861` (CP 861)
+- [x] `IBM862` (CP 862)
+- [x] `IBM863` (CP 863)
+- [x] `IBM865` (CP 865)
+- [x] `IBM866` (CP 866)
+- [x] `IBM869` (CP 869)
+- [x] `big5` (CP 950)
+- [x] `gb2312` (CP 936)
+- [x] `Shift_JIS` (CP 932)
+- [x] `windows-949` (CP 949)
+- [x] `euc-kr` (CP 51949)
+- [x] `tis-620` (CP 874)
+- [x] `x-mac-cyrillic` (CP 10007)
+- [x] `koi8_u` (CP 21866)
+- [x] `koi8_r` (CP 20866)
 
 
 ## 12. Plugins

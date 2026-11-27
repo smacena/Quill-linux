@@ -16,6 +16,7 @@
 #include <QTabBar>
 #include <QTabWidget>
 
+#include "Encodings.h"
 #include "EditOps.h"
 #include "FindDialog.h"
 #include <QInputDialog>
@@ -127,6 +128,7 @@ void MainWindow::createMenus() {
     createEditSubmenus(edit);
     createSearchMenu();
     createViewMenu();
+    createFormatMenu();
 }
 
 void MainWindow::showFindDialog() {
@@ -808,3 +810,77 @@ bool MainWindow::triggerAction(const QString& text) {
     }
     return false;
 }
+
+// ---------------------------------------------------------------- menu Formatar
+
+void MainWindow::setDocumentEncoding(const std::string& iconvName, bool bom) {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    auto it = docs_.find(e);
+    if (it == docs_.end()) return;
+    it->second.format.encoding = iconvName;
+    it->second.format.bom = bom;
+    updateStatus();
+}
+
+void MainWindow::addEncodingActions(QMenu* menu, const std::vector<EncodingChoice>& list) {
+    for (const EncodingChoice& choice : list) {
+        QAction* a = new QAction(QString::fromUtf8(choice.label), menu);
+        const std::string name = choice.iconv;
+        const bool bom = choice.bom;
+        QObject::connect(a, &QAction::triggered, menu, [this, name, bom]() { setDocumentEncoding(name, bom); });
+        menu->addAction(a);
+    }
+}
+
+void MainWindow::createFormatMenu() {
+    QMenu* format = menuBar()->addMenu(tr("F&ormat"));
+
+    // Fim de linha.
+    QMenu* eol = format->addMenu(tr("Line Ending"));
+    auto eolAction = [this, eol](const QString& text, int mode) {
+        QAction* a = new QAction(text, eol);
+        QObject::connect(a, &QAction::triggered, eol, [this, mode]() {
+            if (ScintillaEditBase* e = currentEditor()) {
+                e->send(SCI_CONVERTEOLS, mode, 0);
+                e->send(SCI_SETEOLMODE, mode, 0);
+                updateStatus();
+            }
+        });
+        eol->addAction(a);
+    };
+    eolAction(tr("Windows (CR LF)"), SC_EOL_CRLF);
+    eolAction(tr("Unix (LF)"), SC_EOL_LF);
+    eolAction(tr("Macintosh (CR)"), SC_EOL_CR);
+
+    // Codificações (Codificar em), por família.
+    QMenu* encode = format->addMenu(tr("Encode in"));
+    const auto& all = encodingChoices();
+    auto family = [&](const char* title, auto pred) {
+        QMenu* sub = encode->addMenu(tr(title));
+        std::vector<EncodingChoice> items;
+        for (const auto& c : all) {
+            if (pred(c.idm)) items.push_back(c);
+        }
+        addEncodingActions(sub, items);
+    };
+    family("Windows", [](const char* n) { return std::string(n).find("WIN_") != std::string::npos; });
+    family("ISO 8859", [](const char* n) { return std::string(n).find("ISO_8859") != std::string::npos; });
+    family("OEM (DOS)", [](const char* n) { return std::string(n).find("DOS_") != std::string::npos; });
+    family("Asian and Cyrillic", [](const char* n) {
+        const std::string s = n;
+        return s.find("BIG5") != std::string::npos || s.find("GB2312") != std::string::npos ||
+               s.find("SHIFT_JIS") != std::string::npos || s.find("EUC_KR") != std::string::npos ||
+               s.find("KOREAN") != std::string::npos || s.find("TIS_620") != std::string::npos ||
+               s.find("KOI8") != std::string::npos || s.find("MAC_CYRILLIC") != std::string::npos;
+    });
+    family("Unicode and ANSI", [](const char* n) {
+        const std::string s = n;
+        return s == "IDM_FORMAT_UTF_8" || s == "IDM_FORMAT_AS_UTF_8" || s == "IDM_FORMAT_UTF_16LE" ||
+               s == "IDM_FORMAT_UTF_16BE" || s == "IDM_FORMAT_ANSI";
+    });
+
+    QMenu* convert = format->addMenu(tr("Convert to"));
+    addEncodingActions(convert, convertChoices());
+}
+

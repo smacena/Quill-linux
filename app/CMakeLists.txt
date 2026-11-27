@@ -16,6 +16,8 @@ add_executable(quill
   src/EditOps.cpp
   src/EditOps.h
   src/FindOps.cpp
+  src/Encodings.cpp
+  src/Encodings.h
   src/FindOps.h
   src/FindDialog.cpp
   src/FindDialog.h
