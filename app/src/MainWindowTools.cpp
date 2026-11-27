@@ -87,6 +87,7 @@
 #include "FindOps.h"
 #include "PluginManager.h"
 #include "MainWindow.h"
+#include <QPainter>
 #include <QPrinter>
 #include "WrapTabBar.h"
 #include <QMimeDatabase>
@@ -96,6 +97,21 @@
 #include "ScintillaEditBase.h"
 
 namespace {
+
+// Retângulo da área visível, desenhado sobre a miniatura do documento.
+class MapOverlay : public QWidget {
+public:
+    explicit MapOverlay(QWidget* parent) : QWidget(parent) { setAttribute(Qt::WA_TransparentForMouseEvents); }
+    QRect area;
+
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        p.fillRect(area, QColor(80, 140, 255, 60));
+        p.setPen(QColor(80, 140, 255, 180));
+        p.drawRect(area.adjusted(0, 0, -1, -1));
+    }
+};
 
 const int kMaxRecent = 10;
 
@@ -1066,6 +1082,26 @@ void MainWindow::createDocumentMap() {
     auto* filter = new MapClickFilter(onClick, docMap_);
     docMap_->installEventFilter(filter);
     docMap_->viewport()->installEventFilter(filter);
+    // Retângulo translúcido da área que o editor mostra, que acompanha a rolagem.
+    mapOverlay_ = new MapOverlay(docMap_);
+    mapOverlay_->show();
+}
+
+void MainWindow::updateMapOverlay() {
+    ScintillaEditBase* main = currentEditor();
+    if (!docMap_ || !mapOverlay_ || !main || !mapDock_ || !mapDock_->isVisible()) return;
+    const intptr_t firstVisible = main->send(SCI_GETFIRSTVISIBLELINE, 0, 0);
+    const intptr_t onScreen = main->send(SCI_LINESONSCREEN, 0, 0);
+    auto yOf = [this, main](intptr_t visibleLine) {
+        const intptr_t docLine = main->send(SCI_DOCLINEFROMVISIBLE, static_cast<uintptr_t>(visibleLine), 0);
+        const intptr_t pos = docMap_->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(docLine), 0);
+        return static_cast<int>(docMap_->send(SCI_POINTYFROMPOSITION, 0, pos));
+    };
+    const int y1 = yOf(firstVisible);
+    const int y2 = yOf(firstVisible + onScreen);
+    mapOverlay_->setGeometry(docMap_->rect());
+    static_cast<MapOverlay*>(mapOverlay_)->area = QRect(0, y1, docMap_->width(), qMax(6, y2 - y1));
+    mapOverlay_->update();
 }
 
 void MainWindow::setDocumentMapVisible(bool on) {
@@ -1080,6 +1116,7 @@ void MainWindow::syncDocumentMap() {
     ScintillaEditBase* e = currentEditor();
     if (!e) return;
     docMap_->send(SCI_SETDOCPOINTER, 0, e->send(SCI_GETDOCPOINTER, 0, 0));
+    updateMapOverlay();
 }
 
 // ---------------------------------------------------------------- painéis de projeto e margem de alterações
@@ -1760,18 +1797,11 @@ void MainWindow::applySavedShortcuts() {
 void MainWindow::showShortcutMapper(const QString& menuTitle) {
     QDialog dialog(this);
     dialog.setWindowTitle(tr("Shortcut Mapper"));
-    dialog.resize(560, 420);
+    dialog.resize(640, 480);
     QVBoxLayout* layout = new QVBoxLayout(&dialog);
-    QTableWidget* table = new QTableWidget(&dialog);
-    table->setColumnCount(2);
-    table->setHorizontalHeaderLabels({tr("Command"), tr("Shortcut")});
-    table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table->setSelectionMode(QAbstractItemView::SingleSelection);
-    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    table->horizontalHeader()->setStretchLastSection(true);
-    table->setColumnWidth(0, 320);
-    table->verticalHeader()->setVisible(false);
-    layout->addWidget(table);
+    QTabWidget* tabs = new QTabWidget(&dialog);
+    tabs->tabBar()->setAccessibleName(tr("Shortcut categories"));
+    layout->addWidget(tabs, 1);
     QHBoxLayout* row = new QHBoxLayout;
     QKeySequenceEdit* keyEdit = new QKeySequenceEdit(&dialog);
     QPushButton* assign = new QPushButton(tr("Assign"), &dialog);
@@ -1784,69 +1814,206 @@ void MainWindow::showShortcutMapper(const QString& menuTitle) {
     layout->addWidget(buttons);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::accept);
 
-    auto scope = [this, menuTitle]() -> QList<QAction*> {  // todos os comandos, ou só os de um menu
-        if (menuTitle.isEmpty()) return commandsUnder(this);
-        QList<QAction*> out;
-        if (QMenu* menu = findMenu(menuTitle)) {
-            for (QAction* action : menu->actions()) {
-                if (!action->isSeparator() && !action->menu() && !action->text().isEmpty()) out.append(action);
+    // Cada aba: os nomes, o atalho atual de um nome e como atribuir.
+    struct Page {
+        QTableWidget* table;
+        std::function<QList<QPair<QString, QKeySequence>>()> items;
+        std::function<bool(const QString&, const QKeySequence&)> assign;
+        std::function<QString(const QKeySequence&, const QString&)> conflict;  // nome que já usa o atalho
+    };
+    auto pages = std::make_shared<QList<Page>>();
+    auto makeTable = [&]() {
+        QTableWidget* table = new QTableWidget;
+        table->setColumnCount(2);
+        table->setHorizontalHeaderLabels({tr("Command"), tr("Shortcut")});
+        table->setSelectionBehavior(QAbstractItemView::SelectRows);
+        table->setSelectionMode(QAbstractItemView::SingleSelection);
+        table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        table->horizontalHeader()->setStretchLastSection(true);
+        table->setColumnWidth(0, 340);
+        table->verticalHeader()->setVisible(false);
+        return table;
+    };
+    auto menuItems = [this](const QStringList& include, const QStringList& exclude) {
+        QList<QPair<QString, QKeySequence>> out;
+        for (QAction* top : menuBar()->actions()) {
+            const QString title = QString(top->text()).remove('&');
+            if (!top->menu() || (!include.isEmpty() && !include.contains(title)) || exclude.contains(title)) continue;
+            for (QAction* a : commandsUnder(top->menu())) {
+                if (a->text().isEmpty()) continue;
+                out.append({QString(a->text()).remove('&'), a->shortcut()});
             }
         }
         return out;
     };
-    auto fill = [table, scope]() {
-        table->setRowCount(0);
-        for (QAction* action : scope()) {
-            const int r = table->rowCount();
-            table->insertRow(r);
-            table->setItem(r, 0, new QTableWidgetItem(QString(action->text()).remove('&')));
-            table->setItem(r, 1, new QTableWidgetItem(action->shortcut().toString(QKeySequence::NativeText)));
-        }
+    auto allKeys = [this]() {
+        QList<QPair<QString, QKeySequence>> all;
+        for (QAction* a : commandsUnder(this)) all.append({QString(a->text()).remove('&'), a->shortcut()});
+        for (const Macro& m : macros_) all.append({m.name, m.key});
+        for (const RunCommand& c : runCommands_) all.append({c.name, c.key});
+        return all;
     };
-    auto selectedName = [table]() -> QString {
-        const int r = table->currentRow();
-        return r < 0 ? QString() : table->item(r, 0)->text();
+    auto conflictOf = [allKeys](const QKeySequence& seq, const QString& self) -> QString {
+        if (seq.isEmpty()) return QString();
+        for (const auto& item : allKeys()) if (item.second == seq && item.first != self) return item.first;
+        return QString();
     };
-    auto selectName = [table](const QString& name) {
-        for (int r = 0; r < table->rowCount(); ++r) {
-            if (table->item(r, 0)->text() == name) {
-                table->selectRow(r);
-                return;
+    auto add = [&](const QString& title, Page page) {
+        page.table = makeTable();
+        page.conflict = conflictOf;
+        pages->append(page);
+        tabs->addTab(page.table, title);
+    };
+    // Menu principal e comandos de plugins: as ações dos menus.
+    add(tr("Main menu"), {nullptr, [=]() { return menuItems({}, {"Macro", "Run", "Plugins"}); },
+                          [this](const QString& n, const QKeySequence& k) { return setActionShortcut(n, k); }, nullptr});
+    add(tr("Macros"), {nullptr, [this]() {
+                           QList<QPair<QString, QKeySequence>> out;
+                           for (const Macro& m : macros_) out.append({m.name, m.key});
+                           return out;
+                       },
+                       [this](const QString& n, const QKeySequence& k) {
+                           for (Macro& m : macros_) if (m.name == n) { m.key = k; saveMacros(); rebuildMacroMenu(); return true; }
+                           return false;
+                       }, nullptr});
+    add(tr("Run commands"), {nullptr, [this]() {
+                                 QList<QPair<QString, QKeySequence>> out;
+                                 for (const RunCommand& c : runCommands_) out.append({c.name, c.key});
+                                 return out;
+                             },
+                             [this](const QString& n, const QKeySequence& k) {
+                                 for (RunCommand& c : runCommands_) if (c.name == n) { c.key = k; saveRunCommands(); rebuildRunMenu(); return true; }
+                                 return false;
+                             }, nullptr});
+    add(tr("Plugin commands"), {nullptr, [=]() { return menuItems({"Plugins"}, {}); },
+                                [this](const QString& n, const QKeySequence& k) { return setActionShortcut(n, k); }, nullptr});
+    // Comandos do Scintilla: teclas do editor (SCI_ASSIGNCMDKEY), guardadas nas configurações.
+    struct SciCommand { const char* name; int id; };
+    static const SciCommand kSci[] = {
+        {"SCI_LINEDOWN", SCI_LINEDOWN}, {"SCI_LINEUP", SCI_LINEUP}, {"SCI_CHARLEFT", SCI_CHARLEFT}, {"SCI_CHARRIGHT", SCI_CHARRIGHT},
+        {"SCI_WORDLEFT", SCI_WORDLEFT}, {"SCI_WORDRIGHT", SCI_WORDRIGHT}, {"SCI_HOME", SCI_HOME}, {"SCI_LINEEND", SCI_LINEEND},
+        {"SCI_DOCUMENTSTART", SCI_DOCUMENTSTART}, {"SCI_DOCUMENTEND", SCI_DOCUMENTEND}, {"SCI_PAGEUP", SCI_PAGEUP}, {"SCI_PAGEDOWN", SCI_PAGEDOWN},
+        {"SCI_DELETEBACK", SCI_DELETEBACK}, {"SCI_DELWORDLEFT", SCI_DELWORDLEFT}, {"SCI_DELWORDRIGHT", SCI_DELWORDRIGHT},
+        {"SCI_LINEDELETE", SCI_LINEDELETE}, {"SCI_LINECUT", SCI_LINECUT}, {"SCI_LINECOPY", SCI_LINECOPY}, {"SCI_LINETRANSPOSE", SCI_LINETRANSPOSE},
+        {"SCI_LINEDUPLICATE", SCI_LINEDUPLICATE}, {"SCI_SELECTIONDUPLICATE", SCI_SELECTIONDUPLICATE}, {"SCI_LOWERCASE", SCI_LOWERCASE},
+        {"SCI_UPPERCASE", SCI_UPPERCASE}, {"SCI_LINESCROLLDOWN", SCI_LINESCROLLDOWN}, {"SCI_LINESCROLLUP", SCI_LINESCROLLUP},
+        {"SCI_PARADOWN", SCI_PARADOWN}, {"SCI_PARAUP", SCI_PARAUP}, {"SCI_WORDPARTLEFT", SCI_WORDPARTLEFT}, {"SCI_WORDPARTRIGHT", SCI_WORDPARTRIGHT},
+        {"SCI_STUTTEREDPAGEUP", SCI_STUTTEREDPAGEUP}, {"SCI_STUTTEREDPAGEDOWN", SCI_STUTTEREDPAGEDOWN}, {"SCI_EDITTOGGLEOVERTYPE", SCI_EDITTOGGLEOVERTYPE},
+        {"SCI_NEWLINE", SCI_NEWLINE}, {"SCI_TAB", SCI_TAB}, {"SCI_BACKTAB", SCI_BACKTAB}, {"SCI_CANCEL", SCI_CANCEL}};
+    add(tr("Scintilla commands"),
+        {nullptr,
+         [this]() {
+             QSettings s("Quill", "Quill");
+             QList<QPair<QString, QKeySequence>> out;
+             for (const SciCommand& c : kSci) out.append({QString::fromLatin1(c.name), QKeySequence(s.value(QStringLiteral("sciKeys/") + c.name).toString())});
+             return out;
+         },
+         [this](const QString& n, const QKeySequence& k) {
+             for (const SciCommand& c : kSci) {
+                 if (n != QLatin1String(c.name)) continue;
+                 QSettings("Quill", "Quill").setValue(QStringLiteral("sciKeys/") + n, k.toString(QKeySequence::PortableText));
+                 applySciKeys();
+                 return true;
+             }
+             return false;
+         },
+         nullptr});
+
+    auto fill = [pages, tabs]() {
+        for (const Page& page : *pages) {
+            const int current = page.table->currentRow();
+            page.table->setRowCount(0);
+            for (const auto& item : page.items()) {
+                const int r = page.table->rowCount();
+                page.table->insertRow(r);
+                page.table->setItem(r, 0, new QTableWidgetItem(item.first));
+                page.table->setItem(r, 1, new QTableWidgetItem(item.second.toString(QKeySequence::NativeText)));
             }
+            if (current >= 0 && current < page.table->rowCount()) page.table->selectRow(current);
         }
+        Q_UNUSED(tabs);
     };
     fill();
+    if (menuTitle == tr("Macro")) tabs->setCurrentIndex(1);
+    else if (menuTitle == tr("Run")) tabs->setCurrentIndex(2);
 
-    QObject::connect(table, &QTableWidget::itemSelectionChanged, &dialog, [this, keyEdit, selectedName]() {
-        if (QAction* action = commandNamed(this, selectedName())) keyEdit->setKeySequence(action->shortcut());
-    });
-    QObject::connect(assign, &QPushButton::clicked, &dialog,
-                     [this, table, keyEdit, fill, selectedName, selectName]() {
+    auto selectedName = [pages, tabs]() -> QString {
+        const Page& page = (*pages)[tabs->currentIndex()];
+        const int r = page.table->currentRow();
+        return r < 0 ? QString() : page.table->item(r, 0)->text();
+    };
+    for (const Page& page : *pages) {
+        QObject::connect(page.table, &QTableWidget::itemSelectionChanged, &dialog, [pages, tabs, keyEdit, selectedName]() {
+            const QString name = selectedName();
+            const Page& p = (*pages)[tabs->currentIndex()];
+            for (const auto& item : p.items()) if (item.first == name) keyEdit->setKeySequence(item.second);
+        });
+    }
+    QObject::connect(tabs, &QTabWidget::currentChanged, &dialog, [keyEdit]() { keyEdit->clear(); });
+    QObject::connect(assign, &QPushButton::clicked, &dialog, [this, pages, tabs, keyEdit, fill, selectedName, &dialog]() {
         const QString name = selectedName();
         const QKeySequence seq = keyEdit->keySequence();
         if (name.isEmpty()) return;
-        if (!seq.isEmpty()) {
-            for (QAction* other : commandsUnder(this)) {
-                const QString otherName = QString(other->text()).remove('&');
-                if (other->shortcut() != seq || otherName == name) continue;
-                const QString question = tr("%1 already uses this shortcut. Assign it anyway?").arg(otherName);
-                if (QMessageBox::question(table, tr("Shortcut Mapper"), question) != QMessageBox::Yes) return;
-                setActionShortcut(otherName, QKeySequence());
-            }
+        const Page& page = (*pages)[tabs->currentIndex()];
+        const QString other = page.conflict ? page.conflict(seq, name) : QString();
+        if (!other.isEmpty()) {
+            if (QMessageBox::question(&dialog, tr("Shortcut Mapper"), tr("%1 already uses this shortcut. Assign it anyway?").arg(other)) != QMessageBox::Yes) return;
+            for (const Page& p : *pages) if (p.assign(other, QKeySequence())) break;
         }
-        setActionShortcut(name, seq);
+        page.assign(name, seq);
         fill();
-        selectName(name);
     });
-    QObject::connect(remove, &QPushButton::clicked, &dialog, [this, keyEdit, fill, selectedName, selectName]() {
+    QObject::connect(remove, &QPushButton::clicked, &dialog, [pages, tabs, keyEdit, fill, selectedName]() {
         const QString name = selectedName();
         if (name.isEmpty()) return;
-        setActionShortcut(name, QKeySequence());
+        (*pages)[tabs->currentIndex()].assign(name, QKeySequence());
         keyEdit->clear();
         fill();
-        selectName(name);
     });
     dialog.exec();
+}
+
+// Teclas do Scintilla escolhidas no mapeador, aplicadas a todos os editores.
+void MainWindow::applySciKeys() {
+    QSettings s("Quill", "Quill");
+    s.beginGroup(QStringLiteral("sciKeys"));
+    const QStringList names = s.childKeys();
+    for (int pass = 0; pass < 2; ++pass) {
+        QTabWidget* t = pass == 0 ? tabs_ : subTabs_;
+        for (int i = 0; t && i < t->count(); ++i) {
+            auto* e = qobject_cast<ScintillaEditBase*>(t->widget(i));
+            if (!e) continue;
+            for (const QString& name : names) {
+                const QKeySequence seq(s.value(name).toString(), QKeySequence::PortableText);
+                if (seq.isEmpty()) continue;
+                const int vk = quillVkFromQt(seq[0].key());
+                if (vk == 0) continue;
+                int mods = 0;
+                if (seq[0].keyboardModifiers().testFlag(Qt::ShiftModifier)) mods |= SCMOD_SHIFT;
+                if (seq[0].keyboardModifiers().testFlag(Qt::ControlModifier)) mods |= SCMOD_CTRL;
+                if (seq[0].keyboardModifiers().testFlag(Qt::AltModifier)) mods |= SCMOD_ALT;
+                // O Scintilla usa o código da tecla na mesma numeração do Windows (VK_) para teclas especiais e a letra em maiúscula.
+                const QByteArray ascii = name.toLatin1();
+                Q_UNUSED(ascii);
+                e->send(SCI_ASSIGNCMDKEY, static_cast<uintptr_t>(vk | (mods << 16)), sciCommandId(name));
+            }
+        }
+    }
+}
+
+int MainWindow::sciCommandId(const QString& name) {
+    static const QHash<QString, int> ids = {
+        {"SCI_LINEDOWN", SCI_LINEDOWN}, {"SCI_LINEUP", SCI_LINEUP}, {"SCI_CHARLEFT", SCI_CHARLEFT}, {"SCI_CHARRIGHT", SCI_CHARRIGHT},
+        {"SCI_WORDLEFT", SCI_WORDLEFT}, {"SCI_WORDRIGHT", SCI_WORDRIGHT}, {"SCI_HOME", SCI_HOME}, {"SCI_LINEEND", SCI_LINEEND},
+        {"SCI_DOCUMENTSTART", SCI_DOCUMENTSTART}, {"SCI_DOCUMENTEND", SCI_DOCUMENTEND}, {"SCI_PAGEUP", SCI_PAGEUP}, {"SCI_PAGEDOWN", SCI_PAGEDOWN},
+        {"SCI_DELETEBACK", SCI_DELETEBACK}, {"SCI_DELWORDLEFT", SCI_DELWORDLEFT}, {"SCI_DELWORDRIGHT", SCI_DELWORDRIGHT},
+        {"SCI_LINEDELETE", SCI_LINEDELETE}, {"SCI_LINECUT", SCI_LINECUT}, {"SCI_LINECOPY", SCI_LINECOPY}, {"SCI_LINETRANSPOSE", SCI_LINETRANSPOSE},
+        {"SCI_LINEDUPLICATE", SCI_LINEDUPLICATE}, {"SCI_SELECTIONDUPLICATE", SCI_SELECTIONDUPLICATE}, {"SCI_LOWERCASE", SCI_LOWERCASE},
+        {"SCI_UPPERCASE", SCI_UPPERCASE}, {"SCI_LINESCROLLDOWN", SCI_LINESCROLLDOWN}, {"SCI_LINESCROLLUP", SCI_LINESCROLLUP},
+        {"SCI_PARADOWN", SCI_PARADOWN}, {"SCI_PARAUP", SCI_PARAUP}, {"SCI_WORDPARTLEFT", SCI_WORDPARTLEFT}, {"SCI_WORDPARTRIGHT", SCI_WORDPARTRIGHT},
+        {"SCI_STUTTEREDPAGEUP", SCI_STUTTEREDPAGEUP}, {"SCI_STUTTEREDPAGEDOWN", SCI_STUTTEREDPAGEDOWN}, {"SCI_EDITTOGGLEOVERTYPE", SCI_EDITTOGGLEOVERTYPE},
+        {"SCI_NEWLINE", SCI_NEWLINE}, {"SCI_TAB", SCI_TAB}, {"SCI_BACKTAB", SCI_BACKTAB}, {"SCI_CANCEL", SCI_CANCEL}};
+    return ids.value(name, 0);
 }
 
 // Abre o arquivo atual no primeiro navegador encontrado. Sem arquivo salvo ou sem navegador, só avisa na barra.

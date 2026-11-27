@@ -2132,6 +2132,7 @@ int runSelfTest() {
         check(map && !mdock->isHidden() &&
                   map->send(SCI_GETDOCPOINTER, 0, 0) == w.currentEditor()->send(SCI_GETDOCPOINTER, 0, 0),
               "mapa do documento mostra o documento da aba atual");
+        check(mdock->findChildren<QWidget*>().size() > 0, "mapa do documento tem o retângulo da área visível");
         w.triggerAction("Document Map");
         w.closeTab(w.tabCount() - 1);
     }

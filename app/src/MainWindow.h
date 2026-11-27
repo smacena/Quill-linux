@@ -239,6 +239,8 @@ public:
     void pathCompletion();         // completa caminhos de arquivo
     void printNow();               // imprime na impressora padrão, sem janela
     void applyAccessibleNames();   // nomes para leitores de tela nos painéis e barras
+    void applySciKeys();
+    static int sciCommandId(const QString& name);
     void orderMenuBar();           // File Edit Search View Encoding Language Settings Tools Macro Run Plugins Window ?
     void applyNppMenuLayout();                       // menus na estrutura e nos nomes do Notepad++
     static QString commandKey(const QAction* action);  // texto original do comando (antes dos nomes do Notepad++)
@@ -403,6 +405,8 @@ private:
     void createDocumentMap();
     void setDocumentMapVisible(bool on);
     void syncDocumentMap();
+    void updateMapOverlay();            // retângulo da área visível sobre a miniatura
+    QWidget* mapOverlay_ = nullptr;
     QDockWidget* funcDock_ = nullptr;
     QListWidget* funcList_ = nullptr;
     QTimer* funcTimer_ = nullptr;        // atualiza a lista depois de uma pausa na digitação

@@ -226,6 +226,7 @@ void MainWindow::createMenus() {
     createViewExtras();
     applyNppMenuLayout();
     applyAccessibleNames();
+    applySciKeys();
     applySavedShortcuts();  // depois dos menus: os atalhos guardados substituem os padrões
     {   // tema guardado; sem escolha, o padrão (claro) ou o do modo escuro
         const QString saved = QSettings("Quill", "Quill").value("theme").toString();
@@ -692,6 +693,7 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         recordMacroStep(static_cast<unsigned int>(m), static_cast<uintptr_t>(w), static_cast<intptr_t>(l));
     });
     editor->send(SCI_SETMOUSEDWELLTIME, 600, 0);
+    QTimer::singleShot(0, this, [this]() { applySciKeys(); });
     if (!currentThemePath_.empty()) Themes::apply(editor, currentThemePath_);
     // Histórico de alterações (linhas) e autocompletar ao digitar (Preferências: Autocompletar).
     connect(editor, &ScintillaEditBase::notify, this, [this, editor](Scintilla::NotificationData* n) {
@@ -705,6 +707,7 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
             }
         }
         // Dicas do mouse: o endereço sob o ponteiro e o significado das marcas da margem.
+        if (static_cast<int>(n->nmhdr.code) == SCN_UPDATEUI && editor == currentEditor() && mapDock_ && mapDock_->isVisible()) updateMapOverlay();
         if (static_cast<int>(n->nmhdr.code) == SCN_DWELLSTART) {
             QString tip;
             const intptr_t line = editor->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(n->position), 0);
