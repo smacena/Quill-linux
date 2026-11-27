@@ -122,4 +122,27 @@ bool apply(ScintillaEditBase* e, const std::string& xmlPath) {
     return true;
 }
 
+bool applyLexerStyles(ScintillaEditBase* e, const std::string& xmlPath, const std::string& lexer) {
+    pugi::xml_document doc;
+    if (!doc.load_file(xmlPath.c_str())) return false;
+    const pugi::xml_node styles = doc.child("NotepadPlus").child("LexerStyles");
+    for (const pugi::xml_node type : styles.children("LexerType")) {
+        if (lexer != type.attribute("name").as_string()) continue;
+        for (const pugi::xml_node word : type.children("WordsStyle")) {
+            const int id = word.attribute("styleID").as_int();
+            int fg = 0;
+            int bg = 0;
+            if (parseColour(word.attribute("fgColor").as_string(), fg)) e->send(SCI_STYLESETFORE, id, fg);
+            if (parseColour(word.attribute("bgColor").as_string(), bg)) e->send(SCI_STYLESETBACK, id, bg);
+            // fontStyle do Notepad++: 1 negrito, 2 itálico, 4 sublinhado.
+            const int font = word.attribute("fontStyle").as_int();
+            e->send(SCI_STYLESETBOLD, id, (font & 1) ? 1 : 0);
+            e->send(SCI_STYLESETITALIC, id, (font & 2) ? 1 : 0);
+            e->send(SCI_STYLESETUNDERLINE, id, (font & 4) ? 1 : 0);
+        }
+        return true;
+    }
+    return false;
+}
+
 }  // namespace Themes

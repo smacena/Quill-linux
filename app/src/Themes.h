@@ -24,4 +24,8 @@ std::string pathFor(const std::string& name);
 // Devolve false se o arquivo não pôde ser lido.
 bool apply(ScintillaEditBase* editor, const std::string& xmlPath);
 
+// Aplica os estilos da linguagem (LexerStyles do XML) ao editor, para o lexer dado (ex.: "cpp").
+// Devolve false se o tema não tem essa linguagem.
+bool applyLexerStyles(ScintillaEditBase* editor, const std::string& xmlPath, const std::string& lexer);
+
 }  // namespace Themes

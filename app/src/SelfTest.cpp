@@ -658,6 +658,12 @@ int runSelfTest() {
         const intptr_t bespinBack = w.currentEditor()->send(SCI_STYLEGETBACK, STYLE_DEFAULT, 0);
         check(w.triggerAction("Monokai") && w.currentEditor()->send(SCI_STYLEGETBACK, STYLE_DEFAULT, 0) != bespinBack,
               "trocar de tema muda as cores");
+        w.newDocument();
+        w.triggerAction("C++");
+        ScintillaEditBase* styled = w.currentEditor();
+        check(styled->send(SCI_STYLEGETFORE, 1, 0) != styled->send(SCI_STYLEGETFORE, STYLE_DEFAULT, 0),
+              "estilos da linguagem (comentário) vêm do tema");
+        w.markAllSavedForTests();
         w.markAllSavedForTests();
     }
 

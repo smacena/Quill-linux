@@ -94,7 +94,8 @@ void MainWindow::addRecent(const std::string& path) {
     const QString p = QString::fromStdString(path);
     list.removeAll(p);
     list.prepend(p);
-    while (list.size() > kMaxRecent) list.removeLast();
+    const int maxRecent = settings.value("recentMax", kMaxRecent).toInt();  // Preferências: Histórico de arquivos
+    while (list.size() > maxRecent) list.removeLast();
     settings.setValue("recentFiles", list);
     rebuildRecentMenu();
 }
@@ -259,7 +260,7 @@ void MainWindow::createExtraPanels() {
 
     // Backup: a cada 5 minutos, os documentos com alterações não salvas vão para ~/.local/share/quill/backup.
     backupTimer_ = new QTimer(this);
-    backupTimer_->setInterval(5 * 60 * 1000);
+    backupTimer_->setInterval(QSettings("Quill", "Quill").value("backupMinutes", 5).toInt() * 60 * 1000);
     connect(backupTimer_, &QTimer::timeout, this, [this]() { backupDirtyDocuments(); });
     backupTimer_->start();
 }
@@ -356,8 +357,19 @@ void MainWindow::openFolderAsWorkspace(const QString& dir) {
 void MainWindow::applyTheme(const std::string& path) {
     currentThemePath_ = path;
     for (int i = 0; i < tabs_->count(); ++i) {
-        if (ScintillaEditBase* e = editorAt(i)) Themes::apply(e, path);
+        if (ScintillaEditBase* e = editorAt(i)) {
+            Themes::apply(e, path);
+            applyLexerStyles(e);
+        }
     }
+}
+
+// Estilos da linguagem do documento, vindos do tema escolhido (se o tema tem essa linguagem).
+void MainWindow::applyLexerStyles(ScintillaEditBase* e) {
+    if (currentThemePath_.empty()) return;
+    char name[64] = {0};
+    e->send(SCI_GETLEXERLANGUAGE, 0, reinterpret_cast<intptr_t>(name));
+    if (name[0] != '\0') Themes::applyLexerStyles(e, currentThemePath_, name);
 }
 
 // ---------------------------------------------------------------- painéis acoplados
@@ -429,6 +441,9 @@ void MainWindow::createToolBar() {
     QToolBar* bar = addToolBar(tr("Standard"));
     toolBar_ = bar;
     bar->setMovable(false);
+    QSettings prefs("Quill", "Quill");  // Preferências: Barra de ferramentas
+    bar->setIconSize(QSize(prefs.value("toolbarIconSize", 24).toInt(), prefs.value("toolbarIconSize", 24).toInt()));
+    bar->setVisible(prefs.value("toolbarVisible", true).toBool());
     const QStringList names = {QStringLiteral("New"), QStringLiteral("Open..."), QStringLiteral("Save"),
                                QStringLiteral("Cut"), QStringLiteral("Copy"), QStringLiteral("Paste"),
                                QStringLiteral("Undo"), QStringLiteral("Redo")};

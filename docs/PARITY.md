@@ -662,7 +662,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] Localizar caracteres em intervalo — `IDD_FINDCHARACTERS`
 - [~] Localizar e substituir — `IDD_FIND_REPLACE_DLG`
 - [ ] Lista de funções — `IDD_FUNCLIST_PANEL`
-- [ ] Estilos globais — `IDD_GLOBAL_STYLER_DLG`
+- [~] Estilos globais — `IDD_GLOBAL_STYLER_DLG`
 - [~] Ir para linha — `IDD_GOLINE`
 - [ ] Inserir texto — `IDD_INSERT_INPUT_TEXT`
 - [~] MD5 de arquivos — `IDD_MD5FROMFILES_DLG`
@@ -676,7 +676,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] Configurações — `IDD_SETTING_DLG`
 - [ ] Mapeador de atalhos — `IDD_SHORTCUTMAPPER_DLG`
 - [ ] Edição de atalho — `IDD_SHORTCUT_DLG`
-- [ ] Configurador de estilo — `IDD_STYLER_DLG`
+- [~] Configurador de estilo — `IDD_STYLER_DLG`
 - [~] Lista de tarefas — `IDD_TASKLIST_DLG`
 - [ ] Linguagem definida pelo usuário — `IDD_USER_DEFINE_BOX`
 - [ ] Caixa de valor — `IDD_VALUE_DLG`
@@ -688,25 +688,25 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 - [~] **Geral**: `IDD_PREFERENCE_SUB_GENERAL`
 - [~] **Edição**: `IDD_PREFERENCE_SUB_EDITING` e `IDD_PREFERENCE_SUB_EDITING2`
-- [ ] **Realce**: `IDD_PREFERENCE_SUB_HIGHLIGHTING`
+- [~] **Realce**: `IDD_PREFERENCE_SUB_HIGHLIGHTING`
 - [~] **Indentação**: `IDD_PREFERENCE_SUB_INDENTATION`
 - [ ] **Linguagem**: `IDD_PREFERENCE_SUB_LANGUAGE`, associação de extensões e padrão por linguagem
-- [ ] **Diversos**: `IDD_PREFERENCE_SUB_MISC`
+- [~] **Diversos**: `IDD_PREFERENCE_SUB_MISC`
 - [ ] **Multi-instância**: `IDD_PREFERENCE_SUB_MULTIINSTANCE`
-- [ ] **Novo documento**: `IDD_PREFERENCE_SUB_NEWDOCUMENT` (codificação, fim de linha, linguagem)
+- [~] **Novo documento**: `IDD_PREFERENCE_SUB_NEWDOCUMENT` (codificação, fim de linha, linguagem)
 - [ ] **Desempenho**: `IDD_PREFERENCE_SUB_PERFORMANCE`
 - [ ] **Impressão**: `IDD_PREFERENCE_SUB_PRINT`
-- [ ] **Histórico de arquivos recentes**: `IDD_PREFERENCE_SUB_RECENTFILESHISTORY`
-- [ ] **Mecanismo de busca na web**: `IDD_PREFERENCE_SUB_SEARCHENGINE`
+- [~] **Histórico de arquivos recentes**: `IDD_PREFERENCE_SUB_RECENTFILESHISTORY`
+- [~] **Mecanismo de busca na web**: `IDD_PREFERENCE_SUB_SEARCHENGINE`
 - [ ] **Pesquisa**: `IDD_PREFERENCE_SUB_SEARCHING`
 - [~] **Barra de abas**: `IDD_PREFERENCE_SUB_TABBAR`
-- [ ] **Barra de ferramentas**: `IDD_PREFERENCE_SUB_TOOLBAR`
+- [~] **Barra de ferramentas**: `IDD_PREFERENCE_SUB_TOOLBAR`
 - [ ] **Autocompletar**: `IDD_PREFERENCE_SUB_AUTOCOMPLETION`. Ativar; por palavra, por função ou ambos; aceitar com Tab ou Enter; número mínimo de caracteres; ignorar números; fechar automaticamente colchetes, chaves, parênteses, aspas e tags
-- [ ] **Backup**: `IDD_PREFERENCE_SUB_BACKUP` (ver seção 7)
+- [~] **Backup**: `IDD_PREFERENCE_SUB_BACKUP` (ver seção 7)
 - [ ] **Vinculação na nuvem**: `IDD_PREFERENCE_SUB_CLOUD_LINK` (pasta sincronizada para as configurações) [A]
 - [ ] **Modo escuro**: `IDD_PREFERENCE_SUB_DARKMODE`
-- [ ] **Diretório padrão**: `IDD_PREFERENCE_SUB_DEFAULTDIRECTORY` (abrir e salvar)
-- [ ] **Delimitadores**: `IDD_PREFERENCE_SUB_DELIMITER` (seleção por palavra)
+- [~] **Diretório padrão**: `IDD_PREFERENCE_SUB_DEFAULTDIRECTORY` (abrir e salvar)
+- [~] **Delimitadores**: `IDD_PREFERENCE_SUB_DELIMITER` (seleção por palavra)
 - [~] **Margem, borda e régua**: `IDD_PREFERENCE_SUB_MARGING_BORDER_EDGE`
 
 
@@ -785,7 +785,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] **Linguagens**: 96 em `langs.model.xml`. Lista completa na seção 10a
 - [~] **Lexers**: 128 arquivos em `lexilla/lexers`, usados pelas linguagens acima
 - [ ] **Linguagem definida pelo usuário (UDL)**: editor completo (palavras-chave, delimitadores, comentários, operadores, números, dobra e estilos), importar e exportar XML (`userDefineLang.xml`, `IDD_USER_DEFINE_BOX`)
-- [ ] **Configurador de estilos** por linguagem (`IDD_STYLER_DLG`) e **estilos globais** (`IDD_GLOBAL_STYLER_DLG`)
+- [~] **Configurador de estilos** por linguagem (`IDD_STYLER_DLG`) e **estilos globais** (`IDD_GLOBAL_STYLER_DLG`)
 - [~] **Temas de estilo**: 22 em `PowerEditor/installer/themes` (lista na seção 10b)
 - [ ] **Modo escuro** com tema próprio (`DarkModeDefault.xml`)
 - [ ] **Listas de funções**: 48 parsers em `installer/functionList`

@@ -38,6 +38,24 @@
 #include <string>
 #include <vector>
 
+#include <QComboBox>
+#include <QLineEdit>
+#include <QSettings>
+#include <QTimer>
+
+namespace {
+
+// Mecanismo de busca na web escolhido nas Preferências (0 Google, 1 DuckDuckGo, 2 Bing).
+QString searchEngineUrl() {
+    switch (QSettings("Quill", "Quill").value("searchEngine", 0).toInt()) {
+        case 1: return QStringLiteral("https://duckduckgo.com/");
+        case 2: return QStringLiteral("https://www.bing.com/search");
+        default: return QStringLiteral("https://www.google.com/search");
+    }
+}
+
+}  // namespace
+
 #include "EditOps.h"
 #include "FileIO.h"
 #include "MainWindow.h"
@@ -292,6 +310,82 @@ void MainWindow::showPreferences() {
     marginLayout->addRow(tr("Edge column:"), edge);
     addPage(tr("Margin, Border and Edge"), margin);
 
+    // Novo documento, diretório padrão, histórico de recentes, backup, delimitadores, busca na web,
+    // realce, barra de ferramentas e diversos. Os valores ficam em QSettings e valem na próxima abertura.
+    QSettings settings("Quill", "Quill");
+    QComboBox* newEol = new QComboBox;
+    newEol->addItems({tr("Windows (CR LF)"), tr("Unix (LF)"), tr("Macintosh (CR)")});
+    newEol->setCurrentIndex(settings.value("newEol", 1).toInt());
+    QWidget* newDocument = new QWidget;
+    QFormLayout* newDocumentLayout = new QFormLayout(newDocument);
+    newDocumentLayout->addRow(tr("Line ending of new documents:"), newEol);
+    addPage(tr("New Document"), newDocument);
+
+    QLineEdit* defaultDir = new QLineEdit(settings.value("defaultDir", QDir::homePath()).toString());
+    QWidget* directory = new QWidget;
+    QFormLayout* directoryLayout = new QFormLayout(directory);
+    directoryLayout->addRow(tr("Folder offered when opening files:"), defaultDir);
+    addPage(tr("Default Directory"), directory);
+
+    QSpinBox* recentMax = new QSpinBox;
+    recentMax->setRange(1, 50);
+    recentMax->setValue(settings.value("recentMax", 10).toInt());
+    QWidget* recent = new QWidget;
+    QFormLayout* recentLayout = new QFormLayout(recent);
+    recentLayout->addRow(tr("Recent files to keep:"), recentMax);
+    addPage(tr("Recent Files History"), recent);
+
+    QSpinBox* backupMinutes = new QSpinBox;
+    backupMinutes->setRange(1, 120);
+    backupMinutes->setValue(settings.value("backupMinutes", 5).toInt());
+    QWidget* backup = new QWidget;
+    QFormLayout* backupLayout = new QFormLayout(backup);
+    backupLayout->addRow(tr("Save a copy of unsaved documents every (minutes):"), backupMinutes);
+    addPage(tr("Backup"), backup);
+
+    QLineEdit* wordChars = new QLineEdit(settings.value("wordChars", QString()).toString());
+    wordChars->setPlaceholderText(tr("Empty: the default set"));
+    QWidget* delimiters = new QWidget;
+    QFormLayout* delimitersLayout = new QFormLayout(delimiters);
+    delimitersLayout->addRow(tr("Characters that form a word:"), wordChars);
+    addPage(tr("Delimiter"), delimiters);
+
+    QComboBox* engine = new QComboBox;
+    engine->addItems({QStringLiteral("Google"), QStringLiteral("DuckDuckGo"), QStringLiteral("Bing")});
+    engine->setCurrentIndex(settings.value("searchEngine", 0).toInt());
+    QWidget* search = new QWidget;
+    QFormLayout* searchLayout = new QFormLayout(search);
+    searchLayout->addRow(tr("Search engine:"), engine);
+    addPage(tr("Search Engine"), search);
+
+    QCheckBox* smart = new QCheckBox(tr("Highlight the occurrences of the selected word"));
+    smart->setChecked(settings.value("smartHighlight", true).toBool());
+    QCheckBox* braces = new QCheckBox(tr("Highlight matching braces"));
+    braces->setChecked(settings.value("braceHighlight", true).toBool());
+    QWidget* highlighting = new QWidget;
+    QFormLayout* highlightingLayout = new QFormLayout(highlighting);
+    highlightingLayout->addRow(smart);
+    highlightingLayout->addRow(braces);
+    addPage(tr("Highlighting"), highlighting);
+
+    QCheckBox* toolbarOn = new QCheckBox(tr("Show the toolbar"));
+    toolbarOn->setChecked(settings.value("toolbarVisible", true).toBool());
+    QSpinBox* iconSize = new QSpinBox;
+    iconSize->setRange(16, 48);
+    iconSize->setValue(settings.value("toolbarIconSize", 24).toInt());
+    QWidget* toolbar = new QWidget;
+    QFormLayout* toolbarLayout = new QFormLayout(toolbar);
+    toolbarLayout->addRow(toolbarOn);
+    toolbarLayout->addRow(tr("Icon size:"), iconSize);
+    addPage(tr("Toolbar"), toolbar);
+
+    QCheckBox* statusOn = new QCheckBox(tr("Show the status bar"));
+    statusOn->setChecked(!isStatusBarHidden());
+    QWidget* misc = new QWidget;
+    QFormLayout* miscLayout = new QFormLayout(misc);
+    miscLayout->addRow(statusOn);
+    addPage(tr("Miscellaneous"), misc);
+
     QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     QHBoxLayout* top = new QHBoxLayout;
     top->addWidget(pages, 1);
@@ -317,6 +411,30 @@ void MainWindow::showPreferences() {
     }
     tabs_->setTabPosition(bottomTabs->isChecked() ? QTabWidget::South : QTabWidget::North);
     tabs_->setTabsClosable(closeButtons->isChecked());
+
+    settings.setValue("newEol", newEol->currentIndex());
+    settings.setValue("defaultDir", defaultDir->text());
+    settings.setValue("recentMax", recentMax->value());
+    settings.setValue("backupMinutes", backupMinutes->value());
+    if (backupTimer_) backupTimer_->setInterval(backupMinutes->value() * 60 * 1000);
+    settings.setValue("wordChars", wordChars->text());
+    for (int i = 0; i < tabs_->count(); ++i) {
+        if (ScintillaEditBase* e = editorAt(i)) {
+            if (!wordChars->text().isEmpty()) {
+                const QByteArray chars = wordChars->text().toUtf8();
+                e->send(SCI_SETWORDCHARS, 0, reinterpret_cast<intptr_t>(chars.constData()));
+            }
+        }
+    }
+    settings.setValue("searchEngine", engine->currentIndex());
+    settings.setValue("smartHighlight", smart->isChecked());
+    settings.setValue("braceHighlight", braces->isChecked());
+    settings.setValue("toolbarVisible", toolbarOn->isChecked());
+    settings.setValue("toolbarIconSize", iconSize->value());
+    setToolBarIconSize(iconSize->value());
+    setToolBarHidden(!toolbarOn->isChecked());
+    settings.setValue("statusBarVisible", statusOn->isChecked());
+    setStatusBarHidden(!statusOn->isChecked());
 }
 
 // Dividir linhas longas: cada linha da seleção (ou do documento) é quebrada no último espaço antes da régua.
@@ -843,7 +961,7 @@ void MainWindow::createExtraMenus() {
             const std::string text = selected();
             if (text.empty()) return;
             QString query = QString::fromStdString(text).toHtmlEscaped();
-            QUrl url("https://www.google.com/search");
+            QUrl url(searchEngineUrl());
             QUrlQuery q;
             q.addQueryItem("q", QString::fromStdString(text));
             url.setQuery(q);

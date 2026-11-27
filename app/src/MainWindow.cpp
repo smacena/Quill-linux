@@ -14,6 +14,7 @@
 #include <QPushButton>
 #include <QStatusBar>
 #include <QSystemTrayIcon>
+#include <QSettings>
 #include <QTabBar>
 #include <QTabWidget>
 
@@ -109,6 +110,7 @@ MainWindow::MainWindow(QWidget* parent)
         statusBar()->addPermanentWidget(label);
     }
 
+    statusBar()->setVisible(QSettings("Quill", "Quill").value("statusBarVisible", true).toBool());  // Preferências: Diversos
     createMenus();
     newDocument();
 }
@@ -124,7 +126,8 @@ void MainWindow::createMenus() {
     };
     add(file, tr("&New"), QKeySequence::New, [this]() { newDocument(); });
     add(file, tr("&Open..."), QKeySequence::Open, [this]() {
-        const QStringList paths = QFileDialog::getOpenFileNames(this, tr("Open"));
+        const QString startDir = QSettings("Quill", "Quill").value("defaultDir", QDir::homePath()).toString();
+        const QStringList paths = QFileDialog::getOpenFileNames(this, tr("Open"), startDir);
         for (const QString& p : paths) openFile(p);
     });
     add(file, tr("&Save"), QKeySequence::Save, [this]() { saveCurrent(); });
@@ -548,8 +551,9 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
     });
     connect(editor, &ScintillaEditBase::updateUi, this, [this, editor](Scintilla::Update) {
         updateStatus();
-        FindOps::highlightSelection(editor);
-        FindOps::highlightBraces(editor);
+        QSettings prefs("Quill", "Quill");  // Preferências: Realce
+        if (prefs.value("smartHighlight", true).toBool()) FindOps::highlightSelection(editor);
+        if (prefs.value("braceHighlight", true).toBool()) FindOps::highlightBraces(editor);
     });
     connect(editor, &ScintillaEditBase::macroRecord, this, [this](Scintilla::Message m, Scintilla::uptr_t w, Scintilla::sptr_t l) {
         if (recording_) macro_.push_back({static_cast<unsigned int>(m), static_cast<uintptr_t>(w), static_cast<intptr_t>(l)});
@@ -581,7 +585,9 @@ ScintillaEditBase* MainWindow::newDocument() {
     doc.untitled = ++untitledCounter_;
     doc.format.encoding = "UTF-8";
     doc.format.bom = false;
-    doc.format.eol = Eol::Lf;
+    // Preferências: fim de linha dos documentos novos (0 Windows, 1 Unix, 2 Macintosh).
+    const int newEol = QSettings("Quill", "Quill").value("newEol", 1).toInt();
+    doc.format.eol = newEol == 0 ? Eol::Crlf : (newEol == 2 ? Eol::Cr : Eol::Lf);
     docs_[editor] = doc;
 
     editor->send(SCI_SETCODEPAGE, SC_CP_UTF8, 0);
@@ -632,6 +638,7 @@ bool MainWindow::openFile(const QString& path) {
     if (lexer != "null") {
         Scintilla::ILexer5* lx = CreateLexer(lexer.c_str());
         editor->send(SCI_SETILEXER, 0, reinterpret_cast<intptr_t>(lx));
+        applyLexerStyles(editor);
     }
 
     tabs_->addTab(editor, "");
@@ -1098,6 +1105,7 @@ void MainWindow::setLanguage(const std::string& lexer, const std::string& label)
     }
     auto it = docs_.find(e);
     if (it != docs_.end()) it->second.language = label;
+    applyLexerStyles(e);
     e->send(SCI_COLOURISE, 0, -1);
     const int index = indexOf(e);
     if (index >= 0) notifyPlugins(NPPN_LANGCHANGED, static_cast<uintptr_t>(index));

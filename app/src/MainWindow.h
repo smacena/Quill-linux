@@ -190,6 +190,7 @@ private:
     void createToolBar();
     void createDockPanels();
     void applyTheme(const std::string& path);
+    void applyLexerStyles(ScintillaEditBase* e);
     void createExtraPanels();
     void refreshTaskList();
     void backupDirtyDocuments();
