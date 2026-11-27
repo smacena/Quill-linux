@@ -190,6 +190,13 @@ void MainWindow::createMenus() {
     g_hostInstance = this;
     createViewExtras();
     applySavedShortcuts();  // depois dos menus: os atalhos guardados substituem os padrões
+    {   // tema guardado; sem escolha, o padrão (claro) ou o do modo escuro
+        const QString saved = QSettings("Quill", "Quill").value("theme").toString();
+        if (!saved.isEmpty() && QFileInfo::exists(QString::fromStdString(Themes::pathFor(saved.toStdString())))) {
+            themeChosen_ = true;
+            applyTheme(Themes::pathFor(saved.toStdString()));
+        }
+    }
     applyDarkMode(QSettings("Quill", "Quill").value("darkMode", false).toBool());
     setAcceptDrops(true);
     watcher_ = new QFileSystemWatcher(this);

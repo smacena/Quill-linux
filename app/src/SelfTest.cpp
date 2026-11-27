@@ -1202,6 +1202,21 @@ int runSelfTest() {
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
         }
+        {   // Tema padrão: sem escolha do usuário, o realce usa as cores do Default (stylers.xml)
+            QSettings theme("Quill", "Quill");
+            const QVariant saved = theme.value("theme");
+            theme.remove("theme");
+            MainWindow plain;
+            ScintillaEditBase* pe2 = plain.newDocument();
+            plain.setLexerAt(-1, "python", "Python");
+            pe2->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("# c\n"));
+            pe2->send(SCI_COLOURISE, 0, -1);
+            check(pe2->send(SCI_GETSTYLEAT, 0, 0) == 1 && pe2->send(SCI_STYLEGETFORE, 1, 0) == 0x008000,
+                  "tema padrão: o comentário em Python sai verde sem escolher tema");
+            plain.markAllSavedForTests();
+            if (saved.isValid()) theme.setValue("theme", saved);
+            pw.makeHostInstance();
+        }
         {   // NppExport: exporta com o realce para HTML e RTF, ao lado do arquivo
             writeBytes(d + "/export.c", std::string("int a = 1; // x < y\n"));
             check(pw.openFile(d + "/export.c"), "abrir arquivo para exportar");

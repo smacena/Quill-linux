@@ -309,6 +309,7 @@ private:
     // SCN_MODIFIED repassados aos plugins: inserção, remoção, desfazer, refazer e dobras; NPPM_ADDSCNMODIFIEDFLAGS acrescenta.
     unsigned long scnModifiedFlags_ = 0x1 | 0x2 | 0x8 | 0x20 | 0x40;
     bool darkMode_ = false;
+    bool themeChosen_ = false;  // o usuário escolheu um tema; sem escolha, valem o padrão claro ou o escuro
     QDockWidget* otherDock_ = nullptr;     // segunda vista do documento (painel acoplado, editável)
     ScintillaEditBase* otherView_ = nullptr;
     bool syncZoom_ = false;                // Exibir > Synchronize Zoom

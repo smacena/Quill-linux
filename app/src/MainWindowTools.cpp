@@ -1267,8 +1267,13 @@ void MainWindow::defineUserLanguage() {
 // Cores escuras da interface (Preferências > Modo escuro). As cores do editor continuam vindo do tema.
 void MainWindow::applyDarkMode(bool on) {
     darkMode_ = on;
+    auto autoTheme = [this](const char* name) {  // sem tema escolhido: o padrão do modo
+        const std::string path = Themes::pathFor(name);
+        if (!themeChosen_ && QFileInfo::exists(QString::fromStdString(path))) applyTheme(path);
+    };
     if (!on) {
         QApplication::setPalette(QPalette());
+        autoTheme("Default (stylers.xml)");
         notifyPlugins(NPPN_DARKMODECHANGED);
         return;
     }
@@ -1290,8 +1295,7 @@ void MainWindow::applyDarkMode(bool on) {
     p.setColor(QPalette::Disabled, QPalette::Text, Qt::gray);
     p.setColor(QPalette::Disabled, QPalette::ButtonText, Qt::gray);
     QApplication::setPalette(p);
-    const std::string darkTheme = Themes::pathFor("DarkModeDefault");  // sem tema escolhido, o escuro padrão
-    if (currentThemePath_.empty() && QFileInfo::exists(QString::fromStdString(darkTheme))) applyTheme(darkTheme);
+    autoTheme("DarkModeDefault");  // sem tema escolhido, o escuro padrão
     notifyPlugins(NPPN_DARKMODECHANGED);
 }
 
@@ -1352,7 +1356,11 @@ void MainWindow::rebuildThemesMenu() {
         item->setCheckable(true);
         group->addAction(item);
         const std::string path = Themes::pathFor(theme);
-        connect(item, &QAction::triggered, themesMenu_, [this, path]() { applyTheme(path); });
+        connect(item, &QAction::triggered, themesMenu_, [this, path, theme]() {
+            themeChosen_ = true;
+            QSettings("Quill", "Quill").setValue("theme", QString::fromStdString(theme));  // vale na próxima abertura
+            applyTheme(path);
+        });
     }
 }
 
@@ -1677,7 +1685,11 @@ void MainWindow::createToolsAndMacroMenus() {
     connect(prefs, &QAction::triggered, this, [this]() { showPreferences(); });
     QAction* styleConfig = settings->addAction(tr("Style Configurator..."));
     connect(styleConfig, &QAction::triggered, this, [this]() {
-        StyleConfigurator::showDialog(this, currentThemePath_, [this](const std::string& path) { applyTheme(path); });
+        StyleConfigurator::showDialog(this, currentThemePath_, [this](const std::string& path) {
+            themeChosen_ = true;
+            QSettings("Quill", "Quill").setValue("theme", QFileInfo(QString::fromStdString(path)).completeBaseName());
+            applyTheme(path);
+        });
     });
     QAction* shortcutMapper = settings->addAction(tr("Shortcut Mapper..."));
     connect(shortcutMapper, &QAction::triggered, this, [this]() { showShortcutMapper(); });
