@@ -239,6 +239,7 @@ public:
     void pathCompletion();         // completa caminhos de arquivo
     void printNow();               // imprime na impressora padrão, sem janela
     void applyAccessibleNames();   // nomes para leitores de tela nos painéis e barras
+    bool writeSessionXml(const QString& path, const QString& backupDir);
     void applySciKeys();
     static int sciCommandId(const QString& name);
     void orderMenuBar();           // File Edit Search View Encoding Language Settings Tools Macro Run Plugins Window ?

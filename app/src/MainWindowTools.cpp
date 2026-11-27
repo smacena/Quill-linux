@@ -247,8 +247,14 @@ void MainWindow::saveSession() {
     QDir old(backupDir);
     for (const QString& f : old.entryList(QDir::Files)) old.remove(f);  // a sessão anterior sai
     QDir().mkpath(backupDir);
-    QFile f(configDir() + "/session.xml");
-    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) return;
+    writeSessionXml(configDir() + "/session.xml", backupDir);
+}
+
+// Grava a sessão no formato session.xml do Notepad++. Com backupDir, os textos não salvos também vão para lá;
+// sem ele (Salvar sessão como), só entram os arquivos que existem no disco.
+bool MainWindow::writeSessionXml(const QString& path, const QString& backupDir) {
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) return false;
     QXmlStreamWriter xml(&f);
     xml.setAutoFormatting(true);
     xml.writeStartDocument();
@@ -263,14 +269,18 @@ void MainWindow::saveSession() {
         const bool hasPath = !d->path.empty();
         const bool hasText = e->send(SCI_GETLENGTH, 0, 0) > 0;
         if (!hasPath && !hasText) return;  // documento novo e vazio não entra
+        if (backupDir.isEmpty() && !hasPath) return;
         xml.writeEmptyElement(QStringLiteral("File"));
         xml.writeAttribute(QStringLiteral("firstVisibleLine"), QString::number(e->send(SCI_GETFIRSTVISIBLELINE, 0, 0)));
-        xml.writeAttribute(QStringLiteral("startPos"), QString::number(e->send(SCI_GETCURRENTPOS, 0, 0)));
-        xml.writeAttribute(QStringLiteral("endPos"), QString::number(e->send(SCI_GETCURRENTPOS, 0, 0)));
+        xml.writeAttribute(QStringLiteral("xOffset"), QString::number(e->send(SCI_GETXOFFSET, 0, 0)));
+        xml.writeAttribute(QStringLiteral("scrollWidth"), QString::number(e->send(SCI_GETSCROLLWIDTH, 0, 0)));
+        xml.writeAttribute(QStringLiteral("startPos"), QString::number(e->send(SCI_GETSELECTIONSTART, 0, 0)));
+        xml.writeAttribute(QStringLiteral("endPos"), QString::number(e->send(SCI_GETSELECTIONEND, 0, 0)));
+        xml.writeAttribute(QStringLiteral("selMode"), QString::number(e->send(SCI_GETSELECTIONMODE, 0, 0)));
         xml.writeAttribute(QStringLiteral("lang"), QString::fromStdString(d->language));
         xml.writeAttribute(QStringLiteral("encoding"), QString::fromStdString(d->format.encoding));
         xml.writeAttribute(QStringLiteral("filename"), hasPath ? QString::fromStdString(d->path) : QStringLiteral("new %1").arg(d->untitled));
-        if (d->dirty || !hasPath) {
+        if (!backupDir.isEmpty() && (d->dirty || !hasPath)) {
             const QString name = QStringLiteral("%1@%2").arg(hasPath ? QFileInfo(QString::fromStdString(d->path)).fileName() : QStringLiteral("new%1").arg(d->untitled)).arg(i);
             QFile backup(QDir(backupDir).filePath(name));
             if (backup.open(QIODevice::WriteOnly)) {
@@ -289,6 +299,7 @@ void MainWindow::saveSession() {
     xml.writeEndElement();  // Session
     xml.writeEndElement();  // NotepadPlus
     xml.writeEndDocument();
+    return true;
 }
 
 void MainWindow::restoreSession() {
@@ -380,6 +391,13 @@ void MainWindow::onFileChanged(const QString& path) {
     for (auto& [editor, doc] : docs_) {
         if (QString::fromStdString(doc.path) == path) {
             notifyPlugins(NPPN_GLOBALMODIFIED, static_cast<uintptr_t>(indexOf(editor)));
+            if (doc.dirty && !qEnvironmentVariableIsSet("QUILL_HEADLESS")) {  // alterado aqui e no disco: o usuário decide
+                const QString question = tr("%1\n\nThis file has been modified by another program, and it also has unsaved changes here. Reload it and lose the changes?").arg(path);
+                if (QMessageBox::question(this, tr("Quill"), question) != QMessageBox::Yes) {
+                    if (QFileInfo::exists(path)) watcher_->addPath(path);
+                    break;
+                }
+            }
             reloadEditor(editor);
             if (monitoring_) editor->send(SCI_GOTOPOS, static_cast<uintptr_t>(editor->send(SCI_GETLENGTH, 0, 0)), 0);
             if (QFileInfo::exists(path)) watcher_->addPath(path);

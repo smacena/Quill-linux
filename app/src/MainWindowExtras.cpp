@@ -1161,17 +1161,7 @@ void MainWindow::showEditorMenu(ScintillaEditBase* e, const QPoint& globalPos) {
 }
 
 // Sessão: uma linha por arquivo aberto (só os que têm caminho).
-bool MainWindow::saveSessionFile(const QString& path) {
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) return false;
-    for (int i = 0; i < tabs_->count(); ++i) {
-        const std::string p = documentPathAt(i);
-        if (p.empty()) continue;
-        file.write(QByteArray::fromStdString(p));
-        file.write("\n");
-    }
-    return true;
-}
+bool MainWindow::saveSessionFile(const QString& path) { return writeSessionXml(path, QString()); }
 
 // Texto para imprimir: com números de linha alinhados à direita, quando pedido.
 QString MainWindow::printableText(const QString& text, bool lineNumbers) {
@@ -1213,8 +1203,30 @@ bool MainWindow::loadSessionFile(const QString& path) {
     bool valid = false;
     const QStringList paths = sessionFilePaths(path, &valid);
     if (!valid) return false;
+    // Atributos do session.xml (posição, seleção, linguagem) por arquivo, quando o arquivo é XML.
+    QHash<QString, QXmlStreamAttributes> attrs;
+    QFile file(path);
+    if (file.open(QIODevice::ReadOnly)) {
+        QXmlStreamReader xml(&file);
+        while (!xml.atEnd()) {
+            xml.readNext();
+            if (xml.isStartElement() && xml.name().toString() == QLatin1String("File")) attrs.insert(xml.attributes().value(QLatin1String("filename")).toString(), xml.attributes());
+        }
+    }
     for (const QString& p : paths) {
-        if (QFileInfo::exists(p)) openFile(p);  // arquivos que sumiram ficam de fora, sem aviso
+        if (!QFileInfo::exists(p)) continue;  // arquivos que sumiram ficam de fora, sem aviso
+        if (!openFile(p)) continue;
+        ScintillaEditBase* e = currentEditor();
+        if (!e || !attrs.contains(p)) continue;
+        const QXmlStreamAttributes a = attrs.value(p);
+        const QString lang = a.value(QLatin1String("lang")).toString();
+        if (!lang.isEmpty() && docs_.count(e) && docs_[e].language != lang.toStdString()) {
+            for (const LanguageDef& def : languageDefs()) {
+                if (lang == QLatin1String(def.label)) { setLanguage(def.lexer, def.label); break; }
+            }
+        }
+        e->send(SCI_SETSEL, static_cast<uintptr_t>(a.value(QLatin1String("startPos")).toLongLong()), a.value(QLatin1String("endPos")).toLongLong());
+        e->send(SCI_SETFIRSTVISIBLELINE, static_cast<uintptr_t>(a.value(QLatin1String("firstVisibleLine")).toLongLong()), 0);
     }
     return true;
 }

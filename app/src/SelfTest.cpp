@@ -933,6 +933,25 @@ int runSelfTest() {
         w.markAllSavedForTests();
         w.closeTab(w.tabCount() - 1);
     }
+    {   // Salvar sessão grava o session.xml do Notepad++ com posição e seleção; carregar devolve.
+        writeBytes(d + "/sess-a.txt", std::string("linha1\nlinha2\nlinha3\n"));
+        w.openFile(d + "/sess-a.txt");
+        ScintillaEditBase* se = w.currentEditor();
+        se->send(SCI_SETSEL, 7, 12);
+        const QString sessPath = d + "/minha-sessao.xml";
+        check(w.saveSessionFile(sessPath), "salvar sessão no formato session.xml");
+        QFile sf(sessPath);
+        sf.open(QIODevice::ReadOnly);
+        const QByteArray xmlBytes = sf.readAll();
+        check(xmlBytes.contains("<mainView") && xmlBytes.contains("startPos=\"7\"") && xmlBytes.contains("endPos=\"12\""), "a sessão tem mainView e a seleção");
+        w.markAllSavedForTests();
+        w.closeTab(w.tabCount() - 1);
+        check(w.loadSessionFile(sessPath), "carregar a sessão salva");
+        ScintillaEditBase* sr = w.currentEditor();
+        check(sr->send(SCI_GETSELECTIONSTART, 0, 0) == 7 && sr->send(SCI_GETSELECTIONEND, 0, 0) == 12, "a sessão restaura a seleção");
+        w.markAllSavedForTests();
+        w.closeTab(w.tabCount() - 1);
+    }
     // Menu Executar: variáveis e comandos salvos.
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra outra"));
     m->send(SCI_GOTOPOS, 2, 0);

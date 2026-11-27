@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Preferences.h"
+#include "WrapTabBar.h"
 
 #include "FindOps.h"
 #include "MainWindow.h"
@@ -47,6 +48,11 @@ const std::vector<Opt>& options() {
         {"Tab Bar", "tabColoredBar", "Draw a colored bar on active tab", 'b', true},
         {"Tab Bar", "tabInactiveColor", "Change inactive tab color", 'b', false},
         {"Tab Bar", "tabExitOnLast", "Exit on close the last tab", 'b', false},
+        {"Tab Bar", "tabNoIcons", "Hide the status icons (saved, modified, read-only) in tabs", 'b', false},
+        {"Tab Bar", "tabDblClose", "Double click to close a tab", 'b', false},
+        {"Tab Bar", "tabMultiline", "Multi-line tab bar", 'b', false},
+        {"Tab Bar", "tabCloseButton", "Show the close button on each tab", 'b', true},
+        {"Tab Bar", "tabBottom", "Show the tab bar at the bottom", 'b', false},
         {"Tab Bar", "tabMaxLabel", "Max. tab label length:", 'i', 0, 0, 200},
         // ---- Editing
         {"Editing", "caretWidth", "Caret Settings Width:", 'i', 1, 1, 3},
@@ -271,7 +277,10 @@ void MainWindow::applyWindowPreferences() {
     statusBar()->setVisible(!flag("statusBarHidden"));
     tabs_->setMovable(!flag("tabLocked"));
     tabs_->tabBar()->setVisible(!flag("tabHidden") && !tabBarHiddenByCommand_);
-    if (flag("tabVertical")) tabs_->setTabPosition(QTabWidget::West);
+    dblClickClose_ = flag("tabDblClose") || dblClickClose_;
+    tabs_->setTabsClosable(flag("tabCloseButton"));
+    if (WrapTabWidget* wt = dynamic_cast<WrapTabWidget*>(tabs_)) wt->wrapBar()->setMultiLine(flag("tabMultiline"));
+    tabs_->setTabPosition(flag("tabVertical") ? QTabWidget::West : flag("tabBottom") ? QTabWidget::South : QTabWidget::North);
     QString sheet;
     if (flag("tabReduce")) sheet += "QTabBar::tab { padding: 2px 6px; }";
     if (flag("tabColoredBar")) sheet += "QTabBar::tab:selected { border-top: 3px solid #f08000; }";

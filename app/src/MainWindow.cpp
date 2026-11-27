@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
+#include <QPainter>
 #include "WrapTabBar.h"
 #include <QToolTip>
 #include <QCursor>
@@ -1175,6 +1176,41 @@ void MainWindow::updateTab(ScintillaEditBase* editor) {
     const int maxLabel = Prefs::number("tabMaxLabel");  // Preferências: tamanho máximo do título da aba (0: sem limite)
     const QString full = name;
     if (maxLabel > 0 && name.size() > maxLabel) name = name.left(maxLabel - 1) + QStringLiteral("…");
+    {   // Ícone de estado: disco azul (salvo), vermelho (alterado) e cadeado (somente leitura), como o Notepad++.
+        static QIcon saved, modified, locked;
+        if (saved.isNull()) {
+            auto disk = [](const QColor& body) {
+                QPixmap pm(16, 16);
+                pm.fill(Qt::transparent);
+                QPainter p(&pm);
+                p.setRenderHint(QPainter::Antialiasing);
+                p.setPen(QPen(body.darker(150), 1));
+                p.setBrush(body);
+                p.drawRoundedRect(QRectF(1.5, 1.5, 13, 13), 2, 2);
+                p.setBrush(Qt::white);
+                p.setPen(Qt::NoPen);
+                p.drawRect(QRectF(4, 2.5, 8, 4.5));
+                p.setBrush(body.darker(130));
+                p.drawRect(QRectF(4, 9.5, 8, 4));
+                return QIcon(pm);
+            };
+            saved = disk(QColor(40, 110, 220));
+            modified = disk(QColor(220, 40, 40));
+            QPixmap pm(16, 16);
+            pm.fill(Qt::transparent);
+            QPainter p(&pm);
+            p.setRenderHint(QPainter::Antialiasing);
+            p.setPen(QPen(QColor(90, 90, 90), 1.6));
+            p.setBrush(Qt::NoBrush);
+            p.drawArc(QRectF(4.5, 1.5, 7, 8), 0, 180 * 16);
+            p.setPen(QPen(QColor(60, 60, 60), 1));
+            p.setBrush(QColor(230, 190, 40));
+            p.drawRoundedRect(QRectF(3, 7, 10, 7.5), 1.5, 1.5);
+            locked = QIcon(pm);
+        }
+        const bool readOnly = editor->send(SCI_GETREADONLY, 0, 0) != 0;
+        tabsHere->setTabIcon(index, Prefs::flag("tabNoIcons") ? QIcon() : (readOnly ? locked : (doc.dirty ? modified : saved)));
+    }
     tabsHere->setTabText(index, name);
     if (name != full) tabsHere->setTabToolTip(index, doc.path.empty() ? full : QString::fromStdString(doc.path));
     tabsHere->setTabToolTip(index, doc.path.empty() ? full : QString::fromStdString(doc.path));
@@ -1939,7 +1975,8 @@ void MainWindow::setTitleSuffix(const QString& suffix) {
     if (const Document* d = documentFor(currentEditor())) {
         const QString shown = !d->path.empty() ? (Prefs::flag("titleNameOnly") ? QFileInfo(QString::fromStdString(d->path)).fileName() : QString::fromStdString(d->path))
                                               : (d->untitledName.empty() ? tr("Untitled %1").arg(d->untitled) : QString::fromStdString(d->untitledName));
-        title = shown + (d->dirty ? QStringLiteral("* - Quill") : QStringLiteral(" - Quill"));
+        const bool readOnly = currentEditor() && currentEditor()->send(SCI_GETREADONLY, 0, 0) != 0;
+        title = shown + (d->dirty ? QStringLiteral("*") : QString()) + (readOnly ? QStringLiteral(" [Read-Only]") : QString()) + QStringLiteral(" - Quill");
     }
     setWindowTitle(titleSuffix_.isEmpty() ? title : title + QStringLiteral(" - ") + titleSuffix_);
 }
