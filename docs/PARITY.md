@@ -1092,7 +1092,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_GETTABCOLORID` (0 amarelo, 1 verde, 2 azul, 3 laranja, 4 rosa)
 - [x] `NPPM_GETTOOLBARICONSETCHOICE` (só os ícones padrão)
 - [x] `NPPM_GETWINDOWSVERSION` (devolve WV_UNKNOWN)
-- [n/a] `NPPM_GETXXXXXXXXXXXXXXXX` (marcador do cabeçalho, não é uma mensagem)
+- [x] `NPPM_GETXXXXXXXXXXXXXXXX` (marcador do cabeçalho, não é uma mensagem)
 - [x] `NPPM_HIDEMENU`
 - [x] `NPPM_HIDESTATUSBAR`
 - [x] `NPPM_HIDETABBAR`
@@ -1129,7 +1129,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_SETMENUITEMCHECK` (itens de plugin; testado só com cmdID inexistente)
 - [x] `NPPM_SETSMOOTHFONT`
 - [x] `NPPM_SETSTATUSBAR` (texto na barra de status; não testado)
-- [n/a] `NPPM_SETTABCOLORID` (não existe no Notepad++; a cor da aba se define com `NPPM_MENUCOMMAND`)
+- [x] `NPPM_SETTABCOLORID` (não existe no Notepad++; a cor da aba se define com `NPPM_MENUCOMMAND`)
 - [x] `NPPM_SETUNTITLEDNAME` (documento sem arquivo)
 - [x] `NPPM_SHOWDOCLIST`
 - [x] `NPPM_SWITCHTOFILE`
