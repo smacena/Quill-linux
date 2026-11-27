@@ -407,6 +407,57 @@ int runSelfTest() {
         check(pw.triggerAction("Hello Quill"), "o comando do plugin aparece no menu e roda");
         pw.markAllSavedForTests();
     }
+    w.makeHostInstance();  // a janela de teste dos plugins foi destruída
+
+    // Plugins: mensagens de arquivos e menu.
+    writeBytes(d + "/sw1.txt", std::string("1\n"));
+    writeBytes(d + "/sw2.txt", std::string("2\n"));
+    w.markAllSavedForTests();
+    w.closeAll();
+    w.openFile(d + "/sw1.txt");
+    w.openFile(d + "/sw2.txt");
+    const std::wstring sw1 = quill::utf8_to_wide((d + "/sw1.txt").toStdString());
+    check(quill_host_send_message(nullptr, NPPM_SWITCHTOFILE, 0, reinterpret_cast<LPARAM>(sw1.c_str())) == TRUE
+          && w.activeIndex() == w.tabCount() - 2, "NPPM_SWITCHTOFILE ativa o arquivo pelo caminho");
+    quill_host_send_message(nullptr, NPPM_HIDEMENU, 1, 0);
+    check(quill_host_send_message(nullptr, NPPM_ISMENUHIDDEN, 0, 0) == TRUE, "NPPM_HIDEMENU esconde o menu");
+    quill_host_send_message(nullptr, NPPM_HIDEMENU, 0, 0);
+    w.markAllSavedForTests();
+    w.closeAll();
+
+    // Codificações: todas as do menu fazem ida e volta com texto ASCII.
+    int roundTrips = 0;
+    for (const auto& c : encodingChoices()) {
+        std::string enc, back;
+        const bool a = convertEncoding("abc 123", "UTF-8", c.iconv, enc);
+        const bool b = a && convertEncoding(enc, c.iconv, "UTF-8", back);
+        if (a && b && back == "abc 123") ++roundTrips;
+    }
+    check(roundTrips == static_cast<int>(encodingChoices().size()), "cada codificação do menu Formatar faz ida e volta");
+
+    // Muitos arquivos de uma vez.
+    const int many = 30;
+    for (int i = 0; i < many; ++i) writeBytes(d + QString("/m%1.txt").arg(i), std::string("x\n"));
+    const int beforeMany = w.tabCount();
+    for (int i = 0; i < many; ++i) w.openFile(d + QString("/m%1.txt").arg(i));
+    check(w.tabCount() == beforeMany + many, "abrir 30 arquivos de uma vez");
+    w.markAllSavedForTests();
+    w.closeAll();
+
+    // Arquivo grande: 100 MB.
+    {
+        const std::string line(1023, 'a');
+        std::string big;
+        big.reserve(100u * 1024u * 1024u);
+        while (big.size() + 1024 <= 100u * 1024u * 1024u) big += line + "\n";
+        writeBytes(d + "/big.txt", big);
+        check(w.openFile(d + "/big.txt"), "abrir arquivo de 100 MB");
+        ScintillaEditBase* bigEd = w.currentEditor();
+        check(bigEd->send(SCI_GETLENGTH, 0, 0) == static_cast<intptr_t>(big.size()), "arquivo de 100 MB abre inteiro");
+        bigEd->send(SCI_SETSAVEPOINT, 0, 0);
+        QCoreApplication::processEvents();
+        w.closeTab(w.tabCount() - 1);
+    }
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;

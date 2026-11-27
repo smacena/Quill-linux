@@ -13,6 +13,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QStatusBar>
+#include <QSystemTrayIcon>
 #include <QTabBar>
 #include <QTabWidget>
 
@@ -434,6 +435,12 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
     });
     FindOps::setupBookmarks(editor);
     FindOps::setupMarkIndicators(editor);
+
+    // Seleção: múltiplas seleções, modo retangular com Alt e espaço virtual.
+    editor->send(SCI_SETMULTIPLESELECTION, 1, 0);
+    editor->send(SCI_SETADDITIONALSELECTIONTYPING, 1, 0);
+    editor->send(SCI_SETRECTANGULARSELECTIONMODIFIER, SCMOD_ALT, 0);
+    editor->send(SCI_SETVIRTUALSPACEOPTIONS, SCVS_RECTANGULARSELECTION, 0);
 
     // Margens: números de linha (0), marcadores (1) e dobras (2).
     editor->send(SCI_SETMARGINTYPEN, 0, SC_MARGIN_NUMBER);
@@ -998,6 +1005,14 @@ MainWindow* MainWindow::hostInstance() {
     return g_hostInstance;
 }
 
+void MainWindow::makeHostInstance() {
+    g_hostInstance = this;
+}
+
+MainWindow::~MainWindow() {
+    if (g_hostInstance == this) g_hostInstance = nullptr;
+}
+
 bool MainWindow::activateIndex(int index) {
     if (index < 0 || index >= tabs_->count()) return false;
     tabs_->setCurrentIndex(index);
@@ -1079,5 +1094,49 @@ void MainWindow::notifyPlugins(unsigned int code) {
 
 int MainWindow::pluginCount() const {
     return plugins_ ? static_cast<int>(plugins_->plugins().size()) : 0;
+}
+
+void MainWindow::setAlwaysOnTop(bool on) {
+    setWindowFlag(Qt::WindowStaysOnTopHint, on);
+    show();
+}
+
+void MainWindow::setTabBarHidden(bool hidden) {
+    tabs_->tabBar()->setVisible(!hidden);
+}
+
+void MainWindow::setTrayVisible(bool visible) {
+    if (!tray_) tray_ = new QSystemTrayIcon(windowIcon(), this);
+    if (visible) tray_->show(); else tray_->hide();
+}
+
+void MainWindow::setTitleSuffix(const QString& suffix) {
+    titleSuffix_ = suffix;
+    setWindowTitle(titleSuffix_.isEmpty() ? QStringLiteral("Quill") : QStringLiteral("Quill - ") + titleSuffix_);
+}
+
+bool MainWindow::activatePath(const std::string& path) {
+    for (int i = 0; i < tabs_->count(); ++i) {
+        if (documentPathAt(i) == path) {
+            tabs_->setCurrentIndex(i);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool MainWindow::reloadPath(const std::string& path) {
+    for (auto& [editor, doc] : docs_) {
+        if (doc.path == path) return reloadEditor(editor);
+    }
+    return false;
+}
+
+void MainWindow::setMenuHidden(bool hidden) {
+    menuBar()->setVisible(!hidden);
+}
+
+bool MainWindow::isMenuHidden() const {
+    return !menuBar()->isVisible();
 }
 

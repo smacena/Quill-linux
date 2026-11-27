@@ -99,11 +99,24 @@ public:
     void loadPlugins(const std::string& directory);
     void startPlugins();
     int pluginCount() const;
+    bool activatePath(const std::string& path);
+    bool reloadPath(const std::string& path);
+    void setMenuHidden(bool hidden);
+    bool isMenuHidden() const;
+    void setAlwaysOnTop(bool on);
+    void setTabBarHidden(bool hidden);
+    void setTrayVisible(bool visible);
+    void setFullReadOnly(bool on) { fullReadOnly_ = on; }
+    void setTitleSuffix(const QString& suffix);
+    bool fullReadOnly_ = false;
+    QString titleSuffix_;
     void notifyPlugins(unsigned int code);
     void setPluginsEnabled(bool enabled) { pluginsEnabled_ = enabled; }
     bool pluginsEnabled_ = true;
     // Usado pelo host de plugins (quill_host_send_message).
     static MainWindow* hostInstance();
+    void makeHostInstance();
+    ~MainWindow() override;
     int activeIndex() const { return tabs_->currentIndex(); }
     int documentCount() const { return tabs_->count(); }
     bool activateIndex(int index);

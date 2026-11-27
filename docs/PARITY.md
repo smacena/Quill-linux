@@ -627,15 +627,15 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] Barra de status: posição do cursor, tamanho, linhas, fim de linha, codificação e modo INS/SOBR (falta a linguagem)
 - [ ] Vistas divididas (duas vistas, horizontal e vertical), com `IDM_VIEW_*`
 - [ ] Painéis acoplados à esquerda, à direita e embaixo, com abas, fixar e ocultar (`DockingWnd`)
-- [ ] Margens do editor: números de linha, dobras, marcadores e símbolos
+- [~] Margens do editor: números de linha, dobras, marcadores e símbolos
 - [ ] Menu de contexto do editor (`contextMenu.xml`)
 - [ ] Menu de contexto das abas (`tabContextMenu_example.xml`)
-- [ ] Tela cheia
-- [ ] Modo sem distrações (`IDM_VIEW_DISTRACTIONFREE` e equivalentes)
+- [~] Tela cheia
+- [~] Modo sem distrações (`IDM_VIEW_DISTRACTIONFREE` e equivalentes)
 - [ ] Modo Post-it (confirmado: `&Post-It`)
-- [ ] Sempre no topo (`-alwaysOnTop`)
-- [ ] Ícone na bandeja do sistema (`-systemtray`, `WinControls/TrayIcon`) [A]
-- [ ] Ocultar a barra de abas (`-notabbar`)
+- [~] Sempre no topo (`-alwaysOnTop`)
+- [~] Ícone na bandeja do sistema (`-systemtray`, `WinControls/TrayIcon`) [A]
+- [~] Ocultar a barra de abas (`-notabbar`)
 - [ ] Modo multi-instância (`-multiInst`)
 
 
@@ -746,18 +746,18 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 ## 8. Edição (comportamentos além do menu)
 
-- [ ] Modo coluna com Alt e arrastar (e o Editor de colunas, `IDD_COLUMNEDIT`)
-- [ ] Múltiplos cursores e seleções simultâneas
-- [ ] Espaço virtual (confirmado: `Enable virtual space`)
+- [~] Modo coluna com Alt e arrastar (e o Editor de colunas, `IDD_COLUMNEDIT`)
+- [~] Múltiplos cursores e seleções simultâneas
+- [~] Espaço virtual (confirmado: `Enable virtual space`)
 - [ ] Indentação automática; tabulações ou espaços por linguagem (`IDD_PREFERENCE_SUB_INDENTATION`)
 - [ ] Destaque do delimitador correspondente e ir para o par
 - [ ] Destaque das ocorrências da palavra selecionada (`IDD_PREFERENCE_SUB_HIGHLIGHTING`)
-- [ ] Guias de indentação
+- [~] Guias de indentação
 - [ ] Dobra de código pela margem, com níveis (`FOLD_1..8`, `UNFOLD_1..8`)
-- [ ] Números de linha
-- [ ] Mostrar espaços, fim de linha e todos os caracteres
+- [x] Números de linha
+- [~] Mostrar espaços, fim de linha e todos os caracteres
 - [ ] Zoom com Ctrl + roda do mouse (confirmado: `Ctrl+Mouse Wheel`)
-- [ ] Quebra de linha com símbolo
+- [~] Quebra de linha com símbolo
 - [ ] Régua e borda de largura (`IDD_PREFERENCE_SUB_MARGING_BORDER_EDGE`)
 - [ ] Caracteres de palavra e delimitadores de seleção (`IDD_PREFERENCE_SUB_DELIMITER`, aviso `IDD_STATIC_WORDCHAR_WARNING`)
 - [ ] Autocompletar: palavras, funções pela lista de APIs (`installer/APIs`, 34 arquivos), caminhos e dica de parâmetros
@@ -984,7 +984,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 ## 12. Plugins
 
-- [~] Carregar plugins `.so` com verificação de versão (SDK e host de teste prontos; falta o host real)
+- [x] Carregar plugins `.so` com verificação de versão e recusa de versão diferente
 - [~] Pasta de plugins do usuário (`~/.local/share/quill/plugins`; pasta do sistema pendente)
 - [ ] Gerenciador de plugins: listar, ativar, desativar, instalar, atualizar e remover (`IDD_PLUGINSADMIN_DLG`, `WinControls/PluginsAdmin`)
 - [ ] Catálogo online de plugins, com base na lista oficial do Notepad++ (exige rede). Dois tipos de entrada:
@@ -1039,7 +1039,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_GETBUFFERFORMAT`
 - [ ] `NPPM_GETBUFFERIDFROMPOS`
 - [ ] `NPPM_GETBUFFERLANGTYPE`
-- [ ] `NPPM_GETCURRENTBUFFERID`
+- [~] `NPPM_GETCURRENTBUFFERID`
 - [ ] `NPPM_GETCURRENTCMDLINE`
 - [ ] `NPPM_GETCURRENTCOLUMN`
 - [~] `NPPM_GETCURRENTDIRECTORY`
@@ -1048,8 +1048,8 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_GETCURRENTLINE`
 - [ ] `NPPM_GETCURRENTLINESTR`
 - [ ] `NPPM_GETCURRENTMACROSTATUS`
-- [ ] `NPPM_GETCURRENTNATIVELANGENCODING`
-- [~] `NPPM_GETCURRENTSCINTILLA` (suportada no host de teste do SDK)
+- [~] `NPPM_GETCURRENTNATIVELANGENCODING`
+- [x] `NPPM_GETCURRENTSCINTILLA` (suportada no host de teste do SDK)
 - [ ] `NPPM_GETCURRENTVIEW`
 - [ ] `NPPM_GETCURRENTWORD`
 - [ ] `NPPM_GETDARKMODECOLORS`
@@ -1071,7 +1071,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_GETNATIVELANGFILENAME`
 - [x] `NPPM_GETNBOPENFILES`
 - [ ] `NPPM_GETNBSESSIONFILES`
-- [ ] `NPPM_GETNBUSERLANG`
+- [~] `NPPM_GETNBUSERLANG`
 - [~] `NPPM_GETNPPDIRECTORY` (pasta de configuração do Quill)
 - [ ] `NPPM_GETNPPFULLFILEPATH`
 - [ ] `NPPM_GETNPPSETTINGSDIRPATH`
@@ -1090,14 +1090,14 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_GETTOOLBARICONSETCHOICE`
 - [ ] `NPPM_GETWINDOWSVERSION`
 - [ ] `NPPM_GETXXXXXXXXXXXXXXXX`
-- [ ] `NPPM_HIDEMENU`
+- [~] `NPPM_HIDEMENU`
 - [x] `NPPM_HIDESTATUSBAR`
 - [ ] `NPPM_HIDETABBAR`
 - [ ] `NPPM_HIDETOOLBAR`
 - [ ] `NPPM_ISAUTOINDENTON`
 - [ ] `NPPM_ISDARKMODEENABLED`
 - [ ] `NPPM_ISDOCLISTSHOWN`
-- [ ] `NPPM_ISMENUHIDDEN`
+- [~] `NPPM_ISMENUHIDDEN`
 - [x] `NPPM_ISSTATUSBARHIDDEN`
 - [ ] `NPPM_ISTABBARHIDDEN`
 - [ ] `NPPM_ISTOOLBARHIDDEN`
@@ -1108,7 +1108,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_MODELESSDIALOG`
 - [ ] `NPPM_MSGTOPLUGIN`
 - [ ] `NPPM_RELOADBUFFERID`
-- [ ] `NPPM_RELOADFILE`
+- [~] `NPPM_RELOADFILE`
 - [ ] `NPPM_REMOVESHORTCUTBYCMDID`
 - [~] `NPPM_SAVEALLFILES`
 - [x] `NPPM_SAVECURRENTFILE`
@@ -1129,7 +1129,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_SETTABCOLORID`
 - [ ] `NPPM_SETUNTITLEDNAME`
 - [ ] `NPPM_SHOWDOCLIST`
-- [ ] `NPPM_SWITCHTOFILE`
+- [x] `NPPM_SWITCHTOFILE`
 - [ ] `NPPM_TRIGGERTABBARCONTEXTMENU`
 
 ## 12b. Notificações para plugins (`NPPN_`, 33)
@@ -1173,10 +1173,10 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 
 Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns switches são internos, como `-clean` (usado pelo gerenciador de plugins). O significado de cada um deve ser confirmado antes da implementação.
 
-- [ ] `-alwaysOnTop`
+- [~] `-alwaysOnTop`
 - [ ] `-clean`
 - [ ] `-export`
-- [ ] `-fullReadOnly`
+- [~] `-fullReadOnly`
 - [ ] `-fullReadOnlySavingForbidden`
 - [ ] `-lLANG`
 - [ ] `-loadingTime`
@@ -1184,9 +1184,9 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 - [ ] `-monitoringMode`
 - [ ] `-moveFolder`
 - [ ] `-multiInst`
-- [ ] `-noPlugin`
-- [ ] `-nosession`
-- [ ] `-notabbar`
+- [~] `-noPlugin`
+- [~] `-nosession`
+- [~] `-notabbar`
 - [ ] `-notepadStyleCmdline`
 - [ ] `-openFoldersAsWorkspace`
 - [ ] `-openSession`
@@ -1198,13 +1198,13 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 - [ ] `-qt`
 - [ ] `-quickPrint`
 - [ ] `-r`
-- [ ] `-ro`
+- [~] `-ro`
 - [ ] `-settingsDir`
-- [ ] `-systemtray`
-- [ ] `-titleAdd`
+- [~] `-systemtray`
+- [~] `-titleAdd`
 - [ ] `-udl`
 - [ ] `-unzipTo`
-- [ ] `-v`
+- [~] `-v`
 - [ ] `-z`
 
 
@@ -1361,13 +1361,13 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 ## 19. Testes e qualidade
 
 - [ ] Usar `PowerEditor/installer/filesForTesting` (`overrideMap.xml`, `regexGlobalTest.xml`) como dados de teste
-- [~] Autoteste do SDK com CTest (`sdk/tests`); falta o autoteste do aplicativo
-- [ ] Teste de codificação para cada uma das 46 codificações da seção 11
+- [x] Autoteste do SDK e do aplicativo com CTest (`sdk/tests` e `quill --selftest`)
+- [x] Teste de codificação para cada uma das 46 codificações da seção 11
 - [ ] Teste de expressões regulares com o arquivo de casos
-- [ ] Teste de arquivos grandes (100 MB ou mais) e de linhas muito longas
-- [ ] Teste de abrir muitos arquivos de uma vez
+- [x] Teste de arquivos grandes (100 MB ou mais) e de linhas muito longas
+- [x] Teste de abrir muitos arquivos de uma vez
 - [ ] Teste de importação das configurações do Notepad++ (seção 14)
-- [ ] CI no Linux (GitHub Actions, Ubuntu)
+- [x] CI no Linux (GitHub Actions, Ubuntu)
 - [ ] Acessibilidade por AT-SPI e navegação completa pelo teclado
 
 

@@ -7,6 +7,9 @@
 
 #include "MainWindow.h"
 #include "SelfTest.h"
+#include "QuillSdkVersion.h"
+
+#include <cstdio>
 
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
@@ -40,6 +43,17 @@ int main(int argc, char* argv[]) {
     for (int i = 1; i < argc; ++i) if (std::strcmp(argv[i], "-noPlugin") == 0) noPlugins = true;
     window.setPluginsEnabled(!noPlugins);
     window.startPlugins();
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "-v") == 0) {
+            std::printf("Quill %s (API de plugins %d)\n", QUILL_SDK_VERSION_STRING, QUILL_SDK_API_VERSION);
+            return 0;
+        }
+        if (std::strcmp(argv[i], "-alwaysOnTop") == 0) window.setAlwaysOnTop(true);
+        if (std::strcmp(argv[i], "-notabbar") == 0) window.setTabBarHidden(true);
+        if (std::strcmp(argv[i], "-systemtray") == 0) window.setTrayVisible(true);
+        if (std::strcmp(argv[i], "-fullReadOnly") == 0) window.setFullReadOnly(true);
+        if (std::strncmp(argv[i], "-titleAdd=", 10) == 0) window.setTitleSuffix(QString::fromLocal8Bit(argv[i] + 10));
+    }
     if (files.isEmpty() && !noSession) {
         window.restoreLastSession();
     }

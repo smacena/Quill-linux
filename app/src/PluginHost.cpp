@@ -66,6 +66,21 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
         case NPPM_GETCURRENTLANGTYPE:
             if (lParam) *reinterpret_cast<int*>(lParam) = w->languageIndexAt(current);
             return TRUE;
+        case NPPM_GETCURRENTBUFFERID:
+            return current;
+        case NPPM_GETNBUSERLANG:
+            return 0;
+        case NPPM_GETCURRENTNATIVELANGENCODING:
+            return 1252;
+        case NPPM_HIDEMENU:
+            w->setMenuHidden(wParam != 0);
+            return TRUE;
+        case NPPM_ISMENUHIDDEN:
+            return w->isMenuHidden() ? TRUE : FALSE;
+        case NPPM_SWITCHTOFILE:
+            return w->activatePath(quill::wide_to_utf8(reinterpret_cast<const wchar_t*>(lParam))) ? TRUE : FALSE;
+        case NPPM_RELOADFILE:
+            return w->reloadPath(quill::wide_to_utf8(reinterpret_cast<const wchar_t*>(lParam))) ? TRUE : FALSE;
         case NPPM_GETNPPVERSION:
             return (0 << 16) | 1;  // versão da API do Quill 0.1 (não é a versão do Notepad++)
         case NPPM_GETNPPDIRECTORY:
