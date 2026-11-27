@@ -1,0 +1,119 @@
+// Localizar e substituir em arquivos: busca numa thread, com filtros, pastas e opções, e painel de resultados
+// com o estilo `searchResult` do tema.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include <QObject>
+#include <QRegularExpression>
+#include <QString>
+#include <QStringList>
+#include <QVector>
+#include <QWidget>
+
+#include <atomic>
+#include <functional>
+
+class ScintillaEditBase;
+
+namespace FindInFiles {
+
+struct Options {
+    QString text;
+    QString replacement;
+    QString directory;
+    QString filters = "*.*";  // padrões separados por espaço ou ponto e vírgula; "!*.o" exclui
+    bool matchCase = false;
+    bool wholeWord = false;
+    bool regex = false;
+    bool subfolders = true;
+    bool hidden = false;
+};
+
+struct Hit {
+    int line = 0;       // base 1
+    QString text;       // a linha inteira
+    int start = 0;      // posição do achado na linha (UTF-16)
+    int length = 0;
+};
+
+struct FileHits {
+    QString path;
+    QVector<Hit> hits;
+};
+
+// Padrão de busca das opções (vazio e inválido se o texto não é uma expressão válida).
+QRegularExpression buildPattern(const Options& options);
+
+// Arquivos que as opções alcançam (filtros, subpastas e ocultos). Para quando `cancel` vira verdadeiro.
+QStringList collectFiles(const Options& options, const std::atomic_bool& cancel);
+
+// Procura em um arquivo de texto. Arquivos binários (com byte nulo) e maiores que 100 MB são pulados: devolve falso.
+bool searchFile(const QString& path, const QRegularExpression& pattern, FileHits& out);
+
+// Substitui em um arquivo, mantendo codificação e fim de linha. Devolve quantas trocas fez; -1 em erro.
+int replaceInFile(const QString& path, const Options& options, QString& error);
+
+// Faz a busca (ou a substituição) fora da thread da interface.
+class Worker : public QObject {
+    Q_OBJECT
+public:
+    explicit Worker(const Options& options, bool replace) : options_(options), replace_(replace) {}
+    void cancel() { cancel_ = true; }
+
+public slots:
+    void run();
+
+signals:
+    void fileDone(const FindInFiles::FileHits& hits);        // arquivo com achados
+    void progress(int filesSearched);
+    void finished(int totalHits, int filesWithHits, int filesSearched, bool cancelled);
+
+private:
+    Options options_;
+    bool replace_;
+    std::atomic_bool cancel_{false};
+};
+
+// Painel de resultados: um Scintilla somente leitura, estilizado como `searchResult`.
+class ResultsPanel : public QWidget {
+    Q_OBJECT
+public:
+    explicit ResultsPanel(QWidget* parent = nullptr);
+    ScintillaEditBase* view() const { return view_; }
+    void clear();
+    void begin(const QString& text);
+    void addFile(const FileHits& hits);
+    void end(int totalHits, int filesWithHits, int filesSearched, bool cancelled);
+    void applyTheme(const std::string& themePath);  // "" : estilos padrão
+    QString plainText() const;
+    // Abre o arquivo e a linha do resultado em `line` do painel (índice base 0). Falso se a linha não é um achado.
+    bool activateLine(int line);
+
+signals:
+    void openRequested(const QString& path, int line, int start, int length);
+
+private:
+    struct LineInfo {
+        QString path;
+        int line = 0;
+        int start = 0;
+        int length = 0;
+        bool isHit = false;
+    };
+    void append(const QString& text, int style);
+    void appendHighlighted(const QString& prefix, const QString& lineText, int start, int length);
+    void setDefaultStyles();
+
+    ScintillaEditBase* view_;
+    QVector<LineInfo> lines_;
+    QString searchText_;
+};
+
+// Janela de Localizar em arquivos. `panel` recebe os resultados; `initialText` e `initialDir` preenchem os campos.
+void showDialog(QWidget* parent, ResultsPanel* panel, const QString& initialText, const QString& initialDir,
+                const std::function<void()>& onResultsShown);
+
+}  // namespace FindInFiles
+
+Q_DECLARE_METATYPE(FindInFiles::FileHits)

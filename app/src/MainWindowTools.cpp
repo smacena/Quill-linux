@@ -326,15 +326,28 @@ void MainWindow::createExtraPanels() {
     // Resultados de Localizar em arquivos: duplo clique abre o arquivo na linha.
     resultsDock_ = new QDockWidget(tr("Find in Files"), this);
     resultsDock_->setObjectName(QStringLiteral("findInFiles"));
-    resultsList_ = new QListWidget(resultsDock_);
-    resultsDock_->setWidget(resultsList_);
+    resultsPanel_ = new FindInFiles::ResultsPanel(resultsDock_);
+    resultsDock_->setWidget(resultsPanel_);
     addDockWidget(Qt::BottomDockWidgetArea, resultsDock_);
     resultsDock_->hide();
-    connect(resultsList_, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
-        const QString path = item->data(Qt::UserRole).toString();
-        const int line = item->data(Qt::UserRole + 1).toInt();
+    connect(resultsPanel_, &FindInFiles::ResultsPanel::openRequested, this, [this](const QString& path, int line, int start, int length) {
         if (!activatePath(path.toStdString()) && !openFile(path)) return;
-        if (ScintillaEditBase* e = currentEditor()) e->send(SCI_GOTOLINE, static_cast<uintptr_t>(line - 1), 0);
+        ScintillaEditBase* e = currentEditor();
+        if (!e) return;
+        // O achado vem em posições do texto (UTF-16); o editor conta bytes UTF-8.
+        const intptr_t lineStart = e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line - 1), 0);
+        const intptr_t lineEnd = e->send(SCI_GETLINEENDPOSITION, static_cast<uintptr_t>(line - 1), 0);
+        QByteArray bytes(static_cast<int>(lineEnd - lineStart), '\0');
+        Sci_TextRangeFull range{};
+        range.chrg.cpMin = lineStart;
+        range.chrg.cpMax = lineEnd;
+        range.lpstrText = bytes.data();
+        e->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
+        const QString text = QString::fromUtf8(bytes);
+        const intptr_t from = lineStart + text.left(start).toUtf8().size();
+        const intptr_t to = from + text.mid(start, length).toUtf8().size();
+        e->send(SCI_SETSEL, static_cast<uintptr_t>(from), to);
+        e->send(SCI_SCROLLCARET, 0, 0);
     });
 
     // Backup: a cada 5 minutos, os documentos com alterações não salvas vão para ~/.local/share/quill/backup.
@@ -399,29 +412,28 @@ void MainWindow::backupDirtyDocuments() {
 
 // Localizar em arquivos: texto (sem diferenciar maiúsculas) em todos os arquivos de uma pasta, recursivamente.
 void MainWindow::findInFiles() {
-    bool ok = false;
-    const QString text = QInputDialog::getText(this, tr("Find in Files"), tr("Find:"), QLineEdit::Normal, QString(), &ok);
-    if (!ok || text.isEmpty()) return;
-    const QString dir = QFileDialog::getExistingDirectory(this, tr("Folder"), QDir::homePath());
-    if (dir.isEmpty()) return;
-    resultsList_->clear();
-    constexpr int kMaxHits = 1000;
-    constexpr qint64 kMaxFileSize = 5 * 1024 * 1024;
-    QDirIterator it(dir, QDir::Files, QDirIterator::Subdirectories);
-    while (it.hasNext() && resultsList_->count() < kMaxHits) {
-        const QString path = it.next();
-        QFile file(path);
-        if (file.size() > kMaxFileSize || !file.open(QIODevice::ReadOnly)) continue;
-        const QStringList rows = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
-        for (int n = 0; n < rows.size() && resultsList_->count() < kMaxHits; ++n) {
-            if (!rows[n].contains(text, Qt::CaseInsensitive)) continue;
-            auto* item = new QListWidgetItem(QStringLiteral("%1:%2: %3").arg(path).arg(n + 1).arg(rows[n].trimmed()));
-            item->setData(Qt::UserRole, path);
-            item->setData(Qt::UserRole + 1, n + 1);
-            resultsList_->addItem(item);
+    QString initial;
+    QString directory;
+    if (ScintillaEditBase* e = currentEditor()) {
+        const intptr_t from = e->send(SCI_GETSELECTIONSTART, 0, 0);
+        const intptr_t to = e->send(SCI_GETSELECTIONEND, 0, 0);
+        if (to > from && to - from < 256) {
+            QByteArray bytes(static_cast<int>(to - from), '\0');
+            Sci_TextRangeFull range{};
+            range.chrg.cpMin = from;
+            range.chrg.cpMax = to;
+            range.lpstrText = bytes.data();
+            e->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
+            initial = QString::fromUtf8(bytes);
+            if (initial.contains('\n')) initial.clear();
         }
+        const auto it = docs_.find(e);
+        if (it != docs_.end() && !it->second.path.empty()) directory = QFileInfo(QString::fromStdString(it->second.path)).absolutePath();
     }
-    resultsDock_->show();
+    FindInFiles::showDialog(this, resultsPanel_, initial, directory, [this]() {
+        resultsDock_->show();
+        resultsDock_->raise();
+    });
 }
 
 void MainWindow::openFolderAsWorkspace(const QString& dir) {
@@ -441,6 +453,7 @@ void MainWindow::applyTheme(const std::string& path) {
             applyLexerStyles(e);
         }
     }
+    if (resultsPanel_) resultsPanel_->applyTheme(path);
     notifyPlugins(NPPN_WORDSTYLESUPDATED);
 }
 

@@ -11,6 +11,7 @@
 #include <map>
 #include "Udl.h"
 #include "Apis.h"
+#include "FindInFiles.h"
 #include <set>
 #include <utility>
 #include <vector>
@@ -325,7 +326,7 @@ private:
     void splitLongLines();
     void findCharacterInRange();
     QDockWidget* resultsDock_ = nullptr;
-    QListWidget* resultsList_ = nullptr;
+    FindInFiles::ResultsPanel* resultsPanel_ = nullptr;
     void copyBinary(bool cut);
     void pasteBinary();
     void insertDateTimeCustom();

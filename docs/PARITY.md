@@ -40,7 +40,7 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [~] **pugixml**: leitura dos XML de tema (escrita dos XML de configuração pendente) (`PowerEditor/src/pugixml`)
 - [x] **Expressões regulares**: o motor Boost.Regex do Notepad++ (`boostregex/`) ligado ao Scintilla, com modo na janela Localizar. Grupos com `( )`, `\d`, lookahead, `(?R)`, `$1` e `\1` na substituição
 - [~] **Hashes**: MD5, SHA-1, SHA-2, SHA-512, HMAC, CRC16 (`PowerEditor/src/MISC/md5`, `sha1`, `sha2`, `sha512`, `hmac`, `crc16`) (MD5, SHA-1, SHA-256, SHA-512 pelo Qt; CRC16 e HMAC pendentes)
-- [ ] **Threads** para busca em arquivos, FTP e Exec, sem travar a interface
+- [~] **Threads** para busca em arquivos, FTP e Exec, sem travar a interface (Localizar em arquivos roda numa thread, com parar; o Exec usa processos assíncronos; o FTP ainda espera o curl terminar)
 - [x] **Monitoramento de arquivos** com inotify (no Windows, `ReadDirectoryChanges`) [A] (QFileSystemWatcher usa inotify no Linux)
 - [~] **Tema escuro** que segue o sistema (no Windows, `PowerEditor/src/DarkMode` e `NppDarkMode.cpp`) [A]
 - [~] **Escala de tela (DPI)**, tratada pelo toolkit [A] (tratada pelo Qt; não testada)
@@ -199,7 +199,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_SEARCH_FIND`
 - [~] `IDM_SEARCH_FINDCHARINRANGE`
 - [x] `IDM_SEARCH_FINDINCREMENT` (Pesquisar > Busca incremental, Ctrl+Alt+I)
-- [~] `IDM_SEARCH_FINDINFILES`
+- [x] `IDM_SEARCH_FINDINFILES` (janela com texto, substituição, filtros, pasta, maiúsculas, palavra inteira, expressão regular, subpastas e ocultos)
 - [x] `IDM_SEARCH_FINDNEXT`
 - [x] `IDM_SEARCH_FINDPREV`
 - [x] `IDM_SEARCH_GONEXTMARKER1` (estilos 1 a 5; sem marcas de padrão)
@@ -721,7 +721,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] **Painel de caracteres ANSI** (`WinControls/AnsiCharPanel`)
 - [x] **Localizar caracteres em intervalo** (`WinControls/FindCharsInRange`)
 - [~] **Lista de tarefas**, com marcadores como TODO e FIXME (`WinControls/TaskList`)
-- [~] **Resultados de Localizar em arquivos**, em painel com navegação
+- [x] **Resultados de Localizar em arquivos**, em painel com navegação (Scintilla com os estilos `searchResult` do tema; duplo clique abre o arquivo no achado)
 - [~] **Monitorar arquivo** (equivale a `tail -f`, `-monitor`)
 
 
@@ -769,7 +769,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 ## 9. Pesquisar
 
 - [x] Localizar e substituir em uma janela só (`IDD_FIND_REPLACE_DLG`), com modos de localizar, substituir, em arquivos e marcar
-- [~] Localizar em arquivos: filtros, pastas, recursivo e painel de resultados
+- [x] Localizar em arquivos: filtros, pastas, recursivo, substituição em arquivos e painel de resultados
 - [~] Localizar tudo, com contagem de ocorrências
 - [x] Busca incremental ao digitar (Enter: próximo; Shift+Enter: anterior; Esc: fecha)
 - [x] Busca estendida: `\n`, `\r`, `\t`, `\0`, `\d`, `\x`, `\u` (confirmado em `FindReplaceDlg.cpp`); modo na janela Localizar
@@ -892,7 +892,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] `visualprolog`
 - [~] `xml`
 - [~] `yaml`
-- [ ] `searchResult`
+- [x] `searchResult` (estilos do painel de resultados: cabeçalho, arquivo, número da linha e palavra achada)
 
 
 ## 10b. Temas de estilo (22, de `installer/themes`)

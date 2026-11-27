@@ -368,7 +368,7 @@ void MainWindow::createSearchMenu() {
     act(tr("Focus on Found Results"), QKeySequence(), [this]() {
         resultsDock_->show();
         resultsDock_->raise();
-        resultsList_->setFocus();
+        resultsPanel_->view()->setFocus();
     });
     QMenu* changeHistory = search->addMenu(tr("Change History"));
     QAction* nextChange = changeHistory->addAction(tr("Next Change"));

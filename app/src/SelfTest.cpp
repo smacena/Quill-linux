@@ -4,6 +4,8 @@
 #include "SelfTest.h"
 
 #include <QAction>
+#include <QApplication>
+#include <QPushButton>
 #include <QMimeData>
 #include <QDockWidget>
 #include <QListWidget>
@@ -16,6 +18,7 @@
 #include "Apis.h"
 #include "PluginsAdmin.h"
 #include "StyleConfigurator.h"
+#include "FindInFiles.h"
 #include <QTranslator>
 #include <QLineEdit>
 #include <QToolBar>
@@ -1081,6 +1084,81 @@ int runSelfTest() {
             pw.closeTab(pw.tabCount() - 1);
             check(pw.triggerAction("Style Configurator..."), "Configurador de estilos: abre pelo menu Configurações");
             qputenv("HOME", oldHome);
+        }
+        {   // Localizar em arquivos: busca, filtros, binários, substituição e painel de resultados
+            QDir().mkpath(d + "/fif/sub");
+            writeBytes(d + "/fif/a.txt", std::string("foo bar\nBaz Foo\n"));
+            writeBytes(d + "/fif/sub/b.cpp", std::string("FOO foo\n"));
+            writeBytes(d + "/fif/c.log", std::string("foo\n"));
+            writeBytes(d + "/fif/d.bin", std::string("foo\0foo", 7));
+            FindInFiles::Options o;
+            o.text = "foo";
+            o.directory = d + "/fif";
+            o.filters = "*.txt *.cpp *.bin";
+            std::atomic_bool noCancel{false};
+            check(FindInFiles::collectFiles(o, noCancel).size() == 3, "Localizar em arquivos: os filtros escolhem os arquivos");
+            o.filters = "*.* !*.log";
+            check(FindInFiles::collectFiles(o, noCancel).size() == 3, "Localizar em arquivos: '!' exclui um padrão");
+            o.subfolders = false;
+            check(FindInFiles::collectFiles(o, noCancel).size() == 2, "Localizar em arquivos: sem as subpastas");
+            o.subfolders = true;
+            int hitsTotal = 0, filesWith = 0, searched = 0;
+            FindInFiles::ResultsPanel panel;
+            FindInFiles::Worker worker(o, false);
+            QObject::connect(&worker, &FindInFiles::Worker::fileDone, &panel, [&](const FindInFiles::FileHits& fh) { panel.addFile(fh); });
+            QObject::connect(&worker, &FindInFiles::Worker::finished, &panel, [&](int t, int f, int s, bool c) {
+                hitsTotal = t; filesWith = f; searched = s;
+                panel.end(t, f, s, c);
+            });
+            panel.begin("foo");
+            worker.run();
+            check(hitsTotal == 4 && filesWith == 2 && searched == 3, "Localizar em arquivos: 4 achados em 2 arquivos (binário pulado)");
+            check(panel.plainText().startsWith("Search \"foo\" (4 hits in 2 files of 3 searched)"), "painel: o cabeçalho traz os totais");
+            QString shown = panel.plainText();
+            check(shown.contains("a.txt") && shown.contains("Line 2: Baz Foo"), "painel: arquivo e linha do achado");
+            // O painel guarda o estilo de "palavra achada" no trecho do achado.
+            QString openedPath;
+            int openedLine = 0;
+            QObject::connect(&panel, &FindInFiles::ResultsPanel::openRequested, &panel, [&](const QString& p, int line, int, int) { openedPath = p; openedLine = line; });
+            int resultLine = -1;
+            for (int i = 0; i < panel.view()->send(SCI_GETLINECOUNT, 0, 0); ++i) {
+                const intptr_t s0 = panel.view()->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(i), 0);
+                if (panel.view()->send(SCI_GETSTYLEAT, static_cast<uintptr_t>(s0 + 4), 0) == 3) { resultLine = i; break; }  // "Line N:"
+            }
+            check(resultLine > 0 && panel.activateLine(resultLine) && openedPath.endsWith(".txt") && openedLine == 1,
+                  "painel: a linha do achado abre o arquivo e a linha certa");
+            check(!panel.activateLine(0), "painel: o cabeçalho não abre arquivo");
+            // Substituição com grupo e $1
+            FindInFiles::Options r;
+            r.text = "(f)oo";
+            r.replacement = "$1ee";
+            r.regex = true;
+            r.directory = d + "/fif";
+            QString error;
+            check(FindInFiles::replaceInFile(d + "/fif/a.txt", r, error) == 2 && error.isEmpty(), "substituir em arquivo: duas trocas (sem diferenciar maiúsculas)");
+            QFile replaced(d + "/fif/a.txt");
+            replaced.open(QIODevice::ReadOnly);
+            const QByteArray after = replaced.readAll();
+            check(after.contains("fee bar") && after.contains("Baz Fee"), "substituir em arquivo: o texto muda e o grupo vale");
+        }
+        {   // Localizar em arquivos pela janela: a busca roda numa thread e os resultados chegam ao painel
+            FindInFiles::ResultsPanel threaded;
+            FindInFiles::showDialog(&pw, &threaded, "foo", d + "/fif", nullptr);
+            QPushButton* findAll = nullptr;
+            for (QWidget* widget : QApplication::allWidgets()) {
+                QPushButton* b = qobject_cast<QPushButton*>(widget);
+                if (b && b->text() == "Find All" && b->isVisible()) findAll = b;
+            }
+            check(findAll != nullptr, "janela de Localizar em arquivos abre");
+            if (findAll) {
+                findAll->click();
+                QElapsedTimer wait;
+                wait.start();
+                while (!threaded.plainText().contains("hits in") && wait.elapsed() < 5000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                check(threaded.plainText().contains("hits in"), "a busca em thread entrega os resultados ao painel");
+                findAll->window()->close();
+                QCoreApplication::processEvents();
+            }
         }
         {   // NppExport: exporta com o realce para HTML e RTF, ao lado do arquivo
             writeBytes(d + "/export.c", std::string("int a = 1; // x < y\n"));
