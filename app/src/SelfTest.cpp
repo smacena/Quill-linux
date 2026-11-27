@@ -8,6 +8,7 @@
 #include <QFontInfo>
 #include <QApplication>
 #include <QMenu>
+#include <QPrinter>
 #include <QPushButton>
 #include <QMimeData>
 #include <QDockWidget>
@@ -1448,6 +1449,30 @@ int runSelfTest() {
             check(FindOps::urlAt(ue, 10) == "https://exemplo.com/a?b=1" && FindOps::urlAt(ue, 2).empty(), "endereços: acha o link no texto e só nele");
             check(FindOps::selectBetweenDelimiters(ue, 45, "\"", "\"", false) && ue->send(SCI_GETSELECTIONEND, 0, 0) - ue->send(SCI_GETSELECTIONSTART, 0, 0) == 11,
                   "delimitadores: seleciona o texto entre aspas");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+        }
+        {   // Impressão em PDF: realce, cabeçalho, rodapé e várias páginas
+            QSettings pref("Quill", "Quill");
+            const QVariant keepHeader = pref.value("printHeaderLeft");
+            pref.setValue("printHeaderLeft", "$(FILE_NAME)");
+            ScintillaEditBase* pr = pw.newDocument();
+            pw.setLexerAt(-1, "cpp", "C++");
+            std::string many;
+            for (int i = 0; i < 200; ++i) many += "int linha" + std::to_string(i) + " = " + std::to_string(i) + "; // comentário\n";
+            pr->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(many.c_str()));
+            pr->send(SCI_COLOURISE, 0, -1);
+            QPrinter pdf(QPrinter::HighResolution);
+            pdf.setOutputFormat(QPrinter::PdfFormat);
+            pdf.setOutputFileName(d + "/saida.pdf");
+            check(pw.printEditor(&pdf, pr) && QFileInfo(d + "/saida.pdf").size() > 2000, "impressão: grava o PDF");
+            QFile pdfFile(d + "/saida.pdf");
+            pdfFile.open(QIODevice::ReadOnly);
+            const QByteArray pdfBytes = pdfFile.readAll();
+            check(pdfBytes.startsWith("%PDF") && pdfBytes.count("/Type /Page\n") + pdfBytes.count("/Type /Page ") >= 2, "impressão: o documento longo ocupa várias páginas");
+            check(pw.printHtml(pr).contains("color:#") && pw.expandPrintVariables("$(CURRENT_PRINTING_PAGE)/$(FILE_NAME)", pr, 3).startsWith("3/"),
+                  "impressão: HTML com cores e variáveis do cabeçalho");
+            if (keepHeader.isValid()) pref.setValue("printHeaderLeft", keepHeader); else pref.remove("printHeaderLeft");
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
         }

@@ -51,7 +51,8 @@ add_executable(quill
   src/ExternalLexers.cpp
   src/ExternalLexers.h
   src/Preferences.cpp
-  src/Preferences.h)
+  src/Preferences.h
+  src/Printing.cpp)
 # Pasta dos temas do código-fonte (em desenvolvimento e nos testes); a instalada fica em share/quill/themes.
 target_compile_definitions(quill PRIVATE QUILL_THEMES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/themes"
   QUILL_APIS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/apis"

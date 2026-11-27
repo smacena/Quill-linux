@@ -1019,14 +1019,8 @@ bool MainWindow::loadSessionFile(const QString& path) {
 
 // Imprime o documento atual na impressora padrão, sem diálogo (-quickPrint).
 bool MainWindow::printQuiet() {
-    ScintillaEditBase* e = currentEditor();
-    if (!e) return false;
     QPrinter printer;
-    QTextDocument doc;
-    doc.setPlainText(printableText(QString::fromStdString(documentText(e)),
-                                   QSettings("Quill", "Quill").value("printLineNumbers", false).toBool()));
-    doc.print(&printer);
-    return true;
+    return printEditor(&printer, currentEditor());
 }
 
 void MainWindow::showPluginsList() {
@@ -1419,10 +1413,7 @@ void MainWindow::createExtraMenus() {
             QPrinter printer;
             QPrintDialog dialog(&printer, this);
             if (dialog.exec() != QDialog::Accepted) return;
-            QTextDocument doc;
-            doc.setPlainText(printableText(QString::fromStdString(documentText(e)),
-                                           QSettings("Quill", "Quill").value("printLineNumbers", false).toBool()));
-            doc.print(&printer);
+            printEditor(&printer, e);
         });
     }
 

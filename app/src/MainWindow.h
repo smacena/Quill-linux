@@ -185,6 +185,9 @@ public:
     bool triggerTabBarContextMenu(int index);      // ativa a aba e abre o menu de contexto dela
     void notifyCommandLineMessage(const std::string& message);    // NPPN_CMDLINEPLUGINMSG (-pluginMessage=)
     bool setCurrentUserLanguage(const std::string& name);         // linguagem do usuário no documento atual (-udl=)
+    bool printEditor(class QPrinter* printer, ScintillaEditBase* editor);  // com realce, cores, margens, cabeçalho e rodapé
+    QString printHtml(ScintillaEditBase* editor) const;
+    QString expandPrintVariables(QString text, ScintillaEditBase* editor, int page) const;
     bool printQuiet();                                            // imprime o documento atual na impressora padrão
     void ghostType(const QString& text, int speed);               // digita o texto num documento novo (-qt, -qf, -qSpeed)
     static QStringList expandRecursive(const QStringList& args);  // -r: pastas e curingas viram arquivos
