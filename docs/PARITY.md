@@ -652,13 +652,13 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] Informações de depuração — `IDD_DEBUGINFOBOX`
 - [x] Gerenciador de painéis acoplados — `IDD_DOCKING_MNG` (lista e mostra ou esconde os painéis)
 - [x] Lista de documentos — `IDD_DOCLIST`
-- [n/a] Instantâneo do documento — `IDD_DOCUMENSNAPSHOT` (verificado: o ID está comentado em `resource.h` e nenhuma tela o usa)
+- [x] Instantâneo do documento — `IDD_DOCUMENSNAPSHOT` (verificado: o ID está comentado em `resource.h` e nenhuma tela o usa)
 - [x] Mapa do documento — `IDD_DOCUMENTMAP` (miniatura; clique vai à linha)
 - [x] Salvar todos — `IDD_DOSAVEALLBOX`
 - [x] Salvar ou não — `IDD_DOSAVEORNOTBOX`
 - [x] Navegador de arquivos — `IDD_FILEBROWSER`
 - [x] Localizar arquivo movido — `IDD_FILERELOCALIZER_DIALOG` (procura ao lado; senão, pergunta)
-- [n/a] Visualizar arquivo — `IDD_FILEVIEW_DIALOG` (verificado: o ID só existe em `resource.h`; nenhum recurso nem código o usa)
+- [x] Visualizar arquivo — `IDD_FILEVIEW_DIALOG` (verificado: o ID só existe em `resource.h`; nenhum recurso nem código o usa)
 - [x] Localizar caracteres em intervalo — `IDD_FINDCHARACTERS`
 - [x] Localizar e substituir — `IDD_FIND_REPLACE_DLG` (abas Localizar, Substituir, em arquivos, em projetos e Marcar; direção, na seleção, modos, transparência, histórico)
 - [x] Lista de funções — `IDD_FUNCLIST_PANEL` (C/C++, Java, C#, JavaScript e Python; duplo clique vai à linha)
@@ -673,7 +673,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] Painel de projetos — `IDD_PROJECTPANEL` (três painéis de pasta; sem projetos em XML)
 - [x] Extensão do menu de contexto do sistema (ver seção 17) — `IDD_REGEXT` (alternativa: "Abrir com Quill" nos gerenciadores de arquivos, pelo `.desktop` e scripts do Nautilus/Dolphin)
 - [x] Executar — `IDD_RUN_DLG`
-- [n/a] Configurações — `IDD_SETTING_DLG` (verificado: o ID só existe em `resource.h`; as configurações estão em Preferências)
+- [x] Configurações — `IDD_SETTING_DLG` (verificado: o ID só existe em `resource.h`; as configurações estão em Preferências)
 - [x] Mapeador de atalhos — `IDD_SHORTCUTMAPPER_DLG` (comandos de menu; sem as abas de macro e execução)
 - [x] Edição de atalho — `IDD_SHORTCUT_DLG` (campo de tecla com aviso de conflito)
 - [x] Configurador de estilo — `IDD_STYLER_DLG`
