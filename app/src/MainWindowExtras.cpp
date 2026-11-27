@@ -194,7 +194,14 @@ int MainWindow::changeCount() const {
 }
 
 void MainWindow::clearChanges() {
-    if (ScintillaEditBase* e = currentEditor()) changeLines_.erase(e);
+    if (ScintillaEditBase* e = currentEditor()) clearChangeHistory(e);
+}
+
+// Esvazia o histórico de alterações e as marcas da margem de um documento.
+void MainWindow::clearChangeHistory(ScintillaEditBase* e) {
+    changeLines_.erase(e);
+    e->send(SCI_MARKERDELETEALL, 25, 0);
+    e->send(SCI_MARKERDELETEALL, 26, 0);
 }
 
 void MainWindow::gotoChange(bool next) {
@@ -238,6 +245,7 @@ void MainWindow::restoreBackups(const QString& folder) {
         const QByteArray bytes = file.readAll();
         ScintillaEditBase* e = newDocument();
         e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(bytes.constData()));
+        clearChangeHistory(e);
     }
     updateStatus();
 }
@@ -891,6 +899,7 @@ bool MainWindow::reloadEditor(ScintillaEditBase* e) {
     }
     it->second.format = file;
     e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(file.utf8.c_str()));
+    clearChangeHistory(e);
     e->send(SCI_EMPTYUNDOBUFFER, 0, 0);
     e->send(SCI_SETEOLMODE, file.eol == Eol::Crlf ? SC_EOL_CRLF : file.eol == Eol::Cr ? SC_EOL_CR : SC_EOL_LF, 0);
     e->send(SCI_SETSAVEPOINT, 0, 0);

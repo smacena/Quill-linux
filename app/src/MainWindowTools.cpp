@@ -540,12 +540,96 @@ void MainWindow::createHelpMenu() {
     });
 }
 
+// ---------------------------------------------------------------- painéis de projeto e margem de alterações
+
+// Três painéis de pasta (Exibir > Project Panel 1 a 3). Cada um mostra a pasta escolhida no menu de contexto.
+void MainWindow::createProjectPanels() {
+    for (int i = 0; i < 3; ++i) {
+        const QString key = QStringLiteral("projectPanel%1").arg(i + 1);
+        QDockWidget* dock = new QDockWidget(tr("Project Panel %1").arg(i + 1), this);
+        dock->setObjectName(key);
+        QTreeView* tree = new QTreeView(dock);
+        QFileSystemModel* model = new QFileSystemModel(tree);
+        tree->setModel(model);
+        tree->setHeaderHidden(true);
+        for (int c = 1; c < 4; ++c) tree->hideColumn(c);
+        tree->setContextMenuPolicy(Qt::CustomContextMenu);
+        dock->setWidget(tree);
+        addDockWidget(Qt::LeftDockWidgetArea, dock);
+        dock->hide();
+        projectDock_[i] = dock;
+        projectTree_[i] = tree;
+        projectModel_[i] = model;
+        connect(tree, &QTreeView::activated, this, [this, model](const QModelIndex& index) {
+            const QString path = model->filePath(index);
+            if (QFileInfo(path).isFile()) openFile(path);
+        });
+        connect(tree, &QWidget::customContextMenuRequested, this, [this, i, tree](const QPoint& pos) {
+            QMenu menu(tree);
+            QAction* choose = menu.addAction(tr("Choose Folder..."));
+            if (menu.exec(tree->mapToGlobal(pos)) != choose) return;
+            const QString dir = QFileDialog::getExistingDirectory(this, tr("Project Panel %1").arg(i + 1), QDir::homePath());
+            if (!dir.isEmpty()) setProjectRoot(i, dir);
+        });
+        const QString saved = QSettings("Quill", "Quill").value(key).toString();
+        if (!saved.isEmpty()) setProjectRoot(i, saved);
+    }
+}
+
+void MainWindow::setProjectRoot(int index, const QString& dir) {
+    if (index < 0 || index > 2 || !projectModel_[index]) return;
+    projectModel_[index]->setRootPath(dir);
+    projectTree_[index]->setRootIndex(projectModel_[index]->index(dir));
+    QSettings(QStringLiteral("Quill"), QStringLiteral("Quill"))
+        .setValue(QStringLiteral("projectPanel%1").arg(index + 1), dir);
+    projectDock_[index]->setWindowTitle(tr("Project Panel %1: %2").arg(index + 1).arg(QFileInfo(dir).fileName()));
+}
+
+void MainWindow::showProjectPanel(int index, bool on) {
+    if (index < 0 || index > 2 || !projectDock_[index]) return;
+    projectDock_[index]->setVisible(on);
+}
+
+// Exibir > Document Change Margin: faixa amarela nas linhas alteradas e verde nas já salvas.
+void MainWindow::setChangeMargin(bool on) {
+    QSettings(QStringLiteral("Quill"), QStringLiteral("Quill")).setValue(QStringLiteral("changeMargin"), on);
+    for (int i = 0; i < tabs_->count(); ++i) {
+        if (ScintillaEditBase* e = editorAt(i)) configureChangeMargin(e, on);
+    }
+}
+
+void MainWindow::configureChangeMargin(ScintillaEditBase* e, bool on) {
+    constexpr int kMargin = 3;      // margens 0 a 2 já são de números, marcadores e dobras
+    constexpr int kChanged = 25;    // marcas de alteração (fora da faixa dos plugins)
+    constexpr int kSaved = 26;
+    e->send(SCI_MARKERDEFINE, kChanged, SC_MARK_FULLRECT);
+    e->send(SCI_MARKERSETBACK, kChanged, 0x00C8FF);  // amarelo (BBGGRR)
+    e->send(SCI_MARKERDEFINE, kSaved, SC_MARK_FULLRECT);
+    e->send(SCI_MARKERSETBACK, kSaved, 0x00C800);    // verde (BBGGRR)
+    e->send(SCI_SETMARGINTYPEN, kMargin, SC_MARGIN_SYMBOL);
+    e->send(SCI_SETMARGINMASKN, kMargin, (1 << kChanged) | (1 << kSaved));
+    e->send(SCI_SETMARGINWIDTHN, kMargin, on ? 4 : 0);
+}
+
+// Ao salvar, as alterações passam de amarelo a verde (continuam no histórico).
+void MainWindow::markSavedChanges(ScintillaEditBase* e) {
+    constexpr int kChanged = 25;
+    constexpr int kSaved = 26;
+    intptr_t line = e->send(SCI_MARKERNEXT, 0, 1 << kChanged);
+    while (line >= 0) {
+        e->send(SCI_MARKERDELETE, static_cast<uintptr_t>(line), kChanged);
+        e->send(SCI_MARKERADD, static_cast<uintptr_t>(line), kSaved);
+        line = e->send(SCI_MARKERNEXT, static_cast<uintptr_t>(line + 1), 1 << kChanged);
+    }
+}
+
 // ---------------------------------------------------------------- aparência e busca incremental
 
 // Cores escuras da interface (Preferências > Modo escuro). As cores do editor continuam vindo do tema.
 void MainWindow::applyDarkMode(bool on) {
     if (!on) {
         QApplication::setPalette(QPalette());
+        notifyPlugins(NPPN_DARKMODECHANGED);
         return;
     }
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
@@ -566,6 +650,7 @@ void MainWindow::applyDarkMode(bool on) {
     p.setColor(QPalette::Disabled, QPalette::Text, Qt::gray);
     p.setColor(QPalette::Disabled, QPalette::ButtonText, Qt::gray);
     QApplication::setPalette(p);
+    notifyPlugins(NPPN_DARKMODECHANGED);
 }
 
 // Busca incremental: a barra procura enquanto o texto é digitado. Enter: próximo; Shift+Enter: anterior; Esc: fecha.
@@ -1026,6 +1111,19 @@ void MainWindow::createViewExtras() {
         docList_->raise();
         docListWidget_->setFocus();
     }, false);
+    for (int i = 0; i < 3; ++i) {
+        act(tr("Project Panel %1").arg(i + 1), [this, i](bool on) { showProjectPanel(i, on); }, true);
+    }
+    for (int i = 0; i < 3; ++i) {
+        act(tr("Switch to Project Panel %1").arg(i + 1), [this, i]() {
+            showProjectPanel(i, true);
+            projectTree_[i]->setFocus();
+        }, false);
+    }
+    QAction* changeMargin = view->addAction(tr("Document Change Margin"));
+    changeMargin->setCheckable(true);
+    changeMargin->setChecked(QSettings("Quill", "Quill").value("changeMargin", false).toBool());
+    connect(changeMargin, &QAction::toggled, this, [this](bool on) { setChangeMargin(on); });
     act(tr("File Browser"), [this](bool on) { fileBrowser_->setVisible(on); }, true);
     act(tr("Switch to File Browser"), [this]() {
         fileBrowser_->show();

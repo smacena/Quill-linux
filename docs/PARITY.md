@@ -258,7 +258,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_VIEW_ALWAYSONTOP`
 - [x] `IDM_VIEW_CURLINE_HILITING`
 - [x] `IDM_VIEW_DISTRACTIONFREE`
-- [ ] `IDM_VIEW_DOCCHANGEMARGIN`
+- [x] `IDM_VIEW_DOCCHANGEMARGIN` (Exibir > Document Change Margin)
 - [x] `IDM_VIEW_DOCLIST`
 - [ ] `IDM_VIEW_DOC_MAP`
 - [x] `IDM_VIEW_DRAWTABBAR_CLOSEBOTTUN`
@@ -302,9 +302,9 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_VIEW_NPC`
 - [~] `IDM_VIEW_NPC_CCUNIEOL`
 - [~] `IDM_VIEW_POSTIT`
-- [ ] `IDM_VIEW_PROJECT_PANEL_1`
-- [ ] `IDM_VIEW_PROJECT_PANEL_2`
-- [ ] `IDM_VIEW_PROJECT_PANEL_3`
+- [~] `IDM_VIEW_PROJECT_PANEL_1` (uma pasta por painel; sem projetos em XML)
+- [~] `IDM_VIEW_PROJECT_PANEL_2` (uma pasta por painel; sem projetos em XML)
+- [~] `IDM_VIEW_PROJECT_PANEL_3` (uma pasta por painel; sem projetos em XML)
 - [x] `IDM_VIEW_REDUCETABBAR`
 - [~] `IDM_VIEW_REFRESHTABAR` (redesenha a barra de abas)
 - [~] `IDM_VIEW_SUMMARY`
@@ -312,9 +312,9 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_VIEW_SWITCHTO_FILEBROWSER`
 - [ ] `IDM_VIEW_SWITCHTO_FUNC_LIST`
 - [ ] `IDM_VIEW_SWITCHTO_OTHER_VIEW`
-- [ ] `IDM_VIEW_SWITCHTO_PROJECT_PANEL_1`
-- [ ] `IDM_VIEW_SWITCHTO_PROJECT_PANEL_2`
-- [ ] `IDM_VIEW_SWITCHTO_PROJECT_PANEL_3`
+- [x] `IDM_VIEW_SWITCHTO_PROJECT_PANEL_1`
+- [x] `IDM_VIEW_SWITCHTO_PROJECT_PANEL_2`
+- [x] `IDM_VIEW_SWITCHTO_PROJECT_PANEL_3`
 - [x] `IDM_VIEW_SYMBOLMARGIN`
 - [ ] `IDM_VIEW_SYNSCROLLH`
 - [ ] `IDM_VIEW_SYNSCROLLV`
@@ -670,7 +670,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] Aviso de caminho de rede — `IDD_NETWORKPATHWARNINGBOX`
 - [~] Gerenciador de plugins — `IDD_PLUGINSADMIN_DLG`
 - [~] Preferências — `IDD_PREFERENCE_BOX`
-- [ ] Painel de projetos — `IDD_PROJECTPANEL`
+- [~] Painel de projetos — `IDD_PROJECTPANEL` (três painéis de pasta; sem projetos em XML)
 - [ ] Extensão do menu de contexto do sistema (ver seção 17) — `IDD_REGEXT`
 - [~] Executar — `IDD_RUN_DLG`
 - [ ] Configurações — `IDD_SETTING_DLG`
@@ -715,7 +715,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [ ] **Lista de funções**, com parser por linguagem (`PowerEditor/installer/functionList`, 48 arquivos) e ordenação
 - [ ] **Mapa do documento** (`WinControls/DocumentMap`)
 - [x] **Lista de documentos** (`IDD_DOCLIST`)
-- [ ] **Painel de projetos**, com três projetos (`IDD_PROJECTPANEL`, `PROJECT_PANEL_1..3`)
+- [~] **Painel de projetos**, com três projetos (`IDD_PROJECTPANEL`, `PROJECT_PANEL_1..3`): três painéis de pasta, sem projetos em XML
 - [x] **Navegador de arquivos** da pasta, como espaço de trabalho (`WinControls/FileBrowser`) [A]
 - [~] **Histórico da área de transferência** (`WinControls/ClipboardHistory`)
 - [~] **Painel de caracteres ANSI** (`WinControls/AnsiCharPanel`)
@@ -1138,7 +1138,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPN_BUFFERACTIVATED` (ID do buffer = índice da aba)
 - [ ] `NPPN_CANCELSHUTDOWN`
 - [ ] `NPPN_CMDLINEPLUGINMSG`
-- [ ] `NPPN_DARKMODECHANGED`
+- [x] `NPPN_DARKMODECHANGED` (enviado ao mudar o modo escuro)
 - [x] `NPPN_DOCORDERCHANGED`
 - [ ] `NPPN_EXTERNALLEXERBUFFER`
 - [x] `NPPN_FILEBEFORECLOSE`

@@ -4,6 +4,7 @@
 #include "SelfTest.h"
 
 #include <QAction>
+#include <QDockWidget>
 #include <QLineEdit>
 #include <QToolBar>
 #include <QCoreApplication>
@@ -1046,6 +1047,27 @@ int runSelfTest() {
         }
         check(quill_host_send_message(nullptr, NPPM_CREATELEXER, 0, reinterpret_cast<intptr_t>("cpp")) != 0,
               "NPPM_CREATELEXER devolve o lexer pelo nome");
+    }
+
+    // Margem de alterações (linha alterada ganha a marca) e painéis de projeto (abrem e fecham pelo menu).
+    {
+        ScintillaEditBase* cm = w.newDocument();
+        cm->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("um\ndois"));
+        w.clearChanges();  // o documento novo é o atual
+        check(cm->send(SCI_MARKERGET, 0, 0) == 0, "carregar o texto não conta como alteração");
+        w.triggerAction("Document Change Margin");  // liga
+        cm->send(SCI_INSERTTEXT, static_cast<uintptr_t>(cm->send(SCI_POSITIONFROMLINE, 1, 0)),
+                 reinterpret_cast<intptr_t>("x"));
+        check((cm->send(SCI_MARKERGET, 1, 0) & (1 << 25)) != 0, "alteração marca a linha na margem");
+        w.triggerAction("Document Change Margin");  // desliga
+        w.clearChanges();
+
+        QDockWidget* panel = w.findChild<QDockWidget*>(QStringLiteral("projectPanel1"));
+        check(panel && panel->isHidden() && w.triggerAction("Project Panel 1") && !panel->isHidden(),
+              "painel de projeto 1 abre pelo menu");
+        w.triggerAction("Project Panel 1");
+        check(panel && panel->isHidden(), "painel de projeto 1 fecha pelo menu");
+        check(w.triggerAction("Switch to Project Panel 2"), "trocar para o painel de projeto 2 existe");
     }
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);

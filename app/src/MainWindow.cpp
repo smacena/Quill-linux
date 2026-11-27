@@ -169,6 +169,7 @@ void MainWindow::createMenus() {
     createFormatMenu();
     createLanguageMenu();
     createDockPanels();
+    createProjectPanels();
     createExtraPanels();
     createExtraMenus();
     createToolsAndMacroMenus();
@@ -602,9 +603,9 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
             (static_cast<int>(n->modificationType) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))) {
             auto& lines = changeLines_[editor];
             // A linha vem da posição: o campo 'line' do Scintilla não vale para toda inserção.
-            if (lines.size() < 100000) {
-                lines.insert(editor->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(n->position), 0));
-            }
+            const intptr_t line = editor->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(n->position), 0);
+            if (lines.size() < 100000) lines.insert(line);
+            editor->send(SCI_MARKERADD, static_cast<uintptr_t>(line), 25);  // margem de alterações: amarelo
         } else if (static_cast<int>(n->nmhdr.code) == SCN_CHARADDED) {
             const int minLen = QSettings("Quill", "Quill").value("autoCompleteMin", 0).toInt();
             const intptr_t pos = editor->send(SCI_GETCURRENTPOS, 0, 0);
@@ -617,6 +618,7 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         const QByteArray chars = wordChars.toUtf8();
         editor->send(SCI_SETWORDCHARS, 0, reinterpret_cast<intptr_t>(chars.constData()));
     }
+    configureChangeMargin(editor, QSettings("Quill", "Quill").value("changeMargin", false).toBool());
     editor->installEventFilter(this);  // menu de contexto do editor
     FindOps::setupBookmarks(editor);
     FindOps::setupMarkIndicators(editor);
@@ -693,6 +695,7 @@ bool MainWindow::openFile(const QString& path) {
     editor->send(SCI_EMPTYUNDOBUFFER, 0, 0);
     editor->send(SCI_SETEOLMODE, scintillaEolMode(file.eol), 0);
     editor->send(SCI_SETSAVEPOINT, 0, 0);
+    clearChangeHistory(editor);  // carregar o texto não é alteração do usuário
     if (lexer != "null" && !isLargeDocument(editor)) {
         Scintilla::ILexer5* lx = CreateLexer(lexer.c_str());
         editor->send(SCI_SETILEXER, 0, reinterpret_cast<intptr_t>(lx));
@@ -738,6 +741,7 @@ bool MainWindow::saveEditor(ScintillaEditBase* editor, const std::string& path) 
     updateTab(editor);
     updateStatus();
     if (tray_ && tray_->isVisible()) tray_->showMessage(tr("Quill"), tr("Saved: %1").arg(QString::fromStdString(path)));
+    markSavedChanges(editor);  // as alterações salvas passam a verde e continuam no histórico
     notifyPlugins(NPPN_FILESAVED);
     return true;
 }

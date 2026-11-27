@@ -238,6 +238,13 @@ private:
     void setBlockComment();
     void applyDarkMode(bool on);
     void showIncrementalSearch();
+    void createProjectPanels();
+    void setProjectRoot(int index, const QString& dir);
+    void showProjectPanel(int index, bool on);
+    void setChangeMargin(bool on);
+    void configureChangeMargin(ScintillaEditBase* e, bool on);
+    void markSavedChanges(ScintillaEditBase* e);
+    void clearChangeHistory(ScintillaEditBase* e);
     QWidget* incBar_ = nullptr;   // barra de busca incremental (criada na primeira vez)
     intptr_t incStart_ = 0;       // onde a busca incremental começa
     void splitLongLines();
@@ -267,6 +274,9 @@ private:
     QDockWidget* fileBrowser_ = nullptr;
     QTreeView* fileTree_ = nullptr;
     QFileSystemModel* fileModel_ = nullptr;
+    QDockWidget* projectDock_[3] = {};        // painéis de projeto 1 a 3 (cada um mostra uma pasta)
+    QTreeView* projectTree_[3] = {};
+    QFileSystemModel* projectModel_[3] = {};
     std::set<ScintillaEditBase*> pinned_;  // abas fixadas (Fixar aba)
     bool dblClickClose_ = false;           // duplo clique na aba fecha a aba
     bool eventFilter(QObject* watched, QEvent* event) override;
