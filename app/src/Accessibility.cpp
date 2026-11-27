@@ -170,6 +170,30 @@ QAccessibleInterface* factory(const QString&, QObject* object) {
 
 namespace QuillAccessibility {
 
+void notify(ScintillaEditBase* editor, const Scintilla::NotificationData* n) {
+    if (!editor || !n || !QAccessible::isActive()) return;
+    auto units = [editor](intptr_t bytePos) { return static_cast<int>(editor->send(SCI_COUNTCODEUNITS, 0, bytePos)); };
+    const int code = static_cast<int>(n->nmhdr.code);
+    if (code == SCN_MODIFIED) {
+        const unsigned long type = static_cast<unsigned long>(n->modificationType);
+        if ((type & SC_MOD_INSERTTEXT) && n->text) {
+            QAccessibleTextInsertEvent event(editor, units(n->position), QString::fromUtf8(n->text, static_cast<int>(n->length)));
+            QAccessible::updateAccessibility(&event);
+        } else if ((type & SC_MOD_DELETETEXT) && n->text) {
+            QAccessibleTextRemoveEvent event(editor, units(n->position), QString::fromUtf8(n->text, static_cast<int>(n->length)));
+            QAccessible::updateAccessibility(&event);
+        }
+    } else if (code == SCN_UPDATEUI && (static_cast<unsigned long>(n->updated) & SC_UPDATE_SELECTION)) {
+        const int caret = units(editor->send(SCI_GETCURRENTPOS, 0, 0));
+        if (!editor->send(SCI_GETSELECTIONEMPTY, 0, 0)) {
+            QAccessibleTextSelectionEvent selection(editor, units(editor->send(SCI_GETSELECTIONSTART, 0, 0)), units(editor->send(SCI_GETSELECTIONEND, 0, 0)));
+            QAccessible::updateAccessibility(&selection);
+        }
+        QAccessibleTextCursorEvent cursor(editor, caret);
+        QAccessible::updateAccessibility(&cursor);
+    }
+}
+
 void install() {
     static bool done = false;
     if (done) return;

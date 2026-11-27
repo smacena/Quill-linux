@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
+#include "Accessibility.h"
 #include "Translations.h"
 #include <QApplication>
 #include <QPainter>
@@ -711,6 +712,7 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
     if (!currentThemePath_.empty()) Themes::apply(editor, currentThemePath_);
     // Histórico de alterações (linhas) e autocompletar ao digitar (Preferências: Autocompletar).
     connect(editor, &ScintillaEditBase::notify, this, [this, editor](Scintilla::NotificationData* n) {
+        QuillAccessibility::notify(editor, n);  // leitor de tela: texto, cursor e seleção
         if (plugins_) {  // plugins recebem as notificações do Scintilla (SCN_*)
             const int code = static_cast<int>(n->nmhdr.code);
             const bool modified = code == SCN_MODIFIED && (static_cast<unsigned long>(n->modificationType) & scnModifiedFlags_);
