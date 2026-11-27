@@ -1,6 +1,7 @@
 // Macros: gravar, tocar, salvar com nome e atalho (no formato <Macros> do shortcuts.xml do Notepad++).
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "Paths.h"
 #include "MainWindow.h"
 #include "ScintillaEditBase.h"
 
@@ -31,7 +32,7 @@
 
 namespace {
 
-QString macroFile() { return QDir::homePath() + QStringLiteral("/.config/quill/macros.xml"); }
+QString macroFile() { return quillConfigDir() + QStringLiteral("/macros.xml"); }
 
 // Mensagens em que o lParam é um texto: o macro guarda uma cópia.
 bool takesText(unsigned int m) {

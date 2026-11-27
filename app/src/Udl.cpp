@@ -1,6 +1,7 @@
 // Linguagens definidas pelo usuário (UDL): formato XML do Notepad++, realce por estilos do Scintilla.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "Paths.h"
 #include "Udl.h"
 
 #include <algorithm>
@@ -326,7 +327,7 @@ std::vector<UserLanguage> loadAll() {
         for (const UserLanguage& lang : loadFile(dir.filePath(file))) out.push_back(lang);
     }
     // userDefineLang.xml e a pasta userDefineLangs da configuração (como no Notepad++), e as que acompanham o Quill.
-    const QString config = QDir::homePath() + QStringLiteral("/.config/quill");
+    const QString config = quillConfigDir();
     QStringList more = {config + QStringLiteral("/userDefineLang.xml")};
     for (const QString& file : QDir(config + QStringLiteral("/userDefineLangs")).entryList({QStringLiteral("*.xml")}, QDir::Files, QDir::Name)) more << config + QStringLiteral("/userDefineLangs/") + file;
     const QString installed = QCoreApplication::applicationDirPath() + QStringLiteral("/../share/quill/udl");

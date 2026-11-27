@@ -31,6 +31,7 @@
 #include <QStyle>
 #include <QToolBar>
 #include <QSplitter>
+#include "Paths.h"
 #include "Themes.h"
 #include "Languages.h"
 #include "menuCmdID.h"
@@ -120,7 +121,7 @@ protected:
 const int kMaxRecent = 10;
 
 QString configDir() {
-    return QDir::homePath() + "/.config/quill";
+    return quillConfigDir();
 }
 
 // Scintilla usa ponteiro em algumas mensagens: essas não podem ser repetidas numa macro.
@@ -483,6 +484,7 @@ void MainWindow::onFileChanged(const QString& path) {
                 }
             }
             reloadEditor(editor);
+            if (!isActiveWindow()) systemNotification(tr("File updated"), tr("%1 was changed on disk and reloaded.").arg(QFileInfo(path).fileName()));
             if (monitoring_ || Prefs::flag("scrollAfterUpdate")) editor->send(SCI_GOTOPOS, static_cast<uintptr_t>(editor->send(SCI_GETLENGTH, 0, 0)), 0);
             if (QFileInfo::exists(path)) watcher_->addPath(path);
             break;
@@ -856,7 +858,7 @@ void MainWindow::createToolBar() {
     bool haveIconSet = false;
     pluginButtonCount_ = 0;
     {
-        QFile file(QDir::homePath() + QStringLiteral("/.config/quill/toolbarButtonsConf.xml"));
+        QFile file(quillConfigDir() + QStringLiteral("/toolbarButtonsConf.xml"));
         if (file.open(QIODevice::ReadOnly)) {
             QXmlStreamReader xml(&file);
             bool inStandard = false;
@@ -920,7 +922,7 @@ void MainWindow::createToolBar() {
         const QIcon pack = packIcon(index);
         if (!pack.isNull() && !haveIconSet) return pack;
         if (!haveIconSet || index < 0 || index >= static_cast<int>(sizeof kIconFiles / sizeof *kIconFiles) || !kIconFiles[index]) return QIcon();
-        const QString base = QDir::homePath() + QStringLiteral("/.config/quill/toolbarIcons/") + (iconFolder.isEmpty() ? QStringLiteral("default") : iconFolder) + "/" + kIconFiles[index];
+        const QString base = quillConfigDir() + QStringLiteral("/toolbarIcons/") + (iconFolder.isEmpty() ? QStringLiteral("default") : iconFolder) + "/" + kIconFiles[index];
         for (const char* ext : {".png", ".svg", ".ico"}) {
             if (QFileInfo::exists(base + ext)) return QIcon(base + ext);
         }
@@ -1843,7 +1845,7 @@ int MainWindow::validateShortcutsFile(const QString& path, QString& error) {
 }
 
 bool MainWindow::editContextMenuFile() {
-    const QString path = QDir::homePath() + QStringLiteral("/.config/quill/contextMenu.xml");
+    const QString path = quillConfigDir() + QStringLiteral("/contextMenu.xml");
     if (!QFileInfo::exists(path)) {
         QDir().mkpath(QFileInfo(path).absolutePath());
         QFile file(path);
@@ -2769,4 +2771,16 @@ void MainWindow::printNow() {
     if (!e) return;
     QPrinter printer;
     printEditor(&printer, e);
+}
+
+// Notificação do sistema: o notify-send (libnotify) quando existe; senão a mensagem do ícone da bandeja. Devolve se enviou.
+bool MainWindow::systemNotification(const QString& title, const QString& text) {
+    if (qEnvironmentVariableIsSet("QUILL_HEADLESS")) return false;
+    const QString exe = QStandardPaths::findExecutable(QStringLiteral("notify-send"));
+    if (!exe.isEmpty()) return QProcess::startDetached(exe, {QStringLiteral("-a"), QStringLiteral("Quill"), title, text});
+    if (tray_) {
+        tray_->showMessage(title, text);
+        return true;
+    }
+    return false;
 }

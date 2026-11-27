@@ -39,6 +39,7 @@
 #include <QVBoxLayout>
 #include <QInputDialog>
 #include <QMenu>
+#include "Paths.h"
 #include "PluginManager.h"
 #include <QTabBar>
 #include <cctype>
@@ -1106,7 +1107,7 @@ QMenu* MainWindow::buildEditorMenu(ScintillaEditBase* e) {
         QAction* a = menu->addAction(text);
         QObject::connect(a, &QAction::triggered, menu, [e, message]() { e->send(message, 0, 0); });
     };
-    QFile file(QDir::homePath() + QStringLiteral("/.config/quill/contextMenu.xml"));
+    QFile file(quillConfigDir() + QStringLiteral("/contextMenu.xml"));
     if (file.open(QIODevice::ReadOnly)) {
         QXmlStreamReader xml(&file);
         QMap<QString, QMenu*> folders;

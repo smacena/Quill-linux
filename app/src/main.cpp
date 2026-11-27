@@ -86,14 +86,12 @@ int main(int argc, char* argv[]) {
             return 0;
         }
     }
-    QApplication app(argc, argv);
-    QuillAccessibility::install();
-
+    // Onde ficam as configurações: precisa vir antes do QApplication, que já abre um QSettings.
+    const QString exeDir = QFileInfo(QStringLiteral("/proc/self/exe")).canonicalPath();
     // doLocalConf.xml ao lado do executável: modo portátil, com as configurações numa pasta ao lado dele.
-    if (QFileInfo::exists(QCoreApplication::applicationDirPath() + QStringLiteral("/doLocalConf.xml"))) {
-        QSettings::setDefaultFormat(QSettings::IniFormat);
-        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope,
-                           QCoreApplication::applicationDirPath() + QStringLiteral("/config"));
+    if (QFileInfo::exists(exeDir + QStringLiteral("/doLocalConf.xml"))) {
+        qputenv("XDG_CONFIG_HOME", (exeDir + QStringLiteral("/config")).toLocal8Bit());
+        qputenv("QUILL_CONFIG_DIR", (exeDir + QStringLiteral("/config/quill")).toLocal8Bit());  // o Qt guarda as configurações aqui
     }
 
     // Vinculação na nuvem (Preferências): as configurações ficam numa pasta sincronizada, em formato INI.
@@ -102,8 +100,8 @@ int main(int argc, char* argv[]) {
         if (link.open(QIODevice::ReadOnly | QIODevice::Text)) {
             const QString folder = QString::fromUtf8(link.readLine()).trimmed();
             if (!folder.isEmpty() && QDir(folder).exists()) {
-                QSettings::setDefaultFormat(QSettings::IniFormat);
-                QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, folder);
+                qputenv("XDG_CONFIG_HOME", folder.toLocal8Bit());
+                qputenv("QUILL_CONFIG_DIR", (folder + QStringLiteral("/quill")).toLocal8Bit());
             }
         }
     }
@@ -111,10 +109,13 @@ int main(int argc, char* argv[]) {
     // -settingsDir PASTA: guarda as configurações (modo portátil) na pasta indicada, em formato INI.
     for (int i = 1; i + 1 < argc; ++i) {
         if (std::strcmp(argv[i], "-settingsDir") == 0) {
-            QSettings::setDefaultFormat(QSettings::IniFormat);
-            QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, QString::fromLocal8Bit(argv[i + 1]));
+            qputenv("XDG_CONFIG_HOME", QByteArray(argv[i + 1]));
+            qputenv("QUILL_CONFIG_DIR", QByteArray(argv[i + 1]) + "/quill");
         }
     }
+
+    QApplication app(argc, argv);
+    QuillAccessibility::install();
 
     // --selftest: roda o autoteste e sai com o resultado.
     if (argc > 1 && std::strcmp(argv[1], "--selftest") == 0) {

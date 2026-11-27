@@ -246,6 +246,7 @@ public:
     bool pluginHideAll_ = false;
     QList<bool> pluginButtonHidden_;
     int pluginButtonCount_ = 0;
+    bool systemNotification(const QString& title, const QString& text);
     void updateCloseButtons();
     int importConfigGuiSettings(const QString& path);
     void writeConfigGuiSettings(QXmlStreamWriter& xml) const;

@@ -1077,6 +1077,20 @@ int runSelfTest() {
         const QString with = menusOf({});
         const QString without = menusOf({"-noPlugin"});
         check(with.contains("Plugins/FTP/") && !without.contains("Plugins/FTP/"), "-noPlugin desliga os plugins");
+        {   // Modo portátil: -settingsDir guarda as configurações na pasta dada.
+            const QString portable = d + "/portatil";
+            QProcess pp;
+            QProcessEnvironment penv = QProcessEnvironment::systemEnvironment();
+            penv.insert("QT_QPA_PLATFORM", "offscreen");
+            penv.insert("QUILL_HEADLESS", "1");
+            penv.insert("HOME", d + "/home-portatil");
+            pp.setProcessEnvironment(penv);
+            QDir().mkpath(d + "/home-portatil");
+            pp.start(QCoreApplication::applicationFilePath(), {"--smoke", "-settingsDir", portable});
+            pp.waitForFinished(60000);
+            check(QDir(portable).exists() && !QDir(portable).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty(),
+                  "-settingsDir: as configurações vão para a pasta portátil");
+        }
     }
     // Menu Executar: variáveis e comandos salvos.
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra outra"));

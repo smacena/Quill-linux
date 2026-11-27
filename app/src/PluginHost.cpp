@@ -19,6 +19,7 @@
 
 #include <string>
 
+#include "Paths.h"
 #include "ILexer.h"
 #include "Lexilla.h"
 #include "MainWindow.h"
@@ -262,9 +263,9 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message,
         case NPPM_GETNPPVERSION:
             return (0 << 16) | 1;  // versão da API do Quill 0.1 (não é a versão do Notepad++)
         case NPPM_GETNPPDIRECTORY:
-            return copyToPlugin(QDir::homePath().append("/.config/quill").toStdString(), wParam, lParam);
+            return copyToPlugin(quillConfigDir().toStdString(), wParam, lParam);
         case NPPM_GETPLUGINSCONFIGDIR:
-            return copyToPlugin(QDir::homePath().append("/.config/quill/plugins/Config").toStdString(), wParam, lParam);  // como plugins/Config do Notepad++
+            return copyToPlugin((quillConfigDir() + "/plugins/Config").toStdString(), wParam, lParam);  // como plugins/Config do Notepad++
         case NPPM_GETCURRENTLINE:
             return w->cursorLineAt(current);  // base 0, como o Scintilla
         case NPPM_GETCURRENTCOLUMN:
@@ -346,7 +347,7 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message,
             return TRUE;
         }
         case NPPM_GETNPPSETTINGSDIRPATH:
-            return copyBool(QDir::homePath().append("/.config/quill").toStdString(), wParam, lParam);
+            return copyBool(quillConfigDir().toStdString(), wParam, lParam);
         case NPPM_GETPLUGINHOMEPATH:
             return copyBool(QDir::homePath().append("/.local/share/quill/plugins").toStdString(), wParam, lParam);
         case NPPM_GETNAMEPART:

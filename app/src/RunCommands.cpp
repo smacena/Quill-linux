@@ -1,6 +1,7 @@
 // Menu Executar: diálogo "Executar...", comandos salvos com atalho e variáveis do Notepad++.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "Paths.h"
 #include "MainWindow.h"
 #include "ScintillaEditBase.h"
 #include "Scintilla.h"
@@ -31,7 +32,7 @@
 #include <QXmlStreamWriter>
 
 namespace {
-QString runFile() { return QDir::homePath() + QStringLiteral("/.config/quill/runcommands.xml"); }
+QString runFile() { return quillConfigDir() + QStringLiteral("/runcommands.xml"); }
 }  // namespace
 
 // Variáveis: $(FULL_CURRENT_PATH) $(CURRENT_DIRECTORY) $(FILE_NAME) $(NAME_PART) $(EXT_PART)
