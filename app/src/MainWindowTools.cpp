@@ -1596,9 +1596,22 @@ std::array<QColor, 12> MainWindow::darkModeColors() const {
     return out;
 }
 
+// O sistema trocou de tema (claro <-> escuro): com "acompanhar o sistema" ligado, o Quill troca junto, sem reiniciar,
+// como o Notepad++ faz no Windows. Os plugins recebem NPPN_DARKMODECHANGED por dentro de applyDarkMode.
+void MainWindow::changeEvent(QEvent* event) {
+    QMainWindow::changeEvent(event);
+    const bool paletteEvent = event->type() == QEvent::PaletteChange || event->type() == QEvent::ApplicationPaletteChange;
+    if (!paletteEvent || applyingDarkMode_) return;
+    if (!QSettings("Quill", "Quill").value("darkFollowSystem", false).toBool()) return;
+    const bool dark = QApplication::palette().color(QPalette::Window).lightness() < 128;
+    if (dark != darkMode_) applyDarkMode(dark);
+}
+
 // Cores escuras da interface (Preferências > Modo escuro). As cores do editor continuam vindo do tema.
 void MainWindow::applyDarkMode(bool on) {
     darkMode_ = on;
+    applyingDarkMode_ = true;
+    struct Guard { bool* flag; ~Guard() { *flag = false; } } guard{&applyingDarkMode_};
     auto autoTheme = [this](const char* name) {  // sem tema escolhido: o padrão do modo
         const std::string path = Themes::pathFor(name);
         if (!themeChosen_ && QFileInfo::exists(QString::fromStdString(path))) applyTheme(path);

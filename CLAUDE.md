@@ -32,4 +32,11 @@ Estas valem em toda sessão, sem o dono pedir de novo.
 8. **Não perguntar o óbvio.** Decidir, fazer e registrar. Perguntar só o que a regra de parada acima manda.
 9. **Release**: só com CI verde e com o pacote instalado e aberto num Ubuntu 22.04 limpo. Lembrar que o repositório privado impede o download anônimo.
 10. **Relatório curto**, só no fim de cada bloco: feito, testado, não testado e por quê. Nada de relatar compilação ou autoteste passando.
-11. **Lembrete final ao dono, uma vez**: apagar a branch `ccr-5194c43f-thx43e` em `smacena/Quill` pelo GitHub.
+11. **Dizer no começo, não no fim**, o que não dá para testar neste ambiente e como isso será coberto
+    (normalmente pelo CI). Nada de descobrir no último relatório que algo ficou sem teste.
+12. **Todo pacote tem que declarar e trazer o que precisa.** Instale-o num sistema limpo, sem nada do
+    desenvolvimento, e abra o programa. O CI faz isso em contêiner a cada commit.
+13. **Testar nas duas sessões gráficas**: X11 e Wayland (o Ubuntu 22.04 abre em Wayland por padrão).
+14. **Acompanhar o sistema**: trocar o tema do sistema para escuro e claro com o programa aberto.
+15. **Arquitetura**: hoje só é gerado x86_64. Se o dono usar ARM, isso vira um item novo.
+16. **Lembrete final ao dono, uma vez**: apagar a branch `ccr-5194c43f-thx43e` em `smacena/Quill` pelo GitHub.

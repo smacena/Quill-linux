@@ -822,6 +822,21 @@ int runSelfTest() {
         check(w.darkModeColors()[0] == QColor(0x20, 0x20, 0x20), "modo escuro: cor do tom preto");
         dk.setValue("darkTone", 1);
         check(w.darkModeColors()[0] == QColor(0x30, 0x20, 0x20), "modo escuro: tom vermelho soma o deslocamento");
+        {   // o sistema troca para escuro e o Quill acompanha na hora (sem reiniciar), como o Notepad++
+            QSettings follow("Quill", "Quill");
+            const QVariant keep = follow.value("darkFollowSystem");
+            follow.setValue("darkFollowSystem", true);
+            const QPalette original = QApplication::palette();
+            QPalette dark;
+            dark.setColor(QPalette::Window, QColor(0x20, 0x20, 0x20));
+            QApplication::setPalette(dark);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 200);
+            const bool acompanhou = w.isDarkMode();
+            QApplication::setPalette(original);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 200);
+            if (keep.isValid()) follow.setValue("darkFollowSystem", keep); else follow.remove("darkFollowSystem");
+            check(acompanhou, "modo escuro acompanha o sistema sem reiniciar");
+        }
         dk.remove("darkTone");
     }
     {

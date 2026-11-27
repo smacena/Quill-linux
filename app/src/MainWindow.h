@@ -101,6 +101,7 @@ public:
 
 protected:
     void closeEvent(QCloseEvent* event) override;
+    void changeEvent(QEvent* event) override;  // modo escuro acompanhando o sistema
 
 private:
     void createMenus();
@@ -437,6 +438,7 @@ private:
     // SCN_MODIFIED repassados aos plugins: inserção, remoção, desfazer, refazer e dobras; NPPM_ADDSCNMODIFIEDFLAGS acrescenta.
     unsigned long scnModifiedFlags_ = 0x1 | 0x2 | 0x8 | 0x20 | 0x40;
     bool darkMode_ = false;
+    bool applyingDarkMode_ = false;  // evita laço: applyDarkMode troca a paleta e isso volta como evento
     struct PluginDock { QDockWidget* dock; QString title; QString module; };
     std::map<QWidget*, PluginDock> pluginDocks_;
     class QDockWidget* charDock_ = nullptr;

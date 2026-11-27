@@ -51,6 +51,40 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 timeout 120 ./dist/Quill*.AppImage --smoke
           APPIMAGE_EXTRACT_AND_RUN=1 ./dist/Quill*.AppImage --version || true
 
+      # Os pacotes num Ubuntu 22.04 de verdade, sem Qt nem nada do desenvolvimento instalado:
+      # foi assim que apareceu o .deb que instalava mas não abria janela nenhuma.
+      - name: Pacotes num Ubuntu 22.04 limpo (.deb e AppImage)
+        run: |
+          docker run --rm -v "$PWD/dist:/dist" ubuntu:22.04 bash -c '
+            set -e
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq
+            apt-get install -y -qq /dist/quill-*-Linux.deb
+            echo "--- .deb instalado, versão:"
+            QT_QPA_PLATFORM=offscreen quill -v
+            echo "--- .deb: abre um arquivo e desenha a janela"
+            printf "teste\n" > /tmp/t.txt
+            QT_QPA_PLATFORM=offscreen QUILL_SCREENSHOT=/tmp/t.png timeout 120 quill -multiInst -nosession /tmp/t.txt
+            test -s /tmp/t.png
+            echo "--- remover sem deixar arquivo para trás"
+            apt-get purge -y -qq quill
+            test ! -e /usr/bin/quill && test ! -e /usr/share/quill
+          '
+          docker run --rm -v "$PWD/dist:/dist" ubuntu:22.04 bash -c '
+            set -e
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq
+            # só a pilha gráfica do sistema (todo desktop tem); nenhum pacote do Qt
+            apt-get install -y -qq libegl1 libgl1 libopengl0 libglx0 libxkbcommon0 libfontconfig1 libdbus-1-3
+            test "$(dpkg -l | grep -c qt6)" = "0"
+            echo "--- AppImage sem nenhum Qt instalado:"
+            export APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen
+            printf "teste\n" > /tmp/a.txt
+            /dist/Quill-*-x86_64.AppImage -v
+            QUILL_SCREENSHOT=/tmp/a.png timeout 120 /dist/Quill-*-x86_64.AppImage -multiInst -nosession /tmp/a.txt
+            test -s /tmp/a.png
+          '
+
       # Só guarda os pacotes por um dia, e uma falha de cota de armazenamento não derruba o CI.
       - uses: actions/upload-artifact@v4
         continue-on-error: true
