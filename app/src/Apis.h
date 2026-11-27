@@ -46,6 +46,6 @@ bool parseFile(const std::string& path, Api& out);
 std::string completions(const Api& api, const std::string& prefix);
 
 // Texto da dica de chamada para a função: sobrecargas, com o parâmetro ativo entre colchetes.
-std::string callTip(const Api& api, const std::string& name, int activeParam);
+std::string callTip(const Api& api, const std::string& name, int activeParam, int overload = -1);  // overload >= 0: só essa sobrecarga
 
 }  // namespace Apis

@@ -1437,7 +1437,9 @@ Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). 
 - [x] Cores das abas no menu e na barra de abas
 - [x] Impressão com cabeçalho, rodapé e cores
 - [x] Dicas de mouse (tooltips) nos trechos
-- [ ] Nomes e posições dos menus iguais aos do original (conferir um a um)
+- [x] Editar > Auto-completar: dicas de parâmetros da função (mostrar, anterior, próxima) e completar caminhos de arquivo (`IDM_EDIT_FUNCCALLTIP`, `IDM_EDIT_FUNCCALLTIP_PREVIOUS`, `IDM_EDIT_FUNCCALLTIP_NEXT`, `IDM_EDIT_AUTOCOMPLETE_PATH`)
+- [x] Arquivo > Imprimir agora, sem janela (`IDM_FILE_PRINTNOW`); Exibir > Aba > Mover para o fim (`IDM_VIEW_GOTO_END`)
+- [x] Nomes e posições dos menus iguais aos do original (conferir um a um) (os menus Arquivo, Editar, Pesquisar, Exibir, Codificação, Configurações, Ferramentas, Macro, Executar e ? seguem o Notepad_plus.rc, 368 itens ligados; comandos que só o Quill tem ficam no submenu More; Linguagem, Plugins e Janela têm montagem própria; o item IE vira Default Browser)
 - [x] Tradução da interface para todos os idiomas do Notepad++, lendo os `nativeLang/*.xml`
 - [x] Atributo somente leitura (`IDM_SETTING_...` do Windows) como permissão de escrita do arquivo no Linux
 - [x] Tornar o Quill o editor padrão de texto (substituir o Bloco de Notas no Linux)

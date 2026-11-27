@@ -87,6 +87,7 @@
 #include "FindOps.h"
 #include "PluginManager.h"
 #include "MainWindow.h"
+#include <QPrinter>
 #include "WrapTabBar.h"
 #include <QMimeDatabase>
 #include <QSet>
@@ -796,7 +797,7 @@ void MainWindow::createToolBar() {
             }
             const QString wanted = tr(button.text);  // o texto no idioma atual, como o menu o mostra
             for (QAction* a : findChildren<QAction*>()) {
-                if (a->text() != wanted || a->menu() != nullptr) continue;
+                if (commandKey(a) != wanted || a->menu() != nullptr) continue;
                 const QIcon themed = QIcon::fromTheme(button.icon);
                 a->setIcon(themed.isNull() ? style()->standardIcon(button.fallback) : themed);
                 a->setToolTip(QString(a->text()).remove('&'));
@@ -1216,7 +1217,7 @@ intptr_t MainWindow::relayToPlugin(const std::string& dest, unsigned int msg, ui
 
 // Digita o texto aos poucos num documento novo. Velocidade: 1 lenta, 2 média, 3 rápida.
 // Dica de parâmetros: aparece ao digitar o caractere de início da função, avança a cada separador e some no fim.
-void MainWindow::updateCallTip(ScintillaEditBase* editor, const Apis::Api& api, char typed) {
+void MainWindow::updateCallTip(ScintillaEditBase* editor, const Apis::Api& api, char typed, int overload) {
     const std::string start = api.startFunc.empty() ? "(" : api.startFunc;
     const std::string stop = api.stopFunc.empty() ? ")" : api.stopFunc;
     if (std::string(1, typed) == stop) {
@@ -1252,7 +1253,7 @@ void MainWindow::updateCallTip(ScintillaEditBase* editor, const Apis::Api& api, 
                              api.extraWordChars.find(text[nameStart - 1]) != std::string::npos)) {
         --nameStart;
     }
-    const std::string tip = Apis::callTip(api, text.substr(nameStart, nameEnd - nameStart), param);
+    const std::string tip = Apis::callTip(api, text.substr(nameStart, nameEnd - nameStart), param, overload);
     if (tip.empty()) return;
     editor->send(SCI_CALLTIPSHOW, static_cast<uintptr_t>(caret), reinterpret_cast<intptr_t>(tip.c_str()));
 }
@@ -1563,7 +1564,7 @@ QList<QAction*> commandsUnder(QObject* root) {
 
 QAction* commandNamed(QObject* root, const QString& name) {
     for (QAction* action : commandsUnder(root)) {
-        if (QString(action->text()).remove('&') == name) return action;
+        if (QString(action->text()).remove('&') == name || QString(MainWindow::commandKey(action)).remove('&') == name) return action;
     }
     return nullptr;
 }
@@ -2393,4 +2394,64 @@ QStringList MainWindow::installFileManagerIntegration(const QString& home) {
           "[Desktop Entry]\nType=Service\nServiceTypes=KonqPopupMenu/Plugin\nMimeType=all/allfiles;\nActions=editWithQuill;\n"
           "X-KDE-Priority=TopLevel\n\n[Desktop Action editWithQuill]\nName=Edit with Quill\nIcon=quill\nExec=quill %F\n", true);
     return written;
+}
+
+// Edit > Auto-Completion > Function Parameters Hint / Previous / Next.
+void MainWindow::functionHint(int step) {
+    ScintillaEditBase* e = currentEditor();
+    if (!e || !docs_.count(e)) return;
+    const Apis::Api* api = Apis::load(Apis::keyForLanguage(docs_[e].language));
+    if (!api) return;
+    static int overload = 0;
+    overload = step == 0 ? 0 : qMax(0, overload + step);
+    updateCallTip(e, *api, (api->startFunc.empty() ? "(" : api->startFunc)[0], step == 0 ? -1 : overload);
+}
+
+// Edit > Auto-Completion > Path Completion: a lista de arquivos e pastas a partir do trecho antes do cursor.
+void MainWindow::pathCompletion() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
+    const intptr_t line = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(caret), 0);
+    const intptr_t lineStart = e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line), 0);
+    std::string text(static_cast<size_t>(caret - lineStart), '\0');
+    Sci_TextRangeFull range{};
+    range.chrg.cpMin = lineStart;
+    range.chrg.cpMax = caret;
+    range.lpstrText = text.data();
+    e->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
+    size_t start = text.size();
+    while (start > 0 && !std::isspace(static_cast<unsigned char>(text[start - 1])) && text[start - 1] != '"' && text[start - 1] != '\'' &&
+           text[start - 1] != '<' && text[start - 1] != '(') {
+        --start;
+    }
+    const QString typed = QString::fromUtf8(text.substr(start).c_str());
+    if (typed.isEmpty()) return;
+    const int slash = typed.lastIndexOf('/');
+    QString dirPart = slash >= 0 ? typed.left(slash + 1) : QString();
+    const QString prefix = slash >= 0 ? typed.mid(slash + 1) : typed;
+    QString base = dirPart;
+    if (base.startsWith("~")) base.replace(0, 1, QDir::homePath());
+    if (!QDir::isAbsolutePath(base)) {
+        const Document* d = documentFor(e);
+        const QString current = d && !d->path.empty() ? QFileInfo(QString::fromStdString(d->path)).absolutePath() : QDir::currentPath();
+        base = current + "/" + base;
+    }
+    const QDir dir(base);
+    QStringList names;
+    for (const QFileInfo& info : dir.entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot, QDir::DirsFirst | QDir::Name)) {
+        if (info.fileName().startsWith(prefix, Qt::CaseSensitive)) names << info.fileName() + (info.isDir() ? "/" : "");
+    }
+    if (names.isEmpty()) return;
+    const QByteArray list = names.join(' ').toUtf8();
+    e->send(SCI_AUTOCSETSEPARATOR, ' ', 0);
+    e->send(SCI_AUTOCSETCHOOSESINGLE, 1, 0);
+    e->send(SCI_AUTOCSHOW, static_cast<uintptr_t>(prefix.toUtf8().size()), reinterpret_cast<intptr_t>(list.constData()));
+}
+
+void MainWindow::printNow() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    QPrinter printer;
+    printEditor(&printer, e);
 }

@@ -224,6 +224,7 @@ void MainWindow::createMenus() {
     createToolBar();
     g_hostInstance = this;
     createViewExtras();
+    applyNppMenuLayout();
     applySavedShortcuts();  // depois dos menus: os atalhos guardados substituem os padrões
     {   // tema guardado; sem escolha, o padrão (claro) ou o do modo escuro
         const QString saved = QSettings("Quill", "Quill").value("theme").toString();
@@ -630,6 +631,19 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
             FindOps::autoCompleteWords(e, api);
         }
     });
+
+    QAction* hint = edit->addAction(tr("Function Parameters Hint"));
+    hint->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Space));
+    connect(hint, &QAction::triggered, this, [this]() { functionHint(0); });
+    QAction* hintPrev = edit->addAction(tr("Function Parameters Previous Hint"));
+    hintPrev->setShortcut(QKeySequence(Qt::ALT | Qt::Key_Comma));
+    connect(hintPrev, &QAction::triggered, this, [this]() { functionHint(-1); });
+    QAction* hintNext = edit->addAction(tr("Function Parameters Next Hint"));
+    hintNext->setShortcut(QKeySequence(Qt::ALT | Qt::Key_Period));
+    connect(hintNext, &QAction::triggered, this, [this]() { functionHint(1); });
+    QAction* pathComplete = edit->addAction(tr("Path Completion"));
+    pathComplete->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Space));
+    connect(pathComplete, &QAction::triggered, this, [this]() { pathCompletion(); });
 
     // Maiúsculas e minúsculas.
     QMenu* caseMenu = edit->addMenu(tr("Convert Case To"));
@@ -1432,6 +1446,10 @@ void MainWindow::createViewMenu() {
         const int i = tabs_->currentIndex();
         if (i >= 0 && i + 1 < tabs_->count()) tabs_->tabBar()->moveTab(i, i + 1);
     });
+    act(tr("Move Tab to End"), QKeySequence(), [this]() {
+        const int i = tabs_->currentIndex();
+        if (i >= 0 && i + 1 < tabs_->count()) tabs_->tabBar()->moveTab(i, tabs_->count() - 1);
+    });
     act(tr("Move Tab Backward"), QKeySequence(), [this]() {
         const int i = tabs_->currentIndex();
         if (i > 0) tabs_->tabBar()->moveTab(i, i - 1);
@@ -1453,7 +1471,7 @@ void MainWindow::createViewMenu() {
 bool MainWindow::triggerAction(const QString& text) {
     const QString wanted = QString(text).remove('&');
     for (QAction* action : findChildren<QAction*>()) {
-        if (QString(action->text()).remove('&') == wanted) {
+        if (QString(action->text()).remove('&') == wanted || QString(commandKey(action)).remove('&') == wanted) {
             action->trigger();
             return true;
         }

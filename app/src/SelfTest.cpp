@@ -8,6 +8,7 @@
 #include <QFontInfo>
 #include <QApplication>
 #include <QMenu>
+#include <QMenuBar>
 #include <QPrinter>
 #include <QTableWidget>
 #include <QTabWidget>
@@ -823,6 +824,27 @@ int runSelfTest() {
         w.closeAll();
         m = w.currentEditor();
     }
+    {   // Menus na estrutura do Notepad++.
+        QStringList tops;
+        for (QAction* a : w.menuBar()->actions()) tops << QString(a->text()).remove('&');
+        check(tops.mid(0, 6) == QStringList({"File", "Edit", "Search", "View", "Encoding", "Language"}) && tops.contains("?"),
+              "menus principais com os nomes e a ordem do Notepad++");
+        auto menuNamed = [&w](const QString& title) -> QMenu* {
+            for (QAction* a : w.menuBar()->actions()) if (QString(a->text()).remove('&') == title) return a->menu();
+            return nullptr;
+        };
+        QMenu* file = menuNamed("File");
+        check(file && file->actions().first()->text() == "&New" && QString(file->actions().last()->text()).remove('&') == "Exit",
+              "o menu Arquivo começa em Novo e termina em Sair");
+        QMenu* edit = menuNamed("Edit");
+        bool hasLineOps = false;
+        for (QAction* a : edit->actions()) if (a->menu() && QString(a->text()).remove('&') == "Line Operations") hasLineOps = true;
+        check(hasLineOps, "o menu Editar tem o submenu Line Operations");
+        m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x"));
+        check(w.triggerAction("Path Completion") && w.triggerAction("Function Parameters Hint"),
+              "comandos novos do menu existem");
+        w.markAllSavedForTests();
+    }
     // Menu Executar: variáveis e comandos salvos.
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra outra"));
     m->send(SCI_GOTOPOS, 2, 0);
@@ -1444,7 +1466,7 @@ int runSelfTest() {
             const QStringList cmds = pw.setAsDefaultEditor(true);
             check(cmds.size() >= 5 && cmds.first() == "xdg-mime default quill.desktop text/plain", "editor padrão: comandos do xdg-mime para os tipos de texto");
             bool hasDefaultBrowser = false;
-            for (QAction* a : pw.findChildren<QAction*>()) if (a->text() == "Default Browser") hasDefaultBrowser = true;
+            for (QAction* a : pw.findChildren<QAction*>()) if (QString(a->text()).remove('&') == "Default Browser") hasDefaultBrowser = true;
             check(hasDefaultBrowser, "ver em: o navegador padrão está no menu");
         }
         {   // Lexers externos (.so no formato do Lexilla) e o menu Linguagem em submenus por letra
@@ -1814,7 +1836,7 @@ int runSelfTest() {
         // Atalhos: a troca vale na hora, fica guardada e volta ao reaplicar.
         QAction* zoomIn = nullptr;
         for (QAction* a : w.findChildren<QAction*>()) {
-            if (QString(a->text()).remove('&') == QLatin1String("Zoom In")) zoomIn = a;
+            if (QString(MainWindow::commandKey(a)).remove('&') == QLatin1String("Zoom In")) zoomIn = a;
         }
         check(zoomIn != nullptr, "comando Zoom In existe");
         if (zoomIn) {

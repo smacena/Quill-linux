@@ -116,13 +116,17 @@ std::string completions(const Api& api, const std::string& prefix) {
     return result;
 }
 
-std::string callTip(const Api& api, const std::string& name, int activeParam) {
+std::string callTip(const Api& api, const std::string& name, int activeParam, int overload) {
     std::string tip;
     for (const Entry& e : api.entries) {
         const bool same = api.ignoreCase ? lower(e.name) == lower(name) : e.name == name;
         if (!same || !e.isFunction) continue;
-        for (const Overload& o : e.overloads) {
-            if (!tip.empty()) tip += '\n';
+        const int count = static_cast<int>(e.overloads.size());
+        for (int oi = 0; oi < count; ++oi) {
+            const Overload& o = e.overloads[static_cast<size_t>(oi)];
+            if (overload >= 0 && oi != overload % count) continue;
+            if (overload >= 0 && count > 1) tip += "(" + std::to_string(oi + 1) + "/" + std::to_string(count) + ") ";
+            if (!tip.empty() && overload < 0) tip += '\n';
             if (!o.returnType.empty()) tip += o.returnType + ' ';
             tip += e.name + api.startFunc;
             for (size_t i = 0; i < o.params.size(); ++i) {

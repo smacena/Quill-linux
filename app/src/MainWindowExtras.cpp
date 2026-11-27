@@ -1576,6 +1576,7 @@ void MainWindow::createExtraMenus() {
                 QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(QString::fromStdString(d->path)).absolutePath()));
             }
         });
+        add(tr("Print Now"), [this]() { printNow(); });
         add(tr("Print..."), [this]() {
             ScintillaEditBase* e = currentEditor();
             if (!e) return;

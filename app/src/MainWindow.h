@@ -235,11 +235,16 @@ public:
     static QString cloudFolder();     // vazio: sem vinculação
     bool isDarkMode() const { return darkMode_; }
     QStringList installFileManagerIntegration(const QString& home);  // "Editar com o Quill": Nautilus/Nemo/Caja e Dolphin
+    void functionHint(int step);   // dica de parâmetros: 0 mostra, +1/-1 troca a sobrecarga
+    void pathCompletion();         // completa caminhos de arquivo
+    void printNow();               // imprime na impressora padrão, sem janela
+    void applyNppMenuLayout();                       // menus na estrutura e nos nomes do Notepad++
+    static QString commandKey(const QAction* action);  // texto original do comando (antes dos nomes do Notepad++)
     QStringList associateExtensions(const QStringList& extensions, bool dryRun);  // xdg-mime default quill.desktop <tipo>
     void applyLanguageTabSettings(ScintillaEditBase* e, const QString& label);
     std::array<QColor, 12> darkModeColors() const;  // 12 cores do modo escuro (tom escolhido ou personalizado)
     void setDocumentEncoding(const std::string& iconvName, bool bom);  // converte o documento atual (menu Formatar)
-    void updateCallTip(ScintillaEditBase* editor, const Apis::Api& api, char typed);  // dica de parâmetros da função
+    void updateCallTip(ScintillaEditBase* editor, const Apis::Api& api, char typed, int overload = -1);  // dica de parâmetros da função
     bool setLexerAt(int index, const std::string& lexer, const std::string& label);  // -1: o atual
     int docListRows() const;        // itens na Lista de documentos
     bool fileBrowserShown() const;  // painel Navegador de arquivos visível
