@@ -30,6 +30,8 @@
 #include <QClipboard>
 #include <QGuiApplication>
 
+MainWindow* g_hostInstance = nullptr;
+
 namespace {
 
 // Mapeamento do fim de linha do Quill para o modo do Scintilla.
@@ -138,6 +140,7 @@ void MainWindow::createMenus() {
     createLanguageMenu();
     createExtraMenus();
     createToolsAndMacroMenus();
+    g_hostInstance = this;
     createViewExtras();
     setAcceptDrops(true);
     watcher_ = new QFileSystemWatcher(this);
@@ -969,5 +972,58 @@ void MainWindow::markAllSavedForTests() {
             updateTab(e);
         }
     }
+}
+
+// ---------------------------------------------------------------- host de plugins
+
+MainWindow* MainWindow::hostInstance() {
+    return g_hostInstance;
+}
+
+bool MainWindow::activateIndex(int index) {
+    if (index < 0 || index >= tabs_->count()) return false;
+    tabs_->setCurrentIndex(index);
+    return true;
+}
+
+void MainWindow::setStatusMessage(const QString& text) {
+    statusBar()->showMessage(text);
+}
+
+void MainWindow::setStatusBarHidden(bool hidden) {
+    statusBar()->setVisible(!hidden);
+}
+
+bool MainWindow::isStatusBarHidden() const {
+    return !statusBar()->isVisible();
+}
+
+std::string MainWindow::documentPathAt(int index) const {
+    const Document* d = documentFor(qobject_cast<ScintillaEditBase*>(tabs_->widget(index)));
+    return d ? d->path : std::string();
+}
+
+std::string MainWindow::documentDirectoryAt(int index) const {
+    const std::string p = documentPathAt(index);
+    return p.empty() ? std::string() : QFileInfo(QString::fromStdString(p)).absolutePath().toStdString();
+}
+
+std::string MainWindow::documentNameAt(int index) const {
+    const std::string p = documentPathAt(index);
+    if (p.empty()) return std::string();
+    return QFileInfo(QString::fromStdString(p)).fileName().toStdString();
+}
+
+bool MainWindow::saveDocumentAt(int index) {
+    if (index < 0 || index >= tabs_->count()) return false;
+    // Um plugin não abre diálogos: documento sem nome não é salvo por aqui.
+    if (documentPathAt(index).empty()) return false;
+    tabs_->setCurrentIndex(index);
+    return saveCurrent();
+}
+
+int MainWindow::languageIndexAt(int index) const {
+    (void)index;
+    return 0;  // L_TEXT: a correspondência com os tipos de linguagem do Notepad++ fica para o F4.
 }
 

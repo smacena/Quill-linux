@@ -17,6 +17,8 @@
 
 #include "EditOps.h"
 #include "Encodings.h"
+#include "Notepad_plus_msgs.h"
+#include "QuillPluginKit.h"
 #include "FileIO.h"
 #include "FindOps.h"
 #include "MainWindow.h"
@@ -355,6 +357,40 @@ int runSelfTest() {
     w.markAllSavedForTests();
     w.closeAll();
     check(w.tabCount() == 1, "fechar tudo após os testes de ferramentas e macro");
+
+    // Host de plugins: mensagens NPPM_ enviadas como um plugin faria.
+    writeBytes(d + "/host.txt", std::string("h\n"));
+    w.markAllSavedForTests();
+    w.closeAll();
+    w.openFile(d + "/host.txt");
+    wchar_t wbuf[1024] = {0};
+    const LRESULT pathLen = quill_host_send_message(nullptr, NPPM_GETFULLCURRENTPATH, 1024, reinterpret_cast<LPARAM>(wbuf));
+    check(pathLen > 0 && quill::wide_to_utf8(wbuf) == (d + "/host.txt").toStdString(),
+          "NPPM_GETFULLCURRENTPATH devolve o caminho do documento atual");
+    wchar_t nbuf[256] = {0};
+    quill_host_send_message(nullptr, NPPM_GETFILENAME, 256, reinterpret_cast<LPARAM>(nbuf));
+    check(quill::wide_to_utf8(nbuf) == "host.txt", "NPPM_GETFILENAME devolve o nome do arquivo");
+    check(quill_host_send_message(nullptr, NPPM_GETNBOPENFILES, 0, 0) == w.tabCount(),
+          "NPPM_GETNBOPENFILES devolve o número de documentos");
+    int viewIdx = -1;
+    quill_host_send_message(nullptr, NPPM_GETCURRENTSCINTILLA, 0, reinterpret_cast<LPARAM>(&viewIdx));
+    check(viewIdx == 0, "NPPM_GETCURRENTSCINTILLA devolve a visão principal");
+    const int hostIdx = w.tabCount() - 1;
+    check(quill_host_send_message(nullptr, NPPM_ACTIVATEDOC, 0, hostIdx) == TRUE && w.activeIndex() == hostIdx,
+          "NPPM_ACTIVATEDOC ativa o documento pelo índice");
+    check(quill_host_send_message(nullptr, NPPM_SAVECURRENTFILE, 0, 0) == TRUE,
+          "NPPM_SAVECURRENTFILE grava o documento atual");
+    quill_host_send_message(nullptr, NPPM_HIDESTATUSBAR, 1, 0);
+    check(quill_host_send_message(nullptr, NPPM_ISSTATUSBARHIDDEN, 0, 0) == TRUE,
+          "NPPM_HIDESTATUSBAR esconde a barra de status");
+    quill_host_send_message(nullptr, NPPM_HIDESTATUSBAR, 0, 0);
+    wchar_t dbuf[1024] = {0};
+    check(quill_host_send_message(nullptr, NPPM_GETPLUGINSCONFIGDIR, 1024, reinterpret_cast<LPARAM>(dbuf)) > 0,
+          "NPPM_GETPLUGINSCONFIGDIR devolve a pasta de plugins");
+    check(quill_host_send_message(nullptr, 0xFFFF, 0, 0) == 0, "mensagem não tratada devolve 0");
+    w.markAllSavedForTests();
+    w.closeAll();
+    check(w.tabCount() == 1, "fechar tudo após os testes do host");
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;

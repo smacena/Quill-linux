@@ -92,6 +92,19 @@ private:
     void dropEvent(QDropEvent* event) override;
 public:
     void setSessionEnabled(bool enabled) { sessionEnabled_ = enabled; }
+    // Usado pelo host de plugins (quill_host_send_message).
+    static MainWindow* hostInstance();
+    int activeIndex() const { return tabs_->currentIndex(); }
+    int documentCount() const { return tabs_->count(); }
+    bool activateIndex(int index);
+    void setStatusMessage(const QString& text);
+    void setStatusBarHidden(bool hidden);
+    bool isStatusBarHidden() const;
+    std::string documentPathAt(int index) const;
+    std::string documentDirectoryAt(int index) const;
+    std::string documentNameAt(int index) const;
+    bool saveDocumentAt(int index);
+    int languageIndexAt(int index) const;
     void restoreLastSession() { restoreSession(); }
     void openFilesFromCommandLine(const QStringList& files, bool readOnly);
 private:

@@ -19,6 +19,7 @@ add_executable(quill
   src/Encodings.cpp
   src/MainWindowExtras.cpp
   src/MainWindowTools.cpp
+  src/PluginHost.cpp
   src/Encodings.h
   src/Languages.cpp
   src/Languages.h
@@ -28,6 +29,9 @@ add_executable(quill
   src/SelfTest.cpp
   src/SelfTest.h)
 target_compile_features(quill PRIVATE cxx_std_17)
+# O host exporta quill_host_send_message para os plugins; o SDK fica em sdk/include.
+set_target_properties(quill PROPERTIES ENABLE_EXPORTS ON)
+target_include_directories(quill PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../sdk/include)
 target_link_libraries(quill PRIVATE
   scintilla_qt
   lexilla
