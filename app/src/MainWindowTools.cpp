@@ -1394,56 +1394,6 @@ void MainWindow::restyleUserLanguage(ScintillaEditBase* e) {
     }
 }
 
-// Linguagem > Define your language: formulário com as partes da definição; grava na pasta do usuário.
-void MainWindow::defineUserLanguage() {
-    QDialog dialog(this);
-    dialog.setWindowTitle(tr("Define your language"));
-    QFormLayout* form = new QFormLayout(&dialog);
-    QLineEdit* name = new QLineEdit(&dialog);
-    QLineEdit* exts = new QLineEdit(&dialog);
-    QPlainTextEdit* keywords = new QPlainTextEdit(&dialog);
-    keywords->setPlaceholderText(tr("Keywords, separated by spaces"));
-    QCheckBox* ignoreCase = new QCheckBox(tr("Ignore case in keywords"), &dialog);
-    QLineEdit* lineComment = new QLineEdit(&dialog);
-    QLineEdit* blockOpen = new QLineEdit(&dialog);
-    QLineEdit* blockClose = new QLineEdit(&dialog);
-    QLineEdit* quotes = new QLineEdit(&dialog);
-    QLineEdit* operators = new QLineEdit(&dialog);
-    form->addRow(tr("Name:"), name);
-    form->addRow(tr("Extensions (separated by spaces):"), exts);
-    form->addRow(tr("Keywords:"), keywords);
-    form->addRow(QString(), ignoreCase);
-    form->addRow(tr("Line comment:"), lineComment);
-    form->addRow(tr("Block comment start:"), blockOpen);
-    form->addRow(tr("Block comment end:"), blockClose);
-    form->addRow(tr("Text delimiters (quotes):"), quotes);
-    form->addRow(tr("Operators:"), operators);
-    QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
-    form->addRow(buttons);
-    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&]() {
-        Udl::UserLanguage lang;
-        lang.name = name->text().trimmed().toUtf8().toStdString();
-        lang.extensions = exts->text().simplified().toUtf8().toStdString();
-        lang.keywords = keywords->toPlainText().simplified().toUtf8().toStdString();
-        lang.ignoreCase = ignoreCase->isChecked();
-        lang.lineComment = lineComment->text().toUtf8().toStdString();
-        lang.blockOpen = blockOpen->text().toUtf8().toStdString();
-        lang.blockClose = blockClose->text().toUtf8().toStdString();
-        lang.quotes = quotes->text().toUtf8().toStdString();
-        lang.operators = operators->text().toUtf8().toStdString();
-        if (!Udl::save(lang)) {
-            statusBar()->showMessage(tr("The language could not be saved (a name is required)."), 5000);
-            return;
-        }
-        userLanguages_ = Udl::loadAll();
-        rebuildUserLanguageMenu();
-        statusBar()->showMessage(tr("Language saved: %1").arg(QString::fromUtf8(lang.name.c_str())), 5000);
-        dialog.accept();
-    });
-    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    dialog.exec();
-}
-
 // ---------------------------------------------------------------- aparência e busca incremental
 
 // As 12 cores do NppDarkMode::Colors: fundo, fundo suave, fundo ao passar o mouse, fundo puro, fundo de erro, texto,

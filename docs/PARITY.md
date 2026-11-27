@@ -1428,7 +1428,7 @@ Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). 
 - [x] Ctrl+Tab por ordem de uso, com a lista de documentos
 - [x] Painel de caracteres ASCII
 - [x] Lembrar o tamanho, a posição e o estado da janela
-- [ ] Linguagem definida pelo usuário completa (pastas, 8 delimitadores, 8 grupos de palavras, importar e exportar XML do Notepad++)
+- [x] Linguagem definida pelo usuário completa (pastas, 8 delimitadores, 8 grupos de palavras, importar e exportar XML do Notepad++)
 - [~] Menu Linguagem em submenus por letra e menu Codificação por conjuntos de caracteres (Linguagem em submenus por letra e linguagens externas; Codificação por conjuntos de caracteres pendente)
 - [x] Selecionar e localizar o próximo e o anterior; selecionar entre chaves; desfazer e pular multisseleção
 - [x] Alternar comentário de linha; comentário de linha única e remoção

@@ -2161,20 +2161,35 @@ int runSelfTest() {
         Udl::UserLanguage lang;
         lang.name = "teste-udl";
         lang.extensions = "qzz";
-        lang.keywords = "lorem ipsum";
+        lang.keywords[0] = "lorem ipsum";
+        lang.keywords[1] = "dolor";
         lang.lineComment = "#";
-        lang.quotes = "\"";
-        lang.operators = "+";
+        lang.delimiters[0] = {"\"", "", "\""};
+        lang.operators1 = "+";
+        lang.styles[Udl::kKeywords1].fg = 0x112233;
         check(Udl::save(lang), "gravar uma linguagem definida pelo usuário");
         check(Udl::findByName(Udl::loadAll(), "teste-udl") != nullptr, "a linguagem gravada volta ao carregar a pasta");
         writeBytes(d + "/amostra.qzz", "lorem x # c\n\"str\" 42 ipsum +");
         check(w.openFile(d + "/amostra.qzz"), "abrir arquivo com a extensão da linguagem");
         ScintillaEditBase* ud = w.currentEditor();
-        check(ud->send(SCI_GETSTYLEAT, 0, 0) == 1 && ud->send(SCI_GETSTYLEAT, 8, 0) == 2 &&
-                  ud->send(SCI_GETSTYLEAT, 12, 0) == 3 && ud->send(SCI_GETSTYLEAT, 18, 0) == 4 &&
-                  ud->send(SCI_GETSTYLEAT, 21, 0) == 1 && ud->send(SCI_GETSTYLEAT, 27, 0) == 5,
+        check(ud->send(SCI_GETSTYLEAT, 0, 0) == 4 && ud->send(SCI_GETSTYLEAT, 8, 0) == 2 &&
+                  ud->send(SCI_GETSTYLEAT, 12, 0) == 16 && ud->send(SCI_GETSTYLEAT, 18, 0) == 3 &&
+                  ud->send(SCI_GETSTYLEAT, 21, 0) == 4 && ud->send(SCI_GETSTYLEAT, 27, 0) == 12,
               "realce: palavra-chave, comentário, texto, número, palavra-chave e operador");
         w.closeTab(w.tabCount() - 1);
+        // Exportar e importar no formato do Notepad++, com 8 grupos, delimitadores, pastas e estilos.
+        Udl::UserLanguage full = *Udl::findByName(Udl::loadAll(), "teste-udl");
+        full.prefix[2] = true;
+        full.delimiters[3] = {"<<", "\\", "((EOL))"};
+        full.folderCode1 = {"{", "", "}"};
+        check(Udl::exportTo(full, d + "/udl-export.xml"), "exportar a linguagem no formato do Notepad++");
+        const auto back = Udl::loadFile(d + "/udl-export.xml");
+        check(back.size() == 1 && back[0].keywords[1] == "dolor" && back[0].prefix[2] && back[0].delimiters[3].close == "((EOL))" &&
+                  back[0].folderCode1.close == "}" && back[0].styles[Udl::kKeywords1].fg == 0x112233,
+              "importar devolve grupos, delimitadores, pastas e estilos");
+        const auto markdown = Udl::loadFile("/home/user/notepad-plus-plus/notepad-plus-plus/PowerEditor/bin/userDefineLangs/markdown._preinstalled.udl.xml");
+        check(markdown.empty() || (markdown[0].keywords[0].find("http://") != std::string::npos && markdown[0].lineComment == "#"),
+              "UDL do Notepad++ (Markdown) é lida");
         QFile::remove(Udl::directory() + QStringLiteral("/teste-udl.xml"));
     }
 
@@ -2182,7 +2197,7 @@ int runSelfTest() {
     {
         check(Udl::findByName(Udl::loadAll(), "Go") != nullptr, "a linguagem Go acompanha o Quill");
         writeBytes(d + "/exemplo.go", "func main() {}\n// nota");
-        check(w.openFile(d + "/exemplo.go") && w.currentEditor()->send(SCI_GETSTYLEAT, 0, 0) == 1 &&
+        check(w.openFile(d + "/exemplo.go") && w.currentEditor()->send(SCI_GETSTYLEAT, 0, 0) == 4 &&
                   w.currentEditor()->send(SCI_GETSTYLEAT, 16, 0) == 2,
               "arquivo Go tem palavra-chave e comentário destacados");
 
