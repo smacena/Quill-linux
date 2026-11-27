@@ -30,6 +30,7 @@
 #include <QTimer>
 #include <QStyle>
 #include <QToolBar>
+#include <QSplitter>
 #include "Themes.h"
 #include "Languages.h"
 #include "menuCmdID.h"
@@ -243,13 +244,12 @@ void MainWindow::saveSession() {
     xml.writeAttribute(QStringLiteral("activeView"), QStringLiteral("0"));
     xml.writeStartElement(QStringLiteral("mainView"));
     xml.writeAttribute(QStringLiteral("activeIndex"), QString::number(tabs_->currentIndex()));
-    for (int i = 0; i < tabs_->count(); ++i) {
-        ScintillaEditBase* e = editorAt(i);
+    auto writeTab = [&](ScintillaEditBase* e, int i) {
         const Document* d = documentFor(e);
-        if (!e || !d) continue;
+        if (!e || !d) return;
         const bool hasPath = !d->path.empty();
         const bool hasText = e->send(SCI_GETLENGTH, 0, 0) > 0;
-        if (!hasPath && !hasText) continue;  // documento novo e vazio não entra
+        if (!hasPath && !hasText) return;  // documento novo e vazio não entra
         xml.writeEmptyElement(QStringLiteral("File"));
         xml.writeAttribute(QStringLiteral("firstVisibleLine"), QString::number(e->send(SCI_GETFIRSTVISIBLELINE, 0, 0)));
         xml.writeAttribute(QStringLiteral("startPos"), QString::number(e->send(SCI_GETCURRENTPOS, 0, 0)));
@@ -266,10 +266,15 @@ void MainWindow::saveSession() {
                 xml.writeAttribute(QStringLiteral("backupFilePath"), backup.fileName());
             }
         }
-    }
-    xml.writeEndElement();
-    xml.writeEndElement();
-    xml.writeEndElement();
+    };
+    for (int i = 0; i < tabs_->count(); ++i) writeTab(editorAt(i), i);
+    xml.writeEndElement();  // mainView
+    xml.writeStartElement(QStringLiteral("subView"));
+    xml.writeAttribute(QStringLiteral("activeIndex"), QString::number(subTabs_ ? subTabs_->currentIndex() : 0));
+    for (int i = 0; subTabs_ && i < subTabs_->count(); ++i) writeTab(subEditorAt(i), 1000 + i);
+    xml.writeEndElement();  // subView
+    xml.writeEndElement();  // Session
+    xml.writeEndElement();  // NotepadPlus
     xml.writeEndDocument();
 }
 
@@ -286,11 +291,14 @@ void MainWindow::restoreSession() {
     }
     QXmlStreamReader xml(&f);
     int active = 0;
+    int subActive = 0;
+    bool inSub = false;
     int restored = 0;
     while (!xml.atEnd()) {
         xml.readNext();
         if (!xml.isStartElement()) continue;
-        if (xml.name() == QLatin1String("mainView")) active = xml.attributes().value(QLatin1String("activeIndex")).toInt();
+        if (xml.name() == QLatin1String("mainView")) { active = xml.attributes().value(QLatin1String("activeIndex")).toInt(); inSub = false; }
+        if (xml.name() == QLatin1String("subView")) { subActive = xml.attributes().value(QLatin1String("activeIndex")).toInt(); inSub = true; }
         if (xml.name() != QLatin1String("File")) continue;
         const QXmlStreamAttributes a = xml.attributes();
         const QString filename = a.value(QLatin1String("filename")).toString();
@@ -326,9 +334,11 @@ void MainWindow::restoreSession() {
         e->send(SCI_GOTOPOS, static_cast<uintptr_t>(qMin<intptr_t>(pos, e->send(SCI_GETLENGTH, 0, 0))), 0);
         e->send(SCI_SETFIRSTVISIBLELINE, static_cast<uintptr_t>(a.value(QLatin1String("firstVisibleLine")).toLongLong()), 0);
         updateTab(e);
+        if (inSub) moveToOtherView(false);  // este documento ficava na segunda vista
         ++restored;
     }
     if (restored > 0 && active >= 0 && active < tabs_->count()) tabs_->setCurrentIndex(active);
+    if (subTabs_ && subActive >= 0 && subActive < subTabs_->count()) subTabs_->setCurrentIndex(subActive);
 }
 
 void MainWindow::openFilesFromCommandLine(const QStringList& files, bool readOnly) {
@@ -798,6 +808,15 @@ void MainWindow::createToolBar() {
 
 // Duplo clique numa aba fecha a aba (quando a opção está ligada).
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
+    if (event->type() == QEvent::FocusIn) {
+        if (auto* editor = qobject_cast<ScintillaEditBase*>(watched)) {
+            const bool inSub = subTabs_ && subTabs_->indexOf(editor) >= 0;
+            if (inSub != activeSub_ && docs_.count(editor)) {
+                activeSub_ = inSub;  // a vista com o foco é a atual
+                updateStatus();
+            }
+        }
+    }
     if (event->type() == QEvent::ContextMenu) {
         if (auto* editor = qobject_cast<ScintillaEditBase*>(watched)) {
             showEditorMenu(editor, static_cast<QContextMenuEvent*>(event)->globalPos());
@@ -2207,6 +2226,16 @@ void MainWindow::createViewExtras() {
         setOtherViewVisible(true);
         otherView_->setFocus();
     });
+    QMenu* moveClone = view->addMenu(tr("Move/Clone Current Document"));
+    connect(moveClone->addAction(tr("Move to Other View")), &QAction::triggered, this, [this]() { moveToOtherView(false); });
+    connect(moveClone->addAction(tr("Clone to Other View")), &QAction::triggered, this, [this]() { moveToOtherView(true); });
+    connect(moveClone->addAction(tr("Move to New Instance")), &QAction::triggered, this, [this]() { openInNewInstance(true); });
+    connect(moveClone->addAction(tr("Open in New Instance")), &QAction::triggered, this, [this]() { openInNewInstance(false); });
+    QAction* focusOther = view->addAction(tr("Focus on Another View"));
+    focusOther->setShortcut(QKeySequence(Qt::Key_F8));
+    connect(focusOther, &QAction::triggered, this, [this]() { focusOtherView(); });
+    QAction* orientation = view->addAction(tr("Switch Split Orientation"));
+    connect(orientation, &QAction::triggered, this, [this]() { setSubViewOrientation(split_->orientation() == Qt::Horizontal ? Qt::Vertical : Qt::Horizontal); });
     QAction* syncV = view->addAction(tr("Synchronize Vertical Scrolling"));
     syncV->setCheckable(true);
     connect(syncV, &QAction::toggled, this, [this](bool on) { syncScrollV_ = on; });

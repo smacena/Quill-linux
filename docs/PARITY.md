@@ -1423,7 +1423,7 @@ Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). 
 - [~] Fechar automaticamente parênteses, colchetes, chaves e aspas (funciona; as caixas de seleção ficam na página Autocompletar das Preferências)
 - [x] Destacar a tag correspondente em HTML e XML
 - [x] Lista de funções com os 48 arquivos de regras do original (`installer/functionList`)
-- [ ] Duas vistas reais: dividir a janela, mover e clonar documentos entre as vistas, sincronizar rolagem
+- [~] Duas vistas reais: dividir a janela, mover e clonar documentos entre as vistas, sincronizar rolagem (mover, clonar, foco, orientação e sessão; o documento da outra vista não aparece nas mensagens NPPM_ por vista ainda)
 - [ ] Janela "Windows..." (listar, ordenar, fechar, salvar as abas)
 - [ ] Ctrl+Tab por ordem de uso, com a lista de documentos
 - [ ] Painel de caracteres ASCII

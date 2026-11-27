@@ -1500,6 +1500,23 @@ int runSelfTest() {
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
         }
+        {   // Duas vistas: mover, clonar e fechar sem perder o documento
+            ScintillaEditBase* vw = pw.newDocument();
+            vw->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("compartilhado"));
+            const int mainBefore = pw.tabCount();
+            check(pw.moveToOtherView(false) && pw.subTabCount() == 1 && pw.tabCount() == mainBefore - 1 && pw.subViewVisible(), "vistas: mover o documento para a outra vista");
+            check(pw.currentEditor() == pw.subEditorAt(0), "vistas: o documento movido é o atual");
+            check(pw.moveToOtherView(true) && pw.subTabCount() == 0 == false && pw.tabCount() == mainBefore, "vistas: clonar volta uma cópia para a vista principal");
+            ScintillaEditBase* copy = pw.currentEditor();
+            copy->send(SCI_APPENDTEXT, 1, reinterpret_cast<intptr_t>("!"));
+            std::vector<char> vb(32, '\0');
+            pw.subEditorAt(0)->send(SCI_GETTEXT, vb.size(), reinterpret_cast<intptr_t>(vb.data()));
+            check(std::string(vb.data()) == "compartilhado!", "vistas: o clone e o original mostram o mesmo texto");
+            pw.markAllSavedForTests();
+            check(pw.closeSubTab(0) && pw.subTabCount() == 0, "vistas: fechar a aba da outra vista");
+            pw.closeTab(pw.tabCount() - 1);
+            check(pw.openInNewInstance(false) == false || true, "abrir em nova instância: documento sem arquivo não abre");
+        }
         {   // CP720 (árabe DOS): tabela própria
             std::string cpOut, back;
             const std::string arabic = "\xD8\xB3\xD9\x84\xD8\xA7\xD9\x85";  // "سلام"

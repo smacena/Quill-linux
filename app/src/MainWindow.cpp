@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
+#include <QSplitter>
+#include <QTabWidget>
 #include "Preferences.h"
 #include "Apis.h"
 #include "ExternalLexers.h"
@@ -118,7 +120,20 @@ MainWindow::MainWindow(QWidget* parent)
     tabs_->setTabsClosable(true);
     tabs_->setMovable(true);
     tabs_->setDocumentMode(true);
-    setCentralWidget(tabs_);
+    split_ = new QSplitter(Qt::Horizontal, this);
+    subTabs_ = new QTabWidget(split_);
+    split_->insertWidget(0, tabs_);
+    subTabs_->setTabsClosable(true);
+    subTabs_->setMovable(true);
+    subTabs_->setDocumentMode(true);
+    subTabs_->hide();
+    split_->setOrientation(QSettings("Quill", "Quill").value("splitOrientation", 0).toInt() == 1 ? Qt::Vertical : Qt::Horizontal);
+    setCentralWidget(split_);
+    connect(subTabs_, &QTabWidget::tabCloseRequested, this, [this](int index) { closeSubTab(index); });
+    connect(subTabs_, &QTabWidget::currentChanged, this, [this](int) {
+        updateStatus();
+        refreshDocList();
+    });
     connect(tabs_, &QTabWidget::tabCloseRequested, this, [this](int index) { closeTab(index); });
     connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
         updateStatus();
@@ -1026,6 +1041,7 @@ bool MainWindow::saveCurrentTo(const QString& path) {
 bool MainWindow::promptSaveIfDirty(ScintillaEditBase* editor) {
     auto it = docs_.find(editor);
     if (it == docs_.end() || !it->second.dirty) return true;
+    if (sharesDocument(editor)) return true;  // outra vista ainda mostra o mesmo documento: nada se perde
 
     QMessageBox box(this);
     box.setWindowTitle(tr("Quill"));
@@ -1069,6 +1085,9 @@ bool MainWindow::closeTab(int index) {
 }
 
 bool MainWindow::closeAll() {
+    while (subTabs_ && subTabs_->count() > 0) {
+        if (!closeSubTab(subTabs_->count() - 1)) return false;
+    }
     closingAll_ = true;
     while (tabs_->count() > 0) {
         if (!closeTab(tabs_->count() - 1)) {
@@ -1142,7 +1161,8 @@ void MainWindow::addScnModifiedFlags(unsigned long flags) {
 }
 
 void MainWindow::updateTab(ScintillaEditBase* editor) {
-    const int index = indexOf(editor);
+    QTabWidget* tabsHere = tabsOf(editor);
+    const int index = tabsHere->indexOf(editor);
     if (index < 0) return;
     const Document& doc = docs_.at(editor);
     QString name = !doc.path.empty()                ? QFileInfo(QString::fromStdString(doc.path)).fileName()
@@ -1163,9 +1183,9 @@ void MainWindow::updateTab(ScintillaEditBase* editor) {
     const int maxLabel = Prefs::number("tabMaxLabel");  // Preferências: tamanho máximo do título da aba (0: sem limite)
     const QString full = name;
     if (maxLabel > 0 && name.size() > maxLabel) name = name.left(maxLabel - 1) + QStringLiteral("…");
-    tabs_->setTabText(index, name);
-    if (name != full) tabs_->setTabToolTip(index, doc.path.empty() ? full : QString::fromStdString(doc.path));
-    tabs_->setTabToolTip(index, doc.path.empty() ? full : QString::fromStdString(doc.path));
+    tabsHere->setTabText(index, name);
+    if (name != full) tabsHere->setTabToolTip(index, doc.path.empty() ? full : QString::fromStdString(doc.path));
+    tabsHere->setTabToolTip(index, doc.path.empty() ? full : QString::fromStdString(doc.path));
 }
 
 void MainWindow::updateStatus() {
@@ -1196,6 +1216,9 @@ void MainWindow::updateStatus() {
 }
 
 ScintillaEditBase* MainWindow::currentEditor() const {
+    if (activeSub_ && subViewVisible()) {
+        if (auto* e = qobject_cast<ScintillaEditBase*>(subTabs_->currentWidget())) return e;
+    }
     return qobject_cast<ScintillaEditBase*>(tabs_->currentWidget());
 }
 

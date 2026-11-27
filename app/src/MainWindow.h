@@ -247,6 +247,17 @@ public:
     void applyWindowPreferences();                           // e as que valem para a janela
     void updateLineNumberWidth(ScintillaEditBase* editor);
     QString startDirectory();  // pasta inicial dos diálogos de abrir e salvar (Preferências > Pasta padrão)
+    // Duas vistas (Exibir > Mover/Clonar para a outra vista)
+    QTabWidget* tabsOf(ScintillaEditBase* editor) const;
+    bool subViewVisible() const;
+    bool sharesDocument(ScintillaEditBase* editor) const;
+    bool moveToOtherView(bool clone);
+    bool closeSubTab(int index);
+    void focusOtherView();
+    bool openInNewInstance(bool move);
+    void setSubViewOrientation(Qt::Orientation orientation);
+    int subTabCount() const { return subTabs_ ? subTabs_->count() : 0; }
+    ScintillaEditBase* subEditorAt(int index) const;
     void toggleLineComment();  // comenta, ou descomenta se todas as linhas já estão comentadas
     void openFilesFromCommandLine(const QStringList& files, bool readOnly);
 private:
@@ -340,6 +351,9 @@ private:
     bool darkMode_ = false;
     struct PluginDock { QDockWidget* dock; QString title; QString module; };
     std::map<QWidget*, PluginDock> pluginDocks_;
+    QTabWidget* subTabs_ = nullptr;   // a segunda vista
+    class QSplitter* split_ = nullptr;
+    bool activeSub_ = false;          // o foco está na segunda vista
     bool closingAll_ = false;
     bool tabBarHiddenByCommand_ = false;  // -notabbar e NPPM_HIDETABBAR
     bool themeChosen_ = false;  // o usuário escolheu um tema; sem escolha, valem o padrão claro ou o escuro
