@@ -56,12 +56,20 @@
 
 namespace {
 
-// Mecanismo de busca na web escolhido nas Preferências (0 Google, 1 DuckDuckGo, 2 Bing).
-QString searchEngineUrl() {
-    switch (QSettings("Quill", "Quill").value("searchEngine", 0).toInt()) {
-        case 1: return QStringLiteral("https://duckduckgo.com/");
-        case 2: return QStringLiteral("https://www.bing.com/search");
-        default: return QStringLiteral("https://www.google.com/search");
+// Mecanismo de busca na web escolhido nas Preferências: endereço com $(CURRENT_SELECTION).
+QString searchEngineTemplate() {
+    QSettings settings("Quill", "Quill");
+    switch (settings.value("searchEngine", 0).toInt()) {
+        case 1: return QStringLiteral("https://duckduckgo.com/?q=$(CURRENT_SELECTION)");
+        case 2: return QStringLiteral("https://www.bing.com/search?q=$(CURRENT_SELECTION)");
+        case 3: return QStringLiteral("https://search.yahoo.com/search?q=$(CURRENT_SELECTION)");
+        case 4: return QStringLiteral("https://stackoverflow.com/search?q=$(CURRENT_SELECTION)");
+        case 5: {
+            const QString custom = settings.value("searchEngineCustom").toString().trimmed();
+            if (!custom.isEmpty()) return custom;
+            return QStringLiteral("https://www.google.com/search?q=$(CURRENT_SELECTION)");
+        }
+        default: return QStringLiteral("https://www.google.com/search?q=$(CURRENT_SELECTION)");
     }
 }
 
@@ -569,11 +577,17 @@ void MainWindow::showPreferences(const QString& page) {
     addPage(tr("Delimiter"), delimiters);
 
     QComboBox* engine = new QComboBox;
-    engine->addItems({QStringLiteral("Google"), QStringLiteral("DuckDuckGo"), QStringLiteral("Bing")});
+    engine->addItems({QStringLiteral("Google"), QStringLiteral("DuckDuckGo"), QStringLiteral("Bing"), QStringLiteral("Yahoo!"),
+                      QStringLiteral("Stack Overflow"), tr("Custom")});
     engine->setCurrentIndex(settings.value("searchEngine", 0).toInt());
+    QLineEdit* customEngine = new QLineEdit(settings.value("searchEngineCustom").toString());
+    customEngine->setPlaceholderText(QStringLiteral("https://example.com/search?q=$(CURRENT_SELECTION)"));
+    customEngine->setEnabled(engine->currentIndex() == 5);
+    QObject::connect(engine, &QComboBox::currentIndexChanged, customEngine, [customEngine](int i) { customEngine->setEnabled(i == 5); });
     QWidget* search = new QWidget;
     QFormLayout* searchLayout = new QFormLayout(search);
     searchLayout->addRow(tr("Search engine:"), engine);
+    searchLayout->addRow(tr("Custom address ($(CURRENT_SELECTION) is the selected text):"), customEngine);
     addPage(tr("Search Engine"), search);
 
     QCheckBox* smart = new QCheckBox(tr("Highlight the occurrences of the selected word"));
@@ -760,6 +774,7 @@ void MainWindow::showPreferences(const QString& page) {
         }
     }
     settings.setValue("searchEngine", engine->currentIndex());
+    settings.setValue("searchEngineCustom", customEngine->text());
     settings.setValue("smartHighlight", smart->isChecked());
     settings.setValue("braceHighlight", braces->isChecked());
     settings.setValue("highlightLimitMB", highlightLimit->value());
@@ -1502,12 +1517,9 @@ void MainWindow::createExtraMenus() {
         add(tr("Search on Internet"), [selected]() {
             const std::string text = selected();
             if (text.empty()) return;
-            QString query = QString::fromStdString(text).toHtmlEscaped();
-            QUrl url(searchEngineUrl());
-            QUrlQuery q;
-            q.addQueryItem("q", QString::fromStdString(text));
-            url.setQuery(q);
-            QDesktopServices::openUrl(url);
+            QString address = searchEngineTemplate();
+            address.replace("$(CURRENT_SELECTION)", QString::fromUtf8(QUrl::toPercentEncoding(QString::fromStdString(text))));
+            QDesktopServices::openUrl(QUrl::fromUserInput(address));
         });
         add(tr("Trim All Spaces"), [this]() {
             if (ScintillaEditBase* e = currentEditor()) {

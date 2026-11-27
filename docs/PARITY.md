@@ -1415,7 +1415,7 @@ Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). 
 - [~] Autocompletar: função, palavra, caminho, dica, mínimo, 20 opções (ativar, função/palavra/ambos, ignorar números, lista curta, pares próprios)
 - [x] Delimitadores: seleção por palavra e delimitadores, 7 opções
 - [~] Desempenho: arquivos grandes, tamanho, rolagem suave, 10 opções (restrição de arquivos grandes, brace, autocompletar, realce, quebra, links)
-- [ ] Mecanismo de busca: URL e personalizado, 7 opções
+- [x] Mecanismo de busca: URL e personalizado, 7 opções
 - [~] Diversos: salvar ao perder o foco, atualização automática, monitoramento, notificações, 34 opções (detecção de mudanças, título só com o nome, confirmar Salvar tudo)
 
 ### Comportamentos
@@ -1436,7 +1436,7 @@ Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). 
 - [x] Comandos do menu Executar com atalho, variáveis e janela de edição
 - [x] Cores das abas no menu e na barra de abas
 - [x] Impressão com cabeçalho, rodapé e cores
-- [ ] Dicas de mouse (tooltips) nos trechos
+- [x] Dicas de mouse (tooltips) nos trechos
 - [ ] Nomes e posições dos menus iguais aos do original (conferir um a um)
 - [x] Tradução da interface para todos os idiomas do Notepad++, lendo os `nativeLang/*.xml`
 - [x] Atributo somente leitura (`IDM_SETTING_...` do Windows) como permissão de escrita do arquivo no Linux

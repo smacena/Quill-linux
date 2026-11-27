@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
+#include <QToolTip>
+#include <QCursor>
 #include <QSplitter>
 #include <QTabWidget>
 #include "Preferences.h"
@@ -727,6 +729,7 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
     connect(editor, &ScintillaEditBase::macroRecord, this, [this](Scintilla::Message m, Scintilla::uptr_t w, Scintilla::sptr_t l) {
         recordMacroStep(static_cast<unsigned int>(m), static_cast<uintptr_t>(w), static_cast<intptr_t>(l));
     });
+    editor->send(SCI_SETMOUSEDWELLTIME, 600, 0);
     if (!currentThemePath_.empty()) Themes::apply(editor, currentThemePath_);
     // Histórico de alterações (linhas) e autocompletar ao digitar (Preferências: Autocompletar).
     connect(editor, &ScintillaEditBase::notify, this, [this, editor](Scintilla::NotificationData* n) {
@@ -738,6 +741,27 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
                 code == SCN_DWELLSTART || code == SCN_DWELLEND) {
                 plugins_->notifyScintilla(n, editor == currentEditor() ? reinterpret_cast<void*>(0x1) : reinterpret_cast<void*>(0x2));
             }
+        }
+        // Dicas do mouse: o endereço sob o ponteiro e o significado das marcas da margem.
+        if (static_cast<int>(n->nmhdr.code) == SCN_DWELLSTART) {
+            QString tip;
+            const intptr_t line = editor->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(n->position), 0);
+            const int mx = n->x;
+            intptr_t marginsWidth = 0;
+            for (int m = 0; m < 5; ++m) marginsWidth += editor->send(SCI_GETMARGINWIDTHN, static_cast<uintptr_t>(m), 0);
+            if (n->position >= 0 && mx >= marginsWidth) {
+                const std::string url = FindOps::urlAt(editor, n->position);
+                if (!url.empty() && Prefs::flag("urlClickable")) tip = QString::fromStdString(url) + QStringLiteral("\n") + tr("Click to open");
+            } else if (n->position >= 0) {
+                const int marks = static_cast<int>(editor->send(SCI_MARKERGET, static_cast<uintptr_t>(line), 0));
+                if (marks & 2) tip = tr("Bookmark");
+                else if (marks & (1 << 25)) tip = tr("Line changed and not saved");
+                else if (marks & (1 << 26)) tip = tr("Line changed and saved");
+                else if (editor->send(SCI_GETFOLDLEVEL, static_cast<uintptr_t>(line), 0) & SC_FOLDLEVELHEADERFLAG) tip = tr("Fold: click to collapse or expand");
+            }
+            if (!tip.isEmpty()) QToolTip::showText(QCursor::pos(), tip, editor);
+        } else if (static_cast<int>(n->nmhdr.code) == SCN_DWELLEND) {
+            QToolTip::hideText();
         }
         if (static_cast<int>(n->nmhdr.code) == SCN_INDICATORRELEASE && Prefs::flag("urlClickable")) {
             const std::string url = FindOps::urlAt(editor, n->position);
