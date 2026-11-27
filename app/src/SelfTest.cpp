@@ -1094,6 +1094,23 @@ int runSelfTest() {
                   "-settingsDir: as configurações vão para a pasta portátil");
         }
     }
+    {   // Atalhos padrão do Notepad++ (winKeyDefs): conferidos por IDM_.
+        struct Want { int idm; QKeySequence key; };
+        const Want wants[] = {{IDM_FILE_SAVEALL, QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S)}, {IDM_FILE_CLOSE, QKeySequence(Qt::CTRL | Qt::Key_W)},
+                              {IDM_EDIT_UPPERCASE, QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_U)}, {IDM_EDIT_LOWERCASE, QKeySequence(Qt::CTRL | Qt::Key_U)},
+                              {IDM_EDIT_JOIN_LINES, QKeySequence(Qt::CTRL | Qt::Key_J)}, {IDM_FILE_RELOAD, QKeySequence(Qt::CTRL | Qt::Key_R)},
+                              {IDM_VIEW_FOLDALL, QKeySequence(Qt::ALT | Qt::Key_0)}, {IDM_SEARCH_GONEXTMARKER1, QKeySequence(Qt::CTRL | Qt::Key_1)}};
+        bool allOk = true;
+        for (const Want& wnt : wants) {
+            QAction* a = w.idmAction(wnt.idm);
+            const bool has = a && a->shortcuts().contains(wnt.key);
+            if (!has) std::printf("[atalho] IDM %d: esperado %s, tem %s\n", wnt.idm, qPrintable(wnt.key.toString()), a ? qPrintable(a->shortcut().toString()) : "sem ação");
+            allOk = allOk && has;
+        }
+        check(allOk, "atalhos padrão do Notepad++ nos comandos principais");
+        check(w.idmAction(IDM_EDIT_COPY)->shortcuts().contains(QKeySequence(Qt::CTRL | Qt::Key_Insert)) && w.idmAction(IDM_EDIT_COPY)->shortcuts().contains(QKeySequence::Copy),
+              "Copiar tem Ctrl+Ins (Notepad++) e Ctrl+C");
+    }
     // Menu Executar: variáveis e comandos salvos.
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra outra"));
     m->send(SCI_GOTOPOS, 2, 0);

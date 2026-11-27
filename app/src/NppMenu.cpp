@@ -37,6 +37,13 @@ struct IdmRow {
 const IdmRow kLangIdm[] = {
 #include "NppLangIdm.inc"
 };
+struct KeyRow {
+    int idm;
+    int key;
+};
+const KeyRow kDefaultKeys[] = {
+#include "NppDefaultShortcuts.inc"
+};
 const IdmRow kIdm[] = {
 #include "NppMenuLayoutCommands.inc"
 };
@@ -95,6 +102,33 @@ void MainWindow::applyNppMenuLayout() {
     idmActions_.clear();
     for (const IdmRow& r : kIdm) {
         if (QAction* a = byPath.value(QString::fromUtf8(r.quill))) idmActions_.insert(r.idm, a);
+    }
+
+    // Atalhos padrão do Notepad++. Nos comandos do teclado "de sempre" (recortar, copiar, colar, fechar, trocar de aba,
+    // completar) o atalho antigo continua valendo ao lado do novo; nos demais o do Notepad++ substitui o do Quill, e quem
+    // usava a mesma tecla fica sem ela.
+    {
+        static const QSet<int> keepOld = {IDM_EDIT_CUT, IDM_EDIT_COPY, IDM_EDIT_PASTE, IDM_FILE_CLOSE, IDM_VIEW_TAB_NEXT, IDM_VIEW_TAB_PREV, IDM_EDIT_AUTOCOMPLETE};
+        QSet<QAction*> assigned;
+        QHash<QKeySequence, QAction*> taken;
+        for (const KeyRow& r : kDefaultKeys) {
+            QAction* a = idmActions_.value(r.idm);
+            if (!a) continue;
+            const QKeySequence seq(r.key);
+            QList<QKeySequence> list;
+            list << seq;
+            if (keepOld.contains(r.idm)) for (const QKeySequence& old : a->shortcuts()) if (old != seq) list << old;
+            a->setShortcuts(list);
+            assigned.insert(a);
+            taken.insert(seq, a);
+        }
+        for (auto it = byPath.begin(); it != byPath.end(); ++it) {
+            QAction* other = it.value();
+            if (assigned.contains(other) || other->shortcuts().isEmpty()) continue;
+            QList<QKeySequence> keep;
+            for (const QKeySequence& s : other->shortcuts()) if (!taken.contains(s)) keep << s;
+            if (keep.size() != other->shortcuts().size()) other->setShortcuts(keep);
+        }
     }
 
     // 2. Menus do Notepad++ e o que no Quill tem outro título.
