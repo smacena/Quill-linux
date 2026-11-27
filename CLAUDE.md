@@ -1,6 +1,6 @@
 # Quill para Linux
 
-## Status: em desenvolvimento (até 30% do projeto)
+## Status: em desenvolvimento
 
 Não iniciar desenvolvimento sem autorização explícita do dono do projeto.
 Isso vale para código, testes, CI, dependências, alterações no SDK e novos commits com mudanças de código.
