@@ -1098,6 +1098,48 @@ int runSelfTest() {
         w.clearRecordedNotifications();
         w.saveCurrent();
         check(sawNotification(w, NPPN_FILEBEFORESAVE, static_cast<uintptr_t>(n1)), "NPPN_FILEBEFORESAVE é enviado antes de gravar");
+        {   // Renomear, apagar, ler-somente, falha de abertura, idioma e alteração externa: cada um envia sua notificação.
+            const QString rn = d + "/ren-a.txt";
+            writeBytes(rn, std::string("r\n"));
+            w.openFile(rn);
+            const auto ri = static_cast<uintptr_t>(w.activeIndex());
+            w.clearRecordedNotifications();
+            w.renameCurrentFile(QString());
+            check(sawNotification(w, NPPN_FILERENAMECANCEL, ri), "NPPN_FILERENAMECANCEL ao cancelar o nome");
+            w.renameCurrentFile(d + "/ren-b.txt");
+            check(sawNotification(w, NPPN_FILEBEFORERENAME, ri) && sawNotification(w, NPPN_FILERENAMED, ri), "NPPN_FILEBEFORERENAME e NPPN_FILERENAMED ao renomear");
+            check(QFileInfo::exists(d + "/ren-b.txt") && !QFileInfo::exists(rn), "o arquivo foi renomeado no disco");
+            w.clearRecordedNotifications();
+            w.triggerAction("Read-Only");
+            check(sawNotification(w, NPPN_READONLYCHANGED, ri), "NPPN_READONLYCHANGED ao alternar somente leitura");
+            w.triggerAction("Read-Only");
+            w.clearRecordedNotifications();
+            const bool deleted = w.deleteCurrentFile();
+            check(sawNotification(w, NPPN_FILEBEFOREDELETE, ri) && sawNotification(w, deleted ? NPPN_FILEDELETED : NPPN_FILEDELETEFAILED, ri),
+                  "NPPN_FILEBEFOREDELETE e o resultado (excluído ou falhou) são enviados");
+            if (!deleted) { w.markAllSavedForTests(); w.closeTab(w.tabCount() - 1); }
+            w.clearRecordedNotifications();
+            w.openFile(d + "/nao-existe-mesmo.txt");
+            check(sawNotification(w, NPPN_FILELOADFAILED, 0), "NPPN_FILELOADFAILED ao abrir um arquivo que não existe");
+            w.clearRecordedNotifications();
+            w.setInterfaceLanguage("en");
+            QSettings("Quill", "Quill").remove("uiLanguage");
+            check(sawNotification(w, NPPN_NATIVELANGCHANGED, 0), "NPPN_NATIVELANGCHANGED ao trocar o idioma");
+            // Alteração externa do arquivo aberto.
+            const QString ext = d + "/ext-change.txt";
+            writeBytes(ext, std::string("antes\n"));
+            w.openFile(ext);
+            w.clearRecordedNotifications();
+            { QElapsedTimer t0; t0.start(); while (t0.elapsed() < 1200) QCoreApplication::processEvents(QEventLoop::AllEvents, 50); }
+            writeBytes(ext, std::string("depois\n"));
+            QElapsedTimer t1;
+            t1.start();
+            while (!sawNotification(w, NPPN_GLOBALMODIFIED, static_cast<uintptr_t>(w.activeIndex())) && t1.elapsed() < 6000) QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+            check(sawNotification(w, NPPN_GLOBALMODIFIED, static_cast<uintptr_t>(w.activeIndex())), "NPPN_GLOBALMODIFIED quando o arquivo muda no disco");
+            w.markAllSavedForTests();
+            w.closeTab(w.tabCount() - 1);
+            w.clearRecordedNotifications();
+        }
         w.clearRecordedNotifications();
         w.triggerAction("Python");
         check(sawNotification(w, NPPN_LANGCHANGED, static_cast<uintptr_t>(n1)), "NPPN_LANGCHANGED é enviado ao trocar a linguagem");

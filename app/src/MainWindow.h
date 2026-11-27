@@ -254,6 +254,9 @@ public:
     static QString commandKey(const QAction* action);  // texto original do comando (antes dos nomes do Notepad++)
     ProjectPanel* projectPanelAt(int index) const { return index >= 0 && index < 3 ? projectPanel_[index] : nullptr; }
     bool openProjectWorkspace(int index, const QString& path);
+    bool renameCurrentFile(const QString& newName);
+    bool deleteCurrentFile();
+    void setInterfaceLanguage(const QString& value);
     QStringList associateExtensions(const QStringList& extensions, bool dryRun);  // xdg-mime default quill.desktop <tipo>
     void applyLanguageTabSettings(ScintillaEditBase* e, const QString& label);
     std::array<QColor, 12> darkModeColors() const;  // 12 cores do modo escuro (tom escolhido ou personalizado)

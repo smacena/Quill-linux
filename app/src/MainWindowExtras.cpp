@@ -973,7 +973,7 @@ void MainWindow::showPreferences(const QString& page) {
     settings.setValue("toolbarIconSize", iconSize->value());
     setToolBarIconSize(iconSize->value());
     setToolBarHidden(!toolbarOn->isChecked());
-    settings.setValue("uiLanguage", uiLang->currentData().toString());
+    if (uiLang->currentData().toString() != settings.value("uiLanguage").toString()) setInterfaceLanguage(uiLang->currentData().toString());
     settings.setValue("networkWarning", netWarn->isChecked());
     settings.setValue("statusBarVisible", statusOn->isChecked());
     setStatusBarHidden(!statusOn->isChecked());
@@ -1556,35 +1556,10 @@ void MainWindow::createExtraMenus() {
             ScintillaEditBase* e = currentEditor();
             const Document* d = documentFor(e);
             if (!d || d->path.empty()) return;
-            const int index = indexOf(e);
             const QString newName = QFileDialog::getSaveFileName(this, tr("Rename"), QString::fromStdString(d->path));
-            if (newName.isEmpty()) {
-                notifyPlugins(NPPN_FILERENAMECANCEL, static_cast<uintptr_t>(index));
-                return;
-            }
-            notifyPlugins(NPPN_FILEBEFORERENAME, static_cast<uintptr_t>(index));
-            if (QFile::rename(QString::fromStdString(d->path), newName)) {
-                docs_[e].path = QFileInfo(newName).absoluteFilePath().toStdString();
-                updateTab(e);
-                notifyPlugins(NPPN_FILERENAMED, static_cast<uintptr_t>(index));
-            }
+            renameCurrentFile(newName);  // vazio: o usuário cancelou
         });
-        add(tr("Delete (Move to Trash)"), [this]() {
-            ScintillaEditBase* e = currentEditor();
-            const Document* d = documentFor(e);
-            if (!d || d->path.empty()) return;
-            const auto index = static_cast<uintptr_t>(indexOf(e));
-            notifyPlugins(NPPN_FILEBEFOREDELETE, index);
-            if (QFile::moveToTrash(QString::fromStdString(d->path))) {
-                docs_[e].path.clear();
-                docs_[e].dirty = false;
-                e->send(SCI_SETSAVEPOINT, 0, 0);
-                closeTab(tabs_->currentIndex());
-                notifyPlugins(NPPN_FILEDELETED, index);
-            } else {
-                notifyPlugins(NPPN_FILEDELETEFAILED, index);
-            }
-        });
+        add(tr("Delete (Move to Trash)"), [this]() { deleteCurrentFile(); });
         add(tr("Save Session As..."), [this]() {
             QString path = QFileDialog::getSaveFileName(this, tr("Save Session As"), QString(), tr("Session (*.%1)").arg(QSettings("Quill", "Quill").value("sessionExt", "xml").toString()));
             if (!path.isEmpty() && QFileInfo(path).suffix().isEmpty()) path += "." + QSettings("Quill", "Quill").value("sessionExt", "xml").toString();
@@ -1826,4 +1801,48 @@ void MainWindow::createExtraMenus() {
             if (tabs_->widget(i) != cur) closeTab(i);
         }
     });
+}
+
+// Renomeia o arquivo do documento atual (nome vazio: cancelado). Avisa os plugins em cada etapa.
+bool MainWindow::renameCurrentFile(const QString& newName) {
+    ScintillaEditBase* e = currentEditor();
+    const Document* d = documentFor(e);
+    if (!d || d->path.empty()) return false;
+    const int index = indexOf(e);
+    if (newName.isEmpty()) {
+        notifyPlugins(NPPN_FILERENAMECANCEL, static_cast<uintptr_t>(index));
+        return false;
+    }
+    notifyPlugins(NPPN_FILEBEFORERENAME, static_cast<uintptr_t>(index));
+    if (!QFile::rename(QString::fromStdString(d->path), newName)) return false;
+    docs_[e].path = QFileInfo(newName).absoluteFilePath().toStdString();
+    updateTab(e);
+    notifyPlugins(NPPN_FILERENAMED, static_cast<uintptr_t>(index));
+    return true;
+}
+
+// Move o arquivo do documento atual para a lixeira e fecha a aba.
+bool MainWindow::deleteCurrentFile() {
+    ScintillaEditBase* e = currentEditor();
+    const Document* d = documentFor(e);
+    if (!d || d->path.empty()) return false;
+    const auto index = static_cast<uintptr_t>(indexOf(e));
+    notifyPlugins(NPPN_FILEBEFOREDELETE, index);
+    if (QFile::moveToTrash(QString::fromStdString(d->path))) {
+        docs_[e].path.clear();
+        docs_[e].dirty = false;
+        e->send(SCI_SETSAVEPOINT, 0, 0);
+        closeTab(tabs_->currentIndex());
+        notifyPlugins(NPPN_FILEDELETED, index);
+        return true;
+    }
+    notifyPlugins(NPPN_FILEDELETEFAILED, index);
+    return false;
+}
+
+// Idioma da interface (Preferências): grava a escolha e avisa os plugins; vale ao reiniciar.
+void MainWindow::setInterfaceLanguage(const QString& value) {
+    if (value.isEmpty()) QSettings("Quill", "Quill").remove("uiLanguage");
+    else QSettings("Quill", "Quill").setValue("uiLanguage", value);
+    notifyPlugins(NPPN_NATIVELANGCHANGED);
 }

@@ -658,10 +658,13 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     action(copy, tr("Current Dir. Path"), copyToClipboard([](QString p) { return QFileInfo(p).absolutePath(); }));
 
     edit->addSeparator();
-    QAction* readOnly = action(edit, tr("Read-Only"), onEditor([](ScintillaEditBase* e) {
-        const bool now = e->send(SCI_GETREADONLY, 0, 0) != 0;
-        e->send(SCI_SETREADONLY, now ? 0 : 1, 0);
-    }));
+    QAction* readOnly = action(edit, tr("Read-Only"), [this]() {
+        if (ScintillaEditBase* e = currentEditor()) {
+            setReadOnlyCurrent(e->send(SCI_GETREADONLY, 0, 0) == 0);  // avisa os plugins e atualiza o título e a aba
+            updateTab(e);
+            setTitleSuffix(titleSuffix_);
+        }
+    });
     readOnly->setCheckable(true);
 }
 
@@ -902,7 +905,8 @@ bool MainWindow::openFile(const QString& path) {
     std::string error;
     if (!readTextFile(utf8Path, file, error)) {
         notifyPlugins(NPPN_FILELOADFAILED);
-        QMessageBox::warning(this, tr("Quill"), QString::fromStdString(error));
+        statusBar()->showMessage(QString::fromStdString(error), 8000);
+        if (!qEnvironmentVariableIsSet("QUILL_HEADLESS")) QMessageBox::warning(this, tr("Quill"), QString::fromStdString(error));
         return false;
     }
 
