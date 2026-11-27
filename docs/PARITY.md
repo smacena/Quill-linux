@@ -1085,7 +1085,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_GETSESSIONFILES`
 - [x] `NPPM_GETSETTINGSCLOUDPATH` (mesma mensagem de NPPM_GETSETTINGSONCLOUDPATH)
 - [~] `NPPM_GETSETTINGSONCLOUDPATH`
-- [ ] `NPPM_GETSHORTCUTBYCMDID`
+- [~] `NPPM_GETSHORTCUTBYCMDID` (itens de plugin; testado só com cmdID inexistente)
 - [ ] `NPPM_GETTABCOLORID`
 - [ ] `NPPM_GETTOOLBARICONSETCHOICE`
 - [ ] `NPPM_GETWINDOWSVERSION`
@@ -1109,7 +1109,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_MSGTOPLUGIN`
 - [~] `NPPM_RELOADBUFFERID` (só recarrega documento sem alterações; sem diálogo)
 - [~] `NPPM_RELOADFILE`
-- [ ] `NPPM_REMOVESHORTCUTBYCMDID`
+- [~] `NPPM_REMOVESHORTCUTBYCMDID` (itens de plugin; testado só com cmdID inexistente)
 - [~] `NPPM_SAVEALLFILES`
 - [x] `NPPM_SAVECURRENTFILE`
 - [x] `NPPM_SAVECURRENTFILEAS`
@@ -1123,7 +1123,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_SETEDITORBORDEREDGE`
 - [ ] `NPPM_SETEXTERNALLEXERAUTOINDENTMODE`
 - [~] `NPPM_SETLINENUMBERWIDTHMODE`
-- [ ] `NPPM_SETMENUITEMCHECK`
+- [~] `NPPM_SETMENUITEMCHECK` (itens de plugin; testado só com cmdID inexistente)
 - [~] `NPPM_SETSMOOTHFONT`
 - [~] `NPPM_SETSTATUSBAR` (texto na barra de status; não testado)
 - [n/a] `NPPM_SETTABCOLORID` (não existe no Notepad++; a cor da aba se define com `NPPM_MENUCOMMAND`)
@@ -1218,7 +1218,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [ ] `shortcuts.xml` e `shortcuts.model.xml` (atalhos)
 - [ ] `contextMenu.xml` e `contextMenu.model.xml` (menu de contexto)
 - [ ] `toolbarButtonsConf.xml` (barra de ferramentas)
-- [ ] `session.xml` (sessão)
+- [~] `session.xml` (sessão) (lê a sessão XML do Notepad++; grava no formato do Quill)
 - [ ] `userDefineLang.xml` (linguagens do usuário)
 - [ ] `disableNppAutoUpdate.xml` e `doLocalConf.xml` (`PowerEditor/installer/xml4Config`), para desativar a atualização e usar configuração local [A]
 - [ ] Importar as configurações do Notepad++ (XML) para o Quill

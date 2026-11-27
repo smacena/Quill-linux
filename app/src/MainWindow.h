@@ -98,6 +98,7 @@ private:
     std::vector<MacroStep> savedMacro_;
     PluginManager* plugins_ = nullptr;
     QMenu* pluginsMenu_ = nullptr;
+    std::map<int, QAction*> pluginCmdActions_;  // cmdID do plugin (FuncItem::_cmdID) -> ação do menu
     void addPluginMenuItems();
     QMenu* recentMenu_ = nullptr;
     QFileSystemWatcher* watcher_ = nullptr;
@@ -164,6 +165,7 @@ public:
     std::string lexerNameAt(int index);                                  // lexer do documento (-1: o atual)
     std::string languageLabelAt(int index);                              // rótulo da linguagem (-1: o atual)
     bool setUntitledName(int index, const std::string& name);            // nome de documento sem arquivo (-1: o atual)
+    QAction* pluginCommandAction(int cmdId) const;                       // ação do menu do plugin pelo cmdID
     bool setLexerAt(int index, const std::string& lexer, const std::string& label);  // -1: o atual
     int docListRows() const;        // itens na Lista de documentos
     bool fileBrowserShown() const;  // painel Navegador de arquivos visível

@@ -438,7 +438,7 @@ Return FALSE when no file needs to be saved, else TRUE if there is at least one 
 
 ### `NPPM_SETMENUITEMCHECK`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_SETMENUITEMCHECK(UINT pluginCmdID, BOOL doCheck)`
 
 Set or remove the check on a item of plugin menu and tool bar (if any).
@@ -888,7 +888,7 @@ return value: TRUE if status bar is hidden, otherwise FALSE
 
 ### `NPPM_GETSHORTCUTBYCMDID`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_GETSHORTCUTBYCMDID(int cmdID, ShortcutKey* sk)`
 
 Get your plugin command current mapped shortcut into sk via cmdID.
@@ -1202,7 +1202,7 @@ Return TRUE
 
 ### `NPPM_REMOVESHORTCUTBYCMDID`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_REMOVESHORTCUTBYCMDID(int pluginCmdID, 0)`
 
 Remove the assigned shortcut mapped to pluginCmdID

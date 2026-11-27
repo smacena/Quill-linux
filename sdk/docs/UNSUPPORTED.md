@@ -9,9 +9,9 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 
 | Status | Quantidade |
 |---|---|
-| Suportada | 102 |
-| Planejada | 23 |
-| Depende do toolkit | 17 |
+| Suportada | 105 |
+| Planejada | 21 |
+| Depende do toolkit | 16 |
 | Somente Windows | 1 |
 | Obsoleta | 7 |
 
@@ -35,7 +35,6 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 | `NPPM_DMMUPDATEDISPINFO` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_DMMREGASDCKDLG` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_DMMVIEWOTHERTAB` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_SETMENUITEMCHECK` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_ADDTOOLBARICON_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
 | `NPPM_GETWINDOWSVERSION` | Somente Windows | Usa conceito exclusivo do Windows (versão, plataforma). Sem equivalente no Linux. |
 | `NPPM_DMMGETPLUGINHWNDBYNAME` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
@@ -43,11 +42,9 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 | `NPPM_MSGTOPLUGIN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_MENUCOMMAND` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_TRIGGERTABBARCONTEXTMENU` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_GETSHORTCUTBYCMDID` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_ALLOCATESUPPORTED_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
 | `NPPM_DOCLISTDISABLEEXTCOLUMN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_DOCLISTDISABLEPATHCOLUMN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_REMOVESHORTCUTBYCMDID` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_ADDTOOLBARICON_FORDARKMODE` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_GETEXTERNALLEXERAUTOINDENTMODE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_SETEXTERNALLEXERAUTOINDENTMODE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |

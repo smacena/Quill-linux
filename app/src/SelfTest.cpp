@@ -1265,6 +1265,28 @@ int runSelfTest() {
         delete pt;
     }
 
+    // Mensagens de comando de plugin (sem plugin carregado: só os casos de comando inexistente) e sessão XML.
+    {
+        ShortcutKey sk;
+        check(quill_host_send_message(nullptr, NPPM_SETMENUITEMCHECK, 99999, TRUE) == FALSE,
+              "NPPM_SETMENUITEMCHECK recusa um cmdID que não existe");
+        check(quill_host_send_message(nullptr, NPPM_GETSHORTCUTBYCMDID, 99999, reinterpret_cast<LPARAM>(&sk)) == FALSE,
+              "NPPM_GETSHORTCUTBYCMDID recusa um cmdID que não existe");
+        check(quill_host_send_message(nullptr, NPPM_REMOVESHORTCUTBYCMDID, 99999, 0) == FALSE,
+              "NPPM_REMOVESHORTCUTBYCMDID recusa um cmdID que não existe");
+
+        writeBytes(d + "/s1.txt", "a");
+        writeBytes(d + "/s2.txt", "b");
+        const QString xmlSession = d + "/sessao-npp-abrir.xml";
+        writeBytes(xmlSession, "<NotepadPlus><Session><mainView><File filename=\"" + (d + "/s1.txt").toStdString() +
+                                   "\"/><File filename=\"" + (d + "/s2.txt").toStdString() +
+                                   "\"/></mainView></Session></NotepadPlus>");
+        const int before = w.tabCount();
+        check(w.loadSessionFile(xmlSession) && w.tabCount() == before + 2,
+              "sessão XML do Notepad++ abre os arquivos listados");
+        while (w.tabCount() > before) w.closeTab(w.tabCount() - 1);
+    }
+
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;
 }

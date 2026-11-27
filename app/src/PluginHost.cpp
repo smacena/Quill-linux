@@ -16,6 +16,8 @@
 #include "ILexer.h"
 #include "Lexilla.h"
 #include "MainWindow.h"
+#include <QAction>
+#include <QKeySequence>
 #include "PluginInterface.h"
 #include "QuillPluginKit.h"
 
@@ -158,6 +160,32 @@ LRESULT langTypeText(int type, bool description, LPARAM buffer) {
     const size_t length = std::strlen(text);
     if (buffer) std::memcpy(reinterpret_cast<char*>(buffer), text, length + 1);
     return static_cast<LRESULT>(length);
+}
+
+// Código de tecla do Windows (VK_*) do ShortcutKey do SDK; 0 quando a tecla não tem equivalente.
+UCHAR virtualKeyOf(int key) {
+    if (key >= Qt::Key_A && key <= Qt::Key_Z) return static_cast<UCHAR>('A' + (key - Qt::Key_A));
+    if (key >= Qt::Key_0 && key <= Qt::Key_9) return static_cast<UCHAR>('0' + (key - Qt::Key_0));
+    if (key >= Qt::Key_F1 && key <= Qt::Key_F12) return static_cast<UCHAR>(0x70 + (key - Qt::Key_F1));
+    switch (key) {
+        case Qt::Key_Backspace: return 0x08;
+        case Qt::Key_Tab: return 0x09;
+        case Qt::Key_Return:
+        case Qt::Key_Enter: return 0x0D;
+        case Qt::Key_Escape: return 0x1B;
+        case Qt::Key_Space: return 0x20;
+        case Qt::Key_PageUp: return 0x21;
+        case Qt::Key_PageDown: return 0x22;
+        case Qt::Key_End: return 0x23;
+        case Qt::Key_Home: return 0x24;
+        case Qt::Key_Left: return 0x25;
+        case Qt::Key_Up: return 0x26;
+        case Qt::Key_Right: return 0x27;
+        case Qt::Key_Down: return 0x28;
+        case Qt::Key_Insert: return 0x2D;
+        case Qt::Key_Delete: return 0x2E;
+        default: return 0;
+    }
 }
 
 }  // namespace
@@ -373,6 +401,30 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
             const int count = sessionFileCount(QString::fromUtf8(reinterpret_cast<const char*>(lParam)), valid);
             if (wParam) *reinterpret_cast<BOOL*>(wParam) = valid ? TRUE : FALSE;
             return count;
+        }
+        case NPPM_SETMENUITEMCHECK: {  // marca (TRUE) ou desmarca um item de menu do plugin, pelo cmdID
+            QAction* action = w ? w->pluginCommandAction(static_cast<int>(wParam)) : nullptr;
+            if (!action) return FALSE;
+            action->setCheckable(true);
+            action->setChecked(lParam != 0);
+            return TRUE;
+        }
+        case NPPM_GETSHORTCUTBYCMDID: {  // atalho atual do comando do plugin, no ShortcutKey de lParam
+            QAction* action = w ? w->pluginCommandAction(static_cast<int>(wParam)) : nullptr;
+            if (!action || action->shortcut().isEmpty() || !lParam) return FALSE;
+            const QKeyCombination combo = action->shortcut()[0];
+            ShortcutKey* sk = reinterpret_cast<ShortcutKey*>(lParam);
+            sk->_isCtrl = combo.keyboardModifiers().testFlag(Qt::ControlModifier);
+            sk->_isAlt = combo.keyboardModifiers().testFlag(Qt::AltModifier);
+            sk->_isShift = combo.keyboardModifiers().testFlag(Qt::ShiftModifier);
+            sk->_key = virtualKeyOf(combo.key());
+            return TRUE;
+        }
+        case NPPM_REMOVESHORTCUTBYCMDID: {  // tira o atalho do comando do plugin
+            QAction* action = w ? w->pluginCommandAction(static_cast<int>(wParam)) : nullptr;
+            if (!action) return FALSE;
+            action->setShortcut(QKeySequence());
+            return TRUE;
         }
         case NPPM_SAVECURRENTSESSION:  // grava as abas abertas no caminho dado; devolve o caminho ou 0
             return w->saveSessionFile(QString::fromUtf8(reinterpret_cast<const char*>(lParam))) ? lParam : 0;

@@ -1444,6 +1444,7 @@ void MainWindow::addPluginMenuItems() {
     if (!plugins_) return;
     if (!pluginsMenu_) pluginsMenu_ = menuBar()->addMenu(tr("&Plugins"));
     pluginsMenu_->clear();
+    pluginCmdActions_.clear();
     for (const PluginEntry& pe : plugins_->plugins()) {
         QMenu* sub = pluginsMenu_->addMenu(QString::fromStdString(pe.name));
         for (int i = 0; i < pe.funcCount; ++i) {
@@ -1455,8 +1456,14 @@ void MainWindow::addPluginMenuItems() {
                 if (item->_pFunc) item->_pFunc();
             });
             sub->addAction(a);
+            pluginCmdActions_[item->_cmdID] = a;
         }
     }
+}
+
+QAction* MainWindow::pluginCommandAction(int cmdId) const {
+    const auto it = pluginCmdActions_.find(cmdId);
+    return it == pluginCmdActions_.end() ? nullptr : it->second;
 }
 
 void MainWindow::notifyPlugins(unsigned int code, uintptr_t idFrom) {

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QAction>
+#include <QXmlStreamReader>
 #include <QClipboard>
 #include <QDesktopServices>
 #include <QFile>
@@ -729,11 +730,24 @@ bool MainWindow::saveSessionFile(const QString& path) {
     return true;
 }
 
+// Sessão: o formato do Quill (um caminho por linha) ou a sessão XML do Notepad++ (elementos File).
 bool MainWindow::loadSessionFile(const QString& path) {
     QFile file(path);
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return false;
-    while (!file.atEnd()) {
-        const QString p = QString::fromUtf8(file.readLine()).trimmed();
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    QStringList paths;
+    QXmlStreamReader xml(&file);
+    while (!xml.atEnd()) {
+        xml.readNext();
+        if (xml.isStartElement() && xml.name().toString() == QLatin1String("File")) {
+            paths << xml.attributes().value(QLatin1String("filename")).toString();
+        }
+    }
+    if (xml.hasError()) {  // não é XML: lista de caminhos
+        paths.clear();
+        file.seek(0);
+        while (!file.atEnd()) paths << QString::fromUtf8(file.readLine()).trimmed();
+    }
+    for (const QString& p : paths) {
         if (!p.isEmpty() && QFileInfo::exists(p)) openFile(p);  // arquivos que sumiram ficam de fora, sem aviso
     }
     return true;
