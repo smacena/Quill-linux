@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QApplication>
+#include <QListWidget>
 #include <QRegularExpression>
 #include <QElapsedTimer>
 #include <QFileInfo>
@@ -332,6 +333,22 @@ int main(int argc, char* argv[]) {
                                      "Save Currently Recorded Macro...", "Run a Macro Multiple Times...", "Modify Shortcut/Delete Macro...",
                                      "Modify Shortcut/Delete Command...", "Windows...", "Plugins...", "Insert Date Time Customized...", "Docking Manager...",
                                      "Find Characters in Range...", "Set Block Comment..."};
+        if (std::getenv("QUILL_SHOT_PREFS")) {
+        // Todas as páginas das Preferências.
+        QTimer::singleShot(500, &app, [out]() {
+            QWidget* dlg = QApplication::activeModalWidget();
+            if (!dlg) return;
+            QListWidget* list = dlg->findChild<QListWidget*>();
+            for (int r = 0; list && r < list->count(); ++r) {
+                list->setCurrentRow(r);
+                QApplication::processEvents();
+                dlg->grab().save(out + QString("/prefs-%1.png").arg(r, 2, 10, QChar('0')));
+            }
+            dlg->close();
+        });
+        window.triggerAction("Preferences...");
+        return 0;
+        }
         int n = 0;
         for (const QString& name : actions) {
             QTimer::singleShot(400, &app, [out, name, &n]() {

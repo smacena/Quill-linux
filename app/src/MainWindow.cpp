@@ -1306,12 +1306,13 @@ void MainWindow::setTabColour(int colour) {
 
 bool MainWindow::toggleTabBarOption(const char* which) {
     const std::string w = which;
+    QSettings settings("Quill", "Quill");
     if (w == "topbar") {
-        const bool top = tabs_->tabPosition() == QTabWidget::North;
-        tabs_->setTabPosition(top ? QTabWidget::South : QTabWidget::North);
+        settings.setValue("tabBottom", !settings.value("tabBottom", false).toBool());
     } else if (w == "closebutton") {
-        tabs_->setTabsClosable(!tabs_->tabsClosable());
+        settings.setValue("tabCloseButton", !settings.value("tabCloseButton", true).toBool());
     }
+    applyWindowPreferences();
     return true;
 }
 

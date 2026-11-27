@@ -551,23 +551,12 @@ void MainWindow::showPreferences(const QString& page) {
     indentationLayout->addRow(tr("Auto-indent:"), autoIndent);
     addPage(tr("Indentation"), indentation);
 
-    QCheckBox* bottomTabs = new QCheckBox(tr("Tab bar at bottom"));
-    bottomTabs->setChecked(tabs_->tabPosition() == QTabWidget::South);
-    QCheckBox* closeButtons = new QCheckBox(tr("Close button on each tab"));
-    closeButtons->setChecked(tabs_->tabsClosable());
-    QWidget* tabBar = new QWidget;
-    QFormLayout* tabBarLayout = new QFormLayout(tabBar);
-    tabBarLayout->addRow(bottomTabs);
-    tabBarLayout->addRow(closeButtons);
+    QWidget* tabBar = new QWidget;  // as opções da barra de abas vêm da tabela (Preferences.cpp)
+    new QVBoxLayout(tabBar);
     addPage(tr("Tab Bar"), tabBar);
 
-    QSpinBox* edge = new QSpinBox;
-    edge->setRange(0, 1000);
-    edge->setSpecialValueText(tr("None"));
-    edge->setValue(value(SCI_GETEDGECOLUMN, 0));
-    QWidget* margin = new QWidget;
-    QFormLayout* marginLayout = new QFormLayout(margin);
-    marginLayout->addRow(tr("Edge column:"), edge);
+    QWidget* margin = new QWidget;  // idem: linha vertical, fold, números e preenchimento
+    new QVBoxLayout(margin);
     addPage(tr("Margin, Border and Edge"), margin);
 
     // Novo documento, diretório padrão, histórico de recentes, backup, delimitadores, busca na web,
@@ -895,11 +884,7 @@ void MainWindow::showPreferences(const QString& page) {
         e->send(SCI_SETTABWIDTH, tabWidth->value(), 0);
         e->send(SCI_SETUSETABS, useTabs->isChecked() ? 1 : 0, 0);
         e->send(SCI_SETINDENT, indent->value(), 0);
-        e->send(SCI_SETEDGECOLUMN, edge->value(), 0);
-        e->send(SCI_SETEDGEMODE, edge->value() > 0 ? EDGE_LINE : EDGE_NONE, 0);
     }
-    tabs_->setTabPosition(bottomTabs->isChecked() ? QTabWidget::South : QTabWidget::North);
-    tabs_->setTabsClosable(closeButtons->isChecked());
     applyWindowPreferences();  // opções da tabela (Preferences.cpp) para a janela e os editores
 
     settings.setValue("newEol", newEol->currentIndex());

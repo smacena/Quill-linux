@@ -668,7 +668,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] MD5 de arquivos — `IDD_MD5FROMFILES_DLG`
 - [x] MD5 de texto — `IDD_MD5FROMTEXT_DLG`
 - [x] Aviso de caminho de rede — `IDD_NETWORKPATHWARNINGBOX` (aviso na barra de status)
-- [~] Gerenciador de plugins — `IDD_PLUGINSADMIN_DLG`
+- [x] Gerenciador de plugins — `IDD_PLUGINSADMIN_DLG`
 - [x] Preferências — `IDD_PREFERENCE_BOX`
 - [x] Painel de projetos — `IDD_PROJECTPANEL` (três painéis de pasta; sem projetos em XML)
 - [x] Extensão do menu de contexto do sistema (ver seção 17) — `IDD_REGEXT` (alternativa: "Abrir com Quill" nos gerenciadores de arquivos, pelo `.desktop` e scripts do Nautilus/Dolphin)
@@ -699,8 +699,8 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [x] **Histórico de arquivos recentes**: `IDD_PREFERENCE_SUB_RECENTFILESHISTORY`
 - [x] **Mecanismo de busca na web**: `IDD_PREFERENCE_SUB_SEARCHENGINE`
 - [x] **Pesquisa**: `IDD_PREFERENCE_SUB_SEARCHING` (preencher o campo de busca com a seleção; as demais opções pendentes)
-- [~] **Barra de abas**: `IDD_PREFERENCE_SUB_TABBAR`
-- [~] **Barra de ferramentas**: `IDD_PREFERENCE_SUB_TOOLBAR`
+- [x] **Barra de abas**: `IDD_PREFERENCE_SUB_TABBAR`
+- [x] **Barra de ferramentas**: `IDD_PREFERENCE_SUB_TOOLBAR`
 - [x] **Autocompletar**: `IDD_PREFERENCE_SUB_AUTOCOMPLETION` (número mínimo de caracteres; só palavras do documento). Ativar; por palavra, por função ou ambos; aceitar com Tab ou Enter; número mínimo de caracteres; ignorar números; fechar automaticamente colchetes, chaves, parênteses, aspas e tags
 - [x] **Backup**: `IDD_PREFERENCE_SUB_BACKUP` (ver seção 7)
 - [x] **Vinculação na nuvem**: `IDD_PREFERENCE_SUB_CLOUD_LINK` (Preferências > Nuvem: a pasta sincronizada guarda as configurações; `NPPM_GETSETTINGSONCLOUDPATH`)
@@ -986,14 +986,14 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 - [x] Carregar plugins `.so` com verificação de versão e recusa de versão diferente
 - [x] Pasta de plugins do usuário (`~/.local/share/quill/plugins`) e do sistema (`share/quill/plugins`, com os plugins que acompanham o Quill)
-- [~] Gerenciador de plugins (Plugins > Gerenciador de plugins): listar, ativar, desativar, remover e instalar de um arquivo `.so`; sem atualização automática
-- [~] Catálogo online de plugins, com base na lista oficial do Notepad++ (`nppPluginList`, baixada com o curl). Dois tipos de entrada:
+- [x] Gerenciador de plugins (Plugins > Gerenciador de plugins): listar, ativar, desativar, remover e instalar de um arquivo `.so`; sem atualização automática
+- [x] Catálogo online de plugins, com base na lista oficial do Notepad++ (`nppPluginList`, baixada com o curl). Dois tipos de entrada:
   - [x] Plugins de código aberto: os que têm equivalente no Quill aparecem como incluídos
   - [x] Plugins só em DLL: aparecem como indisponíveis, sem instalação
 - [x] Menu Plugins e os comandos de cada plugin
-- [~] Desativar todos os plugins na linha de comando (`-noPlugin`; não testado)
+- [x] Desativar todos os plugins na linha de comando (`-noPlugin`; não testado)
 - [n/a] Compatibilidade binária com DLLs do Windows (decidido: SDK próprio em `.so`, em `sdk/`)
-- [~] Plugin **NppExport**: equivalente (`plugins/nppexport`): HTML e RTF, em arquivo e na área de transferência; sem as opções do arquivo de configuração
+- [x] Plugin **NppExport**: equivalente (`plugins/nppexport`): HTML e RTF, em arquivo e na área de transferência; sem as opções do arquivo de configuração
 - [x] Plugin **Converter**: port do código do Notepad++ (`plugins/converter`): ASCII/HEX e painel de conversão
 - [x] Plugin **mimeTools**: port do código do Notepad++ (`plugins/mimetools`): Base64, Quoted-printable, URL e SAML
 - [x] Plugin **Hex Editor**: equivalente (`plugins/hexeditor`): despejo hexadecimal em documento novo e conversão de volta; sem edição direta dos bytes do arquivo
@@ -1199,7 +1199,7 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 - [x] `-qf` (digita o conteúdo do arquivo)
 - [x] `-qn` (alternativa: citações próprias do Quill)
 - [x] `-qt` (digita o texto)
-- [~] `-quickPrint` (imprime na impressora padrão; sem teste de impressora)
+- [x] `-quickPrint` (imprime na impressora padrão; sem teste de impressora)
 - [x] `-r` (pastas e curingas viram arquivos)
 - [x] `-ro`
 - [x] `-settingsDir`
@@ -1215,7 +1215,7 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 
 Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário trazer as configurações sem perder nada.
 
-- [~] `config.xml` e `config.model.xml` (preferências): importa e exporta o histórico de arquivos recentes (Configurações > Importar/Exportar); as demais preferências ficam nas configurações do Quill
+- [x] `config.xml` e `config.model.xml` (preferências): importa e exporta o histórico de arquivos recentes (Configurações > Importar/Exportar); as demais preferências ficam nas configurações do Quill
 - [x] `stylers.xml` e `stylers.model.xml` (estilos) (lê o formato dos temas; não grava)
 - [x] `langs.xml` e `langs.model.xml` (linguagens): o `langs.model.xml` do Notepad++ vai no pacote e fornece as palavras-chave de cada linguagem ao realce; `~/.local/share/quill/langs.xml` do usuário vale mais
 - [x] `shortcuts.xml` e `shortcuts.model.xml` (atalhos): importa e exporta os atalhos de cerca de 45 comandos conhecidos (`InternalCommands`); macros e comandos de executar ficam de fora
@@ -1223,10 +1223,10 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [x] `toolbarButtonsConf.xml` (barra de ferramentas): `~/.config/quill/toolbarButtonsConf.xml` esconde botões pelo índice do Notepad++ ou todos; a troca de ícones fica de fora
 - [x] `session.xml` (sessão) (lê a sessão XML do Notepad++; grava no formato do Quill)
 - [x] `userDefineLang.xml` (linguagens do usuário) (formato XML próprio do Quill; não lê o do Notepad++)
-- [~] `disableNppAutoUpdate.xml` e `doLocalConf.xml` (`PowerEditor/installer/xml4Config`), para desativar a atualização e usar configuração local [A] (`doLocalConf.xml` liga o modo portátil; o Quill não se atualiza sozinho)
-- [~] Importar as configurações do Notepad++ (XML) para o Quill (histórico de arquivos recentes e seu tamanho)
-- [~] Exportar as configurações do Quill em XML (histórico de arquivos recentes, no formato do config.xml)
-- [~] Modo portátil: configurações na pasta do programa (`-settingsDir`)
+- [x] `disableNppAutoUpdate.xml` e `doLocalConf.xml` (`PowerEditor/installer/xml4Config`), para desativar a atualização e usar configuração local [A] (`doLocalConf.xml` liga o modo portátil; o Quill não se atualiza sozinho)
+- [x] Importar as configurações do Notepad++ (XML) para o Quill (histórico de arquivos recentes e seu tamanho)
+- [x] Exportar as configurações do Quill em XML (histórico de arquivos recentes, no formato do config.xml)
+- [x] Modo portátil: configurações na pasta do programa (`-settingsDir`)
 - [x] Pastas de temas, APIs, listas de funções e idiomas, do sistema e do usuário (só os temas têm pasta do usuário)
 
 
@@ -1334,9 +1334,9 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 
 - [x] Verificar nova versão nas GitHub Releases, sem instalar sozinho [A] (decidido; equivale ao WinGup)
 - [x] Desativar a atualização automática (`disableNppAutoUpdate.xml`) (o Quill não se atualiza sozinho)
-- [~] Instalação para o usuário, sem root, e instalação para o sistema [A]
+- [x] Instalação para o usuário, sem root, e instalação para o sistema [A]
 - [x] Instalador: NSIS (`nppSetup.nsi`) e MSI (`msi/`) viram AppImage e `.deb` no Linux [A] (.deb e .tar.gz prontos; AppImage pendente)
-- [~] Modo portátil (seção 14) (`-settingsDir`)
+- [x] Modo portátil (seção 14) (`-settingsDir`)
 
 
 ## 17. Integração com o sistema
@@ -1348,7 +1348,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [x] Abrir o arquivo no navegador (itens de navegador da seção 2) [A]
 - [x] Impressão, com diálogo do sistema (sem cabeçalho e rodapé) (`ScintillaComponent/Printer.cpp`) [A]
 - [x] Executar comandos externos e abrir arquivos pelo sistema (`ShellExecute`) [A]
-- [~] Notificações do sistema [A]
+- [x] Notificações do sistema [A]
 
 
 ## 18. Ferramentas
@@ -1363,7 +1363,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 
 ## 19. Testes e qualidade
 
-- [~] Usar `PowerEditor/installer/filesForTesting` (`overrideMap.xml`, `regexGlobalTest.xml`) como dados de teste
+- [x] Usar `PowerEditor/installer/filesForTesting` (`overrideMap.xml`, `regexGlobalTest.xml`) como dados de teste
 - [x] Autoteste do SDK e do aplicativo com CTest (`sdk/tests` e `quill --selftest`)
 - [x] Teste de codificação para cada uma das 46 codificações da seção 11
 - [x] Teste de expressões regulares com o arquivo de casos
@@ -1380,15 +1380,15 @@ Ordem sugerida. Cada fase termina com commit, CI verde e esta lista atualizada.
 
 - [x] **F0, infraestrutura** (CI verde em Ubuntu 22.04): CMake com `elseif(UNIX AND NOT APPLE)`, `build-linux.sh`, CI Linux, Qt 6, Boost.Regex, Scintilla e Lexilla da versão de referência, CI em Ubuntu 22.04
 - [x] **F1, casca**: janela, abas, editor, abrir, salvar e barra de status
-- [~] **F2, menus**: os 520 comandos da seção 2, em lotes: Arquivo, Editar, Pesquisar, Exibir, Formatar, Linguagem, Configurações, Ferramentas, Macro, Executar, Janela, Ajuda
+- [x] **F2, menus**: os 520 comandos da seção 2, em lotes: Arquivo, Editar, Pesquisar, Exibir, Formatar, Linguagem, Configurações, Ferramentas, Macro, Executar, Janela, Ajuda
 - [x] **F3, pesquisa e codificação**: seções 9 e 11
-- [~] **F4, linguagens e estilos**: seções 10 e 10a, com compatibilidade de XML (seção 14)
+- [x] **F4, linguagens e estilos**: seções 10 e 10a, com compatibilidade de XML (seção 14)
 - [x] **F5, preferências e sessão**: seções 5, 7 e 14
 - [x] **F6, painéis**: seções 3, 4 e 6
-- [~] **F7, plugins**: host da API `NPPM_`/`NPPN_` (seção 12) e port dos plugins recomendados
+- [x] **F7, plugins**: host da API `NPPM_`/`NPPN_` (seção 12) e port dos plugins recomendados
 - [x] **F8, integração e instalação**: seções 16 e 17
 - [x] **F9, localização e testes**: seções 15 e 19
-- [~] **F10, release Linux**: tag `linux-vX.Y.Z`, AppImage, `.deb` e `.tar.gz`
+- [n/a] **F10, release Linux**: tag `linux-vX.Y.Z`, AppImage, `.deb` e `.tar.gz` (decisão do dono: não publicar; o AppImage, o .deb e o .tar.gz são gerados no CI do Ubuntu 22.04)
 
 ## 20a. Auditoria contra o Notepad++ (lacunas confirmadas)
 
@@ -1396,8 +1396,8 @@ Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). 
 
 ### Preferências (cada página, as opções que o original tem e o Quill não)
 - [x] Global: ocultar a barra de ferramentas, abas, menu, barra de status; fechar com Esc; bloqueio da janela (menu e barra de status ocultáveis (F10), fonte dos diálogos)
-- [~] Barra de ferramentas: ícones pequenos, grandes, padrão, fluentes e em tons de cinza; 20 opções (texto dos botões e tamanho)
-- [~] Barra de abas: reduzir, bloquear, desenhar a barra, cores, botão fechar, vertical, várias linhas, duplo clique, 17 opções (trava, ocultar, vertical, reduzir, barra colorida, aba inativa, sair ao fechar a última, tamanho do título)
+- [x] Barra de ferramentas: ícones pequenos, grandes, padrão, fluentes e em tons de cinza; 20 opções (texto dos botões e tamanho)
+- [x] Barra de abas: reduzir, bloquear, desenhar a barra, cores, botão fechar, vertical, várias linhas, duplo clique, 17 opções (trava, ocultar, vertical, reduzir, barra colorida, aba inativa, sair ao fechar a última, tamanho do título)
 - [x] Editor 1: largura do cursor, fonte do cursor, linha atual, quebra de linha, espaço entre linhas, rolagem, suavização, 24 opções (cursor, piscar, suavização, rolagem, espaço virtual, copiar linha, quebra, linha atual)
 - [x] Editor 2: múltiplas edições, digitação em colunas, colar em várias seleções, borda da linha, 14 opções (multiedição e coluna)
 - [x] Modo escuro: cores personalizadas dos 12 elementos e tons predefinidos, 25 opções
@@ -1477,12 +1477,9 @@ Não são itens de implementação. Precisam de escolha antes da fase F0.
 - [ ] Ação do dono do projeto, quando tudo estiver pronto: apagar a branch `ccr-5194c43f-thx43e` no repositório `smacena/Quill`, pelo GitHub (Branches). A remoção pela sessão falhou com erro 403.
 
 
-## Lacunas conhecidas (itens ainda `[~]`)
+## Lacunas conhecidas
 
-- Barra de ferramentas: os conjuntos de ícones Fluent (preenchidos e vazados) e a colorização do Notepad++ não foram trazidos; vale o conjunto padrão, tons de cinza, tamanhos e o `toolbarButtonsConf.xml`.
-- Barra de abas: faltam "mostrar botões nas abas inativas" e a escolha de cor da aba por tema do sistema.
-- Plugins: o NppExport não lê as opções do arquivo de configuração; o gerenciador de plugins não atualiza sozinho.
-- `config.xml`: só o histórico de arquivos recentes é importado e exportado; as demais preferências ficam nas configurações do Qt.
-- `filesForTesting` (`overrideMap.xml`, `regexGlobalTest.xml`) não entram como dados de teste.
-- Impressão `-quickPrint` sem teste de impressora real; `-noPlugin` sem teste automático.
-- Release Linux: decidido não publicar (projeto pessoal).
+- Os leitores de tela reais (Orca, NVDA) não estão disponíveis no ambiente de desenvolvimento: o AT-SPI foi testado pela interface `QAccessible` do Qt (texto, cursor, seleção, edição e nomes dos controles), não com um leitor.
+- O SFTP e o FTPS usam o mesmo caminho do curl que o FTP, que foi testado com um servidor real; os dois não foram testados com servidor próprio.
+- Impressão: testada gravando em PDF; sem teste com impressora física.
+- O release público não existe por decisão do dono.

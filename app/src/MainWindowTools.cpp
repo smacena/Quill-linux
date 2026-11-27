@@ -2424,7 +2424,7 @@ void MainWindow::createViewExtras() {
     act(tr("Refresh Tab Bar"), [this]() { tabs_->tabBar()->update(); }, false);
     act(tr("Monitoring (tail -f)"), [this]() { monitoring_ = !monitoring_; }, true);
     // Itens marcáveis: o valor novo vem no sinal triggered(bool).
-    act(tr("Vertical Tab Bar"), [this](bool on) { tabs_->setTabPosition(on ? QTabWidget::West : QTabWidget::North); }, true);
+    act(tr("Vertical Tab Bar"), [this](bool on) { QSettings("Quill", "Quill").setValue("tabVertical", on); applyWindowPreferences(); }, true);
     if (QSettings("Quill", "Quill").value("tabMultiline", false).toBool()) {
         QTimer::singleShot(0, this, [this]() { triggerAction(tr("Multi-line Tab Bar")); });
     }
@@ -2433,8 +2433,8 @@ void MainWindow::createViewExtras() {
         static_cast<WrapTabBar*>(subTabs_->tabBar())->setMultiLine(on);
         QSettings("Quill", "Quill").setValue("tabMultiline", on);
     }, true);
-    act(tr("Reduce Tab Bar Width"), [this](bool on) { tabs_->tabBar()->setExpanding(!on); }, true);
-    act(tr("Double-Click to Close Tab"), [this](bool on) { dblClickClose_ = on; }, true);
+    act(tr("Reduce Tab Bar Width"), [this](bool on) { QSettings("Quill", "Quill").setValue("tabReduce", on); tabs_->tabBar()->setExpanding(!on); applyWindowPreferences(); }, true);
+    act(tr("Double-Click to Close Tab"), [this](bool on) { dblClickClose_ = on; QSettings("Quill", "Quill").setValue("tabDblClose", on); }, true);
     act(tr("Post-It Mode"), [this](bool on) {  // sempre por cima, sem barra de abas
         setAlwaysOnTop(on);
         setTabBarHidden(on);
@@ -2529,7 +2529,7 @@ void MainWindow::createViewExtras() {
         fileBrowser_->raise();
         fileTree_->setFocus();
     }, false);
-    act(tr("Lock Tab Bar"), [this]() { tabs_->setMovable(!tabs_->isMovable()); }, true);
+    act(tr("Lock Tab Bar"), [this]() { QSettings("Quill", "Quill").setValue("tabLocked", tabs_->isMovable()); applyWindowPreferences(); }, true);
     // Marcadores de dobra (estilo da margem de dobra).
     struct FoldStyle { const char* name; int open; int closed; };
     const FoldStyle styles[] = {{"Simple", SC_MARK_MINUS, SC_MARK_PLUS},
