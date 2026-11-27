@@ -9,8 +9,8 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 
 | Status | Quantidade |
 |---|---|
-| Suportada | 95 |
-| Planejada | 30 |
+| Suportada | 100 |
+| Planejada | 25 |
 | Depende do toolkit | 17 |
 | Somente Windows | 1 |
 | Obsoleta | 7 |
@@ -19,7 +19,6 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 
 | Mensagem | Status | Motivo |
 |---|---|---|
-| `NPPM_SETCURRENTLANGTYPE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETOPENFILENAMES_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
 | `NPPM_MODELESSDIALOG` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_GETNBSESSIONFILES` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
@@ -45,12 +44,8 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 | `NPPM_MSGTOPLUGIN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_MENUCOMMAND` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_TRIGGERTABBARCONTEXTMENU` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_GETBUFFERLANGTYPE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_SETBUFFERLANGTYPE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETSHORTCUTBYCMDID` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_ALLOCATESUPPORTED_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
-| `NPPM_GETLANGUAGENAME` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_GETLANGUAGEDESC` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_DOCLISTDISABLEEXTCOLUMN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_DOCLISTDISABLEPATHCOLUMN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_REMOVESHORTCUTBYCMDID` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |

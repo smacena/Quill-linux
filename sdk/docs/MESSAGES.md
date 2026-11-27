@@ -38,7 +38,7 @@ return TRUE
 
 ### `NPPM_SETCURRENTLANGTYPE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_SETCURRENTLANGTYPE(0, int langType)`
 
 Set a new programming language type to the current used document.
@@ -707,7 +707,7 @@ Returns TRUE on success, FALSE otherwise
 
 ### `NPPM_GETBUFFERLANGTYPE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETBUFFERLANGTYPE(UINT_PTR bufferID, 0)`
 
 Retrieves the language type of the document with the given bufferID.
@@ -721,7 +721,7 @@ Returns as int, see LangType. -1 on error
 
 ### `NPPM_SETBUFFERLANGTYPE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_SETBUFFERLANGTYPE(UINT_PTR bufferID, int langType)`
 
 Set the language type of the document based on the given bufferID.
@@ -1000,7 +1000,7 @@ then marker ID 16, 17 and 18 are preserved by Notepad++, and they are safe to be
 
 ### `NPPM_GETLANGUAGENAME`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETLANGUAGENAME(LangType langType, wchar_t* langName)`
 
 Get programming language name from the given language type (enum LangType).
@@ -1017,7 +1017,7 @@ by passing allocated buffer as argument langName
 
 ### `NPPM_GETLANGUAGEDESC`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `INT NPPM_GETLANGUAGEDESC(int langType, wchar_t *langDesc)`
 
 Get programming language short description from the given language type (enum LangType)

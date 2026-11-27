@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QMessageBox>
 #include <cstdlib>
+#include <cstring>
 
 #include <string>
 
@@ -74,6 +75,72 @@ bool encodingFromUnimode(int mode, std::string& iconvName, bool& bom) {
         case 7: iconvName = "UTF-16LE"; bom = false; return true;
         default: return false;
     }
+}
+
+// Tipos de linguagem (LangType) que o Quill conhece: nome e descrição do Notepad++, o rótulo que o Quill
+// mostra (o mesmo de Languages.cpp) e o lexer do Lexilla ("null": sem lexer).
+struct LangEntry {
+    int type;
+    const char* name;
+    const char* desc;
+    const char* label;
+    const char* lexer;
+};
+
+// Java, C# e JavaScript usam o lexer do C++: o rótulo diferencia. Sem rótulo conhecido, o lexer decide,
+// e o primeiro da lista vence (C++ antes de C, props antes de INI).
+const LangEntry kLangEntries[] = {
+    {L_TEXT, "normal", "Normal text file", "", "null"},
+    {L_CPP, "cpp", "C++ source file", "C++", "cpp"},
+    {L_C, "c", "C source file", "C", "cpp"},
+    {L_CS, "cs", "C# source file", "C#", "cpp"},
+    {L_JAVA, "java", "Java source file", "Java", "cpp"},
+    {L_HTML, "html", "Hyper Text Markup Language file", "HTML", "hypertext"},
+    {L_XML, "xml", "eXtensible Markup Language file", "XML", "xml"},
+    {L_MAKEFILE, "makefile", "Makefile", "Makefile", "makefile"},
+    {L_BATCH, "batch", "Batch file", "Batch", "batch"},
+    {L_PROPS, "props", "Properties file", "Properties", "props"},
+    {L_INI, "ini", "MS ini file", "INI", "props"},
+    {L_SQL, "sql", "Structured Query Language file", "SQL", "sql"},
+    {L_VB, "vb", "Visual Basic file", "Visual Basic", "vb"},
+    {L_JAVASCRIPT, "javascript", "JavaScript file", "JavaScript", "cpp"},
+    {L_CSS, "css", "Cascade Style Sheets File", "CSS", "css"},
+    {L_PERL, "perl", "Perl source file", "Perl", "perl"},
+    {L_PYTHON, "python", "Python file", "Python", "python"},
+    {L_LUA, "lua", "Lua source file", "Lua", "lua"},
+    {L_BASH, "bash", "Bourne Again shell", "Bash", "bash"},
+    {L_RUBY, "ruby", "Ruby file", "Ruby", "ruby"},
+    {L_YAML, "yaml", "YAML Ain't Markup Language", "YAML", "yaml"},
+    {L_JSON, "json", "JSON file", "JSON", "json"},
+    {L_CMAKE, "cmake", "CMake file", "CMake", "cmake"},
+};
+
+const LangEntry* langEntry(int type) {
+    for (const LangEntry& entry : kLangEntries) {
+        if (entry.type == type) return &entry;
+    }
+    return nullptr;
+}
+
+// Tipo do documento: pelo rótulo que o Quill mostra; sem rótulo conhecido, pelo lexer.
+int langTypeOf(const std::string& label, const std::string& lexer) {
+    for (const LangEntry& entry : kLangEntries) {
+        if (label == entry.label) return entry.type;
+    }
+    for (const LangEntry& entry : kLangEntries) {
+        if (lexer == entry.lexer) return entry.type;
+    }
+    return L_TEXT;
+}
+
+// Nome ou descrição do tipo, copiados para o buffer (se houver). Devolve o tamanho; 0 se o tipo não é conhecido.
+LRESULT langTypeText(int type, bool description, LPARAM buffer) {
+    const LangEntry* entry = langEntry(type);
+    if (!entry) return 0;
+    const char* text = description ? entry->desc : entry->name;
+    const size_t length = std::strlen(text);
+    if (buffer) std::memcpy(reinterpret_cast<char*>(buffer), text, length + 1);
+    return static_cast<LRESULT>(length);
 }
 
 }  // namespace
@@ -267,6 +334,21 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
         case NPPM_LAUNCHFINDINFILESDLG:
             w->openFindInFiles();
             return TRUE;
+        case NPPM_GETLANGUAGENAME:  // nome do tipo de linguagem; com buffer nulo, devolve só o tamanho
+            return langTypeText(static_cast<int>(wParam), false, lParam);
+        case NPPM_GETLANGUAGEDESC:
+            return langTypeText(static_cast<int>(wParam), true, lParam);
+        case NPPM_GETBUFFERLANGTYPE:  // tipo (LangType) do documento pelo bufferID (índice da aba)
+            return w ? langTypeOf(w->languageLabelAt(static_cast<int>(wParam)),
+                                  w->lexerNameAt(static_cast<int>(wParam))) : L_TEXT;
+        case NPPM_SETBUFFERLANGTYPE: {
+            const LangEntry* entry = langEntry(static_cast<int>(lParam));
+            return w && entry && w->setLexerAt(static_cast<int>(wParam), entry->lexer, entry->label) ? TRUE : FALSE;
+        }
+        case NPPM_SETCURRENTLANGTYPE: {
+            const LangEntry* entry = langEntry(static_cast<int>(lParam));
+            return w && entry && w->setLexerAt(-1, entry->lexer, entry->label) ? TRUE : FALSE;
+        }
         case NPPM_SAVECURRENTSESSION:  // grava as abas abertas no caminho dado; devolve o caminho ou 0
             return w->saveSessionFile(QString::fromUtf8(reinterpret_cast<const char*>(lParam))) ? lParam : 0;
         case NPPM_LOADSESSION:  // arquivo de sessão pelo caminho (UTF-8)

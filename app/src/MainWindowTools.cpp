@@ -429,6 +429,34 @@ void MainWindow::openFindInFiles() {
     findInFiles();
 }
 
+// Rótulo da linguagem do documento da aba (-1: a atual), como o Quill mostra. Vazio se não há.
+std::string MainWindow::languageLabelAt(int index) {
+    ScintillaEditBase* e = index < 0 ? currentEditor() : editorAt(index);
+    const auto it = e ? docs_.find(e) : docs_.end();
+    return it == docs_.end() ? std::string() : it->second.language;
+}
+
+// Lexer do documento da aba (-1: a atual). Vazio se não há documento.
+std::string MainWindow::lexerNameAt(int index) {
+    ScintillaEditBase* e = index < 0 ? currentEditor() : editorAt(index);
+    if (!e) return std::string();
+    char buf[64] = {0};
+    e->send(SCI_GETLEXERLANGUAGE, 0, reinterpret_cast<intptr_t>(buf));
+    return buf;
+}
+
+// Troca a linguagem do documento da aba (-1: a atual); a aba escolhida passa a ser a ativa.
+bool MainWindow::setLexerAt(int index, const std::string& lexer, const std::string& label) {
+    if (index >= 0) {
+        if (!editorAt(index)) return false;
+        activateIndex(index);
+    } else if (!currentEditor()) {
+        return false;
+    }
+    setLanguage(lexer, label);
+    return true;
+}
+
 void MainWindow::setDocListVisible(bool on) {
     if (!docList_) return;
     docList_->setVisible(on);

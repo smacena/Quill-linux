@@ -1038,7 +1038,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_GETBUFFERENCODING` (ID do buffer = índice da aba; UniMode 0/1/4/6/7 e 2/3)
 - [~] `NPPM_GETBUFFERFORMAT` (ID do buffer = índice da aba)
 - [~] `NPPM_GETBUFFERIDFROMPOS` (só a visão principal)
-- [ ] `NPPM_GETBUFFERLANGTYPE`
+- [~] `NPPM_GETBUFFERLANGTYPE` (tipos da tabela do Quill; os demais tipos não têm resposta)
 - [~] `NPPM_GETCURRENTBUFFERID`
 - [~] `NPPM_GETCURRENTCMDLINE`
 - [x] `NPPM_GETCURRENTCOLUMN`
@@ -1063,8 +1063,8 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_GETFILENAMEATCURSOR`
 - [x] `NPPM_GETFULLCURRENTPATH`
 - [~] `NPPM_GETFULLPATHFROMBUFFERID` (ID do buffer = índice da aba)
-- [ ] `NPPM_GETLANGUAGEDESC`
-- [ ] `NPPM_GETLANGUAGENAME`
+- [~] `NPPM_GETLANGUAGEDESC` (tipos da tabela do Quill; os demais tipos não têm resposta)
+- [~] `NPPM_GETLANGUAGENAME` (tipos da tabela do Quill; os demais tipos não têm resposta)
 - [~] `NPPM_GETLINENUMBERWIDTHMODE`
 - [ ] `NPPM_GETMENUHANDLE`
 - [x] `NPPM_GETNAMEPART`
@@ -1118,8 +1118,8 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_SAVESESSION`
 - [~] `NPPM_SETBUFFERENCODING` (só em documento novo e sem alterações; ID do buffer = índice da aba)
 - [~] `NPPM_SETBUFFERFORMAT` (converte o texto; ID do buffer = índice da aba)
-- [ ] `NPPM_SETBUFFERLANGTYPE`
-- [ ] `NPPM_SETCURRENTLANGTYPE`
+- [~] `NPPM_SETBUFFERLANGTYPE` (tipos da tabela do Quill; os demais tipos não têm resposta)
+- [~] `NPPM_SETCURRENTLANGTYPE` (tipos da tabela do Quill; os demais tipos não têm resposta)
 - [~] `NPPM_SETEDITORBORDEREDGE`
 - [ ] `NPPM_SETEXTERNALLEXERAUTOINDENTMODE`
 - [~] `NPPM_SETLINENUMBERWIDTHMODE`

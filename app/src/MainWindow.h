@@ -160,6 +160,9 @@ public:
     bool docListShown() const;      // painel Lista de documentos visível
     void setDocListVisible(bool on);  // mostra ou esconde a lista (também usado por NPPM_SHOWDOCLIST)
     void openFindInFiles();           // Localizar em arquivos (NPPM_LAUNCHFINDINFILESDLG)
+    std::string lexerNameAt(int index);                                  // lexer do documento (-1: o atual)
+    std::string languageLabelAt(int index);                              // rótulo da linguagem (-1: o atual)
+    bool setLexerAt(int index, const std::string& lexer, const std::string& label);  // -1: o atual
     int docListRows() const;        // itens na Lista de documentos
     bool fileBrowserShown() const;  // painel Navegador de arquivos visível
     bool setEditorBorderEdge(bool on);

@@ -1204,6 +1204,26 @@ int runSelfTest() {
               "NPPM_SAVECURRENTSESSION grava a sessão atual");
     }
 
+    // Tipos de linguagem (LangType) pelas mensagens de plugin.
+    {
+        writeBytes(d + "/tipo.cpp", "int a;\n");
+        check(w.openFile(d + "/tipo.cpp"), "abrir arquivo C++ para os tipos de linguagem");
+        const int idx = w.tabCount() - 1;
+        check(quill_host_send_message(nullptr, NPPM_GETBUFFERLANGTYPE, static_cast<WPARAM>(idx), 0) == L_CPP,
+              "NPPM_GETBUFFERLANGTYPE devolve o tipo do arquivo C++");
+        char name[32] = {0};
+        check(quill_host_send_message(nullptr, NPPM_GETLANGUAGENAME, L_PYTHON, reinterpret_cast<LPARAM>(name)) == 6 &&
+                  std::string(name) == "python",
+              "NPPM_GETLANGUAGENAME devolve o nome do tipo");
+        check(quill_host_send_message(nullptr, NPPM_SETBUFFERLANGTYPE, static_cast<WPARAM>(idx), L_JAVA) == TRUE &&
+                  quill_host_send_message(nullptr, NPPM_GETBUFFERLANGTYPE, static_cast<WPARAM>(idx), 0) == L_JAVA,
+              "NPPM_SETBUFFERLANGTYPE muda a linguagem do documento");
+        check(quill_host_send_message(nullptr, NPPM_SETCURRENTLANGTYPE, 0, L_PYTHON) == TRUE &&
+                  quill_host_send_message(nullptr, NPPM_GETBUFFERLANGTYPE, static_cast<WPARAM>(idx), 0) == L_PYTHON,
+              "NPPM_SETCURRENTLANGTYPE muda o documento atual");
+        w.closeTab(w.tabCount() - 1);
+    }
+
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;
 }
