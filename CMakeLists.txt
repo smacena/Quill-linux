@@ -11,3 +11,15 @@ add_subdirectory(app)
 
 # SDK de plugins.
 add_subdirectory(sdk)
+
+# Pacotes: .tar.gz (instalação universal) e .deb. Gere com `cpack` na pasta de build.
+set(CPACK_PACKAGE_NAME "quill")
+set(CPACK_PACKAGE_VERSION "0.1.0")
+set(CPACK_PACKAGE_VENDOR "smacena")
+set(CPACK_PACKAGE_CONTACT "smacena <18728827+smacena@users.noreply.github.com>")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Quill: editor de texto e código com o comportamento do Notepad++")
+set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE")
+set(CPACK_GENERATOR "TGZ;DEB")
+set(CPACK_DEBIAN_PACKAGE_SECTION "editors")
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+include(CPack)

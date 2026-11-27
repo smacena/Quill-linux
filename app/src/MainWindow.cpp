@@ -283,6 +283,18 @@ void MainWindow::createSearchMenu() {
     act(tr("Delete Bookmarked Lines"), QKeySequence(), [this]() { deleteLinesByBookmark(true); });
     act(tr("Delete Unmarked Lines"), QKeySequence(), [this]() { deleteLinesByBookmark(false); });
     act(tr("Inverse Bookmark"), QKeySequence(), onEditor([](ScintillaEditBase* e) { FindOps::invertBookmarks(e); }));
+    for (int style = 1; style <= 5; ++style) {
+        act(tr("Copy Style %1 Text to Clipboard").arg(style), QKeySequence(), [this, style]() { copyMarkedText(style); });
+    }
+    act(tr("Copy All Styles Text to Clipboard"), QKeySequence(), [this]() { copyMarkedText(0); });
+    for (int style = 1; style <= 5; ++style) {
+        act(tr("Go to Next Mark Style %1").arg(style), QKeySequence(), [this, style]() {
+            if (ScintillaEditBase* e = currentEditor()) FindOps::gotoMark(e, style, true);
+        });
+        act(tr("Go to Previous Mark Style %1").arg(style), QKeySequence(), [this, style]() {
+            if (ScintillaEditBase* e = currentEditor()) FindOps::gotoMark(e, style, false);
+        });
+    }
     search->addSeparator();
 
     // Marcação de ocorrências, cinco estilos.
@@ -399,6 +411,12 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     multiItem(tr("Multi-Select Next (Match Case, Whole Word)"), [](ScintillaEditBase* e) { FindOps::multiSelectNext(e, true, true); });
     multiItem(tr("Multi-Select Skip"), [](ScintillaEditBase* e) { FindOps::multiSelectSkip(e, false, false); });
     multiItem(tr("Multi-Select Undo"), [](ScintillaEditBase* e) { FindOps::multiSelectUndo(e); });
+
+    // Início e fim de seleção (normal e em modo coluna).
+    QAction* beginEnd = edit->addAction(tr("Begin/End Select"));
+    connect(beginEnd, &QAction::triggered, this, [this]() { beginEndSelect(false); });
+    QAction* beginEndColumn = edit->addAction(tr("Begin/End Select in Column Mode"));
+    connect(beginEndColumn, &QAction::triggered, this, [this]() { beginEndSelect(true); });
 
     // Maiúsculas e minúsculas.
     QMenu* caseMenu = edit->addMenu(tr("Convert Case To"));
@@ -535,6 +553,7 @@ bool MainWindow::openFile(const QString& path) {
     TextFile file;
     std::string error;
     if (!readTextFile(utf8Path, file, error)) {
+        notifyPlugins(NPPN_FILELOADFAILED);
         QMessageBox::warning(this, tr("Quill"), QString::fromStdString(error));
         return false;
     }
@@ -792,6 +811,11 @@ void MainWindow::createViewMenu() {
     view->addSeparator();
 
     // Caracteres e quebras.
+    act(tr("Show All Characters"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
+        const bool on = e->send(SCI_GETVIEWEOL, 0, 0) == 0;
+        e->send(SCI_SETVIEWWS, on ? SCWS_VISIBLEALWAYS : SCWS_INVISIBLE, 0);
+        e->send(SCI_SETVIEWEOL, on ? 1 : 0, 0);
+    }));
     act(tr("Show Space and Tab"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
         e->send(SCI_SETVIEWWS, e->send(SCI_GETVIEWWS, 0, 0) ? SCWS_INVISIBLE : SCWS_VISIBLEALWAYS, 0);
     }), true);
@@ -1180,6 +1204,50 @@ int MainWindow::cursorColumnAt(int index) const {
     if (!e) return -1;
     const auto pos = e->send(SCI_GETCURRENTPOS, 0, 0);
     return static_cast<int>(e->send(SCI_GETCOLUMN, static_cast<uintptr_t>(pos), 0));
+}
+
+std::string MainWindow::textBetweenAt(int index, intptr_t from, intptr_t to) const {
+    ScintillaEditBase* e = editorAt(index);
+    if (!e || to <= from) return {};
+    std::string buf(static_cast<size_t>(to - from) + 1, '\0');
+    Sci_TextRangeFull range{};
+    range.chrg.cpMin = static_cast<decltype(range.chrg.cpMin)>(from);
+    range.chrg.cpMax = static_cast<decltype(range.chrg.cpMax)>(to);
+    range.lpstrText = buf.data();
+    e->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
+    buf.resize(static_cast<size_t>(to - from));
+    return buf;
+}
+
+std::string MainWindow::wordAtCaretAt(int index) const {
+    ScintillaEditBase* e = editorAt(index);
+    if (!e) return {};
+    const auto pos = static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0));
+    const intptr_t s = e->send(SCI_WORDSTARTPOSITION, pos, 1);
+    const intptr_t t = e->send(SCI_WORDENDPOSITION, pos, 1);
+    return textBetweenAt(index, s, t);
+}
+
+std::string MainWindow::lineTextAt(int index) const {
+    ScintillaEditBase* e = editorAt(index);
+    if (!e) return {};
+    const auto line = static_cast<uintptr_t>(e->send(SCI_LINEFROMPOSITION,
+                                                     static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0));
+    const intptr_t s = e->send(SCI_POSITIONFROMLINE, line, 0);
+    const intptr_t t = e->send(SCI_GETLINEENDPOSITION, line, 0);  // sem o fim de linha
+    return textBetweenAt(index, s, t);
+}
+
+bool MainWindow::saveCurrentPathAs(const std::string& path, bool asCopy) {
+    ScintillaEditBase* editor = currentEditor();
+    if (!editor) return false;
+    return asCopy ? writeCopy(editor, path) : saveEditor(editor, path);
+}
+
+int MainWindow::defaultColorAt(int index, bool background) const {
+    ScintillaEditBase* e = editorAt(index);
+    if (!e) return -1;
+    return static_cast<int>(e->send(background ? SCI_STYLEGETBACK : SCI_STYLEGETFORE, STYLE_DEFAULT, 0));
 }
 
 bool MainWindow::isTabBarHidden() const {

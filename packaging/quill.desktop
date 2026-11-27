@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Quill
+GenericName=Text Editor
+Comment=Text and code editor with Notepad++ behaviour
+Exec=quill %F
+Icon=quill
+Terminal=false
+Categories=Utility;TextEditor;Development;
+Keywords=text;editor;notepad;code;
+MimeType=text/plain;text/x-csrc;text/x-chdr;text/x-c++src;text/x-c++hdr;text/x-python;text/x-shellscript;text/x-makefile;text/markdown;text/xml;application/xml;application/json;application/x-yaml;
+StartupNotify=true
+Actions=NewWindow;
+
+[Desktop Action NewWindow]
+Name=New Window
+Exec=quill

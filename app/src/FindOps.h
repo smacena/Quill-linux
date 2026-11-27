@@ -58,6 +58,10 @@ void multiSelectSkip(ScintillaEditBase* editor, bool matchCase, bool wholeWord);
 void multiSelectUndo(ScintillaEditBase* editor);
 // Marca a palavra sob o cursor (ou a seleção) com um dos cinco estilos.
 void markWordWithStyle(ScintillaEditBase* editor, int style);
+// Vai à próxima (ou à anterior) faixa marcada com o estilo; com ele, dá a volta no documento.
+bool gotoMark(ScintillaEditBase* editor, int style, bool next);
+// Texto das faixas marcadas com o estilo (0: todos), uma por linha. Sem repetir trechos sobrepostos.
+std::string markedText(ScintillaEditBase* editor, int style);
 
 // Configura os cinco indicadores de marcação de ocorrências.
 void setupMarkIndicators(ScintillaEditBase* editor);

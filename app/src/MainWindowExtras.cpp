@@ -69,6 +69,43 @@ bool MainWindow::writeCopy(ScintillaEditBase* e, const std::string& path) {
     return true;
 }
 
+// Texto marcado com um estilo (0: todos) para a área de transferência.
+void MainWindow::copyMarkedText(int style) {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const std::string text = FindOps::markedText(e, style);
+    if (!text.empty()) QGuiApplication::clipboard()->setText(QString::fromUtf8(text.c_str()));
+}
+
+bool MainWindow::reloadAt(int index) {
+    ScintillaEditBase* e = editorAt(index);
+    if (!e) return false;
+    auto it = docs_.find(e);
+    if (it == docs_.end() || it->second.dirty) return false;
+    return reloadEditor(e);
+}
+
+// Início/Fim de seleção: a primeira chamada marca o início; a segunda seleciona até o cursor.
+void MainWindow::beginEndSelect(bool columnMode) {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
+    if (beginSelect_ < 0) {
+        beginSelect_ = caret;
+        return;
+    }
+    const intptr_t anchor = beginSelect_;
+    beginSelect_ = -1;
+    if (columnMode) {
+        e->send(SCI_SETSELECTIONMODE, SC_SEL_RECTANGLE, 0);
+        e->send(SCI_SETRECTANGULARSELECTIONANCHOR, static_cast<uintptr_t>(anchor), 0);
+        e->send(SCI_SETRECTANGULARSELECTIONCARET, static_cast<uintptr_t>(caret), 0);
+    } else {
+        e->send(SCI_SETSEL, static_cast<uintptr_t>(anchor), caret);
+    }
+    updateStatus();
+}
+
 // Linhas marcadas (bookmarks): copiar, recortar e apagar.
 void MainWindow::copyBookmarkedLines(bool alsoDelete) {
     ScintillaEditBase* e = currentEditor();
@@ -179,22 +216,33 @@ void MainWindow::createExtraMenus() {
             ScintillaEditBase* e = currentEditor();
             const Document* d = documentFor(e);
             if (!d || d->path.empty()) return;
+            const int index = indexOf(e);
             const QString newName = QFileDialog::getSaveFileName(this, tr("Rename"), QString::fromStdString(d->path));
-            if (newName.isEmpty()) return;
+            if (newName.isEmpty()) {
+                notifyPlugins(NPPN_FILERENAMECANCEL, static_cast<uintptr_t>(index));
+                return;
+            }
+            notifyPlugins(NPPN_FILEBEFORERENAME, static_cast<uintptr_t>(index));
             if (QFile::rename(QString::fromStdString(d->path), newName)) {
                 docs_[e].path = QFileInfo(newName).absoluteFilePath().toStdString();
                 updateTab(e);
+                notifyPlugins(NPPN_FILERENAMED, static_cast<uintptr_t>(index));
             }
         });
         add(tr("Delete (Move to Trash)"), [this]() {
             ScintillaEditBase* e = currentEditor();
             const Document* d = documentFor(e);
             if (!d || d->path.empty()) return;
+            const auto index = static_cast<uintptr_t>(indexOf(e));
+            notifyPlugins(NPPN_FILEBEFOREDELETE, index);
             if (QFile::moveToTrash(QString::fromStdString(d->path))) {
                 docs_[e].path.clear();
                 docs_[e].dirty = false;
                 e->send(SCI_SETSAVEPOINT, 0, 0);
                 closeTab(tabs_->currentIndex());
+                notifyPlugins(NPPN_FILEDELETED, index);
+            } else {
+                notifyPlugins(NPPN_FILEDELETEFAILED, index);
             }
         });
         add(tr("Restore Last Closed File"), [this]() {

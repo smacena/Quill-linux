@@ -693,7 +693,7 @@ Return active document BufferID
 
 ### `NPPM_RELOADBUFFERID`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_RELOADBUFFERID(UINT_PTR bufferID, BOOL alert)`
 
 Reloads document with the given BufferID
@@ -903,7 +903,7 @@ return value: TRUE if this function call is successful and shortcut is enable, o
 
 ### `NPPM_DOOPEN`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_DOOPEN(0, const wchar_t* fullPathName2Open)`
 
 Open a file with given fullPathName2Open.
@@ -918,7 +918,7 @@ The return value is TRUE if the operation is successful, otherwise FALSE
 
 ### `NPPM_SAVECURRENTFILEAS`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_SAVECURRENTFILEAS (BOOL saveAsCopy, const wchar_t* filename)`
 
 Save the current activated document.
@@ -1062,7 +1062,7 @@ return value: TRUE if the Document List panel is currently shown, FALSE otherwis
 
 ### `NPPM_GETAPPDATAPLUGINSALLOWED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_GETAPPDATAPLUGINSALLOWED(0, 0)`
 
 Check to see if loading plugins from "%APPDATA%\..\Local\Notepad++\plugins" is allowed.
@@ -1118,7 +1118,7 @@ Return TRUE
 
 ### `NPPM_GETEDITORDEFAULTFOREGROUNDCOLOR`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETEDITORDEFAULTFOREGROUNDCOLOR(0, 0)`
 
 Get the current editor default foreground color.
@@ -1132,7 +1132,7 @@ Return: the color as integer with hex format being 0x00bbggrr
 
 ### `NPPM_GETEDITORDEFAULTBACKGROUNDCOLOR`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETEDITORDEFAULTBACKGROUNDCOLOR(0, 0)`
 
 Get the current editor default background color.
@@ -1174,7 +1174,7 @@ Return TRUE
 
 ### `NPPM_SAVEFILE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_SAVEFILE(0, const wchar_t *fileNameToSave)`
 
 Save the file (opened in Notepad++) with the given full file name path.
@@ -1188,7 +1188,7 @@ Return TRUE on success, FALSE on fileNameToSave is not found
 
 ### `NPPM_DISABLEAUTOUPDATE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_DISABLEAUTOUPDATE(0, 0)`
 
 Disable Notepad++ auto-update.
@@ -1216,7 +1216,7 @@ return value: TRUE if function call is successful, otherwise FALSE
 
 ### `NPPM_GETPLUGINHOMEPATH`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETPLUGINHOMEPATH(size_t strLen, wchar_t* pluginRootPath)`
 
 Get plugin home root path. It's useful if plugins want to get its own path by appending <pluginFolderName> which is the name of plugin without extension part.
@@ -1344,7 +1344,7 @@ Return MacroStatus as int:
 
 ### `NPPM_ISDARKMODEENABLED`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_ISDARKMODEENABLED(0, 0)`
 
 Get Notepad++ Dark Mode status (ON or OFF).
@@ -1423,7 +1423,7 @@ Return the ILexer pointer
 
 ### `NPPM_GETBOOKMARKID`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETBOOKMARKID(0, 0)`
 
 Get the bookmark ID - use this API to get bookmark ID dynamically that guarantees you get always the right bookmark ID even it's been changed through the different versions.
@@ -1560,7 +1560,7 @@ Return toolbar icon set choice as an integer value. Here are 5 possible values:
 
 ### `NPPM_GETNPPSETTINGSDIRPATH`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETNPPSETTINGSDIRPATH(size_t strLen, wchar_t *settingsDirPath)`
 
 Get path for the active Notepad++ settings: it will use -settingsDir path if that's defined; if not, it will use Cloud directory if that's defined;
@@ -1606,7 +1606,7 @@ use NPPM_GETPLUGINSCONFIGDIR instead.
 
 ### `NPPM_GETNAMEPART`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -1615,7 +1615,7 @@ use NPPM_GETPLUGINSCONFIGDIR instead.
 
 ### `NPPM_GETEXTPART`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -1624,7 +1624,7 @@ use NPPM_GETPLUGINSCONFIGDIR instead.
 
 ### `NPPM_GETCURRENTWORD`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -1642,7 +1642,7 @@ use NPPM_GETPLUGINSCONFIGDIR instead.
 
 ### `NPPM_GETNPPFULLFILEPATH`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -1660,7 +1660,7 @@ use NPPM_GETPLUGINSCONFIGDIR instead.
 
 ### `NPPM_GETCURRENTLINESTR`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_GETXXXXXXXXXXXXXXXX(size_t strLen, wchar_t *str)`
 
 Get XXX string operations.
@@ -1823,7 +1823,7 @@ scnNotification->nmhdr.idFrom = NULL;
 
 ### `NPPN_FILELOADFAILED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_FILELOADFAILED;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1873,7 +1873,7 @@ scnNotification->nmhdr.idFrom = 0;
 
 ### `NPPN_FILEBEFORERENAME`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_FILEBEFORERENAME;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1881,7 +1881,7 @@ scnNotification->nmhdr.idFrom = BufferID;
 
 ### `NPPN_FILERENAMECANCEL`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_FILERENAMECANCEL;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1889,7 +1889,7 @@ scnNotification->nmhdr.idFrom = BufferID;
 
 ### `NPPN_FILERENAMED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_FILERENAMED;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1897,7 +1897,7 @@ scnNotification->nmhdr.idFrom = BufferID;
 
 ### `NPPN_FILEBEFOREDELETE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_FILEBEFOREDELETE;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1905,7 +1905,7 @@ scnNotification->nmhdr.idFrom = BufferID;
 
 ### `NPPN_FILEDELETEFAILED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_FILEDELETEFAILED;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1913,7 +1913,7 @@ scnNotification->nmhdr.idFrom = BufferID;
 
 ### `NPPN_FILEDELETED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_FILEDELETED;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1958,7 +1958,7 @@ scnNotification->nmhdr.idFrom = BufferID; //where pluginMessage is pointer of ty
 
 ### `NPPN_GLOBALMODIFIED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `For solving the performance issue (from v8.6.4), Notepad++ doesn't trigger SCN_MODIFIED during Replace All action anymore.`
 
 As a result, the plugins which monitor SCN_MODIFIED should also monitor NPPN_GLOBALMODIFIED.

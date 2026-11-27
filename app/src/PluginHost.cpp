@@ -2,6 +2,7 @@
 // Só as mensagens listadas em docs/PARITY.md (seção 12a) são tratadas.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include <QCoreApplication>
 #include <QFileInfo>
 #include <QDir>
 #include <QMessageBox>
@@ -22,6 +23,13 @@ LRESULT copyToPlugin(const std::string& text, WPARAM capacity, LPARAM buffer) {
     wchar_t* dst = reinterpret_cast<wchar_t*>(buffer);
     const size_t cap = capacity > 0 ? static_cast<size_t>(capacity) : wide.size() + 1;
     return static_cast<LRESULT>(quill::copy_wide(dst, cap, wide));
+}
+
+// Como copyToPlugin, mas devolve TRUE/FALSE: falha se o buffer for nulo ou pequeno demais.
+LRESULT copyBool(const std::string& text, WPARAM capacity, LPARAM buffer) {
+    if (buffer == 0 || quill::utf8_to_wide(text).size() + 1 > static_cast<size_t>(capacity)) return FALSE;
+    copyToPlugin(text, capacity, buffer);
+    return TRUE;
 }
 
 // ID do buffer no Quill é o índice da aba. Devolve -1 se o buffer não existir.
@@ -167,6 +175,60 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
             const int index = bufferIndex(w, wParam);
             return (index >= 0 && w->setEolModeAt(index, static_cast<int>(lParam))) ? TRUE : FALSE;
         }
+        case NPPM_DOOPEN: {
+            const std::string path = quill::wide_to_utf8(reinterpret_cast<const wchar_t*>(lParam));
+            if (!QFileInfo::exists(QString::fromStdString(path))) return FALSE;  // sem diálogo de erro
+            return w->openFile(QString::fromStdString(path)) ? TRUE : FALSE;
+        }
+        case NPPM_SAVEFILE: {
+            const std::string path = quill::wide_to_utf8(reinterpret_cast<const wchar_t*>(lParam));
+            if (!w->activatePath(path)) return FALSE;  // só salva arquivos já abertos
+            return w->saveCurrent() ? TRUE : FALSE;
+        }
+        case NPPM_RELOADBUFFERID: {
+            const int index = bufferIndex(w, wParam);
+            return index >= 0 && w->reloadAt(index) ? TRUE : FALSE;
+        }
+        case NPPM_GETNPPFULLFILEPATH:
+            return copyToPlugin(QCoreApplication::applicationFilePath().toStdString(), wParam, lParam) > 0 ? TRUE : FALSE;
+        case NPPM_GETCURRENTWORD: {
+            const std::string word = w->wordAtCaretAt(current);
+            if (lParam == 0 || quill::utf8_to_wide(word).size() + 1 > static_cast<size_t>(wParam)) return FALSE;
+            copyToPlugin(word, wParam, lParam);
+            return TRUE;
+        }
+        case NPPM_GETCURRENTLINESTR: {
+            const std::string line = w->lineTextAt(current);
+            if (lParam == 0 || quill::utf8_to_wide(line).size() + 1 > static_cast<size_t>(wParam)) return FALSE;
+            copyToPlugin(line, wParam, lParam);
+            return TRUE;
+        }
+        case NPPM_GETNPPSETTINGSDIRPATH:
+            return copyBool(QDir::homePath().append("/.config/quill").toStdString(), wParam, lParam);
+        case NPPM_GETPLUGINHOMEPATH:
+            return copyBool(QDir::homePath().append("/.local/share/quill/plugins").toStdString(), wParam, lParam);
+        case NPPM_GETNAMEPART:
+            return copyBool(QFileInfo(QString::fromStdString(w->documentNameAt(current))).completeBaseName().toStdString(),
+                            wParam, lParam);
+        case NPPM_GETEXTPART: {
+            const QString suffix = QFileInfo(QString::fromStdString(w->documentNameAt(current))).suffix();
+            return copyBool(suffix.isEmpty() ? std::string() : "." + suffix.toStdString(), wParam, lParam);
+        }
+        case NPPM_GETAPPDATAPLUGINSALLOWED:
+        case NPPM_DISABLEAUTOUPDATE:
+            return TRUE;  // plugins da pasta do usuário são aceitos; o Quill não se atualiza sozinho
+        case NPPM_ISDARKMODEENABLED:
+            return FALSE;  // o Quill ainda não tem modo escuro
+        case NPPM_SAVECURRENTFILEAS: {
+            const std::string path = quill::wide_to_utf8(reinterpret_cast<const wchar_t*>(lParam));
+            return w->saveCurrentPathAs(path, wParam != 0) ? TRUE : FALSE;
+        }
+        case NPPM_GETEDITORDEFAULTBACKGROUNDCOLOR:
+            return w->defaultColorAt(current, true);
+        case NPPM_GETEDITORDEFAULTFOREGROUNDCOLOR:
+            return w->defaultColorAt(current, false);
+        case NPPM_GETBOOKMARKID:
+            return 1;  // marcador usado pelos marcadores (bookmarks) do Quill
         default:
             return 0;  // mensagem ainda não tratada: devolve 0 (ver sdk/docs/UNSUPPORTED.md)
     }

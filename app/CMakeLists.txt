@@ -51,3 +51,11 @@ set_tests_properties(quill_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscre
 # Autoteste do aplicativo: abas, abrir, salvar, codificações e fim de linha.
 add_test(NAME quill_selftest COMMAND quill --selftest)
 set_tests_properties(quill_selftest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+# Instalação: o programa (comando quill), o atalho .desktop e o ícone nos tamanhos padrão.
+install(TARGETS quill RUNTIME DESTINATION bin)
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../packaging/quill.desktop DESTINATION share/applications)
+foreach(size 16 32 128 256 512)
+  install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../packaging/icons/hicolor/${size}x${size}/apps/quill.png
+          DESTINATION share/icons/hicolor/${size}x${size}/apps)
+endforeach()

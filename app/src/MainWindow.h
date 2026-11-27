@@ -146,6 +146,16 @@ public:
     int cursorLineAt(int index) const;           // base 0; -1 se não existir
     int cursorColumnAt(int index) const;         // base 0; -1 se não existir
     bool isTabBarHidden() const;
+    // Salva o documento atual em outro caminho (Salvar como, ou Salvar uma cópia como).
+    bool saveCurrentPathAs(const std::string& path, bool asCopy);
+    // Cor padrão do editor (formato Scintilla/COLORREF), de fundo ou de texto.
+    int defaultColorAt(int index, bool background) const;
+    // Texto entre duas posições do documento, na aba `index`; e a palavra ou a linha do cursor dela.
+    std::string textBetweenAt(int index, intptr_t from, intptr_t to) const;
+    std::string wordAtCaretAt(int index) const;
+    std::string lineTextAt(int index) const;
+    // Recarrega a aba sem perguntar. Recusa se há alterações não salvas (o host não abre diálogos).
+    bool reloadAt(int index);
     void restoreLastSession() { restoreSession(); }
     void openFilesFromCommandLine(const QStringList& files, bool readOnly);
 private:
@@ -156,6 +166,9 @@ private:
     void copyDocumentNames(bool fullPaths);
     void copyBookmarkedLines(bool alsoDelete);
     void deleteLinesByBookmark(bool marked);
+    void copyMarkedText(int style);
+    void beginEndSelect(bool columnMode);
+    intptr_t beginSelect_ = -1;  // posição marcada por Início/Fim de seleção; -1 se nenhuma
     std::vector<std::string> closedPaths_;
     void setLanguage(const std::string& lexer, const std::string& label);
     std::string languageForPath(const std::string& path, std::string& label);

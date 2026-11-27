@@ -145,6 +145,7 @@ void MainWindow::watchPath(const std::string& path) {
 void MainWindow::onFileChanged(const QString& path) {
     for (auto& [editor, doc] : docs_) {
         if (QString::fromStdString(doc.path) == path) {
+            notifyPlugins(NPPN_GLOBALMODIFIED, static_cast<uintptr_t>(indexOf(editor)));
             reloadEditor(editor);
             if (QFileInfo::exists(path)) watcher_->addPath(path);
             break;

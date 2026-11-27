@@ -32,7 +32,14 @@ jobs:
       - name: Empacotar o SDK
         run: sh sdk/tools/package.sh
 
+      - name: Empacotar o Quill (.tar.gz e .deb)
+        run: |
+          cd build
+          cpack
+          mkdir -p ../dist
+          cp quill-*.tar.gz quill-*.deb ../dist/
+
       - uses: actions/upload-artifact@v4
         with:
           name: quill-sdk
-          path: dist/*.tar.gz
+          path: dist/*

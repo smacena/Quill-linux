@@ -394,6 +394,85 @@ int runSelfTest() {
         w.markAllSavedForTests();
     }
 
+    // Marcas por estilo, início e fim de seleção, mostrar tudo e mensagens de arquivo e palavra.
+    {
+        w.newDocument();
+        ScintillaEditBase* mk = w.currentEditor();
+        mk->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo bar foo baz foo"));
+        mk->send(SCI_GOTOPOS, 0, 0);
+        w.triggerAction("Mark Word with Style 1");
+        mk->send(SCI_GOTOPOS, 0, 0);
+        check(w.triggerAction("Go to Next Mark Style 1") && mk->send(SCI_GETCURRENTPOS, 0, 0) == 8,
+              "ir para a próxima marca do estilo 1");
+        check(w.triggerAction("Go to Next Mark Style 1") && mk->send(SCI_GETCURRENTPOS, 0, 0) == 16,
+              "ir para a segunda marca do estilo 1");
+        check(w.triggerAction("Go to Next Mark Style 1") && mk->send(SCI_GETCURRENTPOS, 0, 0) == 0,
+              "a próxima marca volta ao início do documento");
+        check(w.triggerAction("Go to Previous Mark Style 1") && mk->send(SCI_GETCURRENTPOS, 0, 0) == 16,
+              "ir para a marca anterior, com volta ao fim");
+        QGuiApplication::clipboard()->clear();
+        check(w.triggerAction("Copy Style 1 Text to Clipboard") && QGuiApplication::clipboard()->text() == "foo\nfoo\nfoo",
+              "copiar o texto marcado com o estilo 1");
+
+        mk->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("abcdefgh"));
+        mk->send(SCI_GOTOPOS, 2, 0);
+        w.triggerAction("Begin/End Select");
+        mk->send(SCI_GOTOPOS, 5, 0);
+        check(w.triggerAction("Begin/End Select") && mk->send(SCI_GETSELECTIONSTART, 0, 0) == 2
+              && mk->send(SCI_GETSELECTIONEND, 0, 0) == 5, "início e fim de seleção");
+        check(w.triggerAction("Show All Characters") && mk->send(SCI_GETVIEWEOL, 0, 0) == 1
+              && mk->send(SCI_GETVIEWWS, 0, 0) == SCWS_VISIBLEALWAYS, "mostrar todos os caracteres");
+        w.triggerAction("Show All Characters");
+
+        mk->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("hello world\nsecond line"));
+        mk->send(SCI_GOTOPOS, 2, 0);
+        wchar_t wbuf[64] = {0};
+        check(quill_host_send_message(nullptr, NPPM_GETCURRENTWORD, 64, reinterpret_cast<LPARAM>(wbuf)) == TRUE
+              && quill::wide_to_utf8(wbuf) == "hello", "NPPM_GETCURRENTWORD devolve a palavra sob o cursor");
+        mk->send(SCI_GOTOPOS, 14, 0);
+        wchar_t lbuf[64] = {0};
+        check(quill_host_send_message(nullptr, NPPM_GETCURRENTLINESTR, 64, reinterpret_cast<LPARAM>(lbuf)) == TRUE
+              && quill::wide_to_utf8(lbuf) == "second line", "NPPM_GETCURRENTLINESTR devolve a linha sem o fim de linha");
+        wchar_t fbuf[1024] = {0};
+        check(quill_host_send_message(nullptr, NPPM_GETNPPFULLFILEPATH, 1024, reinterpret_cast<LPARAM>(fbuf)) == TRUE
+              && quill::wide_to_utf8(fbuf) == QCoreApplication::applicationFilePath().toStdString(),
+              "NPPM_GETNPPFULLFILEPATH devolve o caminho do Quill");
+
+        writeBytes(d + "/open.txt", std::string("abre\n"));
+        const std::wstring openW = quill::utf8_to_wide((d + "/open.txt").toStdString());
+        check(quill_host_send_message(nullptr, NPPM_DOOPEN, 0, reinterpret_cast<LPARAM>(openW.c_str())) == TRUE
+              && w.documentPathAt(w.activeIndex()) == (d + "/open.txt").toStdString(),
+              "NPPM_DOOPEN abre ou ativa o arquivo");
+        check(quill_host_send_message(nullptr, NPPM_SAVEFILE, 0, reinterpret_cast<LPARAM>(openW.c_str())) == TRUE,
+              "NPPM_SAVEFILE grava um arquivo aberto");
+        check(quill_host_send_message(nullptr, NPPM_RELOADBUFFERID, w.activeIndex(), FALSE) == TRUE,
+              "NPPM_RELOADBUFFERID recarrega um documento sem alterações");
+        w.markAllSavedForTests();
+    }
+
+    // Nome e extensão do arquivo, opções fixas, cor padrão e salvar com outro nome.
+    {
+        wchar_t nb[64] = {0};
+        check(quill_host_send_message(nullptr, NPPM_GETNAMEPART, 64, reinterpret_cast<LPARAM>(nb)) == TRUE
+              && quill::wide_to_utf8(nb) == "open", "NPPM_GETNAMEPART devolve o nome sem a extensão");
+        wchar_t eb[64] = {0};
+        check(quill_host_send_message(nullptr, NPPM_GETEXTPART, 64, reinterpret_cast<LPARAM>(eb)) == TRUE
+              && quill::wide_to_utf8(eb) == ".txt", "NPPM_GETEXTPART devolve a extensão com o ponto");
+        wchar_t small[2] = {0};
+        check(quill_host_send_message(nullptr, NPPM_GETNAMEPART, 2, reinterpret_cast<LPARAM>(small)) == FALSE,
+              "NPPM_GETNAMEPART recusa um buffer pequeno demais");
+        check(quill_host_send_message(nullptr, NPPM_ISDARKMODEENABLED, 0, 0) == FALSE, "modo escuro desligado");
+        check(quill_host_send_message(nullptr, NPPM_DISABLEAUTOUPDATE, 0, 0) == TRUE, "atualização automática desativada");
+        check(quill_host_send_message(nullptr, NPPM_GETAPPDATAPLUGINSALLOWED, 0, 0) == TRUE, "plugins do usuário permitidos");
+        check(quill_host_send_message(nullptr, NPPM_GETBOOKMARKID, 0, 0) == 1, "ID do marcador (bookmark)");
+        check(quill_host_send_message(nullptr, NPPM_GETEDITORDEFAULTBACKGROUNDCOLOR, 0, 0)
+              == w.currentEditor()->send(SCI_STYLEGETBACK, STYLE_DEFAULT, 0), "cor de fundo padrão do editor");
+        const std::wstring savedW = quill::utf8_to_wide((d + "/saved.txt").toStdString());
+        check(quill_host_send_message(nullptr, NPPM_SAVECURRENTFILEAS, FALSE, reinterpret_cast<LPARAM>(savedW.c_str())) == TRUE
+              && QFile::exists(d + "/saved.txt"), "NPPM_SAVECURRENTFILEAS grava em outro caminho");
+        w.markAllSavedForTests();
+    }
+
     // Menus Arquivo, Editar e Janela (extras).
     w.markAllSavedForTests();
     w.closeAll();

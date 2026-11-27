@@ -19,14 +19,14 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 
 ## 0. Identidade e distribuição
 
-- [ ] Nome **Quill** e ícone do Quill (copiar o arquivo do ícone atual) em PNG nos tamanhos padrão e em SVG, se houver
-- [ ] Arquivo `.desktop` com nome, ícone, categoria `TextEditor` e tipos MIME
-- [ ] Associação dos tipos de texto e código (`text/plain`, `text/x-*`, `application/xml`, `application/json`, `text/markdown`) [A]
-- [ ] Comando `quill` no `PATH`
+- [x] Nome **Quill** e ícone do Quill (copiar o arquivo do ícone atual) em PNG nos tamanhos padrão e em SVG, se houver
+- [x] Arquivo `.desktop` com nome, ícone, categoria `TextEditor` e tipos MIME
+- [x] Associação dos tipos de texto e código (`text/plain`, `text/x-*`, `application/xml`, `application/json`, `text/markdown`) [A]
+- [x] Comando `quill` no `PATH`
 - [ ] Release separado, com tag `linux-vX.Y.Z` e workflow próprio
 - [ ] Pacote AppImage
-- [ ] Pacote `.tar.gz` (decidido: instalação universal)
-- [ ] Pacote `.deb` (decidido)
+- [x] Pacote `.tar.gz` (decidido: instalação universal)
+- [x] Pacote `.deb` (decidido)
 - [ ] Dados do usuário em `~/.config/quill` e `~/.local/share/quill` (XDG) [A]
 - [ ] Verificação de nova versão nas GitHub Releases (equivale a `IDM_UPDATE`) [A]
 - [ ] Desinstalação sem deixar resíduos
@@ -41,7 +41,7 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [x] **Expressões regulares**: Boost.Regex, o mesmo motor do Notepad++ (`boostregex/`). Validar com `PowerEditor/installer/filesForTesting/regexGlobalTest.xml`
 - [~] **Hashes**: MD5, SHA-1, SHA-2, SHA-512, HMAC, CRC16 (`PowerEditor/src/MISC/md5`, `sha1`, `sha2`, `sha512`, `hmac`, `crc16`) (MD5, SHA-1, SHA-256, SHA-512 pelo Qt; CRC16 e HMAC pendentes)
 - [ ] **Threads** para busca em arquivos, FTP e Exec, sem travar a interface
-- [ ] **Monitoramento de arquivos** com inotify (no Windows, `ReadDirectoryChanges`) [A]
+- [x] **Monitoramento de arquivos** com inotify (no Windows, `ReadDirectoryChanges`) [A] (QFileSystemWatcher usa inotify no Linux)
 - [~] **Tema escuro** que segue o sistema (no Windows, `PowerEditor/src/DarkMode` e `NppDarkMode.cpp`) [A]
 - [~] **Escala de tela (DPI)**, tratada pelo toolkit [A] (tratada pelo Qt; não testada)
 - [ ] **Arquivos grandes** sem travar a interface (ver seção 7)
@@ -84,8 +84,8 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ### 2.2 Editar (99)
 
-- [ ] `IDM_EDIT_BEGINENDSELECT`
-- [ ] `IDM_EDIT_BEGINENDSELECT_COLUMNMODE`
+- [x] `IDM_EDIT_BEGINENDSELECT`
+- [x] `IDM_EDIT_BEGINENDSELECT_COLUMNMODE`
 - [~] `IDM_EDIT_BLANKLINEABOVECURRENT`
 - [x] `IDM_EDIT_BLANKLINEBELOWCURRENT`
 - [ ] `IDM_EDIT_BLOCK_COMMENT`
@@ -186,7 +186,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ### 2.3 Pesquisar (65)
 
-- [ ] `IDM_SEARCH_ALLSTYLESTOCLIP`
+- [x] `IDM_SEARCH_ALLSTYLESTOCLIP` (texto de todos os estilos, uma faixa por linha)
 - [ ] `IDM_SEARCH_CHANGED_NEXT`
 - [ ] `IDM_SEARCH_CHANGED_PREV`
 - [x] `IDM_SEARCH_CLEARALLMARKS`
@@ -202,17 +202,17 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_SEARCH_FINDINFILES`
 - [x] `IDM_SEARCH_FINDNEXT`
 - [x] `IDM_SEARCH_FINDPREV`
-- [ ] `IDM_SEARCH_GONEXTMARKER1`
-- [ ] `IDM_SEARCH_GONEXTMARKER2`
-- [ ] `IDM_SEARCH_GONEXTMARKER3`
-- [ ] `IDM_SEARCH_GONEXTMARKER4`
-- [ ] `IDM_SEARCH_GONEXTMARKER5`
+- [x] `IDM_SEARCH_GONEXTMARKER1` (estilos 1 a 5; sem marcas de padrão)
+- [x] `IDM_SEARCH_GONEXTMARKER2`
+- [x] `IDM_SEARCH_GONEXTMARKER3`
+- [x] `IDM_SEARCH_GONEXTMARKER4`
+- [x] `IDM_SEARCH_GONEXTMARKER5`
 - [ ] `IDM_SEARCH_GONEXTMARKER_DEF`
-- [ ] `IDM_SEARCH_GOPREVMARKER1`
-- [ ] `IDM_SEARCH_GOPREVMARKER2`
-- [ ] `IDM_SEARCH_GOPREVMARKER3`
-- [ ] `IDM_SEARCH_GOPREVMARKER4`
-- [ ] `IDM_SEARCH_GOPREVMARKER5`
+- [x] `IDM_SEARCH_GOPREVMARKER1`
+- [x] `IDM_SEARCH_GOPREVMARKER2`
+- [x] `IDM_SEARCH_GOPREVMARKER3`
+- [x] `IDM_SEARCH_GOPREVMARKER4`
+- [x] `IDM_SEARCH_GOPREVMARKER5`
 - [ ] `IDM_SEARCH_GOPREVMARKER_DEF`
 - [x] `IDM_SEARCH_GOTOLINE`
 - [x] `IDM_SEARCH_GOTOMATCHINGBRACE`
@@ -238,11 +238,11 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_SEARCH_SELECTMATCHINGBRACES`
 - [x] `IDM_SEARCH_SETANDFINDNEXT`
 - [x] `IDM_SEARCH_SETANDFINDPREV`
-- [ ] `IDM_SEARCH_STYLE1TOCLIP`
-- [ ] `IDM_SEARCH_STYLE2TOCLIP`
-- [ ] `IDM_SEARCH_STYLE3TOCLIP`
-- [ ] `IDM_SEARCH_STYLE4TOCLIP`
-- [ ] `IDM_SEARCH_STYLE5TOCLIP`
+- [x] `IDM_SEARCH_STYLE1TOCLIP`
+- [x] `IDM_SEARCH_STYLE2TOCLIP`
+- [x] `IDM_SEARCH_STYLE3TOCLIP`
+- [x] `IDM_SEARCH_STYLE4TOCLIP`
+- [x] `IDM_SEARCH_STYLE5TOCLIP`
 - [x] `IDM_SEARCH_TOGGLE_BOOKMARK`
 - [x] `IDM_SEARCH_UNMARKALLEXT1`
 - [x] `IDM_SEARCH_UNMARKALLEXT2`
@@ -254,7 +254,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ### 2.4 Exibir (107)
 
-- [ ] `IDM_VIEW_ALL_CHARACTERS`
+- [x] `IDM_VIEW_ALL_CHARACTERS`
 - [x] `IDM_VIEW_ALWAYSONTOP`
 - [x] `IDM_VIEW_CURLINE_HILITING`
 - [x] `IDM_VIEW_DISTRACTIONFREE`
@@ -1022,7 +1022,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_DARKMODESUBCLASSANDTHEME`
 - [ ] `NPPM_DECODESCI`
 - [ ] `NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED`
-- [ ] `NPPM_DISABLEAUTOUPDATE`
+- [x] `NPPM_DISABLEAUTOUPDATE`
 - [ ] `NPPM_DMMGETPLUGINHWNDBYNAME`
 - [ ] `NPPM_DMMHIDE`
 - [ ] `NPPM_DMMREGASDCKDLG`
@@ -1031,10 +1031,10 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_DMMVIEWOTHERTAB`
 - [ ] `NPPM_DOCLISTDISABLEEXTCOLUMN`
 - [ ] `NPPM_DOCLISTDISABLEPATHCOLUMN`
-- [ ] `NPPM_DOOPEN`
+- [x] `NPPM_DOOPEN`
 - [ ] `NPPM_ENCODESCI`
-- [ ] `NPPM_GETAPPDATAPLUGINSALLOWED`
-- [ ] `NPPM_GETBOOKMARKID`
+- [x] `NPPM_GETAPPDATAPLUGINSALLOWED`
+- [~] `NPPM_GETBOOKMARKID` (ID 1, o marcador usado pelo Quill)
 - [~] `NPPM_GETBUFFERENCODING` (ID do buffer = índice da aba; UniMode 0/1/4/6/7 e 2/3)
 - [~] `NPPM_GETBUFFERFORMAT` (ID do buffer = índice da aba)
 - [~] `NPPM_GETBUFFERIDFROMPOS` (só a visão principal)
@@ -1046,19 +1046,19 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_GETCURRENTDOCINDEX`
 - [~] `NPPM_GETCURRENTLANGTYPE` (sempre texto puro até o F4)
 - [x] `NPPM_GETCURRENTLINE`
-- [ ] `NPPM_GETCURRENTLINESTR`
+- [x] `NPPM_GETCURRENTLINESTR`
 - [ ] `NPPM_GETCURRENTMACROSTATUS`
 - [~] `NPPM_GETCURRENTNATIVELANGENCODING`
 - [x] `NPPM_GETCURRENTSCINTILLA` (suportada no host de teste do SDK)
 - [~] `NPPM_GETCURRENTVIEW` (só a visão principal)
-- [ ] `NPPM_GETCURRENTWORD`
+- [x] `NPPM_GETCURRENTWORD`
 - [ ] `NPPM_GETDARKMODECOLORS`
-- [ ] `NPPM_GETEDITORDEFAULTBACKGROUNDCOLOR`
-- [ ] `NPPM_GETEDITORDEFAULTFOREGROUNDCOLOR`
+- [x] `NPPM_GETEDITORDEFAULTBACKGROUNDCOLOR`
+- [x] `NPPM_GETEDITORDEFAULTFOREGROUNDCOLOR`
 - [ ] `NPPM_GETENABLETHEMETEXTUREFUNC`
 - [ ] `NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED`
 - [ ] `NPPM_GETEXTERNALLEXERAUTOINDENTMODE`
-- [ ] `NPPM_GETEXTPART`
+- [x] `NPPM_GETEXTPART`
 - [x] `NPPM_GETFILENAME`
 - [ ] `NPPM_GETFILENAMEATCURSOR`
 - [x] `NPPM_GETFULLCURRENTPATH`
@@ -1067,19 +1067,19 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_GETLANGUAGENAME`
 - [ ] `NPPM_GETLINENUMBERWIDTHMODE`
 - [ ] `NPPM_GETMENUHANDLE`
-- [ ] `NPPM_GETNAMEPART`
+- [x] `NPPM_GETNAMEPART`
 - [ ] `NPPM_GETNATIVELANGFILENAME`
 - [x] `NPPM_GETNBOPENFILES`
 - [ ] `NPPM_GETNBSESSIONFILES`
 - [~] `NPPM_GETNBUSERLANG`
 - [~] `NPPM_GETNPPDIRECTORY` (pasta de configuração do Quill)
-- [ ] `NPPM_GETNPPFULLFILEPATH`
-- [ ] `NPPM_GETNPPSETTINGSDIRPATH`
+- [x] `NPPM_GETNPPFULLFILEPATH`
+- [x] `NPPM_GETNPPSETTINGSDIRPATH`
 - [~] `NPPM_GETNPPVERSION` (devolve a versão da API do Quill, não a do Notepad++)
 - [ ] `NPPM_GETOPENFILENAMESPRIMARY_DEPRECATED`
 - [ ] `NPPM_GETOPENFILENAMESSECOND_DEPRECATED`
 - [ ] `NPPM_GETOPENFILENAMES_DEPRECATED`
-- [ ] `NPPM_GETPLUGINHOMEPATH`
+- [x] `NPPM_GETPLUGINHOMEPATH`
 - [x] `NPPM_GETPLUGINSCONFIGDIR`
 - [~] `NPPM_GETPOSFROMBUFFERID` (só a visão principal)
 - [ ] `NPPM_GETSESSIONFILES`
@@ -1095,7 +1095,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_HIDETABBAR`
 - [ ] `NPPM_HIDETOOLBAR`
 - [ ] `NPPM_ISAUTOINDENTON`
-- [ ] `NPPM_ISDARKMODEENABLED`
+- [x] `NPPM_ISDARKMODEENABLED`
 - [ ] `NPPM_ISDOCLISTSHOWN`
 - [~] `NPPM_ISMENUHIDDEN`
 - [x] `NPPM_ISSTATUSBARHIDDEN`
@@ -1107,14 +1107,14 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_MENUCOMMAND`
 - [ ] `NPPM_MODELESSDIALOG`
 - [ ] `NPPM_MSGTOPLUGIN`
-- [ ] `NPPM_RELOADBUFFERID`
+- [~] `NPPM_RELOADBUFFERID` (só recarrega documento sem alterações; sem diálogo)
 - [~] `NPPM_RELOADFILE`
 - [ ] `NPPM_REMOVESHORTCUTBYCMDID`
 - [~] `NPPM_SAVEALLFILES`
 - [x] `NPPM_SAVECURRENTFILE`
-- [ ] `NPPM_SAVECURRENTFILEAS`
+- [x] `NPPM_SAVECURRENTFILEAS`
 - [ ] `NPPM_SAVECURRENTSESSION`
-- [ ] `NPPM_SAVEFILE`
+- [x] `NPPM_SAVEFILE`
 - [ ] `NPPM_SAVESESSION`
 - [~] `NPPM_SETBUFFERENCODING` (só em documento novo e sem alterações; ID do buffer = índice da aba)
 - [~] `NPPM_SETBUFFERFORMAT` (converte o texto; ID do buffer = índice da aba)
@@ -1142,21 +1142,21 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPN_DOCORDERCHANGED`
 - [ ] `NPPN_EXTERNALLEXERBUFFER`
 - [x] `NPPN_FILEBEFORECLOSE`
-- [ ] `NPPN_FILEBEFOREDELETE`
+- [~] `NPPN_FILEBEFOREDELETE` (sem teste automático: depende de diálogo ou do sistema de arquivos)
 - [x] `NPPN_FILEBEFORELOAD`
 - [x] `NPPN_FILEBEFOREOPEN`
-- [ ] `NPPN_FILEBEFORERENAME`
+- [~] `NPPN_FILEBEFORERENAME` (sem teste automático: depende de diálogo ou do sistema de arquivos)
 - [x] `NPPN_FILEBEFORESAVE`
 - [~] `NPPN_FILECLOSED`
-- [ ] `NPPN_FILEDELETED`
-- [ ] `NPPN_FILEDELETEFAILED`
-- [ ] `NPPN_FILELOADFAILED`
+- [~] `NPPN_FILEDELETED` (sem teste automático: depende de diálogo ou do sistema de arquivos)
+- [~] `NPPN_FILEDELETEFAILED` (sem teste automático: depende de diálogo ou do sistema de arquivos)
+- [~] `NPPN_FILELOADFAILED` (sem teste automático: depende de diálogo ou do sistema de arquivos)
 - [~] `NPPN_FILEOPENED`
-- [ ] `NPPN_FILERENAMECANCEL`
-- [ ] `NPPN_FILERENAMED`
+- [~] `NPPN_FILERENAMECANCEL` (sem teste automático: depende de diálogo ou do sistema de arquivos)
+- [~] `NPPN_FILERENAMED` (sem teste automático: depende de diálogo ou do sistema de arquivos)
 - [~] `NPPN_FILESAVED`
 - [ ] `NPPN_FIRST`
-- [ ] `NPPN_GLOBALMODIFIED`
+- [~] `NPPN_GLOBALMODIFIED` (sem teste automático: depende de diálogo ou do sistema de arquivos)
 - [~] `NPPN_LANGCHANGED` (ID do buffer = índice da aba)
 - [ ] `NPPN_NATIVELANGCHANGED`
 - [~] `NPPN_READONLYCHANGED` (só ao alternar o documento atual)
@@ -1338,19 +1338,19 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 
 ## 17. Integração com o sistema
 
-- [ ] Item no menu de contexto do gerenciador de arquivos (ação do desktop) [A] (decidido: fazer)
-- [ ] Associação de tipos de arquivo pelo sistema: arquivo `.desktop` e tipos MIME [A] (decidido)
+- [x] Item no menu de contexto do gerenciador de arquivos (ação do desktop) [A] (decidido: fazer) (ação do desktop "Nova janela")
+- [x] Associação de tipos de arquivo pelo sistema: arquivo `.desktop` e tipos MIME [A] (decidido)
 - [n/a] Substituir o Bloco de Notas (decidido: fora do escopo)
-- [ ] Abrir a pasta do arquivo no gerenciador de arquivos (equivalente ao Explorer, comandos da seção 2) [A]
+- [x] Abrir a pasta do arquivo no gerenciador de arquivos (equivalente ao Explorer, comandos da seção 2) [A]
 - [ ] Abrir o arquivo no navegador (itens de navegador da seção 2) [A]
 - [ ] Impressão, com diálogo do sistema e cabeçalho e rodapé (`ScintillaComponent/Printer.cpp`) [A]
-- [ ] Executar comandos externos e abrir arquivos pelo sistema (`ShellExecute`) [A]
+- [x] Executar comandos externos e abrir arquivos pelo sistema (`ShellExecute`) [A]
 - [ ] Notificações do sistema [A]
 
 
 ## 18. Ferramentas
 
-- [ ] MD5 de texto (`IDD_MD5FROMTEXT_DLG`) e de arquivos (`IDD_MD5FROMFILES_DLG`)
+- [~] MD5 de texto (`IDD_MD5FROMTEXT_DLG`) e de arquivos (`IDD_MD5FROMFILES_DLG`) (texto testado; arquivos não)
 - [ ] SHA-1, SHA-2 e SHA-512: confirmar quais comandos existem em 2.8 e se têm diálogo próprio
 - [ ] Caixa de valor (`IDD_VALUE_DLG`)
 - [ ] Caixa de botões para escolhas (`IDD_BUTTON_DLG`)
@@ -1376,16 +1376,16 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 Ordem sugerida. Cada fase termina com commit, CI verde e esta lista atualizada.
 
 - [x] **F0, infraestrutura** (CI verde em Ubuntu 22.04): CMake com `elseif(UNIX AND NOT APPLE)`, `build-linux.sh`, CI Linux, Qt 6, Boost.Regex, Scintilla e Lexilla da versão de referência, CI em Ubuntu 22.04
-- [ ] **F1, casca**: janela, abas, editor, abrir, salvar e barra de status
-- [ ] **F2, menus**: os 520 comandos da seção 2, em lotes: Arquivo, Editar, Pesquisar, Exibir, Formatar, Linguagem, Configurações, Ferramentas, Macro, Executar, Janela, Ajuda
-- [ ] **F3, pesquisa e codificação**: seções 9 e 11
-- [ ] **F4, linguagens e estilos**: seções 10 e 10a, com compatibilidade de XML (seção 14)
+- [x] **F1, casca**: janela, abas, editor, abrir, salvar e barra de status
+- [~] **F2, menus**: os 520 comandos da seção 2, em lotes: Arquivo, Editar, Pesquisar, Exibir, Formatar, Linguagem, Configurações, Ferramentas, Macro, Executar, Janela, Ajuda
+- [~] **F3, pesquisa e codificação**: seções 9 e 11
+- [~] **F4, linguagens e estilos**: seções 10 e 10a, com compatibilidade de XML (seção 14)
 - [ ] **F5, preferências e sessão**: seções 5, 7 e 14
 - [ ] **F6, painéis**: seções 3, 4 e 6
-- [ ] **F7, plugins**: host da API `NPPM_`/`NPPN_` (seção 12) e port dos plugins recomendados
-- [ ] **F8, integração e instalação**: seções 16 e 17
+- [~] **F7, plugins**: host da API `NPPM_`/`NPPN_` (seção 12) e port dos plugins recomendados
+- [~] **F8, integração e instalação**: seções 16 e 17
 - [ ] **F9, localização e testes**: seções 15 e 19
-- [ ] **F10, release Linux**: tag `linux-vX.Y.Z`, AppImage, `.deb` e `.tar.gz`
+- [~] **F10, release Linux**: tag `linux-vX.Y.Z`, AppImage, `.deb` e `.tar.gz`
 
 
 ## 21. Decisões sobre os itens do Windows

@@ -3,8 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "FindOps.h"
 
+#include <algorithm>
 #include <cstring>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "ScintillaEditBase.h"
 
@@ -409,6 +412,84 @@ void markWordWithStyle(ScintillaEditBase* e, int style) {
     opts.text = selectedText(e);
     opts.wholeWord = true;
     markAll(e, opts, style);
+}
+
+namespace {
+
+// Indicador de cada estilo de marcação (1 a 5). Coincide com markAll.
+int styleIndicator(int style) { return 7 + style; }
+
+// Início da próxima faixa marcada a partir de `from`, ou -1.
+intptr_t nextMarkedStart(ScintillaEditBase* e, int indicator, intptr_t from) {
+    const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
+    intptr_t p = from;
+    while (p < length) {
+        if (e->send(SCI_INDICATORVALUEAT, static_cast<uintptr_t>(indicator), p) != 0) return p;
+        const intptr_t next = e->send(SCI_INDICATOREND, static_cast<uintptr_t>(indicator), p);
+        if (next <= p) return -1;
+        p = next;
+    }
+    return -1;
+}
+
+// Início da faixa marcada que contém `p`, ou a anterior a ele. -1 se não há.
+intptr_t prevMarkedStart(ScintillaEditBase* e, int indicator, intptr_t p) {
+    while (p >= 0) {
+        const intptr_t start = e->send(SCI_INDICATORSTART, static_cast<uintptr_t>(indicator), p);
+        if (e->send(SCI_INDICATORVALUEAT, static_cast<uintptr_t>(indicator), p) != 0) return start;
+        if (start <= 0) return -1;
+        p = start - 1;
+    }
+    return -1;
+}
+
+}  // namespace
+
+bool gotoMark(ScintillaEditBase* e, int style, bool next) {
+    const int ind = styleIndicator(style);
+    const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
+    const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
+    const bool inMark = e->send(SCI_INDICATORVALUEAT, static_cast<uintptr_t>(ind), caret) != 0;
+    intptr_t target = -1;
+    if (next) {
+        const intptr_t from = inMark ? e->send(SCI_INDICATOREND, static_cast<uintptr_t>(ind), caret) : caret + 1;
+        target = nextMarkedStart(e, ind, from);
+        if (target < 0) target = nextMarkedStart(e, ind, 0);  // volta ao início
+    } else {
+        const intptr_t from = inMark ? e->send(SCI_INDICATORSTART, static_cast<uintptr_t>(ind), caret) - 1 : caret - 1;
+        target = prevMarkedStart(e, ind, from);
+        if (target < 0) target = prevMarkedStart(e, ind, length - 1);  // volta ao fim
+    }
+    if (target < 0) return false;
+    e->send(SCI_GOTOPOS, static_cast<uintptr_t>(target), 0);
+    return true;
+}
+
+std::string markedText(ScintillaEditBase* e, int style) {
+    const std::string text = bookmarkDocText(e);
+    const int first = style == 0 ? 1 : style;  // 0: todos os estilos
+    const int last = style == 0 ? 5 : style;
+    std::vector<std::pair<intptr_t, intptr_t>> runs;
+    for (int s = first; s <= last; ++s) {
+        const int ind = styleIndicator(s);
+        intptr_t p = 0;
+        for (intptr_t start = nextMarkedStart(e, ind, p); start >= 0; start = nextMarkedStart(e, ind, p)) {
+            const intptr_t end = e->send(SCI_INDICATOREND, static_cast<uintptr_t>(ind), start);
+            if (end <= start) break;
+            runs.emplace_back(start, end);
+            p = end;
+        }
+    }
+    std::sort(runs.begin(), runs.end());
+    std::string out;
+    intptr_t covered = 0;  // fim do último trecho copiado
+    for (const auto& r : runs) {
+        if (r.first < covered) continue;  // estilos sobrepostos: copia uma vez
+        if (!out.empty()) out += '\n';
+        out.append(text, static_cast<size_t>(r.first), static_cast<size_t>(r.second - r.first));
+        covered = r.second;
+    }
+    return out;
 }
 
 }  // namespace FindOps
