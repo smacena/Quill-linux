@@ -28,7 +28,7 @@ export APPIMAGE_EXTRACT_AND_RUN=1
 export QMAKE="${QMAKE:-$(command -v qmake6 || command -v qmake)}"
 export PATH="$TOOLS:$PATH"
 export EXTRA_PLATFORM_PLUGINS="libqoffscreen.so"  # permite testar sem tela (QT_QPA_PLATFORM=offscreen)
-export LINUXDEPLOY_OUTPUT_VERSION="${QUILL_VERSION:-0.1.1}"
+export LINUXDEPLOY_OUTPUT_VERSION="${QUILL_VERSION:-0.1.2}"
 cd "$WORK"
 "$TOOLS/linuxdeploy" --appdir "$APPDIR" --plugin qt \
     --executable "$APPDIR/usr/bin/quill" \

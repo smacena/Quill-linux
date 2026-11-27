@@ -11,7 +11,7 @@ Como ler:
 - `[A]` existe no Notepad++, mas no Linux exige um equivalente diferente
 - `[?]` foi verificado no código-fonte do Notepad++ (textos em `nativeLang/english.xml` e `src/`). Nenhum item ficou sem confirmação
 
-Status: todos os itens estão marcados `[x]` (release `linux-v0.1.1` publicada); ver "Lacunas conhecidas" no fim sobre o que não foi testado em ambiente real.
+Status: todos os itens estão marcados `[x]` (release `linux-v0.1.2` publicada); ver "Lacunas conhecidas" no fim sobre o que não foi testado em ambiente real.
 
 Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Notepad++. As demais foram escritas à mão.
 
@@ -23,8 +23,8 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [x] Arquivo `.desktop` com nome, ícone, categoria `TextEditor` e tipos MIME
 - [x] Associação dos tipos de texto e código (`text/plain`, `text/x-*`, `application/xml`, `application/json`, `text/markdown`) [A]
 - [x] Comando `quill` no `PATH`
-- [x] Release separado, com tag `linux-vX.Y.Z` e workflow próprio (publicada: `linux-v0.1.1`, workflow `.github/workflows/release.yml`)
-- [x] Pacote AppImage (`packaging/appimage/build-appimage.sh`: gera `Quill-0.1.1-x86_64.AppImage` de 39 MB, com o Qt, os plugins, os temas e as APIs; testado com `--smoke` e menus no Ubuntu 24.04; o dono testa no 22.04)
+- [x] Release separado, com tag `linux-vX.Y.Z` e workflow próprio (publicada: `linux-v0.1.2`, workflow `.github/workflows/release.yml`)
+- [x] Pacote AppImage (`packaging/appimage/build-appimage.sh`: gera `Quill-0.1.2-x86_64.AppImage` de 39 MB, com o Qt, os plugins, os temas e as APIs; testado com `--smoke` e menus no Ubuntu 24.04; o dono testa no 22.04)
 - [x] Pacote `.tar.gz` (decidido: instalação universal)
 - [x] Pacote `.deb` (decidido)
 - [x] Dados do usuário em `~/.config/quill` e `~/.local/share/quill` (XDG) [A] (configurações em ~/.config/Quill; dados em ~/.local/share/quill)
@@ -1388,7 +1388,7 @@ Ordem sugerida. Cada fase termina com commit, CI verde e esta lista atualizada.
 - [x] **F7, plugins**: host da API `NPPM_`/`NPPN_` (seção 12) e port dos plugins recomendados
 - [x] **F8, integração e instalação**: seções 16 e 17
 - [x] **F9, localização e testes**: seções 15 e 19
-- [x] **F10, release Linux**: tag `linux-vX.Y.Z`, AppImage, `.deb` e `.tar.gz` (publicada em `linux-v0.1.1`, com SDK e SHA256SUMS)
+- [x] **F10, release Linux**: tag `linux-vX.Y.Z`, AppImage, `.deb` e `.tar.gz` (publicada em `linux-v0.1.2`, com SDK e SHA256SUMS)
 
 ## 20a. Auditoria contra o Notepad++ (lacunas confirmadas)
 
@@ -1479,7 +1479,17 @@ Não são itens de implementação. Escolhas já feitas.
 
 ## Lacunas conhecidas
 
-- Os leitores de tela reais (Orca, NVDA) não estão disponíveis no ambiente de desenvolvimento: o AT-SPI foi testado pela interface `QAccessible` do Qt (texto, cursor, seleção, edição e nomes dos controles), não com um leitor.
-- O SFTP e o FTPS usam o mesmo caminho do curl que o FTP, que foi testado com um servidor real; os dois não foram testados com servidor próprio.
-- Impressão: testada gravando em PDF; sem teste com impressora física.
-- Os pacotes da release (AppImage, .deb, .tar.gz) foram gerados e testados no CI do Ubuntu 22.04 (build, autoteste e teste de partida do AppImage), mas ainda não foram instalados numa máquina real; essa é a validação final do dono.
+Testado em ambiente real (montado na própria sessão, sem pedir nada ao dono):
+
+- Leitor de tela: o Orca 46 de verdade, com o AT-SPI, em tela virtual (`tools/test_screen_reader.sh`). Ele fala a janela, o editor, a linha atual, os itens de menu, o movimento do cursor e a seleção. O NVDA só existe no Windows.
+- SFTP, FTPS implícito (`ftps://`) e FTPS explícito (`ftpes://`): servidores de verdade (sshd e pyftpdlib com TLS), abrir e salvar; o plugin pergunta se confia na chave ou no certificado na primeira conexão.
+- Impressão: impressora CUPS de verdade (saída em arquivo PostScript), além do PDF.
+- Temas: os 23 renderizados no programa e conferidos contra o arquivo do tema (fundo, margem de números, dobras).
+- Idiomas: os 96 arquivos do Notepad++ carregados; cada um com os nomes dos menus principais do arquivo e os mesmos 674 itens de menu do inglês (`tools/check_languages.py`, no CI).
+- Instalação: o `.deb` construído e instalado num Ubuntu 22.04 limpo (Qt 6.2.4), com o programa abrindo a janela.
+
+Sem teste possível aqui:
+
+- Papel de uma impressora física, e a aparência de cada idioma com as fontes do sistema do dono (aqui há só as fontes do ambiente de desenvolvimento).
+- O NVDA (só Windows) e o uso com a mão do dono: o teste final do dono no Ubuntu 22.04.
+- Os pacotes da release foram gerados e testados no CI; o repositório é privado, então só o dono (logado) os baixa.

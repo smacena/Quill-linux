@@ -152,6 +152,12 @@ MainWindow::MainWindow(QWidget* parent)
         syncDocumentMap();
         syncOtherView();
         if (index >= 0) notifyPlugins(NPPN_BUFFERACTIVATED, static_cast<uintptr_t>(index));
+        // Como o Notepad++: trocar de aba (ou abrir) leva o teclado ao texto, para digitar e para o leitor de tela falar.
+        // O foco só é movido quando está na barra de abas ou em outro editor, nunca de um painel, de uma caixa de busca ou de um diálogo.
+        if (ScintillaEditBase* e = qobject_cast<ScintillaEditBase*>(tabs_->widget(index))) {
+            QWidget* focused = QApplication::focusWidget();
+            if (!focused || focused == tabs_->tabBar() || qobject_cast<ScintillaEditBase*>(focused)) e->setFocus();
+        }
     });
     connect(tabs_->tabBar(), &QTabBar::tabMoved, this, [this](int, int) { notifyPlugins(NPPN_DOCORDERCHANGED); });
     tabs_->tabBar()->installEventFilter(this);
