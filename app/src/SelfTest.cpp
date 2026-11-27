@@ -1184,6 +1184,26 @@ int runSelfTest() {
         if (dm) dm->hide();
     }
 
+    // Associação de extensão a linguagem (Preferências > Linguagem) e NPPM_SAVECURRENTSESSION.
+    {
+        writeBytes(d + "/referencia.cpp", "int a;\n");
+        check(w.openFile(d + "/referencia.cpp"), "abrir arquivo de referência C++");
+        const intptr_t cppLexer = w.currentEditor()->send(SCI_GETLEXER, 0, 0);
+        w.closeTab(w.tabCount() - 1);
+        QSettings assoc(QStringLiteral("Quill"), QStringLiteral("Quill"));
+        assoc.setValue(QStringLiteral("langAssoc/zzq"), QStringLiteral("cpp"));
+        writeBytes(d + "/notas.zzq", "int a;\n");
+        check(w.openFile(d + "/notas.zzq") && w.currentEditor()->send(SCI_GETLEXER, 0, 0) == cppLexer,
+              "extensão associada abre com a linguagem escolhida");
+        w.closeTab(w.tabCount() - 1);
+        assoc.remove(QStringLiteral("langAssoc"));
+
+        const QByteArray sessionPath = (d + "/sessao-plugin.txt").toUtf8();
+        check(quill_host_send_message(nullptr, NPPM_SAVECURRENTSESSION, 0,
+                                      reinterpret_cast<intptr_t>(sessionPath.constData())) != 0,
+              "NPPM_SAVECURRENTSESSION grava a sessão atual");
+    }
+
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;
 }

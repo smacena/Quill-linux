@@ -121,7 +121,7 @@ Return FALSE on failure, TRUE on success
 
 ### `NPPM_SAVECURRENTSESSION`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `wchar_t* NPPM_SAVECURRENTSESSION(0, wchar_t* sessionFileName)`
 
 Saves the current opened files in Notepad++ as a group of files (session) as an xml file.

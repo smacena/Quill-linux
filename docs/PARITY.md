@@ -44,7 +44,7 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [x] **Monitoramento de arquivos** com inotify (no Windows, `ReadDirectoryChanges`) [A] (QFileSystemWatcher usa inotify no Linux)
 - [~] **Tema escuro** que segue o sistema (no Windows, `PowerEditor/src/DarkMode` e `NppDarkMode.cpp`) [A]
 - [~] **Escala de tela (DPI)**, tratada pelo toolkit [A] (tratada pelo Qt; não testada)
-- [ ] **Arquivos grandes** sem travar a interface (ver seção 7)
+- [~] **Arquivos grandes** sem travar a interface (ver seção 7)
 - [ ] **Localização** por XML (seção 15)
 
 
@@ -690,7 +690,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] **Edição**: `IDD_PREFERENCE_SUB_EDITING` e `IDD_PREFERENCE_SUB_EDITING2`
 - [~] **Realce**: `IDD_PREFERENCE_SUB_HIGHLIGHTING`
 - [~] **Indentação**: `IDD_PREFERENCE_SUB_INDENTATION`
-- [ ] **Linguagem**: `IDD_PREFERENCE_SUB_LANGUAGE`, associação de extensões e padrão por linguagem
+- [~] **Linguagem**: `IDD_PREFERENCE_SUB_LANGUAGE`, associação de extensões e padrão por linguagem
 - [~] **Diversos**: `IDD_PREFERENCE_SUB_MISC`
 - [ ] **Multi-instância**: `IDD_PREFERENCE_SUB_MULTIINSTANCE`
 - [~] **Novo documento**: `IDD_PREFERENCE_SUB_NEWDOCUMENT` (codificação, fim de linha, linguagem)
@@ -719,7 +719,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [x] **Navegador de arquivos** da pasta, como espaço de trabalho (`WinControls/FileBrowser`) [A]
 - [~] **Histórico da área de transferência** (`WinControls/ClipboardHistory`)
 - [~] **Painel de caracteres ANSI** (`WinControls/AnsiCharPanel`)
-- [ ] **Localizar caracteres em intervalo** (`WinControls/FindCharsInRange`)
+- [x] **Localizar caracteres em intervalo** (`WinControls/FindCharsInRange`)
 - [~] **Lista de tarefas**, com marcadores como TODO e FIXME (`WinControls/TaskList`)
 - [~] **Resultados de Localizar em arquivos**, em painel com navegação
 - [~] **Monitorar arquivo** (equivale a `tail -f`, `-monitor`)
@@ -738,7 +738,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [ ] Mover pasta (`-moveFolder`)
 - [ ] Aviso ao abrir caminho de rede (`IDD_NETWORKPATHWARNINGBOX`) [A]
 - [~] Arrastar e soltar arquivos na janela para abrir
-- [ ] Arquivos grandes: carregamento com ajustes de desempenho (`IDD_PREFERENCE_SUB_PERFORMANCE`, `-loadingTime`, `-qSpeed`)
+- [~] Arquivos grandes: carregamento com ajustes de desempenho (`IDD_PREFERENCE_SUB_PERFORMANCE`, `-loadingTime`, `-qSpeed`)
 - [x] Criar pasta ao salvar (`IDD_CREATE_DIRECTORY`)
 - [ ] Caminho e nome do arquivo em `IDD_FILERELOCALIZER_DIALOG` (localizar arquivo movido)
 - [~] Aviso de salvar tudo e de salvar ou não (`IDD_DOSAVEALLBOX`, `IDD_DOSAVEORNOTBOX`)
@@ -1113,7 +1113,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_SAVEALLFILES`
 - [x] `NPPM_SAVECURRENTFILE`
 - [x] `NPPM_SAVECURRENTFILEAS`
-- [ ] `NPPM_SAVECURRENTSESSION`
+- [~] `NPPM_SAVECURRENTSESSION` (grava a lista de caminhos em texto, não o XML do Notepad++)
 - [x] `NPPM_SAVEFILE`
 - [ ] `NPPM_SAVESESSION`
 - [~] `NPPM_SETBUFFERENCODING` (só em documento novo e sem alterações; ID do buffer = índice da aba)
@@ -1126,7 +1126,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_SETMENUITEMCHECK`
 - [~] `NPPM_SETSMOOTHFONT`
 - [~] `NPPM_SETSTATUSBAR` (texto na barra de status; não testado)
-- [ ] `NPPM_SETTABCOLORID`
+- [n/a] `NPPM_SETTABCOLORID` (não existe no Notepad++; a cor da aba se define com `NPPM_MENUCOMMAND`)
 - [ ] `NPPM_SETUNTITLEDNAME`
 - [x] `NPPM_SHOWDOCLIST`
 - [x] `NPPM_SWITCHTOFILE`

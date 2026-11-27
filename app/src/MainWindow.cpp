@@ -715,7 +715,14 @@ bool MainWindow::openFile(const QString& path) {
     doc.path = utf8Path;
     doc.format = file;
     std::string label;
-    const std::string lexer = languageForPath(utf8Path, label);
+    std::string lexer = languageForPath(utf8Path, label);
+    // Preferências > Linguagem: a extensão pode ser associada a outra linguagem (nome do lexer do Lexilla).
+    const QString ext = QFileInfo(QString::fromStdString(utf8Path)).suffix().toLower();
+    const std::string forced = QSettings("Quill", "Quill").value(QStringLiteral("langAssoc/") + ext).toString().toStdString();
+    if (!forced.empty()) {
+        lexer = forced;
+        label = forced;
+    }
     doc.language = label;
     docs_[editor] = doc;
 

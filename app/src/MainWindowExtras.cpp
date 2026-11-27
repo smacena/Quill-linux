@@ -39,6 +39,7 @@
 #include <vector>
 
 #include <QComboBox>
+#include <QPlainTextEdit>
 #include <QDir>
 #include <iterator>
 #include <set>
@@ -508,6 +509,21 @@ void MainWindow::showPreferences(const QString& page) {
     searchingLayout->addStretch();
     addPage(tr("Searching"), searching);
 
+    // Linguagem: uma extensão por linha, com o nome do lexer (por exemplo "tpl html").
+    QPlainTextEdit* assoc = new QPlainTextEdit;
+    assoc->setPlaceholderText(tr("One per line: extension and language, for example: tpl html"));
+    settings.beginGroup(QStringLiteral("langAssoc"));
+    QStringList assocLines;
+    for (const QString& key : settings.childKeys()) {
+        assocLines << key + QLatin1Char(' ') + settings.value(key).toString();
+    }
+    settings.endGroup();
+    assoc->setPlainText(assocLines.join(QLatin1Char('\n')));
+    QWidget* language = new QWidget;
+    QVBoxLayout* languageLayout = new QVBoxLayout(language);
+    languageLayout->addWidget(assoc);
+    addPage(tr("Language"), language);
+
     if (!page.isEmpty()) {
         for (int i = 0; i < pages->count(); ++i) {
             if (pages->item(i)->text() == page) pages->setCurrentRow(i);
@@ -561,6 +577,13 @@ void MainWindow::showPreferences(const QString& page) {
     settings.setValue("autoCompleteMin", autoMin->value());
     settings.setValue("autoCloseTags", closeTags->isChecked());
     settings.setValue("fillFindWithSelection", fillFind->isChecked());
+    settings.remove(QStringLiteral("langAssoc"));
+    for (const QString& line : assoc->toPlainText().split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+        const QStringList parts = line.simplified().split(QLatin1Char(' '));
+        if (parts.size() == 2) {
+            settings.setValue(QStringLiteral("langAssoc/") + parts[0].toLower(), parts[1].toLower());
+        }
+    }
     settings.setValue("darkMode", darkMode->isChecked());
     applyDarkMode(darkMode->isChecked());
     settings.setValue("toolbarVisible", toolbarOn->isChecked());

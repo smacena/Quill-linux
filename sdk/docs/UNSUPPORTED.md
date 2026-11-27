@@ -9,8 +9,8 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 
 | Status | Quantidade |
 |---|---|
-| Suportada | 94 |
-| Planejada | 31 |
+| Suportada | 95 |
+| Planejada | 30 |
 | Depende do toolkit | 17 |
 | Somente Windows | 1 |
 | Obsoleta | 7 |
@@ -25,7 +25,6 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 | `NPPM_GETNBSESSIONFILES` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETSESSIONFILES` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_SAVESESSION` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_SAVECURRENTSESSION` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETOPENFILENAMESPRIMARY_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
 | `NPPM_GETOPENFILENAMESSECOND_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
 | `NPPM_CREATESCINTILLAHANDLE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |

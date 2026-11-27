@@ -267,6 +267,8 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
         case NPPM_LAUNCHFINDINFILESDLG:
             w->openFindInFiles();
             return TRUE;
+        case NPPM_SAVECURRENTSESSION:  // grava as abas abertas no caminho dado; devolve o caminho ou 0
+            return w->saveSessionFile(QString::fromUtf8(reinterpret_cast<const char*>(lParam))) ? lParam : 0;
         case NPPM_LOADSESSION:  // arquivo de sessão pelo caminho (UTF-8)
             return w->loadSessionFile(QString::fromUtf8(reinterpret_cast<const char*>(lParam))) ? TRUE : FALSE;
         case NPPM_SETLINENUMBERWIDTHMODE:
