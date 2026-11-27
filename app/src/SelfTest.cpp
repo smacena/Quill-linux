@@ -21,6 +21,7 @@
 #include <QEventLoop>
 #include <QElapsedTimer>
 #include "Udl.h"
+#include "WrapTabBar.h"
 #include "Apis.h"
 #include "PluginsAdmin.h"
 #include "StyleConfigurator.h"
@@ -805,6 +806,22 @@ int runSelfTest() {
         const QStringList files = w.installFileManagerIntegration(fakeHome);
         check(files.size() == 4 && QFileInfo(fakeHome + "/.local/share/nautilus/scripts/Edit with Quill").isExecutable(),
               "integração com gerenciadores de arquivos (Editar com o Quill)");
+    }
+    {
+        QSettings("Quill", "Quill").remove("tabMultiline");
+        w.resize(300, 400);
+        for (int i = 0; i < 12; ++i) w.newDocument();
+        check(w.triggerAction("Multi-line Tab Bar"), "barra de abas em várias linhas ligada");
+        QApplication::processEvents();
+        auto* bar = static_cast<WrapTabBar*>(w.findChild<QTabWidget*>("mainTabs")->tabBar());
+        check(bar->multiLine() && bar->sizeHint().height() > bar->rectOf(0).height(), "as abas quebram em mais de uma linha");
+        check(bar->indexAt(bar->rectOf(3).center()) == 3, "clicar numa aba da linha de baixo acha a aba certa");
+        w.triggerAction("Multi-line Tab Bar");
+        check(!bar->multiLine(), "barra de abas em várias linhas desligada");
+        QSettings("Quill", "Quill").remove("tabMultiline");
+        w.markAllSavedForTests();
+        w.closeAll();
+        m = w.currentEditor();
     }
     // Menu Executar: variáveis e comandos salvos.
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra outra"));

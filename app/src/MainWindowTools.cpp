@@ -87,6 +87,7 @@
 #include "FindOps.h"
 #include "PluginManager.h"
 #include "MainWindow.h"
+#include "WrapTabBar.h"
 #include <QMimeDatabase>
 #include <QSet>
 #include "PluginInterface.h"
@@ -827,7 +828,7 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     }
     if (watched == tabs_->tabBar() && dblClickClose_ && event->type() == QEvent::MouseButtonDblClick) {
         const auto* mouse = static_cast<QMouseEvent*>(event);
-        const int index = tabs_->tabBar()->tabAt(mouse->position().toPoint());
+        const int index = static_cast<WrapTabBar*>(tabs_->tabBar())->indexAt(mouse->position().toPoint());
         if (index >= 0) {
             closeTab(index);
             return true;
@@ -2108,6 +2109,14 @@ void MainWindow::createViewExtras() {
     act(tr("Monitoring (tail -f)"), [this]() { monitoring_ = !monitoring_; }, true);
     // Itens marcáveis: o valor novo vem no sinal triggered(bool).
     act(tr("Vertical Tab Bar"), [this](bool on) { tabs_->setTabPosition(on ? QTabWidget::West : QTabWidget::North); }, true);
+    if (QSettings("Quill", "Quill").value("tabMultiline", false).toBool()) {
+        QTimer::singleShot(0, this, [this]() { triggerAction(tr("Multi-line Tab Bar")); });
+    }
+    act(tr("Multi-line Tab Bar"), [this](bool on) {
+        static_cast<WrapTabBar*>(tabs_->tabBar())->setMultiLine(on);
+        static_cast<WrapTabBar*>(subTabs_->tabBar())->setMultiLine(on);
+        QSettings("Quill", "Quill").setValue("tabMultiline", on);
+    }, true);
     act(tr("Reduce Tab Bar Width"), [this](bool on) { tabs_->tabBar()->setExpanding(!on); }, true);
     act(tr("Double-Click to Close Tab"), [this](bool on) { dblClickClose_ = on; }, true);
     act(tr("Post-It Mode"), [this](bool on) {  // sempre por cima, sem barra de abas

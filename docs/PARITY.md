@@ -264,7 +264,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_VIEW_DRAWTABBAR_CLOSEBOTTUN`
 - [~] `IDM_VIEW_DRAWTABBAR_DBCLK2CLOSE`
 - [~] `IDM_VIEW_DRAWTABBAR_INACTIVETAB` (Exibir > Dim Inactive Tabs)
-- [ ] `IDM_VIEW_DRAWTABBAR_MULTILINE` (alternativa: barra de abas própria que quebra em várias linhas)
+- [x] `IDM_VIEW_DRAWTABBAR_MULTILINE` (alternativa: barra de abas própria que quebra em várias linhas)
 - [x] `IDM_VIEW_DRAWTABBAR_TOPBAR`
 - [x] `IDM_VIEW_DRAWTABBAR_VERTICAL`
 - [x] `IDM_VIEW_EDGENONE`

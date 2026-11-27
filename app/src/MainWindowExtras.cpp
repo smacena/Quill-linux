@@ -81,6 +81,7 @@ QString searchEngineTemplate() {
 #include "EditOps.h"
 #include "FileIO.h"
 #include "MainWindow.h"
+#include "WrapTabBar.h"
 #include "Translations.h"
 #include "Preferences.h"
 #include "PluginInterface.h"
@@ -239,12 +240,12 @@ bool MainWindow::setTabColorId(int index, int colorId) {
 bool MainWindow::triggerTabBarContextMenu(int index) {
     if (index < 0 || index >= tabs_->count()) return false;
     activateIndex(index);
-    showTabMenu(tabs_->tabBar()->tabRect(index).center());
+    showTabMenu(static_cast<WrapTabBar*>(tabs_->tabBar())->rectOf(index).center());
     return true;
 }
 
 void MainWindow::showTabMenu(const QPoint& pos) {
-    const int index = tabs_->tabBar()->tabAt(pos);
+    const int index = static_cast<WrapTabBar*>(tabs_->tabBar())->indexAt(pos);
     if (index < 0) return;
     activateIndex(index);
     QMenu menu(this);

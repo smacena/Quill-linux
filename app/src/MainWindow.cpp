@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
+#include "WrapTabBar.h"
 #include <QToolTip>
 #include <QCursor>
 #include <QSplitter>
@@ -110,7 +111,7 @@ QString eolLabelFor(Eol eol) {
 
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent),
-      tabs_(new QTabWidget(this)),
+      tabs_(new WrapTabWidget(this)),
       posLabel_(new QLabel(this)),
       lengthLabel_(new QLabel(this)),
       eolLabel_(new QLabel(this)),
@@ -124,7 +125,7 @@ MainWindow::MainWindow(QWidget* parent)
     tabs_->setMovable(true);
     tabs_->setDocumentMode(true);
     split_ = new QSplitter(Qt::Horizontal, this);
-    subTabs_ = new QTabWidget(split_);
+    subTabs_ = new WrapTabWidget(split_);
     split_->insertWidget(0, tabs_);
     subTabs_->setTabsClosable(true);
     subTabs_->setMovable(true);
