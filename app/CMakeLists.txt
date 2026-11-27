@@ -37,7 +37,9 @@ add_executable(quill
   src/Udl.cpp
   src/Udl.h
   src/Apis.cpp
-  src/Apis.h)
+  src/Apis.h
+  src/PluginsAdmin.cpp
+  src/PluginsAdmin.h)
 # Pasta dos temas do código-fonte (em desenvolvimento e nos testes); a instalada fica em share/quill/themes.
 target_compile_definitions(quill PRIVATE QUILL_THEMES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/themes"
   QUILL_APIS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/apis")

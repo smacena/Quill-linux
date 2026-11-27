@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
 #include "Apis.h"
+#include "PluginsAdmin.h"
+#include <set>
 
 #include <QAction>
 #include <QCloseEvent>
@@ -1568,6 +1570,9 @@ void MainWindow::moveTabForTests(int from, int to) {
 void MainWindow::loadPlugins(const std::string& directory) {
     if (!pluginsEnabled_) return;
     if (!plugins_) plugins_ = new PluginManager();
+    std::set<std::string> disabled;
+    for (const QString& file : PluginsAdmin::disabledPlugins()) disabled.insert(file.toStdString());
+    plugins_->setDisabled(disabled);
     plugins_->loadFrom(directory, this, reinterpret_cast<void*>(0x1), reinterpret_cast<void*>(0x2));
     addPluginMenuItems();
 }
@@ -1615,6 +1620,13 @@ void MainWindow::addPluginMenuItems() {
             pluginCmdActions_[item->_cmdID] = a;
         }
     }
+    pluginsMenu_->addSeparator();
+    QAction* admin = pluginsMenu_->addAction(tr("Plugins Admin..."));
+    connect(admin, &QAction::triggered, this, [this]() {
+        QStringList loaded;
+        for (const PluginEntry& pe : plugins_->plugins()) loaded << QString::fromStdString(pe.name) + "\t" + QString::fromStdString(pe.file);
+        PluginsAdmin::showDialog(this, loaded);
+    });
 }
 
 QAction* MainWindow::pluginCommandAction(int cmdId) const {

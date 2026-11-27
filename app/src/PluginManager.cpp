@@ -39,7 +39,7 @@ int PluginManager::loadFrom(const std::string& directory, void* nppHandle, void*
         if (entry.path().extension() != ".so") continue;
         const std::string fileName = entry.path().filename().string();
         const bool already = std::any_of(plugins_.begin(), plugins_.end(), [&](const PluginEntry& p) { return p.file == fileName; });
-        if (already) continue;  // a pasta do usuário vem primeiro e vale mais que a do sistema
+        if (already || disabled_.count(fileName)) continue;  // a pasta do usuário vem primeiro e vale mais que a do sistema
         void* lib = dlopen(entry.path().c_str(), RTLD_NOW | RTLD_LOCAL);
         if (!lib) continue;
 

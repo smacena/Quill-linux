@@ -985,11 +985,11 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 ## 12. Plugins
 
 - [x] Carregar plugins `.so` com verificação de versão e recusa de versão diferente
-- [~] Pasta de plugins do usuário (`~/.local/share/quill/plugins`; pasta do sistema pendente)
-- [ ] Gerenciador de plugins: listar, ativar, desativar, instalar, atualizar e remover (`IDD_PLUGINSADMIN_DLG`, `WinControls/PluginsAdmin`)
-- [ ] Catálogo online de plugins, com base na lista oficial do Notepad++ (exige rede). Dois tipos de entrada:
-  - [ ] Plugins de código aberto: portados e compilados pelo Quill
-  - [ ] Plugins só em DLL: aparecem como indisponíveis, sem instalação
+- [x] Pasta de plugins do usuário (`~/.local/share/quill/plugins`) e do sistema (`share/quill/plugins`, com os plugins que acompanham o Quill)
+- [~] Gerenciador de plugins (Plugins > Gerenciador de plugins): listar, ativar, desativar, remover e instalar de um arquivo `.so`; sem atualização automática
+- [~] Catálogo online de plugins, com base na lista oficial do Notepad++ (`nppPluginList`, baixada com o curl). Dois tipos de entrada:
+  - [x] Plugins de código aberto: os que têm equivalente no Quill aparecem como incluídos
+  - [x] Plugins só em DLL: aparecem como indisponíveis, sem instalação
 - [x] Menu Plugins e os comandos de cada plugin
 - [~] Desativar todos os plugins na linha de comando (`-noPlugin`; não testado)
 - [n/a] Compatibilidade binária com DLLs do Windows (decidido: SDK próprio em `.so`, em `sdk/`)

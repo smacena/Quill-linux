@@ -14,6 +14,7 @@
 #include <QElapsedTimer>
 #include "Udl.h"
 #include "Apis.h"
+#include "PluginsAdmin.h"
 #include <QTranslator>
 #include <QLineEdit>
 #include <QToolBar>
@@ -1040,6 +1041,23 @@ int runSelfTest() {
             check(std::string(hb2.data()).find("Titulo") != std::string::npos, "Markdown Viewer: o HTML tem o título");
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
+        }
+        {   // Gerenciador de plugins: catálogo, equivalentes e plugin desativado
+            const QByteArray json = R"({"npp-plugins":[{"display-name":"Mime tools","version":"3.2","description":"x"},{"display-name":"Foo","version":"1"}]})";
+            const auto catalog = PluginsAdmin::parseCatalog(json);
+            check(catalog.size() == 2 && catalog[0].bundled == "mimetools" && catalog[1].bundled.isEmpty(),
+                  "catálogo: plugin com equivalente e plugin só do Windows");
+            check(PluginsAdmin::bundledFor("NppExec") == "exec" && PluginsAdmin::bundledFor("nada").isEmpty(), "catálogo: nomes dos equivalentes");
+            PluginsAdmin::setPluginEnabled("mimetools.so", false);
+            check(PluginsAdmin::disabledPlugins().contains("mimetools.so"), "plugin desativado fica registrado");
+            MainWindow off;
+            off.loadPlugins((dir.path() + "/bundled").toStdString());
+            check(off.pluginCount() == pw.pluginCount() - 1, "plugin desativado não é carregado");
+            PluginsAdmin::setPluginEnabled("mimetools.so", true);
+            check(!PluginsAdmin::disabledPlugins().contains("mimetools.so"), "plugin reativado sai da lista de desativados");
+            pw.makeHostInstance();
+            check(pw.triggerAction("Plugins Admin..."), "Gerenciador de plugins: abre pelo menu");
+            off.markAllSavedForTests();
         }
         {   // NppExport: exporta com o realce para HTML e RTF, ao lado do arquivo
             writeBytes(d + "/export.c", std::string("int a = 1; // x < y\n"));

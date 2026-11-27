@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstdint>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -30,8 +31,11 @@ public:
     // Entrega uma mensagem ao plugin de nome `dest` (messageProc dele). Sem plugin ou sem messageProc: 0.
     intptr_t relay(const std::string& dest, unsigned int msg, uintptr_t wParam, intptr_t lParam);
     const std::vector<PluginEntry>& plugins() const { return plugins_; }
+    // Arquivos .so que o usuário desativou: não são carregados.
+    void setDisabled(const std::set<std::string>& files) { disabled_ = files; }
     ~PluginManager();
 
 private:
     std::vector<PluginEntry> plugins_;
+    std::set<std::string> disabled_;
 };
