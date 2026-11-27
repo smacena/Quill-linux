@@ -1195,6 +1195,44 @@ int runSelfTest() {
             check(styleOfFirst("Python", "python", "def f(): pass") == 5, "palavras-chave: 'def' é palavra reservada em Python");
             check(styleOfFirst("HTML", "hypertext", "<div>") == 1, "palavras-chave: '<div>' é tag conhecida em HTML");
             check(styleOfFirst("Bash", "bash", "if true; then") == 4, "palavras-chave: 'if' é palavra reservada em Bash");
+            {   // indentação automática
+                QSettings indentPrefs("Quill", "Quill");
+                const QVariant keep = indentPrefs.value("autoIndent");
+                ScintillaEditBase* ie = pw.newDocument();
+                indentPrefs.setValue("autoIndent", 2);
+                ie->send(SCI_SETUSETABS, 0, 0);
+                ie->send(SCI_SETINDENT, 4, 0);
+                const char* typed[] = {"if (x) {", "\n", "y;", "\n", "}"};
+                for (const char* piece : typed) {
+                    for (const char* c = piece; *c; ++c) {
+                        const char ch[2] = {*c, 0};
+                        ie->send(SCI_ADDTEXT, 1, reinterpret_cast<intptr_t>(ch));
+                        Scintilla::NotificationData n{};
+                        n.nmhdr.code = static_cast<Scintilla::Notification>(SCN_CHARADDED);
+                        n.ch = *c;
+                        emit ie->notify(&n);
+                    }
+                }
+                const intptr_t len = ie->send(SCI_GETLENGTH, 0, 0);
+                std::vector<char> ib(static_cast<size_t>(len) + 1, '\0');
+                ie->send(SCI_GETTEXT, ib.size(), reinterpret_cast<intptr_t>(ib.data()));
+                check(std::string(ib.data()) == "if (x) {\n    y;\n}", "indentação automática avançada: aumenta depois de '{' e alinha a '}'");
+                if (keep.isValid()) indentPrefs.setValue("autoIndent", keep); else indentPrefs.remove("autoIndent");
+                pw.markAllSavedForTests();
+                pw.closeTab(pw.tabCount() - 1);
+            }
+            {   // dobras: a linha da chave que abre é cabeça de dobra, e a margem aceita clique
+                ScintillaEditBase* fe = pw.newDocument();
+                pw.setLexerAt(-1, "cpp", "C++");
+                fe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("void f() {\n  x;\n}\n"));
+                fe->send(SCI_COLOURISE, 0, -1);
+                check((fe->send(SCI_GETFOLDLEVEL, 0, 0) & SC_FOLDLEVELHEADERFLAG) != 0, "dobras: a função é um trecho dobrável");
+                check(fe->send(SCI_GETMARGINSENSITIVEN, 2, 0) != 0, "dobras: a margem de dobras aceita clique");
+                fe->send(SCI_TOGGLEFOLD, 0, 0);
+                check(fe->send(SCI_GETLINEVISIBLE, 1, 0) == 0, "dobras: recolher esconde as linhas de dentro");
+                pw.markAllSavedForTests();
+                pw.closeTab(pw.tabCount() - 1);
+            }
             writeBytes(d + "/kw.py", std::string("def f(): pass\n"));
             check(pw.openFile(d + "/kw.py"), "abrir um arquivo .py");
             pw.currentEditor()->send(SCI_COLOURISE, 0, -1);

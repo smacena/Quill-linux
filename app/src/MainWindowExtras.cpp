@@ -466,6 +466,10 @@ void MainWindow::showPreferences(const QString& page) {
     QFormLayout* indentationLayout = new QFormLayout(indentation);
     indentationLayout->addRow(useTabs);
     indentationLayout->addRow(tr("Indentation width:"), indent);
+    QComboBox* autoIndent = new QComboBox;
+    autoIndent->addItems({tr("None"), tr("Basic"), tr("Advanced")});
+    autoIndent->setCurrentIndex(QSettings("Quill", "Quill").value("autoIndent", 1).toInt());
+    indentationLayout->addRow(tr("Auto-indent:"), autoIndent);
     addPage(tr("Indentation"), indentation);
 
     QCheckBox* bottomTabs = new QCheckBox(tr("Tab bar at bottom"));
@@ -706,6 +710,10 @@ void MainWindow::showPreferences(const QString& page) {
     settings.setValue("smartHighlight", smart->isChecked());
     settings.setValue("braceHighlight", braces->isChecked());
     settings.setValue("highlightLimitMB", highlightLimit->value());
+    settings.setValue("autoIndent", autoIndent->currentIndex());
+    settings.setValue("tabWidth", tabWidth->value());  // valem também para os documentos abertos depois
+    settings.setValue("useTabs", useTabs->isChecked());
+    settings.setValue("indentWidth", indent->value());
     settings.setValue("multiInstance", multiInstance->isChecked() ? 2 : 0);
     settings.setValue("sessionNewInstance", sessionNewInstance->isChecked());
     settings.setValue("autoCompleteMin", autoMin->value());

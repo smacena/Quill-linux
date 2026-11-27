@@ -115,6 +115,23 @@ std::string words(const std::string& name, const std::string& keywordClass) {
 void apply(ScintillaEditBase* e, const std::string& label) {
     const std::string name = nameForLabel(label);
     if (name.empty() || !e) return;
+    // Propriedades do lexer (as do Notepad++): dobras ligadas, sem compactar as linhas em branco.
+    auto property = [e](const char* key, const char* value) {
+        e->send(SCI_SETPROPERTY, reinterpret_cast<uintptr_t>(key), reinterpret_cast<intptr_t>(value));
+    };
+    property("fold", "1");
+    property("fold.compact", "0");
+    property("fold.comment", "1");
+    property("fold.preprocessor", "1");
+    if (name == "html" || name == "php" || name == "asp" || name == "jsp" || name == "xml") {
+        property("fold.html", "1");
+        property("fold.hypertext.comment", "1");
+    }
+    if (name == "python" || name == "gdscript") {
+        property("fold.quotes.python", "1");
+        property("lexer.python.decorator.attributes", "1");
+    }
+    if (name == "xml") property("lexer.xml.allow.scripts", "0");
     auto set = [e](int index, const std::string& list) {
         e->send(SCI_SETKEYWORDS, static_cast<uintptr_t>(index), reinterpret_cast<intptr_t>(list.c_str()));
     };

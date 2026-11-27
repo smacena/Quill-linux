@@ -681,6 +681,12 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
             syncZoomFrom(editor);
         } else if (static_cast<int>(n->nmhdr.code) == SCN_CHARADDED) {
             QSettings prefs("Quill", "Quill");
+            const int autoIndent = prefs.value("autoIndent", 1).toInt();  // 0 nenhuma, 1 básica, 2 avançada
+            if (autoIndent > 0) {
+                const bool crMode = editor->send(SCI_GETEOLMODE, 0, 0) == SC_EOL_CR;
+                if (n->ch == '\n' || (n->ch == '\r' && crMode)) FindOps::autoIndentNewLine(editor, autoIndent == 2);
+                else if (n->ch == '}' && autoIndent == 2) FindOps::autoIndentCloseBrace(editor);
+            }
             const int minLen = prefs.value("autoCompleteMin", 0).toInt();
             const intptr_t pos = editor->send(SCI_GETCURRENTPOS, 0, 0);
             const intptr_t start = editor->send(SCI_WORDSTARTPOSITION, static_cast<uintptr_t>(pos), 1);
@@ -711,12 +717,32 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
     editor->send(SCI_SETRECTANGULARSELECTIONMODIFIER, SCMOD_ALT, 0);
     editor->send(SCI_SETVIRTUALSPACEOPTIONS, SCVS_RECTANGULARSELECTION, 0);
 
+    // Tabulação e indentação (Preferências); o padrão é o do Notepad++: tabulação de 4 colunas.
+    {
+        QSettings tabPrefs("Quill", "Quill");
+        editor->send(SCI_SETTABWIDTH, static_cast<uintptr_t>(tabPrefs.value("tabWidth", 4).toInt()), 0);
+        editor->send(SCI_SETUSETABS, tabPrefs.value("useTabs", true).toBool() ? 1 : 0, 0);
+        editor->send(SCI_SETINDENT, static_cast<uintptr_t>(tabPrefs.value("indentWidth", 0).toInt()), 0);  // 0: a largura da tabulação
+    }
     // Margens: números de linha (0), marcadores (1) e dobras (2).
     editor->send(SCI_SETMARGINTYPEN, 0, SC_MARGIN_NUMBER);
     editor->send(SCI_SETMARGINWIDTHN, 0, 40);
     editor->send(SCI_SETMARGINTYPEN, 2, SC_MARGIN_SYMBOL);
     editor->send(SCI_SETMARGINMASKN, 2, SC_MASK_FOLDERS);
     editor->send(SCI_SETMARGINWIDTHN, 2, 16);
+    // Dobras: clique na margem recolhe e expande; marcadores em caixa, como o padrão do Notepad++.
+    editor->send(SCI_SETMARGINSENSITIVEN, 2, 1);
+    editor->send(SCI_SETAUTOMATICFOLD, SC_AUTOMATICFOLD_SHOW | SC_AUTOMATICFOLD_CLICK | SC_AUTOMATICFOLD_CHANGE, 0);
+    editor->send(SCI_SETFOLDFLAGS, SC_FOLDFLAG_LINEAFTER_CONTRACTED, 0);
+    const int folderMarks[][2] = {{SC_MARKNUM_FOLDEROPEN, SC_MARK_BOXMINUS},  {SC_MARKNUM_FOLDER, SC_MARK_BOXPLUS},
+                                  {SC_MARKNUM_FOLDERSUB, SC_MARK_VLINE},      {SC_MARKNUM_FOLDERTAIL, SC_MARK_LCORNER},
+                                  {SC_MARKNUM_FOLDEREND, SC_MARK_BOXPLUSCONNECTED}, {SC_MARKNUM_FOLDEROPENMID, SC_MARK_BOXMINUSCONNECTED},
+                                  {SC_MARKNUM_FOLDERMIDTAIL, SC_MARK_TCORNER}};
+    for (const auto& mark : folderMarks) {
+        editor->send(SCI_MARKERDEFINE, static_cast<uintptr_t>(mark[0]), mark[1]);
+        editor->send(SCI_MARKERSETFORE, static_cast<uintptr_t>(mark[0]), 0xFFFFFF);
+        editor->send(SCI_MARKERSETBACK, static_cast<uintptr_t>(mark[0]), 0x808080);
+    }
 }
 
 ScintillaEditBase* MainWindow::newDocument() {

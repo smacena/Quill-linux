@@ -632,6 +632,42 @@ void highlightBraces(ScintillaEditBase* e) {
     }
 }
 
+void autoIndentNewLine(ScintillaEditBase* e, bool advanced) {
+    const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
+    const intptr_t line = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(caret), 0);
+    if (line == 0) return;
+    const uintptr_t previous = static_cast<uintptr_t>(line - 1);
+    intptr_t indent = e->send(SCI_GETLINEINDENTATION, previous, 0);
+    if (advanced) {  // a última letra da linha anterior (sem os espaços do fim) abre um bloco?
+        const intptr_t start = e->send(SCI_POSITIONFROMLINE, previous, 0);
+        intptr_t end = e->send(SCI_GETLINEENDPOSITION, previous, 0);
+        while (end > start) {
+            const char c = static_cast<char>(e->send(SCI_GETCHARAT, static_cast<uintptr_t>(end - 1), 0));
+            if (c != ' ' && c != '\t') break;
+            --end;
+        }
+        if (end > start && static_cast<char>(e->send(SCI_GETCHARAT, static_cast<uintptr_t>(end - 1), 0)) == '{') {
+            const intptr_t unit = e->send(SCI_GETINDENT, 0, 0);
+            indent += unit > 0 ? unit : e->send(SCI_GETTABWIDTH, 0, 0);
+        }
+    }
+    e->send(SCI_SETLINEINDENTATION, static_cast<uintptr_t>(line), indent);
+    e->send(SCI_GOTOPOS, static_cast<uintptr_t>(e->send(SCI_GETLINEINDENTPOSITION, static_cast<uintptr_t>(line), 0)), 0);
+}
+
+void autoIndentCloseBrace(ScintillaEditBase* e) {
+    const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
+    const intptr_t line = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(caret), 0);
+    // Só se a chave é a primeira coisa da linha.
+    if (e->send(SCI_GETLINEINDENTPOSITION, static_cast<uintptr_t>(line), 0) != caret - 1) return;
+    const intptr_t open = e->send(SCI_BRACEMATCH, static_cast<uintptr_t>(caret - 1), 0);
+    if (open < 0) return;
+    const intptr_t openLine = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(open), 0);
+    if (openLine == line) return;
+    e->send(SCI_SETLINEINDENTATION, static_cast<uintptr_t>(line), e->send(SCI_GETLINEINDENTATION, static_cast<uintptr_t>(openLine), 0));
+    e->send(SCI_GOTOPOS, static_cast<uintptr_t>(e->send(SCI_GETLINEINDENTPOSITION, static_cast<uintptr_t>(line), 0) + 1), 0);
+}
+
 void autoCompleteWords(ScintillaEditBase* e, const Apis::Api* api) {
     const auto pos = static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0));
     const intptr_t start = e->send(SCI_WORDSTARTPOSITION, pos, 1);

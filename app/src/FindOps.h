@@ -66,6 +66,11 @@ void markWordWithStyle(ScintillaEditBase* editor, int style);
 void highlightSelection(ScintillaEditBase* editor);
 void highlightBraces(ScintillaEditBase* editor);
 // Autocompletar: palavras do documento que começam como a palavra antes do cursor.
+// Indentação automática ao pressionar Enter: copia a indentação da linha anterior; no modo avançado, aumenta
+// depois de '{' e alinha a '}' com a linha da chave que abriu.
+void autoIndentNewLine(ScintillaEditBase* editor, bool advanced);
+void autoIndentCloseBrace(ScintillaEditBase* editor);
+
 void autoCompleteWords(ScintillaEditBase* editor, const Apis::Api* api = nullptr);  // api: acrescenta os nomes da linguagem
 // Insere o texto numa coluna de cada linha da seleção (editor de colunas).
 void insertTextAtColumn(ScintillaEditBase* editor, const std::string& text, int column);
