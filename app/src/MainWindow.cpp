@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
+#include <QApplication>
 #include <QPainter>
 #include "WrapTabBar.h"
 #include <QToolTip>
@@ -241,7 +242,11 @@ void MainWindow::createMenus() {
         if (window.contains("window/geometry")) restoreGeometry(window.value("window/geometry").toByteArray());
         if (window.contains("window/state")) restoreState(window.value("window/state").toByteArray());
     }
-    applyDarkMode(QSettings("Quill", "Quill").value("darkMode", false).toBool());
+    {   // Modo escuro: ligado, desligado ou acompanhando o sistema (paleta do Qt escura)
+        QSettings dm("Quill", "Quill");
+        const bool follow = dm.value("darkFollowSystem", false).toBool();
+        applyDarkMode(follow ? QApplication::palette().color(QPalette::Window).lightness() < 128 : dm.value("darkMode", false).toBool());
+    }
     applyWindowPreferences();
     {   // F10 mostra e esconde o menu (Preferências > Geral)
         QAction* toggleMenu = new QAction(this);

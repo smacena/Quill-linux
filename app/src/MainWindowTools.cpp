@@ -89,6 +89,8 @@
 #include "FindOps.h"
 #include "PluginManager.h"
 #include "MainWindow.h"
+#include <QThread>
+#include <QSysInfo>
 #include <QPainter>
 #include <QPrinter>
 #include "WrapTabBar.h"
@@ -917,11 +919,17 @@ void MainWindow::createHelpMenu() {
     QAction* debug = help->addAction(tr("Debug Info"));
     connect(debug, &QAction::triggered, this, [this]() {
         QMessageBox::information(this, tr("Quill"),
-            tr("Quill %1\nAPI de plugins %2\nQt %3\nPlugins carregados: %4")
+            tr("Quill %1\nPlugin API %2\nQt %3\nOS: %4\nCPU: %5 (%6 cores)\nLocale: %7\nSettings: %8\nPlugins loaded: %9\n%10")
                 .arg(QStringLiteral(QUILL_SDK_VERSION_STRING))
                 .arg(QUILL_SDK_API_VERSION)
                 .arg(QString::fromLatin1(qVersion()))
-                .arg(pluginCount()));
+                .arg(QSysInfo::prettyProductName())
+                .arg(QSysInfo::currentCpuArchitecture())
+                .arg(QThread::idealThreadCount())
+                .arg(QLocale().name())
+                .arg(QSettings("Quill", "Quill").fileName())
+                .arg(pluginCount())
+                .arg(plugins_ ? [this]() { QStringList n; for (const PluginEntry& pe : plugins_->plugins()) n << QString::fromStdString(pe.name); return n.join(", "); }() : QString()));
     });
 }
 

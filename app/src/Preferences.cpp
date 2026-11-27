@@ -159,6 +159,7 @@ const std::vector<Opt>& options() {
         {"Miscellaneous", "languageMenuCompact", "Make language menu compact (submenus by letter)", 'b', true},
         {"Miscellaneous", "sessionExt", "Session file ext.:", 's', QStringLiteral("xml")},
         {"Miscellaneous", "workspaceExt", "Workspace file ext.:", 's', QStringLiteral("xml")},
+        {"Dark Mode", "darkFollowSystem", "Follow the system (dark when the system palette is dark; applies on restart)", 'b', false},
         // ---- Highlighting
         {"Highlighting", "smartUseFindSettings", "Smart Highlighting: use the Find dialog settings (match case, whole word)", 'b', false},
         {"Highlighting", "smartMatchCase", "Smart Highlighting: Match case", 'b', false},

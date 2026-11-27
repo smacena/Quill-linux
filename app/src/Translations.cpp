@@ -710,6 +710,9 @@ void installInterfaceLanguage(QCoreApplication* app) {
         if (QTranslator* t = createNativeLangTranslator(chosen.mid(4))) app->installTranslator(t);
         return;
     }
+    if (chosen.isEmpty() && QLocale().name() == QLatin1String("pt_PT")) {  // português de Portugal: o idioma "portuguese" do Notepad++
+        if (QTranslator* t = createNativeLangTranslator(QStringLiteral("portuguese"))) { app->installTranslator(t); return; }
+    }
     if (portuguese) {
         if (QTranslator* t = createNativeLangTranslator(QStringLiteral("brazilian_portuguese"))) app->installTranslator(t);  // base
         app->installTranslator(createPortugueseTranslator());  // o dicionário próprio tem prioridade
