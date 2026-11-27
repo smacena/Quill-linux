@@ -24,6 +24,7 @@
 #include "StyleConfigurator.h"
 #include "FindInFiles.h"
 #include "SingleInstance.h"
+#include "FunctionList.h"
 #include "ExternalLexers.h"
 #include "QuillDocking.h"
 #include <QLabel>
@@ -1473,6 +1474,29 @@ int runSelfTest() {
             check(pw.printHtml(pr).contains("color:#") && pw.expandPrintVariables("$(CURRENT_PRINTING_PAGE)/$(FILE_NAME)", pr, 3).startsWith("3/"),
                   "impressão: HTML com cores e variáveis do cabeçalho");
             if (keepHeader.isValid()) pref.setValue("printHeaderLeft", keepHeader); else pref.remove("printHeaderLeft");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+        }
+        {   // Lista de funções com as regras do Notepad++: classes, comentários e várias linguagens
+            ScintillaEditBase* fe = pw.newDocument();
+            fe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("def solta(x):\n    pass\n# def comentada(y):\nclass Caixa:\n    def abrir(self):\n        pass\n    def fechar(self):\n        pass\n"));
+            auto py = FunctionList::parse(fe, FunctionList::parserFor("python"));
+            bool soltaOk = false, comentadaFora = true, abrirNaClasse = false;
+            for (const auto& f : py) {
+                if (f.name.rfind("solta", 0) == 0 && f.className.empty()) soltaOk = true;
+                if (f.name.rfind("comentada", 0) == 0) comentadaFora = false;
+                if (f.name.rfind("abrir", 0) == 0 && f.className == "Caixa") abrirNaClasse = true;
+            }
+            check(py.size() == 3 && soltaOk && comentadaFora && abrirNaClasse, "lista de funções (Python): função solta, métodos da classe e comentário ignorado");
+            fe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("function soma(a, b) {\n  return a + b;\n}\nclass Foo {\n  bar() {}\n}\n"));
+            check(!FunctionList::parse(fe, FunctionList::parserFor("javascript.js")).empty(), "lista de funções (JavaScript) acha funções");
+            check(FunctionList::parserFor("cpp") == "cpp" && FunctionList::parserFor("python") == "python" && FunctionList::parserFor("normal").empty(),
+                  "lista de funções: linguagem -> arquivo de regras");
+            int available = 0;
+            for (const char* lang : {"c", "cpp", "cs", "java", "php", "css", "bash", "perl", "ruby", "lua", "rust", "sql", "vb", "xml", "powershell", "pascal", "tex", "batch", "ini", "asm", "d", "go", "haskell", "typescript"}) {
+                if (!FunctionList::parserFor(lang).empty()) ++available;
+            }
+            check(available >= 20, "lista de funções: as regras das linguagens principais estão instaladas");
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
         }

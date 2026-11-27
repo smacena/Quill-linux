@@ -34,6 +34,8 @@
 #include "Languages.h"
 #include "menuCmdID.h"
 #include "Preferences.h"
+#include "FunctionList.h"
+#include "LangKeywords.h"
 #include "QuillDocking.h"
 #include "StyleConfigurator.h"
 #include <QDockWidget>
@@ -957,46 +959,6 @@ void MainWindow::showDockingManager() {
 
 namespace {
 
-// Definição de função, aproximada. C/C++, Java, C# e JavaScript: "tipo nome(...) {" na mesma linha.
-// Python: "def nome" e "class nome". Outras linguagens não têm lista.
-const QString kCLikeFunction = QStringLiteral(
-    R"(^[ \t]*[A-Za-z_][\w:<>,\*&\[\] ~]*?[ \t\*&]([A-Za-z_~][\w:]*)[ \t]*\([^;{}]*\)[ \t]*(?:const[ \t]*)?\{)");
-const QString kPythonFunction = QStringLiteral(
-    R"(^[ \t]*(?:async[ \t]+)?def[ \t]+([A-Za-z_]\w*)|^[ \t]*class[ \t]+([A-Za-z_]\w*))");
-
-struct FoundFunction {
-    QString name;
-    int line;  // 0 a n-1
-};
-
-QList<FoundFunction> findFunctions(const QString& lexer, const QString& source) {
-    static const QSet<QString> keywords{QStringLiteral("if"),     QStringLiteral("for"),    QStringLiteral("while"),
-                                        QStringLiteral("switch"), QStringLiteral("catch"),  QStringLiteral("return"),
-                                        QStringLiteral("else"),   QStringLiteral("do"),     QStringLiteral("new"),
-                                        QStringLiteral("delete"), QStringLiteral("throw"),  QStringLiteral("case"),
-                                        QStringLiteral("sizeof"), QStringLiteral("typeof")};
-    QList<FoundFunction> out;
-    const bool python = lexer == QLatin1String("python");
-    const bool clike = lexer == QLatin1String("cpp") || lexer == QLatin1String("cppnocase") ||
-                       lexer == QLatin1String("csharp") || lexer == QLatin1String("java") ||
-                       lexer == QLatin1String("javascript");
-    if (!python && !clike) return out;
-    const QRegularExpression re(python ? kPythonFunction : kCLikeFunction, QRegularExpression::MultilineOption);
-    int line = 0;
-    qsizetype last = 0;
-    QRegularExpressionMatchIterator it = re.globalMatch(source);
-    while (it.hasNext()) {
-        const QRegularExpressionMatch m = it.next();
-        line += source.mid(last, m.capturedStart() - last).count(QLatin1Char('\n'));  // linhas até o achado
-        last = m.capturedStart();
-        QString name = m.captured(1);
-        if (name.isEmpty()) name = m.captured(2);
-        if (name.isEmpty() || keywords.contains(name)) continue;
-        out.append({name, line});
-    }
-    return out;
-}
-
 // Filtro da miniatura: o clique leva a linha clicada para o documento principal.
 class MapClickFilter : public QObject {
 public:
@@ -1050,16 +1012,25 @@ void MainWindow::refreshFunctionList() {
         funcList_->addItem(tr("The document is too large for the function list."));
         return;
     }
-    char lexer[64] = {0};
-    e->send(SCI_GETLEXERLANGUAGE, 0, reinterpret_cast<intptr_t>(lexer));
-    const QList<FoundFunction> found =
-        findFunctions(QString::fromLatin1(lexer), QString::fromUtf8(documentText(e).c_str()));
-    if (found.isEmpty()) {
+    const Document* d = documentFor(e);
+    const std::vector<FunctionList::Found> found = FunctionList::parse(e, FunctionList::parserFor(d ? LangKeywords::nameForLabel(d->language) : std::string()));
+    if (found.empty()) {
         funcList_->addItem(tr("No functions found (or no function list for this language)."));
         return;
     }
-    for (const FoundFunction& f : found) {
-        QListWidgetItem* item = new QListWidgetItem(QStringLiteral("%1  (%2)").arg(f.name).arg(f.line + 1));
+    QString lastClass;
+    for (const FunctionList::Found& f : found) {
+        const QString cls = QString::fromUtf8(f.className.c_str());
+        if (!cls.isEmpty() && cls != lastClass) {  // cabeçalho da classe, como a árvore do Notepad++
+            QListWidgetItem* header = new QListWidgetItem(cls);
+            QFont bold = header->font();
+            bold.setBold(true);
+            header->setFont(bold);
+            header->setData(Qt::UserRole, f.line);
+            funcList_->addItem(header);
+        }
+        lastClass = cls;
+        QListWidgetItem* item = new QListWidgetItem(QStringLiteral("%1%2  (%3)").arg(cls.isEmpty() ? QString() : QStringLiteral("    "), QString::fromUtf8(f.name.c_str()).simplified()).arg(f.line + 1));
         item->setData(Qt::UserRole, f.line);
         funcList_->addItem(item);
     }
@@ -1069,11 +1040,10 @@ void MainWindow::refreshFunctionList() {
 bool MainWindow::exportFunctionList(const QString& path) {
     ScintillaEditBase* e = currentEditor();
     if (!e) return false;
-    char lexer[64] = {0};
-    e->send(SCI_GETLEXERLANGUAGE, 0, reinterpret_cast<intptr_t>(lexer));
+    const Document* d = documentFor(e);
     QString out;
-    for (const FoundFunction& f : findFunctions(QString::fromLatin1(lexer), QString::fromUtf8(documentText(e).c_str()))) {
-        out += QStringLiteral("%1\t%2\n").arg(f.name).arg(f.line + 1);
+    for (const FunctionList::Found& f : FunctionList::parse(e, FunctionList::parserFor(d ? LangKeywords::nameForLabel(d->language) : std::string()))) {
+        out += QStringLiteral("%1\t%2\n").arg(QString::fromUtf8(f.name.c_str()).simplified()).arg(f.line + 1);
     }
     if (path.isEmpty()) {
         std::fputs(out.toUtf8().constData(), stdout);

@@ -788,7 +788,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] **Configurador de estilos** por linguagem (`IDD_STYLER_DLG`) e **estilos globais** (`IDD_GLOBAL_STYLER_DLG`)
 - [~] **Temas de estilo**: 22 em `PowerEditor/installer/themes` (lista na seção 10b)
 - [~] **Modo escuro** com tema próprio (`DarkModeDefault.xml`) (`DarkModeDefault.xml` quando nenhum tema foi escolhido)
-- [~] **Listas de funções**: 48 parsers em `installer/functionList`
+- [x] **Listas de funções**: 48 parsers em `installer/functionList`
 - [x] **APIs de autocompletar**: 34 arquivos em `installer/APIs`
 - [~] Associação de extensões a linguagens (`IDD_PREFERENCE_SUB_LANGUAGE`)
 - [~] Tags HTML e XML: destaque da tag correspondente e fechamento automático (fechamento ao digitar '>'; sem destaque)
@@ -1422,7 +1422,7 @@ Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). 
 - [x] Restaurar documentos não salvos ao reabrir (hot exit), com a cópia de segurança
 - [~] Fechar automaticamente parênteses, colchetes, chaves e aspas (funciona; as caixas de seleção ficam na página Autocompletar das Preferências)
 - [x] Destacar a tag correspondente em HTML e XML
-- [ ] Lista de funções com os 48 arquivos de regras do original (`installer/functionList`)
+- [x] Lista de funções com os 48 arquivos de regras do original (`installer/functionList`)
 - [ ] Duas vistas reais: dividir a janela, mover e clonar documentos entre as vistas, sincronizar rolagem
 - [ ] Janela "Windows..." (listar, ordenar, fechar, salvar as abas)
 - [ ] Ctrl+Tab por ordem de uso, com a lista de documentos

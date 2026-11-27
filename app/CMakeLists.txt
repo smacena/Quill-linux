@@ -52,11 +52,14 @@ add_executable(quill
   src/ExternalLexers.h
   src/Preferences.cpp
   src/Preferences.h
-  src/Printing.cpp)
+  src/Printing.cpp
+  src/FunctionList.cpp
+  src/FunctionList.h)
 # Pasta dos temas do código-fonte (em desenvolvimento e nos testes); a instalada fica em share/quill/themes.
 target_compile_definitions(quill PRIVATE QUILL_THEMES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/themes"
   QUILL_APIS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/apis"
-  QUILL_LANGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/langs")
+  QUILL_LANGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/langs"
+  QUILL_FUNCLIST_DIR="${CMAKE_CURRENT_SOURCE_DIR}/functionList")
 # Commit do código-fonte, para a verificação de versão (Ajuda > Verificar atualizações).
 execute_process(COMMAND git rev-parse HEAD WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
                 OUTPUT_VARIABLE QUILL_GIT_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
@@ -95,6 +98,7 @@ set_tests_properties(quill_selftest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offs
 install(TARGETS quill RUNTIME DESTINATION bin)
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/themes/ DESTINATION share/quill/themes FILES_MATCHING PATTERN "*.xml")
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/langs/langs.model.xml DESTINATION share/quill)
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/functionList/ DESTINATION share/quill/functionList FILES_MATCHING PATTERN "*.xml")
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/apis/ DESTINATION share/quill/autoComplete FILES_MATCHING PATTERN "*.xml")
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../packaging/quill.desktop DESTINATION share/applications)
 foreach(size 16 32 128 256 512)
