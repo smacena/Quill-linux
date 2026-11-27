@@ -1,0 +1,214 @@
+// Opções das Preferências guiadas por tabela, e a aplicação delas ao editor e à janela.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "Preferences.h"
+
+#include "FindOps.h"
+#include "MainWindow.h"
+#include "ScintillaEditBase.h"
+
+#include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QFormLayout>
+#include <QGroupBox>
+#include <QLineEdit>
+#include <QMenuBar>
+#include <QStatusBar>
+#include <QTabWidget>
+#include <cstring>
+#include <memory>
+#include <QSettings>
+#include <QSpinBox>
+#include <QTabBar>
+#include <QToolBar>
+#include <QVBoxLayout>
+
+#include "Scintilla.h"
+
+namespace Prefs {
+
+const std::vector<Opt>& options() {
+    static const std::vector<Opt> table = {
+        // ---- General
+        {"General", "menuHidden", "&Hide (use Alt or F10 key to toggle)", 'b', false},
+        {"General", "statusBarHidden", "Hi&de", 'b', false},
+        {"General", "dialogFontName", "Dialog Font (Need to restart Notepad++) Name:", 's', QString()},
+        {"General", "dialogFontSize", "&Size:", 'i', 0, 0, 40},
+        // ---- Toolbar
+        {"Toolbar", "toolbarTextMode", "Toolbar buttons show", 'c', 0, 0, 0, {"Icons only", "Text beside the icon", "Text under the icon"}},
+        // ---- Tab Bar
+        {"Tab Bar", "tabLocked", "Lock (no drag and drop)", 'b', false},
+        {"Tab Bar", "tabHidden", "Hide", 'b', false},
+        {"Tab Bar", "tabVertical", "Vertical", 'b', false},
+        {"Tab Bar", "tabReduce", "Reduce", 'b', false},
+        {"Tab Bar", "tabColoredBar", "Draw a colored bar on active tab", 'b', true},
+        {"Tab Bar", "tabInactiveColor", "Change inactive tab color", 'b', false},
+        {"Tab Bar", "tabExitOnLast", "Exit on close the last tab", 'b', false},
+        {"Tab Bar", "tabMaxLabel", "Max. tab label length:", 'i', 0, 0, 200},
+        // ---- Editing
+        {"Editing", "caretWidth", "Caret Settings Width:", 'i', 1, 1, 3},
+        {"Editing", "caretBlink", "Blink rate (ms, 0 = no blinking):", 'i', 500, 0, 2500},
+        {"Editing", "smoothFont", "Enable smooth font", 'b', true},
+        {"Editing", "scrollBeyondLast", "Enable scrolling beyond last line", 'b', false},
+        {"Editing", "virtualSpace", "Enable virtual space", 'b', false},
+        {"Editing", "copyLineNoSelection", "Enable Copy/Cut Line without selection", 'b', true},
+        {"Editing", "wrapDefault", "Enable word wrap by default for each document", 'b', false},
+        {"Editing", "wrapIndentMode", "Line Wrap indent", 'c', 0, 0, 0, {"Default", "Aligned", "Indent"}},
+        {"Editing", "currentLineMode", "Current Line Indicator", 'c', 1, 0, 0, {"None", "Highlight Background", "Frame"}},
+        {"Editing", "currentLineFrame", "Current line frame Width:", 'i', 1, 1, 6},
+        {"Editing", "multiEdit", "Enable Multi-Editing (Ctrl+Mouse click/selection)", 'b', true},
+        {"Editing", "columnToMulti", "Enable Column Selection to Multi-Editing", 'b', true},
+        // ---- Indentation
+        {"Indentation", "backspaceUnindents", "Backspace key unindents instead of removing single space", 'b', false},
+        // ---- Margin, Border and Edge
+        {"Margin, Border and Edge", "foldStyle", "Fold Margin Style", 'c', 3, 0, 0, {"Simple", "Arrow", "Circle tree", "Box tree", "None"}},
+        {"Margin, Border and Edge", "lineNumbers", "Line Number Display", 'b', true},
+        {"Margin, Border and Edge", "lineNumbersDynamic", "Dynamic width", 'b', true},
+        {"Margin, Border and Edge", "bookmarkMargin", "Display bookmark", 'b', true},
+        {"Margin, Border and Edge", "paddingLeft", "Padding Left", 'i', 0, 0, 30},
+        {"Margin, Border and Edge", "paddingRight", "Padding Right", 'i', 0, 0, 30},
+        // ---- Highlighting
+        {"Highlighting", "smartMatchCase", "Smart Highlighting: Match case", 'b', false},
+        {"Highlighting", "smartWholeWord", "Smart Highlighting: Match whole word only", 'b', true},
+        {"Highlighting", "tagHighlight", "Highlight Matching Tags Enable", 'b', true},
+    };
+    return table;
+}
+
+QVariant value(const char* key) {
+    for (const Opt& o : options()) {
+        if (std::strcmp(o.key, key) == 0) return QSettings("Quill", "Quill").value(key, o.def);
+    }
+    return QSettings("Quill", "Quill").value(key);
+}
+bool flag(const char* key) { return value(key).toBool(); }
+int number(const char* key) { return value(key).toInt(); }
+
+std::function<void()> buildInto(QListWidget* pages, QStackedWidget* stack) {
+    QSettings settings("Quill", "Quill");
+    auto commits = std::make_shared<std::vector<std::function<void()>>>();
+    for (int row = 0; row < pages->count(); ++row) {
+        const QString title = pages->item(row)->text();
+        QWidget* page = stack->widget(row);
+        QFormLayout* form = nullptr;
+        for (const Opt& o : options()) {
+            if (QObject::tr(o.page) != title && title != QLatin1String(o.page)) continue;
+            if (!form) {
+                // Opções novas ficam num grupo no fim da página, qualquer que seja o layout dela.
+                QGroupBox* box = new QGroupBox(QObject::tr("More options"));
+                form = new QFormLayout(box);
+                if (auto* v = qobject_cast<QVBoxLayout*>(page->layout())) v->addWidget(box);
+                else if (auto* f = qobject_cast<QFormLayout*>(page->layout())) f->addRow(box);
+                else if (page->layout()) page->layout()->addWidget(box);
+                else { QVBoxLayout* v2 = new QVBoxLayout(page); v2->addWidget(box); }
+            }
+            const QString key = QString::fromLatin1(o.key);
+            const QString label = QObject::tr(o.label);
+            const QVariant current = settings.value(key, o.def);
+            if (o.type == 'b') {
+                QCheckBox* box = new QCheckBox(label);
+                box->setChecked(current.toBool());
+                form->addRow(box);
+                commits->push_back([box, key]() { QSettings("Quill", "Quill").setValue(key, box->isChecked()); });
+            } else if (o.type == 'i') {
+                QSpinBox* spin = new QSpinBox;
+                spin->setRange(o.min, o.max);
+                spin->setValue(current.toInt());
+                form->addRow(label, spin);
+                commits->push_back([spin, key]() { QSettings("Quill", "Quill").setValue(key, spin->value()); });
+            } else if (o.type == 's') {
+                QLineEdit* edit = new QLineEdit(current.toString());
+                form->addRow(label, edit);
+                commits->push_back([edit, key]() { QSettings("Quill", "Quill").setValue(key, edit->text()); });
+            } else if (o.type == 'c') {
+                QComboBox* combo = new QComboBox;
+                for (const QString& c : o.choices) combo->addItem(QObject::tr(c.toUtf8().constData()));
+                combo->setCurrentIndex(qBound(0, current.toInt(), combo->count() - 1));
+                form->addRow(label, combo);
+                commits->push_back([combo, key]() { QSettings("Quill", "Quill").setValue(key, combo->currentIndex()); });
+            }
+        }
+    }
+    return [commits]() { for (auto& c : *commits) c(); };
+}
+
+}  // namespace Prefs
+
+// ---------------------------------------------------------------- aplicação das opções
+
+void MainWindow::applyEditorPreferences(ScintillaEditBase* e) {
+    using namespace Prefs;
+    e->send(SCI_SETCARETWIDTH, static_cast<uintptr_t>(number("caretWidth")), 0);
+    e->send(SCI_SETCARETPERIOD, static_cast<uintptr_t>(number("caretBlink")), 0);
+    e->send(SCI_SETFONTLOCALE, 0, 0);
+    e->send(SCI_SETFONTQUALITY, flag("smoothFont") ? SC_EFF_QUALITY_LCD_OPTIMIZED : SC_EFF_QUALITY_NON_ANTIALIASED, 0);
+    e->send(SCI_SETENDATLASTLINE, flag("scrollBeyondLast") ? 0 : 1, 0);
+    e->send(SCI_SETVIRTUALSPACEOPTIONS, SCVS_RECTANGULARSELECTION | (flag("virtualSpace") ? SCVS_USERACCESSIBLE : 0), 0);
+    e->send(SCI_SETBACKSPACEUNINDENTS, flag("backspaceUnindents") ? 1 : 0, 0);
+    e->send(SCI_SETWRAPINDENTMODE, static_cast<uintptr_t>(number("wrapIndentMode")), 0);
+    const int line = number("currentLineMode");
+    e->send(SCI_SETCARETLINEVISIBLE, line == 0 ? 0 : 1, 0);
+    e->send(SCI_SETCARETLINEFRAME, line == 2 ? static_cast<uintptr_t>(number("currentLineFrame")) : 0, 0);
+    e->send(SCI_SETMULTIPLESELECTION, flag("multiEdit") ? 1 : 0, 0);
+    e->send(SCI_SETADDITIONALSELECTIONTYPING, flag("columnToMulti") ? 1 : 0, 0);
+    e->send(SCI_SETMARGINLEFT, 0, number("paddingLeft"));
+    e->send(SCI_SETMARGINRIGHT, 0, number("paddingRight"));
+    // Margens: números de linha (0), marcadores (1) e dobras (2).
+    if (!flag("lineNumbers")) e->send(SCI_SETMARGINWIDTHN, 0, 0);
+    else updateLineNumberWidth(e);
+    e->send(SCI_SETMARGINWIDTHN, 1, flag("bookmarkMargin") ? 16 : 0);
+    const int fold = number("foldStyle");
+    e->send(SCI_SETMARGINWIDTHN, 2, fold == 4 ? 0 : 16);
+    struct Style { int open, closed; };
+    static const Style styles[] = {{SC_MARK_MINUS, SC_MARK_PLUS}, {SC_MARK_ARROWDOWN, SC_MARK_ARROW},
+                                   {SC_MARK_CIRCLEMINUS, SC_MARK_CIRCLEPLUS}, {SC_MARK_BOXMINUS, SC_MARK_BOXPLUS}};
+    if (fold >= 0 && fold < 4) {
+        e->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDEROPEN, styles[fold].open);
+        e->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDER, styles[fold].closed);
+        const bool tree = fold >= 2;  // as árvores usam linhas de ligação
+        e->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDERSUB, tree ? SC_MARK_VLINE : SC_MARK_EMPTY);
+        e->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDERTAIL, tree ? SC_MARK_LCORNER : SC_MARK_EMPTY);
+        e->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDEREND, fold == 3 ? SC_MARK_BOXPLUSCONNECTED : fold == 2 ? SC_MARK_CIRCLEPLUSCONNECTED : styles[fold].closed);
+        e->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDEROPENMID, fold == 3 ? SC_MARK_BOXMINUSCONNECTED : fold == 2 ? SC_MARK_CIRCLEMINUSCONNECTED : styles[fold].open);
+        e->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDERMIDTAIL, tree ? SC_MARK_TCORNER : SC_MARK_EMPTY);
+    }
+    if (flag("wrapDefault") && e->send(SCI_GETLENGTH, 0, 0) == 0) e->send(SCI_SETWRAPMODE, SC_WRAP_WORD, 0);
+}
+
+// Largura da margem de números: cabe os dígitos (dinâmica) ou fica fixa em 5 dígitos.
+void MainWindow::updateLineNumberWidth(ScintillaEditBase* e) {
+    if (!Prefs::flag("lineNumbers")) return;
+    const int lines = static_cast<int>(e->send(SCI_GETLINECOUNT, 0, 0));
+    int digits = Prefs::flag("lineNumbersDynamic") ? 1 : 5;
+    for (int n = lines; n >= 10; n /= 10) ++digits;
+    if (Prefs::flag("lineNumbersDynamic") && digits < 3) digits = 3;
+    if (!Prefs::flag("lineNumbersDynamic") && digits < 5) digits = 5;
+    const std::string sample(static_cast<size_t>(digits), '9');
+    const intptr_t width = e->send(SCI_TEXTWIDTH, STYLE_LINENUMBER, reinterpret_cast<intptr_t>(sample.c_str())) + 8;
+    if (e->send(SCI_GETMARGINWIDTHN, 0, 0) != width) e->send(SCI_SETMARGINWIDTHN, 0, width);
+}
+
+void MainWindow::applyWindowPreferences() {
+    using namespace Prefs;
+    menuBar()->setVisible(!flag("menuHidden"));
+    statusBar()->setVisible(!flag("statusBarHidden"));
+    tabs_->setMovable(!flag("tabLocked"));
+    tabs_->tabBar()->setVisible(!flag("tabHidden") && !tabBarHiddenByCommand_);
+    if (flag("tabVertical")) tabs_->setTabPosition(QTabWidget::West);
+    QString sheet;
+    if (flag("tabReduce")) sheet += "QTabBar::tab { padding: 2px 6px; }";
+    if (flag("tabColoredBar")) sheet += "QTabBar::tab:selected { border-top: 3px solid #f08000; }";
+    if (flag("tabInactiveColor")) sheet += "QTabBar::tab:!selected { color: gray; }";
+    tabs_->tabBar()->setStyleSheet(sheet);
+    if (toolBar_) {
+        const int mode = number("toolbarTextMode");
+        toolBar_->setToolButtonStyle(mode == 1 ? Qt::ToolButtonTextBesideIcon : mode == 2 ? Qt::ToolButtonTextUnderIcon : Qt::ToolButtonIconOnly);
+    }
+    for (int i = 0; i < tabs_->count(); ++i) {
+        if (ScintillaEditBase* e = editorAt(i)) {
+            applyEditorPreferences(e);
+            updateTab(e);
+        }
+    }
+}

@@ -69,6 +69,7 @@ QString searchEngineUrl() {
 #include "EditOps.h"
 #include "FileIO.h"
 #include "MainWindow.h"
+#include "Preferences.h"
 #include "PluginInterface.h"
 #include "ScintillaEditBase.h"
 
@@ -697,7 +698,9 @@ void MainWindow::showPreferences(const QString& page) {
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     pages->setCurrentRow(0);
+    const std::function<void()> commitTable = Prefs::buildInto(pages, stack);  // opções da tabela (Preferences.cpp)
     if (dialog.exec() != QDialog::Accepted) return;
+    commitTable();
 
     sessionEnabled_ = remember->isChecked();
     for (int i = 0; i < tabs_->count(); ++i) {
@@ -711,6 +714,7 @@ void MainWindow::showPreferences(const QString& page) {
     }
     tabs_->setTabPosition(bottomTabs->isChecked() ? QTabWidget::South : QTabWidget::North);
     tabs_->setTabsClosable(closeButtons->isChecked());
+    applyWindowPreferences();  // opções da tabela (Preferences.cpp) para a janela e os editores
 
     settings.setValue("newEol", newEol->currentIndex());
     settings.setValue("newEncoding", newEncoding->currentIndex());

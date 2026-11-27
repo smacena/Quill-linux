@@ -1395,6 +1395,27 @@ int runSelfTest() {
             }
             check(pythonInLetterMenu, "menu Linguagem: Python fica no submenu da letra P");
         }
+        {   // Opções da tabela de Preferências aplicadas ao editor
+            QSettings pref("Quill", "Quill");
+            const QVariant keepCaret = pref.value("caretWidth"), keepVirtual = pref.value("virtualSpace"), keepFold = pref.value("foldStyle");
+            pref.setValue("caretWidth", 3);
+            pref.setValue("virtualSpace", true);
+            pref.setValue("foldStyle", 4);
+            ScintillaEditBase* pe3 = pw.newDocument();
+            check(pe3->send(SCI_GETCARETWIDTH, 0, 0) == 3, "preferências: largura do cursor");
+            check((pe3->send(SCI_GETVIRTUALSPACEOPTIONS, 0, 0) & SCVS_USERACCESSIBLE) != 0, "preferências: espaço virtual");
+            check(pe3->send(SCI_GETMARGINWIDTHN, 2, 0) == 0, "preferências: margem de dobras 'nenhuma'");
+            pe3->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("linha inteira\nsegunda\n"));
+            pe3->send(SCI_GOTOPOS, 2, 0);
+            pw.triggerAction("Copy");
+            QGuiApplication::clipboard()->setText("");
+            pw.triggerAction("Copy");
+            check(QGuiApplication::clipboard()->text().startsWith("linha inteira"), "preferências: copiar sem seleção copia a linha");
+            auto restore = [&](const char* k, const QVariant& v) { if (v.isValid()) pref.setValue(k, v); else pref.remove(k); };
+            restore("caretWidth", keepCaret); restore("virtualSpace", keepVirtual); restore("foldStyle", keepFold);
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+        }
         {   // CP720 (árabe DOS): tabela própria
             std::string cpOut, back;
             const std::string arabic = "\xD8\xB3\xD9\x84\xD8\xA7\xD9\x85";  // "سلام"

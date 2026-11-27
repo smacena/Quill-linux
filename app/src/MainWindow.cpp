@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
 #include "Apis.h"
+#include "Preferences.h"
 #include "ExternalLexers.h"
 #include "LangKeywords.h"
 #include "PluginsAdmin.h"
@@ -170,8 +171,15 @@ void MainWindow::createMenus() {
     add(edit, tr("&Undo"), QKeySequence::Undo, [editCommand]() { editCommand(SCI_UNDO); });
     add(edit, tr("&Redo"), QKeySequence::Redo, [editCommand]() { editCommand(SCI_REDO); });
     edit->addSeparator();
-    add(edit, tr("Cu&t"), QKeySequence::Cut, [editCommand]() { editCommand(SCI_CUT); });
-    add(edit, tr("&Copy"), QKeySequence::Copy, [editCommand]() { editCommand(SCI_COPY); });
+    // Copiar e recortar sem seleção pegam a linha inteira (Preferências > Editando).
+    auto lineAware = [this](unsigned int plain, unsigned int wholeLine) {
+        ScintillaEditBase* e = currentEditor();
+        if (!e) return;
+        const bool nothingSelected = e->send(SCI_GETSELECTIONSTART, 0, 0) == e->send(SCI_GETSELECTIONEND, 0, 0);
+        e->send(nothingSelected && Prefs::flag("copyLineNoSelection") ? wholeLine : plain, 0, 0);
+    };
+    add(edit, tr("Cu&t"), QKeySequence::Cut, [lineAware]() { lineAware(SCI_CUT, SCI_LINECUT); });
+    add(edit, tr("&Copy"), QKeySequence::Copy, [lineAware]() { lineAware(SCI_COPY, SCI_COPYALLOWLINE); });
     add(edit, tr("&Paste"), QKeySequence::Paste, [editCommand]() { editCommand(SCI_PASTE); });
     edit->addSeparator();
     add(edit, tr("Select &All"), QKeySequence::SelectAll, [editCommand]() { editCommand(SCI_SELECTALL); });
@@ -207,6 +215,17 @@ void MainWindow::createMenus() {
         if (window.contains("window/state")) restoreState(window.value("window/state").toByteArray());
     }
     applyDarkMode(QSettings("Quill", "Quill").value("darkMode", false).toBool());
+    applyWindowPreferences();
+    {   // F10 mostra e esconde o menu (Preferências > Geral)
+        QAction* toggleMenu = new QAction(this);
+        toggleMenu->setShortcut(QKeySequence(Qt::Key_F10));
+        connect(toggleMenu, &QAction::triggered, this, [this]() {
+            const bool hide = menuBar()->isVisible();
+            QSettings("Quill", "Quill").setValue("menuHidden", hide);
+            menuBar()->setVisible(!hide);
+        });
+        addAction(toggleMenu);
+    }
     setAcceptDrops(true);
     watcher_ = new QFileSystemWatcher(this);
     connect(watcher_, &QFileSystemWatcher::fileChanged, this, &MainWindow::onFileChanged);
@@ -695,6 +714,7 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
             // A linha vem da posição: o campo 'line' do Scintilla não vale para toda inserção.
             const intptr_t line = editor->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(n->position), 0);
             if (lines.size() < 100000) lines.insert(line);
+            if (n->linesAdded != 0) updateLineNumberWidth(editor);  // a margem de números acompanha os dígitos
             editor->send(SCI_MARKERADD, static_cast<uintptr_t>(line), 25);  // margem de alterações: amarelo
             if (docs_.count(editor) && !docs_[editor].userLanguage.empty()) {  // realce da UDL, depois da digitação
                 QTimer::singleShot(0, this, [this, editor]() {
@@ -784,6 +804,7 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         editor->send(SCI_MARKERSETFORE, static_cast<uintptr_t>(mark[0]), 0xFFFFFF);
         editor->send(SCI_MARKERSETBACK, static_cast<uintptr_t>(mark[0]), 0x808080);
     }
+    applyEditorPreferences(editor);  // Preferências: cursor, margens, dobras, edição
 }
 
 ScintillaEditBase* MainWindow::newDocument() {
@@ -994,14 +1015,23 @@ bool MainWindow::closeTab(int index) {
     tabColorIds_.erase(editor);
     editor->deleteLater();
     notifyPlugins(NPPN_FILECLOSED);
+    if (tabs_->count() == 0 && !closingAll_) {  // a última aba: sai (Preferências) ou abre um documento novo, como o Notepad++
+        if (Prefs::flag("tabExitOnLast") && !std::getenv("QUILL_HEADLESS")) QTimer::singleShot(0, this, [this]() { close(); });
+        else newDocument();
+    }
     updateStatus();
     return true;
 }
 
 bool MainWindow::closeAll() {
+    closingAll_ = true;
     while (tabs_->count() > 0) {
-        if (!closeTab(tabs_->count() - 1)) return false;
+        if (!closeTab(tabs_->count() - 1)) {
+            closingAll_ = false;
+            return false;
+        }
     }
+    closingAll_ = false;
     newDocument();
     return true;
 }
@@ -1074,8 +1104,12 @@ void MainWindow::updateTab(ScintillaEditBase* editor) {
                    : !doc.untitledName.empty()      ? QString::fromStdString(doc.untitledName)
                                                     : tr("Untitled %1").arg(doc.untitled);
     if (doc.dirty) name += "*";
+    const int maxLabel = Prefs::number("tabMaxLabel");  // Preferências: tamanho máximo do título da aba (0: sem limite)
+    const QString full = name;
+    if (maxLabel > 0 && name.size() > maxLabel) name = name.left(maxLabel - 1) + QStringLiteral("…");
     tabs_->setTabText(index, name);
-    tabs_->setTabToolTip(index, doc.path.empty() ? name : QString::fromStdString(doc.path));
+    if (name != full) tabs_->setTabToolTip(index, doc.path.empty() ? full : QString::fromStdString(doc.path));
+    tabs_->setTabToolTip(index, doc.path.empty() ? full : QString::fromStdString(doc.path));
 }
 
 void MainWindow::updateStatus() {
@@ -1792,7 +1826,8 @@ void MainWindow::setAlwaysOnTop(bool on) {
 }
 
 void MainWindow::setTabBarHidden(bool hidden) {
-    tabs_->tabBar()->setVisible(!hidden);
+    tabBarHiddenByCommand_ = hidden;
+    tabs_->tabBar()->setVisible(!hidden && !Prefs::flag("tabHidden"));
 }
 
 void MainWindow::setTrayVisible(bool visible) {

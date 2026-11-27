@@ -120,6 +120,17 @@ int main(int argc, char* argv[]) {
 
     // --smoke: abre a janela e fecha logo em seguida (usado pelo teste de fumaça).
     const bool smoke = argc > 1 && std::strcmp(argv[1], "--smoke") == 0;
+    {   // Preferências > Geral: fonte dos diálogos e menus (vale ao reiniciar)
+        QSettings fontPrefs("Quill", "Quill");
+        const QString family = fontPrefs.value("dialogFontName").toString();
+        const int size = fontPrefs.value("dialogFontSize", 0).toInt();
+        if (!family.isEmpty() || size > 0) {
+            QFont font = QApplication::font();
+            if (!family.isEmpty()) font.setFamily(family);
+            if (size > 0) font.setPointSize(size);
+            QApplication::setFont(font);
+        }
+    }
     installInterfaceLanguage(&app);  // antes da janela: o texto já sai no idioma escolhido
 
     // Instância única (padrão): os arquivos vão para a janela que já está aberta. -multiInst, o modo multi-instância
