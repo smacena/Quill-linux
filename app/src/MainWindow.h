@@ -41,6 +41,22 @@ class QFileSystemModel;
 struct EncodingChoice;
 
 // Estado de cada aba que não fica dentro do editor.
+// Uma ação gravada: type 0 mensagem do Scintilla, 1 com texto (sParam), como no <Macro> do Notepad++.
+struct MacroAction {
+    int type = 0;
+    unsigned int message = 0;
+    uintptr_t wParam = 0;
+    intptr_t lParam = 0;
+    std::string text;
+};
+struct Macro {
+    QString name;
+    std::vector<MacroAction> actions;
+    QKeySequence key;
+};
+int quillVkFromQt(int qtKey);  // tecla virtual do Windows (VK_) a partir da tecla do Qt, e o inverso
+int quillQtFromVk(int vk);
+
 struct Document {
     std::string path;     // vazio enquanto o documento não tem nome
     TextFile format;      // codificação, BOM e fim de linha
@@ -93,14 +109,11 @@ private:
     void setReadOnlyCurrent(bool readOnly);
     void watchPath(const std::string& path);
     void onFileChanged(const QString& path);
-    struct MacroStep {
-        unsigned int message;
-        uintptr_t wParam;
-        intptr_t lParam;
-    };
-    std::vector<MacroStep> macro_;
+    std::vector<MacroAction> macro_;       // o que está sendo gravado
     bool recording_ = false;
-    std::vector<MacroStep> savedMacro_;
+    std::vector<MacroAction> savedMacro_;  // a última gravação concluída
+    std::vector<Macro> macros_;            // macros salvos com nome
+    QMenu* macroMenu_ = nullptr;
     PluginManager* plugins_ = nullptr;
     QMenu* pluginsMenu_ = nullptr;
     std::map<ScintillaEditBase*, int> tabColorIds_;  // cor da aba, por documento
@@ -264,6 +277,19 @@ public:
     void createCharacterPanel();
     void switchTabByUse(bool forward);
     void noteUsed(ScintillaEditBase* editor);
+    // Macros
+    void recordMacroStep(unsigned int message, uintptr_t wParam, intptr_t lParam);
+    void startRecording();
+    void stopRecording();
+    bool playMacro(const std::vector<MacroAction>& actions, int times);  // times <= 0: até o fim do arquivo
+    bool saveRecordedMacro(const QString& name, const QKeySequence& key);
+    bool runMacroNamed(const QString& name, int times);
+    QStringList macroNames() const;
+    void saveMacros();
+    void loadMacros(const QString& path = QString());
+    void rebuildMacroMenu();
+    void createMacroMenu();
+    bool isRecording() const { return recording_; }
     void toggleLineComment();  // comenta, ou descomenta se todas as linhas já estão comentadas
     void openFilesFromCommandLine(const QStringList& files, bool readOnly);
 private:

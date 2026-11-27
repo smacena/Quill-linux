@@ -1652,6 +1652,9 @@ int vkFromQtKey(int key) {
 
 }  // namespace
 
+int quillVkFromQt(int qtKey) { return vkFromQtKey(qtKey); }
+int quillQtFromVk(int vk) { return qtKeyFromVk(vk); }
+
 int MainWindow::validateShortcutsFile(const QString& path, QString& error) {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
@@ -1990,46 +1993,8 @@ void MainWindow::createToolsAndMacroMenus() {
         if (&a != &algs[3]) tools->addSeparator();
     }
 
-    // Macro: gravar, parar, reproduzir.
-    QMenu* macro = menuBar()->addMenu(tr("&Macro"));
-    auto act = [macro](const QString& text, auto slot) {
-        QAction* a = new QAction(text, macro);
-        QObject::connect(a, &QAction::triggered, macro, slot);
-        macro->addAction(a);
-    };
-    auto play = [this](int times) {
-        ScintillaEditBase* e = currentEditor();
-        if (!e) return;
-        for (int t = 0; t < times; ++t) {
-            for (const MacroStep& step : savedMacro_) {
-                if (replayable(step.message)) e->send(step.message, step.wParam, step.lParam);
-            }
-        }
-    };
-    act(tr("Start Recording"), [this]() {
-        ScintillaEditBase* e = currentEditor();
-        if (!e) return;
-        macro_.clear();
-        recording_ = true;
-        e->send(SCI_STARTRECORD, 0, 0);
-    });
-    act(tr("Stop Recording"), [this]() {
-        ScintillaEditBase* e = currentEditor();
-        if (!e) return;
-        e->send(SCI_STOPRECORD, 0, 0);
-        recording_ = false;
-        savedMacro_ = macro_;
-    });
-    act(tr("Playback Recorded Macro"), [play]() { play(1); });
-    act(tr("Run Macro Multiple Times..."), [this, play]() {
-        bool ok = false;
-        const int n = QInputDialog::getInt(this, tr("Run Macro"), tr("Times:"), 1, 1, 100000, 1, &ok);
-        if (ok) play(n);
-    });
-    act(tr("Save Current Macro"), [this]() {
-        // Por enquanto a macro fica só nesta sessão do aplicativo (gravação em arquivo pendente).
-        savedMacro_ = macro_;
-    });
+    // Macro: gravar, tocar, salvar com nome e atalho (Macros.cpp).
+    createMacroMenu();
 
     // Executar: comando do sistema com a saída numa caixa.
     QMenu* run = menuBar()->addMenu(tr("&Run"));

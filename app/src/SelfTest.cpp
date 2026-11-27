@@ -769,7 +769,16 @@ int runSelfTest() {
     m->send(SCI_CHARLEFT, 0, 0);
     check(w.triggerAction("Stop Recording"), "parar gravação de macro");
     m->send(SCI_GOTOPOS, 2, 0);
-    check(w.triggerAction("Playback Recorded Macro"), "reproduzir macro gravada");
+    check(w.triggerAction("Playback"), "reproduzir macro gravada");
+    // Macro com texto, salvo com nome e tocado.
+    m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(""));
+    w.startRecording();
+    m->macroRecord(static_cast<Scintilla::Message>(SCI_REPLACESEL), 0, reinterpret_cast<intptr_t>("zz"));
+    w.stopRecording();
+    check(w.saveRecordedMacro("t1", QKeySequence()), "salvar macro com nome");
+    check(w.macroNames().contains("t1"), "macro nomeado na lista");
+    check(w.runMacroNamed("t1", 3), "tocar macro nomeado três vezes");
+    check(m->send(SCI_GETLENGTH, 0, 0) == 6, "macro com texto repete o texto");
     w.markAllSavedForTests();
 
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x x x"));

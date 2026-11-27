@@ -725,7 +725,7 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         }
     });
     connect(editor, &ScintillaEditBase::macroRecord, this, [this](Scintilla::Message m, Scintilla::uptr_t w, Scintilla::sptr_t l) {
-        if (recording_) macro_.push_back({static_cast<unsigned int>(m), static_cast<uintptr_t>(w), static_cast<intptr_t>(l)});
+        recordMacroStep(static_cast<unsigned int>(m), static_cast<uintptr_t>(w), static_cast<intptr_t>(l));
     });
     if (!currentThemePath_.empty()) Themes::apply(editor, currentThemePath_);
     // Histórico de alterações (linhas) e autocompletar ao digitar (Preferências: Autocompletar).

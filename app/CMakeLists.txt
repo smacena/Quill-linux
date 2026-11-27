@@ -56,7 +56,8 @@ add_executable(quill
   src/FunctionList.cpp
   src/FunctionList.h
   src/Views.cpp
-  src/WindowsDialog.cpp)
+  src/WindowsDialog.cpp
+  src/Macros.cpp)
 # Pasta dos temas do código-fonte (em desenvolvimento e nos testes); a instalada fica em share/quill/themes.
 target_compile_definitions(quill PRIVATE QUILL_THEMES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/themes"
   QUILL_APIS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/apis"
