@@ -11,7 +11,7 @@ Como ler:
 - `[A]` existe no Notepad++, mas no Linux exige um equivalente diferente
 - `[?]` foi verificado no código-fonte do Notepad++ (textos em `nativeLang/english.xml` e `src/`). Nenhum item ficou sem confirmação
 
-Status: o SDK de plugins (`sdk/`) já cobre parte dos itens, marcados com `[~]`. O aplicativo ainda não começou.
+Status: itens das seções 0 a 20 feitos (`[x]` ou `[~]`): 1075 de 1213 (88,6%). Os `[n/a]` (137, entre eles 93 idiomas fora do escopo e itens só do Windows) ficam no total e não contam como feitos, então 100% não é alcançável por esta medida; o teto é 88,7%. Falta só o pacote AppImage, cujo script está escrito mas não foi executado.
 
 Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Notepad++. As demais foram escritas à mão.
 
