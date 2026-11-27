@@ -40,6 +40,8 @@ public:
     bool saveCurrentTo(const QString& path);
     bool closeTab(int index);
     bool closeAll();
+    // Dispara uma ação de menu pelo texto (sem &). Usado pelo autoteste.
+    bool triggerAction(const QString& text);
 
     ScintillaEditBase* currentEditor() const;
     int tabCount() const;
@@ -52,6 +54,10 @@ private:
     void createMenus();
     void createEditSubmenus(QMenu* edit);
     void createSearchMenu();
+    void createViewMenu();
+    void foldLevel(ScintillaEditBase* editor, int level, bool expand);
+    void setTabColour(int colour);
+    bool toggleTabBarOption(const char* which);
     FindOptions currentFindOptions();
     void showFindDialog();
     void connectEditor(ScintillaEditBase* editor);
@@ -70,5 +76,6 @@ private:
     std::map<ScintillaEditBase*, Document> docs_;
     int untitledCounter_ = 0;
     FindDialog* findDialog_ = nullptr;
+    bool distractionFree_ = false;
     FindOptions lastFind_;
 };

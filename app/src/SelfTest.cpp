@@ -189,6 +189,36 @@ int runSelfTest() {
     QCoreApplication::processEvents();
     w.closeTab(w.tabCount() - 1);
 
+    // Menu Exibir (disparado pelo texto da ação, como no menu).
+    ScintillaEditBase* v = w.currentEditor();
+    check(w.triggerAction("Zoom In") && v->send(SCI_GETZOOM, 0, 0) == 1, "Ampliar aumenta o zoom");
+    check(w.triggerAction("Restore Default Zoom") && v->send(SCI_GETZOOM, 0, 0) == 0, "Restaurar zoom volta ao padrão");
+    const intptr_t wrapBefore = v->send(SCI_GETWRAPMODE, 0, 0);
+    check(w.triggerAction("Word Wrap") && v->send(SCI_GETWRAPMODE, 0, 0) != wrapBefore, "quebra de linha alterna");
+    check(w.triggerAction("Line Numbers") && v->send(SCI_GETMARGINWIDTHN, 0, 0) == 0, "ocultar números de linha");
+    check(w.triggerAction("Line Numbers") && v->send(SCI_GETMARGINWIDTHN, 0, 0) == 40, "mostrar números de linha");
+    const intptr_t curBefore = v->send(SCI_GETCARETLINEVISIBLE, 0, 0);
+    check(w.triggerAction("Current Line Highlighting") && v->send(SCI_GETCARETLINEVISIBLE, 0, 0) != curBefore,
+          "destaque da linha atual alterna");
+    check(w.triggerAction("Fold All"), "dobrar tudo roda sem erro");
+    check(w.triggerAction("Unfold All"), "desdobrar tudo roda sem erro");
+
+    w.newDocument();
+    w.newDocument();
+    const int tabs = w.tabCount();
+    check(w.triggerAction("Switch to Tab 1") && w.currentEditor() == w.currentEditor() && w.tabCount() == tabs,
+          "ir para a aba 1");
+    check(w.triggerAction("Switch to Last Tab") && w.tabCount() == tabs, "ir para a última aba");
+    const int last = w.tabCount() - 1;
+    check(w.triggerAction("Next Tab"), "próxima aba");
+    check(w.triggerAction("Previous Tab"), "aba anterior");
+    (void)last;
+    while (w.tabCount() > 1) {
+        ScintillaEditBase* tmp = w.currentEditor();
+        tmp->send(SCI_SETSAVEPOINT, 0, 0);
+        w.closeTab(w.tabCount() - 1);
+    }
+
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;
 }

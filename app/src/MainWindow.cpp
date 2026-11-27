@@ -13,6 +13,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QStatusBar>
+#include <QTabBar>
 #include <QTabWidget>
 
 #include "EditOps.h"
@@ -125,6 +126,7 @@ void MainWindow::createMenus() {
     edit->addSeparator();
     createEditSubmenus(edit);
     createSearchMenu();
+    createViewMenu();
 }
 
 void MainWindow::showFindDialog() {
@@ -396,6 +398,13 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
     connect(editor, &ScintillaEditBase::updateUi, this, [this](Scintilla::Update) { updateStatus(); });
     FindOps::setupBookmarks(editor);
     FindOps::setupMarkIndicators(editor);
+
+    // Margens: números de linha (0), marcadores (1) e dobras (2).
+    editor->send(SCI_SETMARGINTYPEN, 0, SC_MARGIN_NUMBER);
+    editor->send(SCI_SETMARGINWIDTHN, 0, 40);
+    editor->send(SCI_SETMARGINTYPEN, 2, SC_MARGIN_SYMBOL);
+    editor->send(SCI_SETMARGINMASKN, 2, SC_MASK_FOLDERS);
+    editor->send(SCI_SETMARGINWIDTHN, 2, 16);
 }
 
 ScintillaEditBase* MainWindow::newDocument() {
@@ -605,4 +614,197 @@ const Document* MainWindow::documentFor(ScintillaEditBase* editor) const {
 
 int MainWindow::indexOf(ScintillaEditBase* editor) const {
     return tabs_->indexOf(editor);
+}
+
+// ---------------------------------------------------------------- menu Exibir
+
+void MainWindow::foldLevel(ScintillaEditBase* e, int level, bool expand) {
+    const intptr_t lines = e->send(SCI_GETLINECOUNT, 0, 0);
+    for (intptr_t line = 0; line < lines; ++line) {
+        const intptr_t lvl = e->send(SCI_GETFOLDLEVEL, static_cast<uintptr_t>(line), 0);
+        const bool header = (lvl & SC_FOLDLEVELHEADERFLAG) != 0;
+        const intptr_t depth = (lvl & SC_FOLDLEVELNUMBERMASK) - SC_FOLDLEVELBASE;
+        if (header && depth == level - 1) {
+            e->send(SCI_FOLDLINE, static_cast<uintptr_t>(line),
+                    expand ? SC_FOLDACTION_EXPAND : SC_FOLDACTION_CONTRACT);
+        }
+    }
+}
+
+void MainWindow::setTabColour(int colour) {
+    const int index = tabs_->currentIndex();
+    if (index < 0) return;
+    static const QColor colours[5] = {QColor("#e53935"), QColor("#43a047"), QColor("#1e88e5"),
+                                      QColor("#8e24aa"), QColor("#fdd835")};
+    if (colour < 0 || colour >= 5) {
+        tabs_->tabBar()->setTabTextColor(index, QColor());
+    } else {
+        tabs_->tabBar()->setTabTextColor(index, colours[colour]);
+    }
+}
+
+bool MainWindow::toggleTabBarOption(const char* which) {
+    const std::string w = which;
+    if (w == "topbar") {
+        const bool top = tabs_->tabPosition() == QTabWidget::North;
+        tabs_->setTabPosition(top ? QTabWidget::South : QTabWidget::North);
+    } else if (w == "closebutton") {
+        tabs_->setTabsClosable(!tabs_->tabsClosable());
+    }
+    return true;
+}
+
+void MainWindow::createViewMenu() {
+    QMenu* view = menuBar()->addMenu(tr("&View"));
+    auto act = [view](const QString& text, const QKeySequence& key, auto slot, bool checkable = false) {
+        QAction* a = new QAction(text, view);
+        a->setShortcut(key);
+        a->setCheckable(checkable);
+        QObject::connect(a, &QAction::triggered, view, slot);
+        view->addAction(a);
+        return a;
+    };
+    auto onEditor = [this](auto fn) {
+        return [this, fn]() {
+            if (ScintillaEditBase* e = currentEditor()) fn(e);
+        };
+    };
+
+    // Zoom.
+    act(tr("Zoom &In"), QKeySequence::ZoomIn, onEditor([](ScintillaEditBase* e) { e->send(SCI_ZOOMIN, 0, 0); }));
+    act(tr("Zoom &Out"), QKeySequence::ZoomOut, onEditor([](ScintillaEditBase* e) { e->send(SCI_ZOOMOUT, 0, 0); }));
+    act(tr("&Restore Default Zoom"), QKeySequence(Qt::CTRL | Qt::Key_0), onEditor([](ScintillaEditBase* e) { e->send(SCI_SETZOOM, 0, 0); }));
+    view->addSeparator();
+
+    // Caracteres e quebras.
+    act(tr("Show Space and Tab"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
+        e->send(SCI_SETVIEWWS, e->send(SCI_GETVIEWWS, 0, 0) ? SCWS_INVISIBLE : SCWS_VISIBLEALWAYS, 0);
+    }), true);
+    act(tr("Show End of Line"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
+        e->send(SCI_SETVIEWEOL, e->send(SCI_GETVIEWEOL, 0, 0) ? 0 : 1, 0);
+    }), true);
+    act(tr("Word Wrap"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
+        e->send(SCI_SETWRAPMODE, e->send(SCI_GETWRAPMODE, 0, 0) == SC_WRAP_NONE ? SC_WRAP_WORD : SC_WRAP_NONE, 0);
+    }), true);
+    act(tr("Wrap Symbol"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
+        e->send(SCI_SETWRAPVISUALFLAGS, e->send(SCI_GETWRAPVISUALFLAGS, 0, 0) ? 0 : SC_WRAPVISUALFLAG_END, 0);
+    }), true);
+    act(tr("Indent Guide"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
+        e->send(SCI_SETINDENTATIONGUIDES, e->send(SCI_GETINDENTATIONGUIDES, 0, 0) ? SC_IV_NONE : SC_IV_LOOKBOTH, 0);
+    }), true);
+    act(tr("Line Numbers"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
+        e->send(SCI_SETMARGINWIDTHN, 0, e->send(SCI_GETMARGINWIDTHN, 0, 0) ? 0 : 40);
+    }), true);
+    act(tr("Symbol Margin"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
+        e->send(SCI_SETMARGINWIDTHN, 1, e->send(SCI_GETMARGINWIDTHN, 1, 0) ? 0 : 16);
+    }), true);
+    act(tr("Fold Margin"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
+        e->send(SCI_SETMARGINWIDTHN, 2, e->send(SCI_GETMARGINWIDTHN, 2, 0) ? 0 : 16);
+    }), true);
+    act(tr("Current Line Highlighting"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
+        e->send(SCI_SETCARETLINEVISIBLE, e->send(SCI_GETCARETLINEVISIBLE, 0, 0) ? 0 : 1, 0);
+    }), true);
+    act(tr("Edge Line: None"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
+        e->send(SCI_SETEDGEMODE, EDGE_NONE, 0);
+    }));
+    view->addSeparator();
+
+    // Dobras (precisam de um lexer com níveis de dobra; ver F4).
+    QMenu* fold = view->addMenu(tr("Folding"));
+    auto foldAct = [fold](const QString& text, auto slot) {
+        QAction* a = new QAction(text, fold);
+        QObject::connect(a, &QAction::triggered, fold, slot);
+        fold->addAction(a);
+    };
+    foldAct(tr("Fold Current"), [this]() {
+        if (ScintillaEditBase* e = currentEditor()) {
+            const intptr_t line = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0);
+            e->send(SCI_FOLDLINE, static_cast<uintptr_t>(line), SC_FOLDACTION_CONTRACT);
+        }
+    });
+    foldAct(tr("Unfold Current"), [this]() {
+        if (ScintillaEditBase* e = currentEditor()) {
+            const intptr_t line = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0);
+            e->send(SCI_FOLDLINE, static_cast<uintptr_t>(line), SC_FOLDACTION_EXPAND);
+        }
+    });
+    foldAct(tr("Fold All"), [this]() { if (auto* e = currentEditor()) e->send(SCI_FOLDALL, SC_FOLDACTION_CONTRACT, 0); });
+    foldAct(tr("Unfold All"), [this]() { if (auto* e = currentEditor()) e->send(SCI_FOLDALL, SC_FOLDACTION_EXPAND, 0); });
+    fold->addSeparator();
+    for (int level = 1; level <= 8; ++level) {
+        foldAct(tr("Fold Level %1").arg(level), [this, level]() {
+            if (auto* e = currentEditor()) foldLevel(e, level, false);
+        });
+    }
+    fold->addSeparator();
+    for (int level = 1; level <= 8; ++level) {
+        foldAct(tr("Unfold Level %1").arg(level), [this, level]() {
+            if (auto* e = currentEditor()) foldLevel(e, level, true);
+        });
+    }
+
+    // Janela.
+    view->addSeparator();
+    act(tr("Full Screen Toggle"), QKeySequence(Qt::Key_F11), [this]() {
+        if (isFullScreen()) showNormal(); else showFullScreen();
+    });
+    act(tr("Always on Top"), QKeySequence(), [this]() {
+        setWindowFlag(Qt::WindowStaysOnTopHint, !(windowFlags() & Qt::WindowStaysOnTopHint));
+        show();
+    }, true);
+    act(tr("Distraction Free Mode"), QKeySequence(), [this]() {
+        distractionFree_ = !distractionFree_;
+        menuBar()->setVisible(!distractionFree_);
+        statusBar()->setVisible(!distractionFree_);
+    }, true);
+
+    // Abas.
+    view->addSeparator();
+    act(tr("Next Tab"), QKeySequence(Qt::CTRL | Qt::Key_Tab), [this]() {
+        const int n = tabs_->count();
+        if (n) tabs_->setCurrentIndex((tabs_->currentIndex() + 1) % n);
+    });
+    act(tr("Previous Tab"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Tab), [this]() {
+        const int n = tabs_->count();
+        if (n) tabs_->setCurrentIndex((tabs_->currentIndex() - 1 + n) % n);
+    });
+    act(tr("Move to First Tab"), QKeySequence(), [this]() { if (tabs_->count()) tabs_->setCurrentIndex(0); });
+    for (int i = 1; i <= 9; ++i) {
+        act(i == 9 ? tr("Switch to Last Tab") : tr("Switch to Tab %1").arg(i), QKeySequence(Qt::ALT | (Qt::Key_1 + i - 1)), [this, i]() {
+            const int n = tabs_->count();
+            if (n == 0) return;
+            tabs_->setCurrentIndex(i == 9 ? n - 1 : std::min(i - 1, n - 1));
+        });
+    }
+    act(tr("Move Tab Forward"), QKeySequence(), [this]() {
+        const int i = tabs_->currentIndex();
+        if (i >= 0 && i + 1 < tabs_->count()) tabs_->tabBar()->moveTab(i, i + 1);
+    });
+    act(tr("Move Tab Backward"), QKeySequence(), [this]() {
+        const int i = tabs_->currentIndex();
+        if (i > 0) tabs_->tabBar()->moveTab(i, i - 1);
+    });
+    QMenu* colours = view->addMenu(tr("Tab Colour"));
+    const char* names[] = {"Colour 1", "Colour 2", "Colour 3", "Colour 4", "Colour 5"};
+    for (int c = 0; c < 5; ++c) {
+        QAction* a = new QAction(tr(names[c]), colours);
+        QObject::connect(a, &QAction::triggered, colours, [this, c]() { setTabColour(c); });
+        colours->addAction(a);
+    }
+    QAction* none = new QAction(tr("None"), colours);
+    QObject::connect(none, &QAction::triggered, colours, [this]() { setTabColour(-1); });
+    colours->addAction(none);
+    act(tr("Tab Bar at Bottom"), QKeySequence(), [this]() { toggleTabBarOption("topbar"); }, true);
+    act(tr("Tab Close Button"), QKeySequence(), [this]() { toggleTabBarOption("closebutton"); }, true);
+}
+
+bool MainWindow::triggerAction(const QString& text) {
+    const QString wanted = QString(text).remove('&');
+    for (QAction* action : findChildren<QAction*>()) {
+        if (QString(action->text()).remove('&') == wanted) {
+            action->trigger();
+            return true;
+        }
+    }
+    return false;
 }

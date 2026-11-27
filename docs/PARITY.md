@@ -255,46 +255,46 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 ### 2.4 Exibir (107)
 
 - [ ] `IDM_VIEW_ALL_CHARACTERS`
-- [ ] `IDM_VIEW_ALWAYSONTOP`
-- [ ] `IDM_VIEW_CURLINE_HILITING`
-- [ ] `IDM_VIEW_DISTRACTIONFREE`
+- [x] `IDM_VIEW_ALWAYSONTOP`
+- [x] `IDM_VIEW_CURLINE_HILITING`
+- [x] `IDM_VIEW_DISTRACTIONFREE`
 - [ ] `IDM_VIEW_DOCCHANGEMARGIN`
 - [ ] `IDM_VIEW_DOCLIST`
 - [ ] `IDM_VIEW_DOC_MAP`
-- [ ] `IDM_VIEW_DRAWTABBAR_CLOSEBOTTUN`
+- [x] `IDM_VIEW_DRAWTABBAR_CLOSEBOTTUN`
 - [ ] `IDM_VIEW_DRAWTABBAR_DBCLK2CLOSE`
 - [ ] `IDM_VIEW_DRAWTABBAR_INACTIVETAB`
 - [ ] `IDM_VIEW_DRAWTABBAR_MULTILINE`
-- [ ] `IDM_VIEW_DRAWTABBAR_TOPBAR`
+- [x] `IDM_VIEW_DRAWTABBAR_TOPBAR`
 - [ ] `IDM_VIEW_DRAWTABBAR_VERTICAL`
-- [ ] `IDM_VIEW_EDGENONE`
-- [ ] `IDM_VIEW_EOL`
+- [x] `IDM_VIEW_EDGENONE`
+- [x] `IDM_VIEW_EOL`
 - [ ] `IDM_VIEW_FILEBROWSER`
 - [ ] `IDM_VIEW_FOLD`
-- [ ] `IDM_VIEW_FOLDALL`
-- [ ] `IDM_VIEW_FOLDERMARGIN`
+- [~] `IDM_VIEW_FOLDALL` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [x] `IDM_VIEW_FOLDERMARGIN`
 - [ ] `IDM_VIEW_FOLDERMARGIN_ARROW`
 - [ ] `IDM_VIEW_FOLDERMARGIN_BOX`
 - [ ] `IDM_VIEW_FOLDERMARGIN_CIRCLE`
 - [ ] `IDM_VIEW_FOLDERMARGIN_SIMPLE`
-- [ ] `IDM_VIEW_FOLD_1`
-- [ ] `IDM_VIEW_FOLD_2`
-- [ ] `IDM_VIEW_FOLD_3`
-- [ ] `IDM_VIEW_FOLD_4`
-- [ ] `IDM_VIEW_FOLD_5`
-- [ ] `IDM_VIEW_FOLD_6`
-- [ ] `IDM_VIEW_FOLD_7`
-- [ ] `IDM_VIEW_FOLD_8`
-- [ ] `IDM_VIEW_FOLD_CURRENT`
-- [ ] `IDM_VIEW_FULLSCREENTOGGLE`
+- [~] `IDM_VIEW_FOLD_1` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_FOLD_2` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_FOLD_3` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_FOLD_4` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_FOLD_5` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_FOLD_6` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_FOLD_7` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_FOLD_8` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_FOLD_CURRENT` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [x] `IDM_VIEW_FULLSCREENTOGGLE`
 - [ ] `IDM_VIEW_FUNC_LIST`
 - [ ] `IDM_VIEW_HIDELINES`
-- [ ] `IDM_VIEW_INDENT_GUIDE`
+- [x] `IDM_VIEW_INDENT_GUIDE`
 - [ ] `IDM_VIEW_IN_CHROME`
 - [ ] `IDM_VIEW_IN_EDGE`
 - [ ] `IDM_VIEW_IN_FIREFOX`
-- [ ] `IDM_VIEW_IN_IE`
-- [ ] `IDM_VIEW_LINENUMBER`
+- [n/a] `IDM_VIEW_IN_IE` (Internet Explorer não existe no Linux)
+- [x] `IDM_VIEW_LINENUMBER`
 - [ ] `IDM_VIEW_LOCKTABBAR`
 - [ ] `IDM_VIEW_LWALIGN`
 - [ ] `IDM_VIEW_LWDEF`
@@ -315,51 +315,51 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_VIEW_SWITCHTO_PROJECT_PANEL_1`
 - [ ] `IDM_VIEW_SWITCHTO_PROJECT_PANEL_2`
 - [ ] `IDM_VIEW_SWITCHTO_PROJECT_PANEL_3`
-- [ ] `IDM_VIEW_SYMBOLMARGIN`
+- [x] `IDM_VIEW_SYMBOLMARGIN`
 - [ ] `IDM_VIEW_SYNSCROLLH`
 - [ ] `IDM_VIEW_SYNSCROLLV`
-- [ ] `IDM_VIEW_TAB1`
-- [ ] `IDM_VIEW_TAB2`
-- [ ] `IDM_VIEW_TAB3`
-- [ ] `IDM_VIEW_TAB4`
-- [ ] `IDM_VIEW_TAB5`
-- [ ] `IDM_VIEW_TAB6`
-- [ ] `IDM_VIEW_TAB7`
-- [ ] `IDM_VIEW_TAB8`
-- [ ] `IDM_VIEW_TAB9`
-- [ ] `IDM_VIEW_TAB_COLOUR_1`
-- [ ] `IDM_VIEW_TAB_COLOUR_2`
-- [ ] `IDM_VIEW_TAB_COLOUR_3`
-- [ ] `IDM_VIEW_TAB_COLOUR_4`
-- [ ] `IDM_VIEW_TAB_COLOUR_5`
-- [ ] `IDM_VIEW_TAB_COLOUR_NONE`
-- [ ] `IDM_VIEW_TAB_MOVEBACKWARD`
-- [ ] `IDM_VIEW_TAB_MOVEFORWARD`
-- [ ] `IDM_VIEW_TAB_NEXT`
-- [ ] `IDM_VIEW_TAB_PREV`
-- [ ] `IDM_VIEW_TAB_SPACE`
-- [ ] `IDM_VIEW_TAB_START`
+- [x] `IDM_VIEW_TAB1`
+- [x] `IDM_VIEW_TAB2`
+- [x] `IDM_VIEW_TAB3`
+- [x] `IDM_VIEW_TAB4`
+- [x] `IDM_VIEW_TAB5`
+- [x] `IDM_VIEW_TAB6`
+- [x] `IDM_VIEW_TAB7`
+- [x] `IDM_VIEW_TAB8`
+- [x] `IDM_VIEW_TAB9`
+- [x] `IDM_VIEW_TAB_COLOUR_1`
+- [x] `IDM_VIEW_TAB_COLOUR_2`
+- [x] `IDM_VIEW_TAB_COLOUR_3`
+- [x] `IDM_VIEW_TAB_COLOUR_4`
+- [x] `IDM_VIEW_TAB_COLOUR_5`
+- [x] `IDM_VIEW_TAB_COLOUR_NONE`
+- [x] `IDM_VIEW_TAB_MOVEBACKWARD`
+- [x] `IDM_VIEW_TAB_MOVEFORWARD`
+- [x] `IDM_VIEW_TAB_NEXT`
+- [x] `IDM_VIEW_TAB_PREV`
+- [x] `IDM_VIEW_TAB_SPACE`
+- [x] `IDM_VIEW_TAB_START`
 - [ ] `IDM_VIEW_TOOLBAR_ENLARGE`
 - [ ] `IDM_VIEW_TOOLBAR_ENLARGE_SET2`
 - [ ] `IDM_VIEW_TOOLBAR_HIDE`
 - [ ] `IDM_VIEW_TOOLBAR_REDUCE`
 - [ ] `IDM_VIEW_TOOLBAR_STANDARD`
 - [ ] `IDM_VIEW_UNFOLD`
-- [ ] `IDM_VIEW_UNFOLDALL`
-- [ ] `IDM_VIEW_UNFOLD_1`
-- [ ] `IDM_VIEW_UNFOLD_2`
-- [ ] `IDM_VIEW_UNFOLD_3`
-- [ ] `IDM_VIEW_UNFOLD_4`
-- [ ] `IDM_VIEW_UNFOLD_5`
-- [ ] `IDM_VIEW_UNFOLD_6`
-- [ ] `IDM_VIEW_UNFOLD_7`
-- [ ] `IDM_VIEW_UNFOLD_8`
-- [ ] `IDM_VIEW_UNFOLD_CURRENT`
-- [ ] `IDM_VIEW_WRAP`
-- [ ] `IDM_VIEW_WRAP_SYMBOL`
-- [ ] `IDM_VIEW_ZOOMIN`
-- [ ] `IDM_VIEW_ZOOMOUT`
-- [ ] `IDM_VIEW_ZOOMRESTORE`
+- [~] `IDM_VIEW_UNFOLDALL` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_UNFOLD_1` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_UNFOLD_2` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_UNFOLD_3` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_UNFOLD_4` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_UNFOLD_5` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_UNFOLD_6` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_UNFOLD_7` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_UNFOLD_8` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [~] `IDM_VIEW_UNFOLD_CURRENT` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
+- [x] `IDM_VIEW_WRAP`
+- [x] `IDM_VIEW_WRAP_SYMBOL`
+- [x] `IDM_VIEW_ZOOMIN`
+- [x] `IDM_VIEW_ZOOMOUT`
+- [x] `IDM_VIEW_ZOOMRESTORE`
 - [ ] `IDM_VIEW_ZOOM_SYNC`
 
 ### 2.5 Formatar (codificação e fim de linha) (63)
