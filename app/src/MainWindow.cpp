@@ -16,6 +16,8 @@
 #include <QTabWidget>
 
 #include "EditOps.h"
+#include "FindDialog.h"
+#include <QInputDialog>
 #include "ScintillaEditBase.h"
 
 #include <QClipboard>
@@ -122,6 +124,138 @@ void MainWindow::createMenus() {
     add(edit, tr("Select &All"), QKeySequence::SelectAll, [editCommand]() { editCommand(SCI_SELECTALL); });
     edit->addSeparator();
     createEditSubmenus(edit);
+    createSearchMenu();
+}
+
+void MainWindow::showFindDialog() {
+    if (!findDialog_) {
+        findDialog_ = new FindDialog(this);
+        connect(findDialog_, &FindDialog::findNextRequested, this, [this]() { FindOps::findNext(currentEditor(), currentFindOptions()); });
+        connect(findDialog_, &FindDialog::findPrevRequested, this, [this]() { FindOps::findPrev(currentEditor(), currentFindOptions()); });
+        connect(findDialog_, &FindDialog::replaceRequested, this, [this]() {
+            FindOps::replaceOne(currentEditor(), currentFindOptions(), findDialog_->replaceText().toStdString());
+        });
+        connect(findDialog_, &FindDialog::replaceAllRequested, this, [this]() {
+            FindOps::replaceAll(currentEditor(), currentFindOptions(), findDialog_->replaceText().toStdString());
+        });
+        connect(findDialog_, &FindDialog::markAllRequested, this, [this](int style) {
+            FindOps::markAll(currentEditor(), currentFindOptions(), style);
+        });
+        connect(findDialog_, &FindDialog::unmarkAllRequested, this, [this](int style) {
+            FindOps::unmarkAll(currentEditor(), style);
+        });
+    }
+    findDialog_->show();
+    findDialog_->raise();
+}
+
+FindOptions MainWindow::currentFindOptions() {
+    if (findDialog_) {
+        lastFind_.text = findDialog_->findText().toStdString();
+        lastFind_.matchCase = findDialog_->matchCase();
+        lastFind_.wholeWord = findDialog_->wholeWord();
+        lastFind_.wrap = findDialog_->wrap();
+    }
+    return lastFind_;
+}
+
+void MainWindow::createSearchMenu() {
+    QMenu* search = menuBar()->addMenu(tr("&Search"));
+    auto act = [search](const QString& text, const QKeySequence& key, auto slot) {
+        QAction* a = new QAction(text, search);
+        a->setShortcut(key);
+        QObject::connect(a, &QAction::triggered, search, slot);
+        search->addAction(a);
+        return a;
+    };
+    auto onEditor = [this](auto fn) {
+        return [this, fn]() {
+            if (ScintillaEditBase* e = currentEditor()) fn(e);
+        };
+    };
+
+    act(tr("&Find..."), QKeySequence::Find, [this]() { showFindDialog(); });
+    act(tr("Find &Next"), QKeySequence(Qt::Key_F3), [this]() { FindOps::findNext(currentEditor(), currentFindOptions()); });
+    act(tr("Find &Previous"), QKeySequence(Qt::SHIFT | Qt::Key_F3), [this]() { FindOps::findPrev(currentEditor(), currentFindOptions()); });
+    act(tr("&Replace..."), QKeySequence::Replace, [this]() { showFindDialog(); });
+    search->addSeparator();
+    act(tr("&Go To..."), QKeySequence(Qt::CTRL | Qt::Key_G), [this]() {
+        ScintillaEditBase* e = currentEditor();
+        if (!e) return;
+        const intptr_t lines = e->send(SCI_GETLINECOUNT, 0, 0);
+        bool ok = false;
+        const int line = QInputDialog::getInt(this, tr("Go To"), tr("Line number:"), 1, 1, static_cast<int>(lines), 1, &ok);
+        if (ok) e->send(SCI_GOTOLINE, static_cast<uintptr_t>(line - 1), 0);
+    });
+    act(tr("Go to &Matching Brace"), QKeySequence(Qt::CTRL | Qt::Key_B), onEditor([](ScintillaEditBase* e) { FindOps::gotoMatchingBrace(e); }));
+    act(tr("Select to Matching Brace"), QKeySequence(), onEditor([](ScintillaEditBase* e) { FindOps::selectMatchingBraces(e); }));
+    search->addSeparator();
+
+    // Localizar a seleção (sem mudar o termo, ou definindo-o).
+    auto selectionText = [this]() -> std::string {
+        ScintillaEditBase* e = currentEditor();
+        if (!e) return {};
+        const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
+        const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
+        if (s == t) return {};
+        std::string buf(static_cast<size_t>(t - s) + 1, ' ');
+        e->send(SCI_GETSELTEXT, 0, reinterpret_cast<intptr_t>(buf.data()));
+        buf.resize(static_cast<size_t>(t - s));
+        return buf;
+    };
+    act(tr("Set & Find Next"), QKeySequence(Qt::CTRL | Qt::Key_F3), [this, selectionText]() {
+        const std::string sel = selectionText();
+        if (sel.empty()) return;
+        lastFind_.text = sel;
+        if (findDialog_) findDialog_->setFindText(QString::fromStdString(sel));
+        FindOps::findNext(currentEditor(), currentFindOptions());
+    });
+    act(tr("Set & Find Previous"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F3), [this, selectionText]() {
+        const std::string sel = selectionText();
+        if (sel.empty()) return;
+        lastFind_.text = sel;
+        if (findDialog_) findDialog_->setFindText(QString::fromStdString(sel));
+        FindOps::findPrev(currentEditor(), currentFindOptions());
+    });
+    act(tr("Volatile Find Next"), QKeySequence(), [this, selectionText]() {
+        const std::string sel = selectionText();
+        if (sel.empty()) return;
+        FindOptions tmp = currentFindOptions();
+        tmp.text = sel;
+        FindOps::findNext(currentEditor(), tmp);
+    });
+    act(tr("Volatile Find Previous"), QKeySequence(), [this, selectionText]() {
+        const std::string sel = selectionText();
+        if (sel.empty()) return;
+        FindOptions tmp = currentFindOptions();
+        tmp.text = sel;
+        FindOps::findPrev(currentEditor(), tmp);
+    });
+    search->addSeparator();
+
+    // Marcadores (bookmarks).
+    act(tr("Toggle Bookmark"), QKeySequence(Qt::CTRL | Qt::Key_F2), onEditor([](ScintillaEditBase* e) { FindOps::toggleBookmark(e); }));
+    act(tr("Next Bookmark"), QKeySequence(Qt::Key_F2), onEditor([](ScintillaEditBase* e) { FindOps::nextBookmark(e); }));
+    act(tr("Previous Bookmark"), QKeySequence(Qt::SHIFT | Qt::Key_F2), onEditor([](ScintillaEditBase* e) { FindOps::prevBookmark(e); }));
+    act(tr("Clear All Bookmarks"), QKeySequence(), onEditor([](ScintillaEditBase* e) { FindOps::clearBookmarks(e); }));
+    search->addSeparator();
+
+    // Marcação de ocorrências, cinco estilos.
+    QMenu* markAll = search->addMenu(tr("Mark All"));
+    QMenu* unmarkAll = search->addMenu(tr("Unmark All"));
+    for (int style = 1; style <= 5; ++style) {
+        QAction* m = new QAction(tr("Style %1").arg(style), markAll);
+        QObject::connect(m, &QAction::triggered, markAll, [this, style]() {
+            if (ScintillaEditBase* e = currentEditor()) FindOps::markAll(e, currentFindOptions(), style);
+        });
+        markAll->addAction(m);
+        QAction* u = new QAction(tr("Style %1").arg(style), unmarkAll);
+        QObject::connect(u, &QAction::triggered, unmarkAll, [this, style]() {
+            if (ScintillaEditBase* e = currentEditor()) FindOps::unmarkAll(e, style);
+        });
+        unmarkAll->addAction(u);
+    }
+    act(tr("Clear All Marks"), QKeySequence(), onEditor([](ScintillaEditBase* e) { FindOps::clearAllMarks(e); }));
 }
 
 // Largura de tabulação usada pelas conversões de espaço e tabulação (definida antes de cada uso).
@@ -260,6 +394,8 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         updateStatus();
     });
     connect(editor, &ScintillaEditBase::updateUi, this, [this](Scintilla::Update) { updateStatus(); });
+    FindOps::setupBookmarks(editor);
+    FindOps::setupMarkIndicators(editor);
 }
 
 ScintillaEditBase* MainWindow::newDocument() {

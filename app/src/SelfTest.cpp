@@ -12,6 +12,7 @@
 
 #include "EditOps.h"
 #include "FileIO.h"
+#include "FindOps.h"
 #include "MainWindow.h"
 #include "ScintillaEditBase.h"
 
@@ -138,6 +139,53 @@ int runSelfTest() {
     });
     check(textOf(doc) == "a\nb\nc", "ordenar as linhas do documento pelo editor");
     doc->send(SCI_SETSAVEPOINT, 0, 0);  // descarta a marca de alterado para fechar sem perguntar
+    QCoreApplication::processEvents();
+    doc->send(SCI_SETSAVEPOINT, 0, 0);
+    QCoreApplication::processEvents();
+    w.closeTab(w.tabCount() - 1);
+
+    // Menu Pesquisar.
+    ScintillaEditBase* s = w.newDocument();
+    s->send(SCI_INSERTTEXT, 0, reinterpret_cast<intptr_t>("foo bar foo"));
+    FindOptions fo;
+    fo.text = "foo";
+    s->send(SCI_SETSEL, 0, 0);
+    check(FindOps::findNext(s, fo) && s->send(SCI_GETSELECTIONSTART, 0, 0) == 0,
+          "localizar encontra a primeira ocorrência");
+    check(FindOps::findNext(s, fo) && s->send(SCI_GETSELECTIONSTART, 0, 0) == 8,
+          "localizar próximo vai para a segunda ocorrência");
+    check(FindOps::findPrev(s, fo) && s->send(SCI_GETSELECTIONSTART, 0, 0) == 0,
+          "localizar anterior volta para a primeira ocorrência");
+    check(FindOps::countMatches(s, fo) == 2, "contar ocorrências");
+    check(FindOps::replaceAll(s, fo, "x") == 2 && textOf(s) == "x bar x", "substituir todas as ocorrências");
+
+    s->send(SCI_CLEARALL, 0, 0);
+    s->send(SCI_INSERTTEXT, 0, reinterpret_cast<intptr_t>("(a[b])"));
+    s->send(SCI_GOTOPOS, 0, 0);
+    check(FindOps::gotoMatchingBrace(s) && s->send(SCI_GETCURRENTPOS, 0, 0) == 5,
+          "ir para o parêntese correspondente");
+
+    s->send(SCI_CLEARALL, 0, 0);
+    s->send(SCI_INSERTTEXT, 0, reinterpret_cast<intptr_t>("l1\nl2\nl3"));
+    s->send(SCI_GOTOLINE, 0, 0);
+    FindOps::toggleBookmark(s);
+    check((s->send(SCI_MARKERGET, 0, 0) & 2) != 0, "marcador (bookmark) é adicionado na linha");
+    s->send(SCI_GOTOLINE, 1, 0);
+    check(FindOps::nextBookmark(s) && s->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(s->send(SCI_GETCURRENTPOS, 0, 0)), 0) == 0,
+          "próximo marcador volta ao único marcado");
+    FindOps::clearBookmarks(s);
+    check((s->send(SCI_MARKERGET, 0, 0) & 2) == 0, "limpar marcadores");
+
+    s->send(SCI_CLEARALL, 0, 0);
+    s->send(SCI_INSERTTEXT, 0, reinterpret_cast<intptr_t>("x y x"));
+    FindOptions mx;
+    mx.text = "x";
+    FindOps::markAll(s, mx, 1);
+    check(s->send(SCI_INDICATORVALUEAT, 8, 0) != 0, "marcar todas as ocorrências (estilo 1)");
+    FindOps::clearAllMarks(s);
+    check(s->send(SCI_INDICATORVALUEAT, 8, 0) == 0, "limpar as marcações");
+
+    s->send(SCI_SETSAVEPOINT, 0, 0);
     QCoreApplication::processEvents();
     w.closeTab(w.tabCount() - 1);
 

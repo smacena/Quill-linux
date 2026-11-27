@@ -10,12 +10,14 @@
 #include <string>
 
 #include "FileIO.h"
+#include "FindOps.h"
 
 class ScintillaEditBase;
 class QTabWidget;
 class QLabel;
 class QCloseEvent;
 class QMenu;
+class FindDialog;
 
 // Estado de cada aba que não fica dentro do editor.
 struct Document {
@@ -49,6 +51,9 @@ protected:
 private:
     void createMenus();
     void createEditSubmenus(QMenu* edit);
+    void createSearchMenu();
+    FindOptions currentFindOptions();
+    void showFindDialog();
     void connectEditor(ScintillaEditBase* editor);
     void updateTab(ScintillaEditBase* editor);
     void updateStatus();
@@ -64,4 +69,6 @@ private:
     QLabel* modeLabel_;
     std::map<ScintillaEditBase*, Document> docs_;
     int untitledCounter_ = 0;
+    FindDialog* findDialog_ = nullptr;
+    FindOptions lastFind_;
 };

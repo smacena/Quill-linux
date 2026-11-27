@@ -15,6 +15,10 @@ add_executable(quill
   src/FileIO.h
   src/EditOps.cpp
   src/EditOps.h
+  src/FindOps.cpp
+  src/FindOps.h
+  src/FindDialog.cpp
+  src/FindDialog.h
   src/SelfTest.cpp
   src/SelfTest.h)
 target_compile_features(quill PRIVATE cxx_std_17)
