@@ -11,6 +11,7 @@
 #include <QCloseEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFontDatabase>
 #include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
@@ -717,6 +718,13 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
     editor->send(SCI_SETRECTANGULARSELECTIONMODIFIER, SCMOD_ALT, 0);
     editor->send(SCI_SETVIRTUALSPACEOPTIONS, SCVS_RECTANGULARSELECTION, 0);
 
+    // Fonte de largura fixa do sistema, até um tema trazer a dele.
+    {
+        const QByteArray fixed = QFontDatabase::systemFont(QFontDatabase::FixedFont).family().toUtf8();
+        editor->send(SCI_STYLESETFONT, STYLE_DEFAULT, reinterpret_cast<intptr_t>(fixed.constData()));
+        editor->send(SCI_STYLESETSIZE, STYLE_DEFAULT, 10);
+        editor->send(SCI_STYLECLEARALL, 0, 0);
+    }
     // Tabulação e indentação (Preferências); o padrão é o do Notepad++: tabulação de 4 colunas.
     {
         QSettings tabPrefs("Quill", "Quill");
@@ -842,8 +850,18 @@ bool MainWindow::openFile(const QString& path) {
         applyLexerStyles(editor);
     }
 
+    // Como no Notepad++: o único documento vazio e sem nome some quando um arquivo é aberto.
+    ScintillaEditBase* emptyUntitled = nullptr;
+    if (tabs_->count() == 1) {
+        ScintillaEditBase* only = editorAt(0);
+        const auto found = docs_.find(only);
+        if (only && found != docs_.end() && found->second.path.empty() && !found->second.dirty && only->send(SCI_GETLENGTH, 0, 0) == 0) {
+            emptyUntitled = only;
+        }
+    }
     tabs_->addTab(editor, "");
     tabs_->setCurrentWidget(editor);
+    if (emptyUntitled) closeTab(indexOf(emptyUntitled));
     updateTab(editor);
     updateStatus();
     addRecent(utf8Path);

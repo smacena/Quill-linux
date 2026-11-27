@@ -28,6 +28,7 @@
 #include <QSize>
 #include <QTableWidget>
 #include <QTimer>
+#include <QStyle>
 #include <QToolBar>
 #include "Themes.h"
 #include "StyleConfigurator.h"
@@ -598,15 +599,37 @@ void MainWindow::createToolBar() {
     QSettings prefs("Quill", "Quill");  // Preferências: Barra de ferramentas
     bar->setIconSize(QSize(prefs.value("toolbarIconSize", 24).toInt(), prefs.value("toolbarIconSize", 24).toInt()));
     bar->setVisible(prefs.value("toolbarVisible", true).toBool());
-    const QStringList names = {QStringLiteral("New"), QStringLiteral("Open..."), QStringLiteral("Save"),
-                               QStringLiteral("Cut"), QStringLiteral("Copy"), QStringLiteral("Paste"),
-                               QStringLiteral("Undo"), QStringLiteral("Redo")};
-    for (const QString& name : names) {
+    // Botões: texto do menu (como no código-fonte, com o &), ícone do tema do sistema e, sem ele, o ícone padrão do estilo.
+    struct Button { const char* text; const char* icon; QStyle::StandardPixmap fallback; bool separatorBefore; };
+    const Button buttons[] = {
+        {"&New", "document-new", QStyle::SP_FileIcon, false},
+        {"&Open...", "document-open", QStyle::SP_DirOpenIcon, false},
+        {"&Save", "document-save", QStyle::SP_DialogSaveButton, false},
+        {"Save All", "document-save-all", QStyle::SP_DialogSaveButton, false},
+        {"&Close", "window-close", QStyle::SP_DialogCloseButton, false},
+        {"Print...", "document-print", QStyle::SP_FileDialogDetailedView, false},
+        {"Cu&t", "edit-cut", QStyle::SP_TitleBarNormalButton, true},
+        {"&Copy", "edit-copy", QStyle::SP_TitleBarNormalButton, false},
+        {"&Paste", "edit-paste", QStyle::SP_TitleBarNormalButton, false},
+        {"&Undo", "edit-undo", QStyle::SP_ArrowBack, true},
+        {"&Redo", "edit-redo", QStyle::SP_ArrowForward, false},
+        {"&Find...", "edit-find", QStyle::SP_FileDialogContentsView, true},
+        {"&Replace...", "edit-find-replace", QStyle::SP_FileDialogContentsView, false},
+        {"Zoom &In", "zoom-in", QStyle::SP_ArrowUp, true},
+        {"Zoom &Out", "zoom-out", QStyle::SP_ArrowDown, false},
+        {"Word Wrap", "format-justify-fill", QStyle::SP_FileDialogDetailedView, true},
+    };
+    bar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    for (const Button& button : buttons) {
+        const QString wanted = tr(button.text);  // o texto no idioma atual, como o menu o mostra
         for (QAction* a : findChildren<QAction*>()) {
-            if (QString(a->text()).remove('&') == name) {
-                bar->addAction(a);
-                break;
-            }
+            if (a->text() != wanted || (a->menu() != nullptr)) continue;
+            if (button.separatorBefore) bar->addSeparator();
+            const QIcon themed = QIcon::fromTheme(button.icon);
+            a->setIcon(themed.isNull() ? style()->standardIcon(button.fallback) : themed);
+            a->setToolTip(QString(a->text()).remove('&'));
+            bar->addAction(a);
+            break;
         }
     }
 }

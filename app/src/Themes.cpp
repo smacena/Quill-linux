@@ -9,6 +9,7 @@
 
 #include <cstring>
 
+#include <QFontDatabase>
 #include <pugixml.hpp>
 
 #include "ScintillaEditBase.h"
@@ -98,7 +99,15 @@ bool apply(ScintillaEditBase* e, const std::string& xmlPath) {
         const bool hasBg = parseColour(w.attribute("bgColor").as_string(), bg);
         if (hasFg) e->send(SCI_STYLESETFORE, STYLE_DEFAULT, fg);
         if (hasBg) e->send(SCI_STYLESETBACK, STYLE_DEFAULT, bg);
-        hasDefault = hasFg || hasBg;
+        // Fonte: a do tema se estiver instalada; senão, a de largura fixa do sistema (o "Courier New" do Windows não existe aqui).
+        QString family = QString::fromUtf8(w.attribute("fontName").as_string());
+        if (family.isEmpty() || !QFontDatabase::families().contains(family)) family = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
+        int size = w.attribute("fontSize").as_int(10);
+        if (size < 4 || size > 72) size = 10;
+        const QByteArray familyBytes = family.toUtf8();
+        e->send(SCI_STYLESETFONT, STYLE_DEFAULT, reinterpret_cast<intptr_t>(familyBytes.constData()));
+        e->send(SCI_STYLESETSIZE, STYLE_DEFAULT, size);
+        hasDefault = true;
     }
     if (hasDefault) e->send(SCI_STYLECLEARALL, 0, 0);
 

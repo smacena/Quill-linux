@@ -243,5 +243,13 @@ int main(int argc, char* argv[]) {
     if (smoke) {
         QTimer::singleShot(0, &app, &QCoreApplication::quit);
     }
+    // QUILL_SCREENSHOT=arquivo.png: grava uma imagem da janela e sai (usado para conferir a aparência sem tela).
+    if (const char* shot = std::getenv("QUILL_SCREENSHOT")) {
+        window.resize(1000, 640);
+        QTimer::singleShot(700, &app, [&window, &app, shot]() {
+            window.grab().save(QString::fromLocal8Bit(shot));
+            app.quit();
+        });
+    }
     return app.exec();
 }

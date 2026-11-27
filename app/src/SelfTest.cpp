@@ -4,6 +4,8 @@
 #include "SelfTest.h"
 
 #include <QAction>
+#include <QFont>
+#include <QFontInfo>
 #include <QApplication>
 #include <QPushButton>
 #include <QMimeData>
@@ -878,6 +880,8 @@ int runSelfTest() {
         w.closeTab(n1);
         check(sawNotification(w, NPPN_FILEBEFORECLOSE, static_cast<uintptr_t>(n1)), "NPPN_FILEBEFORECLOSE é enviado antes de fechar");
         w.clearRecordedNotifications();
+        if (w.tabCount() < 2) w.newDocument();  // mover uma aba pede pelo menos duas
+        w.clearRecordedNotifications();
         w.moveTabForTests(0, w.tabCount() - 1);
         check(sawNotification(w, NPPN_DOCORDERCHANGED, 0), "NPPN_DOCORDERCHANGED é enviado ao mudar a ordem das abas");
         w.setRecordNotifications(false);
@@ -1251,6 +1255,11 @@ int runSelfTest() {
             pe2->send(SCI_COLOURISE, 0, -1);
             check(pe2->send(SCI_GETSTYLEAT, 0, 0) == 1 && pe2->send(SCI_STYLEGETFORE, 1, 0) == 0x008000,
                   "tema padrão: o comentário em Python sai verde sem escolher tema");
+            char fontName[128] = {};
+            pe2->send(SCI_STYLEGETFONT, STYLE_DEFAULT, reinterpret_cast<intptr_t>(fontName));
+            QFont chosen(QString::fromUtf8(fontName));
+            check(QFontInfo(chosen).fixedPitch() && pe2->send(SCI_STYLEGETSIZE, STYLE_DEFAULT, 0) >= 8,
+                  "fonte do editor: de largura fixa");
             plain.markAllSavedForTests();
             if (saved.isValid()) theme.setValue("theme", saved);
             pw.makeHostInstance();
@@ -1307,7 +1316,9 @@ int runSelfTest() {
     // Muitos arquivos de uma vez.
     const int many = 30;
     for (int i = 0; i < many; ++i) writeBytes(d + QString("/m%1.txt").arg(i), std::string("x\n"));
-    const int beforeMany = w.tabCount();
+    // O único documento vazio e sem nome é substituído pelo primeiro arquivo aberto.
+    const bool replacesEmpty = w.tabCount() == 1 && w.currentEditor()->send(SCI_GETLENGTH, 0, 0) == 0;
+    const int beforeMany = w.tabCount() - (replacesEmpty ? 1 : 0);
     for (int i = 0; i < many; ++i) w.openFile(d + QString("/m%1.txt").arg(i));
     check(w.tabCount() == beforeMany + many, "abrir 30 arquivos de uma vez");
     w.markAllSavedForTests();
