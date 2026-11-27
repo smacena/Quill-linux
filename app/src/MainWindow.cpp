@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
 #include "Apis.h"
+#include "LangKeywords.h"
 #include "PluginsAdmin.h"
 #include <set>
 
@@ -804,6 +805,7 @@ bool MainWindow::openFile(const QString& path) {
     if (lexer != "null" && !isLargeDocument(editor)) {
         Scintilla::ILexer5* lx = CreateLexer(lexer.c_str());
         editor->send(SCI_SETILEXER, 0, reinterpret_cast<intptr_t>(lx));
+        LangKeywords::apply(editor, docs_[editor].language);  // listas de palavras-chave (langs.xml)
         applyLexerStyles(editor);
     }
 
@@ -1337,6 +1339,7 @@ void MainWindow::setLanguage(const std::string& lexer, const std::string& label)
         it->second.userLanguage.clear();  // uma linguagem do Lexilla substitui a definida pelo usuário
         if (lexer == "null" && Udl::findByName(userLanguages_, label)) it->second.userLanguage = label;  // definição interna
     }
+    if (lexer != "null") LangKeywords::apply(e, label);  // listas de palavras-chave (langs.xml)
     applyLexerStyles(e);
     e->send(SCI_COLOURISE, 0, -1);
     restyleUserLanguage(e);

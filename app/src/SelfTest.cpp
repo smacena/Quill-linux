@@ -20,6 +20,7 @@
 #include "StyleConfigurator.h"
 #include "FindInFiles.h"
 #include "SingleInstance.h"
+#include "LangKeywords.h"
 #include <QTranslator>
 #include <QLineEdit>
 #include <QToolBar>
@@ -1173,6 +1174,33 @@ int runSelfTest() {
             wait.start();
             while (got.isEmpty() && wait.elapsed() < 3000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
             check(got == QStringList({"/tmp/a.txt", "-n5"}), "instância única: os argumentos chegam iguais");
+        }
+        {   // Palavras-chave (langs.model.xml): o realce reconhece as palavras das linguagens
+            auto styleOfFirst = [&](const char* label, const char* lexer, const char* code) {
+                ScintillaEditBase* ke = pw.newDocument();
+                pw.setLexerAt(-1, lexer, label);
+                ke->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(code));
+                ke->send(SCI_COLOURISE, 0, -1);
+                const intptr_t style = ke->send(SCI_GETSTYLEAT, 0, 0);
+                pw.markAllSavedForTests();
+                pw.closeTab(pw.tabCount() - 1);
+                return static_cast<int>(style);
+            };
+            check(LangKeywords::nameForLabel("C++") == "cpp" && LangKeywords::nameForLabel("Resource") == "rc" &&
+                      LangKeywords::nameForLabel("JavaScript") == "javascript.js",
+                  "palavras-chave: rótulo do menu para o nome do langs.xml");
+            check(LangKeywords::words("cpp", "instre1").find("return") != std::string::npos, "palavras-chave: o langs.model.xml é lido");
+            check(styleOfFirst("C++", "cpp", "return 0;") == 5, "palavras-chave: 'return' é palavra reservada em C++");
+            check(styleOfFirst("C++", "cpp", "int x;") == 16, "palavras-chave: 'int' é tipo em C++");
+            check(styleOfFirst("Python", "python", "def f(): pass") == 5, "palavras-chave: 'def' é palavra reservada em Python");
+            check(styleOfFirst("HTML", "hypertext", "<div>") == 1, "palavras-chave: '<div>' é tag conhecida em HTML");
+            check(styleOfFirst("Bash", "bash", "if true; then") == 4, "palavras-chave: 'if' é palavra reservada em Bash");
+            writeBytes(d + "/kw.py", std::string("def f(): pass\n"));
+            check(pw.openFile(d + "/kw.py"), "abrir um arquivo .py");
+            pw.currentEditor()->send(SCI_COLOURISE, 0, -1);
+            check(pw.currentEditor()->send(SCI_GETSTYLEAT, 0, 0) == 5, "palavras-chave: arquivo aberto pela extensão já vem realçado");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
         }
         {   // NppExport: exporta com o realce para HTML e RTF, ao lado do arquivo
             writeBytes(d + "/export.c", std::string("int a = 1; // x < y\n"));

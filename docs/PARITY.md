@@ -1217,7 +1217,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 
 - [ ] `config.xml` e `config.model.xml` (preferências)
 - [~] `stylers.xml` e `stylers.model.xml` (estilos) (lê o formato dos temas; não grava)
-- [ ] `langs.xml` e `langs.model.xml` (linguagens)
+- [x] `langs.xml` e `langs.model.xml` (linguagens): o `langs.model.xml` do Notepad++ vai no pacote e fornece as palavras-chave de cada linguagem ao realce; `~/.local/share/quill/langs.xml` do usuário vale mais
 - [ ] `shortcuts.xml` e `shortcuts.model.xml` (atalhos)
 - [ ] `contextMenu.xml` e `contextMenu.model.xml` (menu de contexto)
 - [ ] `toolbarButtonsConf.xml` (barra de ferramentas)
