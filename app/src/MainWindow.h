@@ -23,6 +23,7 @@ class FindDialog;
 class QSystemTrayIcon;
 class QDragEnterEvent;
 class QDropEvent;
+class PluginManager;
 struct EncodingChoice;
 
 // Estado de cada aba que não fica dentro do editor.
@@ -84,6 +85,9 @@ private:
     std::vector<MacroStep> macro_;
     bool recording_ = false;
     std::vector<MacroStep> savedMacro_;
+    PluginManager* plugins_ = nullptr;
+    QMenu* pluginsMenu_ = nullptr;
+    void addPluginMenuItems();
     QMenu* recentMenu_ = nullptr;
     QFileSystemWatcher* watcher_ = nullptr;
     QSystemTrayIcon* tray_ = nullptr;
@@ -92,6 +96,12 @@ private:
     void dropEvent(QDropEvent* event) override;
 public:
     void setSessionEnabled(bool enabled) { sessionEnabled_ = enabled; }
+    void loadPlugins(const std::string& directory);
+    void startPlugins();
+    int pluginCount() const;
+    void notifyPlugins(unsigned int code);
+    void setPluginsEnabled(bool enabled) { pluginsEnabled_ = enabled; }
+    bool pluginsEnabled_ = true;
     // Usado pelo host de plugins (quill_host_send_message).
     static MainWindow* hostInstance();
     int activeIndex() const { return tabs_->currentIndex(); }

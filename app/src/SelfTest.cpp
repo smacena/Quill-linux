@@ -4,6 +4,7 @@
 #include "SelfTest.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QClipboard>
 #include <QCryptographicHash>
 #include <QGuiApplication>
@@ -16,6 +17,7 @@
 #include <string>
 
 #include "EditOps.h"
+#include "PluginManager.h"
 #include "Encodings.h"
 #include "Notepad_plus_msgs.h"
 #include "QuillPluginKit.h"
@@ -70,6 +72,7 @@ std::string lexerName(ScintillaEditBase* e) {
 }  // namespace
 
 int runSelfTest() {
+    qputenv("QUILL_HEADLESS", "1");
     QTemporaryDir dir;
     if (!dir.isValid()) return 1;
     const QString d = dir.path();
@@ -391,6 +394,19 @@ int runSelfTest() {
     w.markAllSavedForTests();
     w.closeAll();
     check(w.tabCount() == 1, "fechar tudo após os testes do host");
+
+    // Plugins: o exemplo hello do SDK é carregado, aparece no menu e roda o comando.
+    {
+        const QString pluginDir = dir.path() + "/plugins";
+        QDir().mkpath(pluginDir);
+        const QString src = QCoreApplication::applicationDirPath() + "/../sdk/examples/hello/hello.so";
+        check(QFile::copy(src, pluginDir + "/hello.so"), "copiar o plugin de exemplo para a pasta de plugins");
+        MainWindow pw;
+        pw.loadPlugins(pluginDir.toStdString());
+        check(pw.pluginCount() == 1, "plugin do SDK é aceito (versão da API confere)");
+        check(pw.triggerAction("Hello Quill"), "o comando do plugin aparece no menu e roda");
+        pw.markAllSavedForTests();
+    }
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;

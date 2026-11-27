@@ -36,6 +36,10 @@ int main(int argc, char* argv[]) {
         }
     }
     window.setSessionEnabled(!noSession);
+    bool noPlugins = false;
+    for (int i = 1; i < argc; ++i) if (std::strcmp(argv[i], "-noPlugin") == 0) noPlugins = true;
+    window.setPluginsEnabled(!noPlugins);
+    window.startPlugins();
     if (files.isEmpty() && !noSession) {
         window.restoreLastSession();
     }

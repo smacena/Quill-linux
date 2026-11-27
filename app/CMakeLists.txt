@@ -20,6 +20,8 @@ add_executable(quill
   src/MainWindowExtras.cpp
   src/MainWindowTools.cpp
   src/PluginHost.cpp
+  src/PluginManager.cpp
+  src/PluginManager.h
   src/Encodings.h
   src/Languages.cpp
   src/Languages.h

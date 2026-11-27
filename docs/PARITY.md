@@ -985,13 +985,13 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 ## 12. Plugins
 
 - [~] Carregar plugins `.so` com verificação de versão (SDK e host de teste prontos; falta o host real)
-- [ ] Pastas de plugins do usuário e do sistema (XDG) [A]
+- [~] Pasta de plugins do usuário (`~/.local/share/quill/plugins`; pasta do sistema pendente)
 - [ ] Gerenciador de plugins: listar, ativar, desativar, instalar, atualizar e remover (`IDD_PLUGINSADMIN_DLG`, `WinControls/PluginsAdmin`)
 - [ ] Catálogo online de plugins, com base na lista oficial do Notepad++ (exige rede). Dois tipos de entrada:
   - [ ] Plugins de código aberto: portados e compilados pelo Quill
   - [ ] Plugins só em DLL: aparecem como indisponíveis, sem instalação
-- [ ] Menu Plugins e os comandos de cada plugin
-- [ ] Desativar todos os plugins na linha de comando (`-noPlugin`)
+- [x] Menu Plugins e os comandos de cada plugin
+- [~] Desativar todos os plugins na linha de comando (`-noPlugin`; não testado)
 - [n/a] Compatibilidade binária com DLLs do Windows (decidido: SDK próprio em `.so`, em `sdk/`)
 - [ ] Plugin **NppExport** (referenciado em `PowerEditor/src`): port ou equivalente [A]
 - [ ] Plugin **Converter** (referenciado em `PowerEditor/src`): port ou equivalente [A]
@@ -1147,22 +1147,22 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPN_FILEBEFOREOPEN`
 - [ ] `NPPN_FILEBEFORERENAME`
 - [ ] `NPPN_FILEBEFORESAVE`
-- [ ] `NPPN_FILECLOSED`
+- [~] `NPPN_FILECLOSED`
 - [ ] `NPPN_FILEDELETED`
 - [ ] `NPPN_FILEDELETEFAILED`
 - [ ] `NPPN_FILELOADFAILED`
-- [ ] `NPPN_FILEOPENED`
+- [~] `NPPN_FILEOPENED`
 - [ ] `NPPN_FILERENAMECANCEL`
 - [ ] `NPPN_FILERENAMED`
-- [ ] `NPPN_FILESAVED`
+- [~] `NPPN_FILESAVED`
 - [ ] `NPPN_FIRST`
 - [ ] `NPPN_GLOBALMODIFIED`
 - [ ] `NPPN_LANGCHANGED`
 - [ ] `NPPN_NATIVELANGCHANGED`
 - [ ] `NPPN_READONLYCHANGED`
-- [ ] `NPPN_READY`
+- [~] `NPPN_READY`
 - [ ] `NPPN_SHORTCUTREMAPPED`
-- [ ] `NPPN_SHUTDOWN`
+- [~] `NPPN_SHUTDOWN`
 - [ ] `NPPN_SNAPSHOTDIRTYFILELOADED`
 - [ ] `NPPN_TBMODIFICATION`
 - [ ] `NPPN_TOOLBARICONSETCHANGED`

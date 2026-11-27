@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QFileInfo>
 #include <QDir>
+#include <QMessageBox>
+#include <cstdlib>
 
 #include <string>
 
@@ -74,3 +76,12 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
             return 0;  // mensagem ainda não tratada: devolve 0 (ver sdk/docs/UNSUPPORTED.md)
     }
 }
+
+// Caixa de mensagem para plugins. Com QUILL_HEADLESS definido (testes), não mostra janela.
+extern "C" QUILL_EXPORT int quill_host_message_box(HWND, const wchar_t* text, const wchar_t* caption, UINT) {
+    if (std::getenv("QUILL_HEADLESS") != nullptr) return IDOK;
+    MainWindow* w = MainWindow::hostInstance();
+    QMessageBox::information(w, QString::fromStdWString(caption), QString::fromStdWString(text));
+    return IDOK;
+}
+

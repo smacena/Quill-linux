@@ -16,8 +16,13 @@
 #include <QTabBar>
 #include <QTabWidget>
 
+#include <cstdlib>
+#include <QDir>
+
 #include "Encodings.h"
 #include "Languages.h"
+#include "PluginManager.h"
+#include "PluginInterface.h"
 #include "ILexer.h"
 #include "Lexilla.h"
 
@@ -145,6 +150,15 @@ void MainWindow::createMenus() {
     setAcceptDrops(true);
     watcher_ = new QFileSystemWatcher(this);
     connect(watcher_, &QFileSystemWatcher::fileChanged, this, &MainWindow::onFileChanged);
+}
+
+// ---------------------------------------------------------------- inicialização de plugins
+
+void MainWindow::startPlugins() {
+    const char* env = std::getenv("QUILL_PLUGIN_DIR");
+    const QString dir = env ? QString::fromLocal8Bit(env) : QDir::homePath() + "/.local/share/quill/plugins";
+    loadPlugins(dir.toStdString());
+    notifyPlugins(NPPN_READY);
 }
 
 void MainWindow::showFindDialog() {
@@ -497,6 +511,7 @@ bool MainWindow::openFile(const QString& path) {
     updateStatus();
     addRecent(utf8Path);
     watchPath(utf8Path);
+    notifyPlugins(NPPN_FILEOPENED);
     return true;
 }
 
@@ -524,6 +539,7 @@ bool MainWindow::saveEditor(ScintillaEditBase* editor, const std::string& path) 
     editor->send(SCI_SETSAVEPOINT, 0, 0);
     updateTab(editor);
     updateStatus();
+    notifyPlugins(NPPN_FILESAVED);
     return true;
 }
 
@@ -579,6 +595,7 @@ bool MainWindow::closeTab(int index) {
     tabs_->removeTab(index);
     docs_.erase(editor);
     editor->deleteLater();
+    notifyPlugins(NPPN_FILECLOSED);
     updateStatus();
     return true;
 }
@@ -593,6 +610,7 @@ bool MainWindow::closeAll() {
 
 void MainWindow::closeEvent(QCloseEvent* event) {
     if (sessionEnabled_) saveSession();
+    notifyPlugins(NPPN_SHUTDOWN);
     if (closeAll()) {
         event->accept();
     } else {
@@ -1025,5 +1043,41 @@ bool MainWindow::saveDocumentAt(int index) {
 int MainWindow::languageIndexAt(int index) const {
     (void)index;
     return 0;  // L_TEXT: a correspondência com os tipos de linguagem do Notepad++ fica para o F4.
+}
+
+// ---------------------------------------------------------------- plugins
+
+void MainWindow::loadPlugins(const std::string& directory) {
+    if (!pluginsEnabled_) return;
+    if (!plugins_) plugins_ = new PluginManager();
+    plugins_->loadFrom(directory, this, reinterpret_cast<void*>(0x1), reinterpret_cast<void*>(0x2));
+    addPluginMenuItems();
+}
+
+void MainWindow::addPluginMenuItems() {
+    if (!plugins_) return;
+    if (!pluginsMenu_) pluginsMenu_ = menuBar()->addMenu(tr("&Plugins"));
+    pluginsMenu_->clear();
+    for (const PluginEntry& pe : plugins_->plugins()) {
+        QMenu* sub = pluginsMenu_->addMenu(QString::fromStdString(pe.name));
+        for (int i = 0; i < pe.funcCount; ++i) {
+            FuncItem* item = &pe.funcs[i];
+            QString text;
+            for (int c = 0; c < menuItemSize && item->_itemName[c]; ++c) text.append(QChar(static_cast<uint>(item->_itemName[c])));
+            QAction* a = new QAction(text, sub);
+            QObject::connect(a, &QAction::triggered, sub, [item]() {
+                if (item->_pFunc) item->_pFunc();
+            });
+            sub->addAction(a);
+        }
+    }
+}
+
+void MainWindow::notifyPlugins(unsigned int code) {
+    if (plugins_) plugins_->notify(code);
+}
+
+int MainWindow::pluginCount() const {
+    return plugins_ ? static_cast<int>(plugins_->plugins().size()) : 0;
 }
 
