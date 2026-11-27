@@ -34,6 +34,19 @@ void setPluginEnabled(const QString& file, bool enabled);
 // Pasta dos plugins do usuário.
 QString userPluginDirectory();
 
+// Atualização de plugins do usuário: cada plugin pode ter ao lado um <nome>.json com {"name","version","manifestUrl"};
+// o manifesto remoto traz {"version","url"}. Procura as versões novas (curl) e baixa o .so novo, guardando o antigo em .old.
+struct UpdateInfo {
+    QString name;
+    QString file;           // caminho do .so instalado
+    QString installed;
+    QString available;      // versão do manifesto remoto
+    QString downloadUrl;
+    bool newer = false;
+};
+QList<UpdateInfo> checkUpdates(const QString& directory);
+bool applyUpdate(const UpdateInfo& update, QString& error);
+
 // Janela do gerenciador. `loaded`: nomes dos plugins carregados agora, com o arquivo de cada um ("Nome\tarquivo.so").
 void showDialog(QWidget* parent, const QStringList& loaded);
 

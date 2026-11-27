@@ -17,13 +17,20 @@
 #include <set>
 #include <string>
 
+#include <QSettings>
 #include "../common/PluginHelpers.h"
 
 namespace {
 
 NppData g_nppData;
-constexpr int kCount = 8;
+constexpr int kCount = 10;
 FuncItem g_funcs[kCount];
+
+// Opções (como as do NppExport): guardadas nas configurações do Quill.
+bool option(const char* key, bool def) { return QSettings("Quill", "Quill").value(QString("nppexport/") + key, def).toBool(); }
+void toggleOption(const char* key, bool def) { QSettings("Quill", "Quill").setValue(QString("nppexport/") + key, !option(key, def)); }
+void toggleLineNumbers() { toggleOption("lineNumbers", false); }
+void toggleIgnoreSelection() { toggleOption("ignoreSelection", false); }
 
 struct StyleInfo {
     int fore = 0;  // 0xBBGGRR do Scintilla
@@ -46,7 +53,7 @@ QColor toColor(int bgr) { return QColor(bgr & 0xFF, (bgr >> 8) & 0xFF, (bgr >> 1
 Snapshot capture() {
     Snapshot snap;
     HWND view = qp::currentView(g_nppData);
-    const bool selection = qp::hasSelection(view);
+    const bool selection = qp::hasSelection(view) && !option("ignoreSelection", false);
     LRESULT start = 0, end = qp::sci(view, SCI_GETLENGTH);
     if (selection) {
         start = qp::sci(view, SCI_GETSELECTIONSTART);
@@ -108,6 +115,14 @@ QString buildHtml(const Snapshot& snap) {
         const int style = static_cast<unsigned char>(snap.styles[i]);
         body += QString("<span class=\"s%1\">%2</span>").arg(style).arg(htmlEscape(QString::fromUtf8(snap.text.data() + i, static_cast<int>(j - i))));
         i = j;
+    }
+    if (option("lineNumbers", false)) {  // número antes de cada linha
+        const QStringList lines = body.split('\n');
+        QString numbered;
+        const int width = QString::number(lines.size()).size();
+        for (int n = 0; n < lines.size(); ++n) numbered += QString("<span class=\"ln\">%1 </span>").arg(n + 1, width) + lines[n] + (n + 1 < lines.size() ? "\n" : "");
+        body = numbered;
+        css += ".ln { color: #808080; }\n";
     }
     return QString("<!DOCTYPE html>\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n"
                    "<title>Exported from Quill</title>\n<style type=\"text/css\">\n"
@@ -217,7 +232,7 @@ FuncItem* funcs() {
         const struct { const wchar_t* name; PFUNCPLUGINCMD func; } items[kCount] = {
             {L"Export to RTF", toRtf}, {L"Export to HTML", toHtml}, {L"Export all formats", toAll}, {L"-SEPARATOR-", nullptr},
             {L"Copy RTF to clipboard", copyRtf}, {L"Copy HTML to clipboard", copyHtml}, {L"Copy all formats to clipboard", copyAll},
-            {L"About", about}};
+            {L"Option: line numbers in HTML", toggleLineNumbers}, {L"Option: export all (ignore the selection)", toggleIgnoreSelection}, {L"About", about}};
         for (int i = 0; i < kCount; ++i) qp::setItem(g_funcs[i], items[i].name, items[i].func);
         ready = true;
     }

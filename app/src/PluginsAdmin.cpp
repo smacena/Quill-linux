@@ -18,6 +18,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QProcess>
+#include <memory>
 #include <QPushButton>
 #include <QSettings>
 #include <QStandardPaths>
@@ -64,6 +65,81 @@ QList<CatalogEntry> parseCatalog(const QByteArray& json) {
         entries.push_back(e);
     }
     return entries;
+}
+
+namespace {
+
+// Compara versões "1.2.10" por número.
+bool versionNewer(const QString& a, const QString& b) {
+    const QStringList x = a.split('.'), y = b.split('.');
+    for (int i = 0; i < qMax(x.size(), y.size()); ++i) {
+        const int xi = i < x.size() ? x[i].toInt() : 0, yi = i < y.size() ? y[i].toInt() : 0;
+        if (xi != yi) return xi > yi;
+    }
+    return false;
+}
+
+bool fetch(const QString& url, QByteArray& out) {
+    const QString curl = QStandardPaths::findExecutable("curl");
+    if (curl.isEmpty()) return false;
+    QProcess p;
+    p.start(curl, {"-fsSL", "--connect-timeout", "15", "-m", "120", url});
+    if (!p.waitForFinished(130000) || p.exitCode() != 0) return false;
+    out = p.readAllStandardOutput();
+    return true;
+}
+
+}  // namespace
+
+QList<UpdateInfo> checkUpdates(const QString& directory) {
+    QList<UpdateInfo> out;
+    for (const QFileInfo& so : QDir(directory).entryInfoList({QStringLiteral("*.so")}, QDir::Files, QDir::Name)) {
+        QFile manifest(so.absolutePath() + "/" + so.completeBaseName() + ".json");
+        if (!manifest.open(QIODevice::ReadOnly)) continue;
+        const QJsonObject local = QJsonDocument::fromJson(manifest.readAll()).object();
+        UpdateInfo u;
+        u.name = local.value("name").toString(so.completeBaseName());
+        u.file = so.absoluteFilePath();
+        u.installed = local.value("version").toString();
+        QByteArray remote;
+        if (!fetch(local.value("manifestUrl").toString(), remote)) continue;
+        const QJsonObject r = QJsonDocument::fromJson(remote).object();
+        u.available = r.value("version").toString();
+        u.downloadUrl = r.value("url").toString();
+        u.newer = !u.available.isEmpty() && !u.downloadUrl.isEmpty() && versionNewer(u.available, u.installed);
+        out.push_back(u);
+    }
+    return out;
+}
+
+bool applyUpdate(const UpdateInfo& update, QString& error) {
+    QByteArray data;
+    if (!fetch(update.downloadUrl, data) || data.isEmpty()) {
+        error = QObject::tr("Could not download the update.");
+        return false;
+    }
+    QFile::remove(update.file + ".old");
+    if (!QFile::rename(update.file, update.file + ".old")) {
+        error = QObject::tr("Could not keep the old plugin.");
+        return false;
+    }
+    QFile f(update.file);
+    if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size()) {
+        QFile::rename(update.file + ".old", update.file);
+        error = QObject::tr("Could not write the new plugin.");
+        return false;
+    }
+    f.close();
+    f.setPermissions(f.permissions() | QFile::ExeOwner | QFile::ExeGroup);
+    // O manifesto local passa a dizer a versão nova.
+    QFile manifest(QFileInfo(update.file).absolutePath() + "/" + QFileInfo(update.file).completeBaseName() + ".json");
+    if (manifest.open(QIODevice::ReadOnly)) {
+        QJsonObject o = QJsonDocument::fromJson(manifest.readAll()).object();
+        manifest.close();
+        o["version"] = update.available;
+        if (manifest.open(QIODevice::WriteOnly | QIODevice::Truncate)) manifest.write(QJsonDocument(o).toJson());
+    }
+    return true;
 }
 
 QStringList disabledPlugins() { return QSettings("Quill", "Quill").value("disabledPlugins").toStringList(); }
@@ -188,6 +264,48 @@ void showDialog(QWidget* parent, const QStringList& loaded) {
     QLabel* status = new QLabel(availablePage);
     availableLayout->addWidget(status);
     tabs->addTab(availablePage, QObject::tr("Available"));
+
+    // ----- Atualizações dos plugins do usuário
+    QWidget* updatesPage = new QWidget;
+    QVBoxLayout* updatesLayout = new QVBoxLayout(updatesPage);
+    QTableWidget* updatesTable = new QTableWidget(0, 3, updatesPage);
+    updatesTable->setHorizontalHeaderLabels({QObject::tr("Plugin"), QObject::tr("Installed"), QObject::tr("Available")});
+    updatesTable->horizontalHeader()->setStretchLastSection(true);
+    updatesTable->setSelectionBehavior(QAbstractItemView::SelectRows);
+    updatesTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    updatesTable->setAccessibleName(QObject::tr("Plugin updates"));
+    updatesLayout->addWidget(updatesTable);
+    QHBoxLayout* updateButtons = new QHBoxLayout;
+    QPushButton* checkButton = new QPushButton(QObject::tr("Check for updates"), updatesPage);
+    QPushButton* updateButton = new QPushButton(QObject::tr("Update the selected plugin"), updatesPage);
+    updateButtons->addWidget(checkButton);
+    updateButtons->addWidget(updateButton);
+    updateButtons->addStretch();
+    updatesLayout->addLayout(updateButtons);
+    QLabel* updatesStatus = new QLabel(updatesPage);
+    updatesLayout->addWidget(updatesStatus);
+    tabs->addTab(updatesPage, QObject::tr("Updates"));
+    auto pending = std::make_shared<QList<UpdateInfo>>();
+    QObject::connect(checkButton, &QPushButton::clicked, dialog, [=]() {
+        *pending = checkUpdates(userPluginDirectory());
+        updatesTable->setRowCount(0);
+        int newer = 0;
+        for (const UpdateInfo& u : *pending) {
+            const int row = updatesTable->rowCount();
+            updatesTable->insertRow(row);
+            updatesTable->setItem(row, 0, new QTableWidgetItem(u.name));
+            updatesTable->setItem(row, 1, new QTableWidgetItem(u.installed));
+            updatesTable->setItem(row, 2, new QTableWidgetItem(u.newer ? u.available : QObject::tr("up to date")));
+            newer += u.newer;
+        }
+        updatesStatus->setText(QObject::tr("%1 plugin(s) checked, %2 update(s) available.").arg(pending->size()).arg(newer));
+    });
+    QObject::connect(updateButton, &QPushButton::clicked, dialog, [=]() {
+        const int row = updatesTable->currentRow();
+        if (row < 0 || row >= pending->size() || !(*pending)[row].newer) return;
+        QString error;
+        updatesStatus->setText(applyUpdate((*pending)[row], error) ? QObject::tr("Updated. Restart Quill to use the new version.") : error);
+    });
 
     auto fill = [available, status, filter](const QByteArray& json) {
         const QList<CatalogEntry> entries = parseCatalog(json);

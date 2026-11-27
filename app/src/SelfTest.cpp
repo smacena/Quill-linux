@@ -984,6 +984,39 @@ int runSelfTest() {
         w.markAllSavedForTests();
         w.closeTab(w.tabCount() - 1);
     }
+    {   // Atualização de plugin do usuário: manifesto remoto (file://) com versão nova baixa o .so novo.
+        const QString ud = d + "/updplugins";
+        QDir().mkpath(ud);
+        writeBytes(ud + "/exemplo.so", std::string("antigo"));
+        writeBytes(d + "/novo.so", std::string("novissimo"));
+        writeBytes(d + "/remoto.json", ("{\"version\":\"1.2.10\",\"url\":\"file://" + d + "/novo.so\"}").toStdString());
+        writeBytes(ud + "/exemplo.json", ("{\"name\":\"Exemplo\",\"version\":\"1.2.9\",\"manifestUrl\":\"file://" + d + "/remoto.json\"}").toStdString());
+        const auto updates = PluginsAdmin::checkUpdates(ud);
+        check(updates.size() == 1 && updates[0].newer && updates[0].available == "1.2.10", "plugins: acha a versão nova pelo manifesto");
+        QString updateError;
+        check(updates.size() == 1 && PluginsAdmin::applyUpdate(updates[0], updateError), "plugins: baixa e troca o plugin");
+        QFile newSo(ud + "/exemplo.so");
+        newSo.open(QIODevice::ReadOnly);
+        check(newSo.readAll() == "novissimo" && QFile::exists(ud + "/exemplo.so.old"), "plugins: o .so novo entra e o antigo fica em .old");
+        check(PluginsAdmin::checkUpdates(ud).value(0).newer == false, "plugins: depois de atualizar não há mais versão nova");
+    }
+    {   // Botões só na aba ativa, quando a opção "mostrar nas inativas" está desligada.
+        QSettings("Quill", "Quill").setValue("tabCloseInactive", false);
+        ScintillaEditBase* t1 = w.newDocument();
+        ScintillaEditBase* t2 = w.newDocument();
+        Q_UNUSED(t1);
+        Q_UNUSED(t2);
+        w.applyWindowPreferences();
+        QTabWidget* mainTabs = w.findChild<QTabWidget*>("mainTabs");
+        QWidget* b0 = mainTabs->tabBar()->tabButton(0, QTabBar::RightSide);
+        QWidget* b1 = mainTabs->tabBar()->tabButton(mainTabs->currentIndex(), QTabBar::RightSide);
+        check(b0 && b1 && !b0->isVisibleTo(mainTabs) && b1->isVisibleTo(mainTabs), "abas: botão de fechar só na aba ativa");
+        QSettings("Quill", "Quill").remove("tabCloseInactive");
+        w.applyWindowPreferences();
+        w.markAllSavedForTests();
+        w.closeTab(w.tabCount() - 1);
+        w.closeTab(w.tabCount() - 1);
+    }
     // Menu Executar: variáveis e comandos salvos.
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra outra"));
     m->send(SCI_GOTOPOS, 2, 0);
@@ -2062,6 +2095,15 @@ int runSelfTest() {
             check(rtf.readAll().startsWith("{\\rtf1"), "o RTF começa com o cabeçalho");
             check(pw.triggerAction("Copy HTML to clipboard") && QGuiApplication::clipboard()->mimeData()->hasHtml(),
                   "NppExport copia o HTML para a área de transferência");
+            // Opção: números de linha no HTML.
+            pw.triggerAction("Option: line numbers in HTML");
+            ee->send(SCI_SELECTALL, 0, 0);
+            pw.triggerAction("Export to HTML");
+            QFile html2(d + "/export.c.html");
+            html2.open(QIODevice::ReadOnly);
+            check(html2.readAll().contains("class=\"ln\""), "NppExport: a opção coloca números de linha no HTML");
+            pw.triggerAction("Option: line numbers in HTML");  // desliga
+            QSettings("Quill", "Quill").remove("nppexport/lineNumbers");
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
         }

@@ -54,6 +54,8 @@ const std::vector<Opt>& options() {
         {"Tab Bar", "tabMultiline", "Multi-line tab bar", 'b', false},
         {"Tab Bar", "tabCloseButton", "Show the close button on each tab", 'b', true},
         {"Tab Bar", "tabBottom", "Show the tab bar at the bottom", 'b', false},
+        {"Tab Bar", "tabCloseInactive", "Show buttons on inactive tabs", 'b', true},
+        {"Tab Bar", "tabBarColor", "Color of the bar on the active tab", 'c', 0, 0, 0, {"Orange", "Purple", "Olive", "Blue", "Green", "Red", "System accent"}},
         {"Tab Bar", "tabMaxLabel", "Max. tab label length:", 'i', 0, 0, 200},
         // ---- Editing
         {"Editing", "caretWidth", "Caret Settings Width:", 'i', 1, 1, 3},
@@ -329,9 +331,15 @@ void MainWindow::applyWindowPreferences() {
     tabs_->setTabPosition(flag("tabVertical") ? QTabWidget::West : flag("tabBottom") ? QTabWidget::South : QTabWidget::North);
     QString sheet;
     if (flag("tabReduce")) sheet += "QTabBar::tab { padding: 2px 6px; }";
-    if (flag("tabColoredBar")) sheet += "QTabBar::tab:selected { border-top: 3px solid #f08000; }";
+    if (flag("tabColoredBar")) {
+        static const char* const colors[] = {"#f08000", "#8040c0", "#808000", "#2060d0", "#30a030", "#d03030"};
+        const int c = number("tabBarColor");
+        const QString color = c >= 0 && c < 6 ? QString::fromLatin1(colors[c]) : QApplication::palette().color(QPalette::Highlight).name();
+        sheet += "QTabBar::tab:selected { border-top: 3px solid " + color + "; }";
+    }
     if (flag("tabInactiveColor")) sheet += "QTabBar::tab:!selected { color: gray; }";
     tabs_->tabBar()->setStyleSheet(sheet);
+    updateCloseButtons();
     if (toolBar_) {
         const int mode = number("toolbarTextMode");
         toolBar_->setToolButtonStyle(mode == 1 ? Qt::ToolButtonTextBesideIcon : mode == 2 ? Qt::ToolButtonTextUnderIcon : Qt::ToolButtonIconOnly);
@@ -340,6 +348,19 @@ void MainWindow::applyWindowPreferences() {
         if (ScintillaEditBase* e = editorAt(i)) {
             applyEditorPreferences(e);
             updateTab(e);
+        }
+    }
+}
+
+// "Show buttons on inactive tabs" desligado: só a aba ativa mostra o botão de fechar.
+void MainWindow::updateCloseButtons() {
+    const bool all = Prefs::flag("tabCloseInactive");
+    for (QTabWidget* t : {tabs_, subTabs_}) {
+        if (!t) continue;
+        for (int i = 0; i < t->count(); ++i) {
+            for (QTabBar::ButtonPosition side : {QTabBar::RightSide, QTabBar::LeftSide}) {
+                if (QWidget* b = t->tabBar()->tabButton(i, side)) b->setVisible(all || i == t->currentIndex());
+            }
         }
     }
 }

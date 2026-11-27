@@ -143,6 +143,7 @@ MainWindow::MainWindow(QWidget* parent)
     connect(tabs_, &QTabWidget::tabCloseRequested, this, [this](int index) { closeTab(index); });
     connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
         noteUsed(qobject_cast<ScintillaEditBase*>(tabs_->widget(index)));
+        updateCloseButtons();
         updateStatus();
         refreshDocList();
         refreshFunctionList();
@@ -1223,6 +1224,7 @@ void MainWindow::updateTab(ScintillaEditBase* editor) {
         const bool readOnly = editor->send(SCI_GETREADONLY, 0, 0) != 0;
         tabsHere->setTabIcon(index, Prefs::flag("tabNoIcons") ? QIcon() : (readOnly ? locked : (doc.dirty ? modified : saved)));
     }
+    updateCloseButtons();
     tabsHere->setTabText(index, name);
     if (name != full) tabsHere->setTabToolTip(index, doc.path.empty() ? full : QString::fromStdString(doc.path));
     tabsHere->setTabToolTip(index, doc.path.empty() ? full : QString::fromStdString(doc.path));
