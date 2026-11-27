@@ -570,6 +570,12 @@ void MainWindow::showPreferences(const QString& page) {
     QCheckBox* closeTags = new QCheckBox(tr("Close HTML and XML tags when '>' is typed"));
     closeTags->setChecked(settings.value("autoCloseTags", false).toBool());
     completionLayout->addRow(closeTags);
+    QCheckBox* apiWords = new QCheckBox(tr("Suggest language functions and keywords"));
+    apiWords->setChecked(settings.value("autoCompleteApi", true).toBool());
+    completionLayout->addRow(apiWords);
+    QCheckBox* callTips = new QCheckBox(tr("Show function parameter hints"));
+    callTips->setChecked(settings.value("callTips", true).toBool());
+    completionLayout->addRow(callTips);
     addPage(tr("Autocompletion"), completion);
 
     QCheckBox* toolbarOn = new QCheckBox(tr("Show the toolbar"));
@@ -685,6 +691,8 @@ void MainWindow::showPreferences(const QString& page) {
     settings.setValue("highlightLimitMB", highlightLimit->value());
     settings.setValue("autoCompleteMin", autoMin->value());
     settings.setValue("autoCloseTags", closeTags->isChecked());
+    settings.setValue("autoCompleteApi", apiWords->isChecked());
+    settings.setValue("callTips", callTips->isChecked());
     settings.setValue("fillFindWithSelection", fillFind->isChecked());
     settings.setValue("printLineNumbers", printNumbers->isChecked());
     settings.remove(QStringLiteral("langAssoc"));

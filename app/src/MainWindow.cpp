@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
+#include "Apis.h"
 
 #include <QAction>
 #include <QCloseEvent>
@@ -246,6 +247,7 @@ FindOptions MainWindow::currentFindOptions() {
         lastFind_.wrap = findDialog_->wrap();
         lastFind_.extended = findDialog_->searchMode() == 1;
         lastFind_.regex = findDialog_->searchMode() == 2;
+        lastFind_.dotMatchesNewline = findDialog_->dotMatchesNewline();
     }
     return lastFind_;
 }
@@ -538,7 +540,10 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     QAction* autocomplete = edit->addAction(tr("Autocomplete Word"));
     autocomplete->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return));
     connect(autocomplete, &QAction::triggered, this, [this]() {
-        if (ScintillaEditBase* e = currentEditor()) FindOps::autoCompleteWords(e);
+        if (ScintillaEditBase* e = currentEditor()) {
+            const Apis::Api* api = docs_.count(e) ? Apis::load(Apis::keyForLanguage(docs_[e].language)) : nullptr;
+            FindOps::autoCompleteWords(e, api);
+        }
     });
 
     // Maiúsculas e minúsculas.
@@ -650,10 +655,16 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         } else if (static_cast<int>(n->nmhdr.code) == SCN_ZOOM) {
             syncZoomFrom(editor);
         } else if (static_cast<int>(n->nmhdr.code) == SCN_CHARADDED) {
-            const int minLen = QSettings("Quill", "Quill").value("autoCompleteMin", 0).toInt();
+            QSettings prefs("Quill", "Quill");
+            const int minLen = prefs.value("autoCompleteMin", 0).toInt();
             const intptr_t pos = editor->send(SCI_GETCURRENTPOS, 0, 0);
             const intptr_t start = editor->send(SCI_WORDSTARTPOSITION, static_cast<uintptr_t>(pos), 1);
-            if (minLen > 0 && pos - start >= minLen) FindOps::autoCompleteWords(editor);
+            const Apis::Api* api = nullptr;
+            if (docs_.count(editor)) api = Apis::load(Apis::keyForLanguage(docs_[editor].language));
+            if (minLen > 0 && pos - start >= minLen) {
+                FindOps::autoCompleteWords(editor, prefs.value("autoCompleteApi", true).toBool() ? api : nullptr);
+            }
+            if (api && prefs.value("callTips", true).toBool()) updateCallTip(editor, *api, static_cast<char>(n->ch));
             if (n->ch == '>' && QSettings("Quill", "Quill").value("autoCloseTags", false).toBool()) {
                 FindOps::autoCloseTag(editor);  // Preferências > Autocompletar
             }

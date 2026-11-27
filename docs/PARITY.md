@@ -38,7 +38,7 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [x] **Lexilla**, na versão 555 do Notepad++ (128 lexers em `lexilla/lexers`) (usado pelo realce, F4)
 - [x] **uchardet**: detecção automática de codificação (`PowerEditor/src/uchardet`)
 - [~] **pugixml**: leitura dos XML de tema (escrita dos XML de configuração pendente) (`PowerEditor/src/pugixml`)
-- [~] **Expressões regulares**: Boost.Regex ligado ao Scintilla, com modo na janela Localizar. Grupos com `\(` `\)` (dialeto do Scintilla). Validar com `PowerEditor/installer/filesForTesting/regexGlobalTest.xml`
+- [x] **Expressões regulares**: o motor Boost.Regex do Notepad++ (`boostregex/`) ligado ao Scintilla, com modo na janela Localizar. Grupos com `( )`, `\d`, lookahead, `(?R)`, `$1` e `\1` na substituição
 - [~] **Hashes**: MD5, SHA-1, SHA-2, SHA-512, HMAC, CRC16 (`PowerEditor/src/MISC/md5`, `sha1`, `sha2`, `sha512`, `hmac`, `crc16`) (MD5, SHA-1, SHA-256, SHA-512 pelo Qt; CRC16 e HMAC pendentes)
 - [ ] **Threads** para busca em arquivos, FTP e Exec, sem travar a interface
 - [x] **Monitoramento de arquivos** com inotify (no Windows, `ReadDirectoryChanges`) [A] (QFileSystemWatcher usa inotify no Linux)
@@ -773,7 +773,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] Localizar tudo, com contagem de ocorrências
 - [x] Busca incremental ao digitar (Enter: próximo; Shift+Enter: anterior; Esc: fecha)
 - [x] Busca estendida: `\n`, `\r`, `\t`, `\0`, `\d`, `\x`, `\u` (confirmado em `FindReplaceDlg.cpp`); modo na janela Localizar
-- [ ] Opção para `.` casar quebra de linha (confirmado: `. matches newline`)
+- [x] Opção para `.` casar quebra de linha (confirmado: `. matches newline`)
 - [~] Pesquisar a seleção na web (`IDM_SEARCH_SEARCHONINTERNET`) e escolher o mecanismo (`IDD_PREFERENCE_SUB_SEARCHENGINE`)
 - [~] Preencher o campo de busca com a seleção (`IDD_FILL_FIND_FIELD_GRP_STATIC`)
 - [x] Marcações coloridas em cinco estilos, com navegação entre elas
@@ -789,7 +789,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] **Temas de estilo**: 22 em `PowerEditor/installer/themes` (lista na seção 10b)
 - [~] **Modo escuro** com tema próprio (`DarkModeDefault.xml`) (`DarkModeDefault.xml` quando nenhum tema foi escolhido)
 - [~] **Listas de funções**: 48 parsers em `installer/functionList`
-- [ ] **APIs de autocompletar**: 34 arquivos em `installer/APIs`
+- [x] **APIs de autocompletar**: 34 arquivos em `installer/APIs`
 - [~] Associação de extensões a linguagens (`IDD_PREFERENCE_SUB_LANGUAGE`)
 - [~] Tags HTML e XML: destaque da tag correspondente e fechamento automático (fechamento ao digitar '>'; sem destaque)
 - [~] Idioma do menu Linguagem, com os itens `IDM_LANG_*` (seção 2.6)
@@ -1360,10 +1360,10 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 
 ## 19. Testes e qualidade
 
-- [ ] Usar `PowerEditor/installer/filesForTesting` (`overrideMap.xml`, `regexGlobalTest.xml`) como dados de teste
+- [~] Usar `PowerEditor/installer/filesForTesting` (`overrideMap.xml`, `regexGlobalTest.xml`) como dados de teste
 - [x] Autoteste do SDK e do aplicativo com CTest (`sdk/tests` e `quill --selftest`)
 - [x] Teste de codificação para cada uma das 46 codificações da seção 11
-- [ ] Teste de expressões regulares com o arquivo de casos
+- [x] Teste de expressões regulares com o arquivo de casos
 - [x] Teste de arquivos grandes (100 MB ou mais) e de linhas muito longas
 - [x] Teste de abrir muitos arquivos de uma vez
 - [~] Teste de importação das configurações do Notepad++ (seção 14) (autoteste com config.xml e sessão XML)
@@ -1405,7 +1405,7 @@ Todos os casos `[W]` foram decididos:
 Não são itens de implementação. Precisam de escolha antes da fase F0.
 
 - [x] **Toolkit de interface**: Qt 6
-- [~] **Motor de regex**: Boost.Regex ligado (sintaxe do dialeto do Scintilla; igualdade com o Notepad++ não verificada)
+- [x] **Motor de regex**: Boost.Regex ligado, com o adaptador do Notepad++; caso de `regexGlobalTest.xml` no autoteste
 - [x] **Versões de Scintilla e Lexilla**: as da versão de referência do Notepad++ (a versão lançada mais recente, fixada no início)
 - [x] **Compatibilidade de plugins** (decidido: SDK próprio em `.so`, em `sdk/`): a API `NPPM_`/`NPPN_` é a mesma em Windows e Linux, mas as DLLs não rodam. Escolha: recompilar plugins como `.so` com um SDK próprio deste projeto, ou não oferecer compatibilidade
 - [x] **Pacote `.deb` e Qt**: o `.deb` usa o Qt 6.2 do Ubuntu 22.04. O AppImage traz o próprio Qt. O aplicativo precisa funcionar com as APIs do Qt 6.2

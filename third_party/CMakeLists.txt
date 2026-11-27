@@ -10,6 +10,10 @@ target_include_directories(scintilla PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/scintilla/include
   ${CMAKE_CURRENT_SOURCE_DIR}/scintilla/src)
 target_compile_features(scintilla PRIVATE cxx_std_17)
+# Expressões regulares do Notepad++: Boost.Regex no lugar do motor embutido do Scintilla.
+find_package(Boost 1.74 REQUIRED COMPONENTS regex)
+target_compile_definitions(scintilla PUBLIC SCI_OWNREGEX)
+target_link_libraries(scintilla PUBLIC Boost::regex)
 
 # Widget Qt do Scintilla.
 add_library(scintilla_qt STATIC

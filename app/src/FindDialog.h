@@ -21,6 +21,7 @@ public:
     bool matchCase() const;
     bool wholeWord() const;
     bool wrap() const;
+    bool dotMatchesNewline() const;
     int searchMode() const;  // 0 normal, 1 estendida, 2 expressão regular
     void setFindText(const QString& text);
 
@@ -38,6 +39,7 @@ private:
     QLineEdit* replace_;
     QCheckBox* matchCase_;
     QCheckBox* wholeWord_;
+    QCheckBox* dotNewline_;
     QCheckBox* wrap_;
     QComboBox* mode_;
 };

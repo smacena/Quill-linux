@@ -13,6 +13,7 @@
 #include <QEventLoop>
 #include <QElapsedTimer>
 #include "Udl.h"
+#include "Apis.h"
 #include <QTranslator>
 #include <QLineEdit>
 #include <QToolBar>
@@ -1098,10 +1099,28 @@ int runSelfTest() {
                   rx->send(SCI_GETSELECTIONEND, 0, 0) - rx->send(SCI_GETSELECTIONSTART, 0, 0) == 3,
               "expressão regular seleciona o achado inteiro");
         FindOptions digits;
-        digits.text = "\\([0-9]+\\)";  // grupos no dialeto do Scintilla: \( e \)
+        digits.text = "([0-9]+)";  // dialeto do Notepad++ (Boost.Regex): grupos com ( )
         digits.regex = true;
         check(FindOps::replaceAll(rx, digits, "<\\1>") == 1 && textOf(rx) == "abc <123> abc",
               "substituição por expressão regular usa o grupo");
+        rx->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("id=42; id=7"));
+        FindOptions perl;
+        perl.text = "id=(\\d+)(?=;)";  // \d e olhar adiante: recursos do Boost.Regex
+        perl.regex = true;
+        check(FindOps::countMatches(rx, perl) == 1, "regex aceita \\d e lookahead");
+        check(FindOps::replaceAll(rx, perl, "n$1") == 1 && textOf(rx) == "n42; id=7", "substituição aceita $1");
+        rx->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("f(a(b)c) g(d)"));
+        FindOptions nested;  // expressão de installer/filesForTesting/regexGlobalTest.xml
+        nested.text = "\\((?>[^()]|(?R))*\\)";
+        nested.regex = true;
+        check(FindOps::countMatches(rx, nested) == 2, "regexGlobalTest: parênteses aninhados (?R)");
+        rx->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb"));
+        FindOptions dot;
+        dot.text = "a.b";
+        dot.regex = true;
+        const int plain = FindOps::countMatches(rx, dot);
+        dot.dotMatchesNewline = true;
+        check(plain == 0 && FindOps::countMatches(rx, dot) == 1, "'.' casa com quebra de linha só quando a opção está ligada");
         rx->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("xAy"));
         FindOptions hex;
         hex.text = "\\x41";
@@ -1477,6 +1496,34 @@ int runSelfTest() {
             QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
         }
         check(ghost->send(SCI_GETLENGTH, 0, 0) == 3, "a digitação automática escreve o texto");
+        w.markAllSavedForTests();
+        w.closeTab(w.tabCount() - 1);
+    }
+
+    // APIs de autocompletar: nomes por prefixo, dica de função e mapa de linguagens.
+    {
+        const Apis::Api* py = Apis::load(Apis::keyForLanguage("Python"));
+        check(py != nullptr && !py->entries.empty(), "a API do Python é carregada");
+        check(Apis::keyForLanguage("C++") == "cpp" && Apis::keyForLanguage("Visual Basic") == "vb" &&
+                  Apis::keyForLanguage("Normal text").empty(),
+              "as linguagens apontam para o arquivo certo");
+        const Apis::Api* c = Apis::load("c");
+        check(c != nullptr && Apis::completions(*c, "abor").find("abort") != std::string::npos,
+              "completa nomes pelo prefixo");
+        const std::string tip = c ? Apis::callTip(*c, "access", 1) : std::string();
+        check(tip.find("[int amode]") != std::string::npos && tip.find("const char *path") != std::string::npos,
+              "a dica da função destaca o parâmetro ativo");
+        check(Apis::load("nao_existe") == nullptr, "API ausente devolve nulo");
+        MainWindow w;
+        w.show();
+        w.newDocument();
+        ScintillaEditBase* e = w.currentEditor();
+        w.setLexerAt(-1, "cpp", "C");
+        const char* code = "abs(";
+        e->send(SCI_ADDTEXT, 4, reinterpret_cast<intptr_t>(code));
+        w.updateCallTip(e, *c, '(');
+        check(e->send(SCI_CALLTIPACTIVE, 0, 0) != 0, "a dica de parâmetros aparece ao abrir parêntese");
+        e->send(SCI_CALLTIPCANCEL, 0, 0);
         w.markAllSavedForTests();
         w.closeTab(w.tabCount() - 1);
     }

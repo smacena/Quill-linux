@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "FindOps.h"
+#include "Apis.h"
 
 #include <algorithm>
 #include <cctype>
@@ -24,6 +25,7 @@ int searchFlags(const FindOptions& opts) {
     if (opts.matchCase) flags |= SCFIND_MATCHCASE;
     if (opts.wholeWord) flags |= SCFIND_WHOLEWORD;
     if (opts.regex) flags |= SCFIND_REGEXP;
+    if (opts.regex && opts.dotMatchesNewline) flags |= 0x10000000;  // SCFIND_REGEXP_DOTMATCHESNL (BoostRegexSearch.h)
     return flags;
 }
 
@@ -630,7 +632,7 @@ void highlightBraces(ScintillaEditBase* e) {
     }
 }
 
-void autoCompleteWords(ScintillaEditBase* e) {
+void autoCompleteWords(ScintillaEditBase* e, const Apis::Api* api) {
     const auto pos = static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0));
     const intptr_t start = e->send(SCI_WORDSTARTPOSITION, pos, 1);
     const std::string prefix = rangeText(e, start, static_cast<intptr_t>(pos));
@@ -647,6 +649,17 @@ void autoCompleteWords(ScintillaEditBase* e) {
         const std::string w = text.substr(i, j - i);
         if (w.size() > prefix.size() && w.compare(0, prefix.size(), prefix) == 0) words.insert(w);
         i = j;
+    }
+    if (api) {  // nomes da linguagem (installer/APIs) junto com as palavras do documento
+        const std::string names = Apis::completions(*api, prefix);
+        size_t from = 0;
+        while (from < names.size()) {
+            size_t to = names.find(' ', from);
+            if (to == std::string::npos) to = names.size();
+            if (to > from && to - from > prefix.size()) words.insert(names.substr(from, to - from));
+            from = to + 1;
+        }
+        e->send(SCI_AUTOCSETIGNORECASE, api->ignoreCase ? 1 : 0, 0);
     }
     if (words.empty()) return;
     std::string list;

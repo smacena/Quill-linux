@@ -20,6 +20,7 @@ FindDialog::FindDialog(QWidget* parent) : QDialog(parent) {
     matchCase_ = new QCheckBox(tr("Match case"), this);
     wholeWord_ = new QCheckBox(tr("Whole word"), this);
     wrap_ = new QCheckBox(tr("Wrap around"), this);
+    dotNewline_ = new QCheckBox(tr(". matches newline"), this);
     mode_ = new QComboBox(this);
     mode_->addItems({tr("Normal"), tr("Extended"), tr("Regular expression")});
     mode_->setToolTip(tr("Search mode"));
@@ -51,6 +52,7 @@ FindDialog::FindDialog(QWidget* parent) : QDialog(parent) {
     options->addWidget(wholeWord_);
     options->addWidget(wrap_);
     options->addWidget(mode_);
+    options->addWidget(dotNewline_);
 
     QVBoxLayout* left = new QVBoxLayout;
     left->addLayout(grid);
@@ -66,5 +68,6 @@ QString FindDialog::replaceText() const { return replace_->text(); }
 bool FindDialog::matchCase() const { return matchCase_->isChecked(); }
 bool FindDialog::wholeWord() const { return wholeWord_->isChecked(); }
 bool FindDialog::wrap() const { return wrap_->isChecked(); }
+bool FindDialog::dotMatchesNewline() const { return dotNewline_->isChecked(); }
 int FindDialog::searchMode() const { return mode_->currentIndex(); }
 void FindDialog::setFindText(const QString& text) { find_->setText(text); }

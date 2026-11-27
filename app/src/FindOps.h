@@ -6,6 +6,7 @@
 #include <string>
 
 class ScintillaEditBase;
+namespace Apis { struct Api; }
 
 struct FindOptions {
     std::string text;       // termo procurado
@@ -13,6 +14,7 @@ struct FindOptions {
     bool wholeWord = false;
     bool wrap = true;       // voltar ao início (ou ao fim) ao chegar no limite
     bool extended = false;  // modo estendido: \n \r \t \0 \\ \d123 \x41 A no termo e na substituição
+    bool dotMatchesNewline = false;  // no modo regex, o '.' também casa com quebra de linha
     bool regex = false;     // expressão regular (motor Boost.Regex do Scintilla); \1 a \9 na substituição
 };
 
@@ -64,7 +66,7 @@ void markWordWithStyle(ScintillaEditBase* editor, int style);
 void highlightSelection(ScintillaEditBase* editor);
 void highlightBraces(ScintillaEditBase* editor);
 // Autocompletar: palavras do documento que começam como a palavra antes do cursor.
-void autoCompleteWords(ScintillaEditBase* editor);
+void autoCompleteWords(ScintillaEditBase* editor, const Apis::Api* api = nullptr);  // api: acrescenta os nomes da linguagem
 // Insere o texto numa coluna de cada linha da seleção (editor de colunas).
 void insertTextAtColumn(ScintillaEditBase* editor, const std::string& text, int column);
 // Fecha a tag HTML/XML aberta antes do cursor: "<div>" vira "<div></div>". Tags que não se fecham ficam como estão.

@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <map>
 #include "Udl.h"
+#include "Apis.h"
 #include <set>
 #include <utility>
 #include <vector>
@@ -195,6 +196,7 @@ public:
     int importNotepadConfig(const QString& path);    // histórico de recentes de um config.xml; devolve quantos (-1: erro)
     bool exportNotepadConfig(const QString& path);   // grava o histórico de recentes num config.xml do Notepad++
     static QString printableText(const QString& text, bool lineNumbers);  // texto para imprimir, com números opcionais
+    void updateCallTip(ScintillaEditBase* editor, const Apis::Api& api, char typed);  // dica de parâmetros da função
     bool setLexerAt(int index, const std::string& lexer, const std::string& label);  // -1: o atual
     int docListRows() const;        // itens na Lista de documentos
     bool fileBrowserShown() const;  // painel Navegador de arquivos visível

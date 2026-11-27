@@ -69,6 +69,7 @@
 #include <QVBoxLayout>
 #include <QUrl>
 
+#include <cctype>
 #include <string>
 #include <vector>
 
@@ -1017,6 +1018,48 @@ intptr_t MainWindow::relayToPlugin(const std::string& dest, unsigned int msg, ui
 }
 
 // Digita o texto aos poucos num documento novo. Velocidade: 1 lenta, 2 média, 3 rápida.
+// Dica de parâmetros: aparece ao digitar o caractere de início da função, avança a cada separador e some no fim.
+void MainWindow::updateCallTip(ScintillaEditBase* editor, const Apis::Api& api, char typed) {
+    const std::string start = api.startFunc.empty() ? "(" : api.startFunc;
+    const std::string stop = api.stopFunc.empty() ? ")" : api.stopFunc;
+    if (std::string(1, typed) == stop) {
+        editor->send(SCI_CALLTIPCANCEL, 0, 0);
+        return;
+    }
+    if (std::string(1, typed) != start && std::string(1, typed) != api.paramSeparator) return;
+    // Procura para trás o início da chamada aberta e conta os separadores até o cursor.
+    const intptr_t caret = editor->send(SCI_GETCURRENTPOS, 0, 0);
+    const intptr_t line = editor->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(caret), 0);
+    const intptr_t lineStart = editor->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line), 0);
+    std::string text(static_cast<size_t>(caret - lineStart), '\0');
+    Sci_TextRangeFull range{};
+    range.chrg.cpMin = lineStart;
+    range.chrg.cpMax = caret;
+    range.lpstrText = text.data();
+    editor->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
+    int depth = 0;
+    int param = 0;
+    size_t open = std::string::npos;
+    for (size_t i = text.size(); i-- > 0;) {
+        const char c = text[i];
+        if (std::string(1, c) == stop) ++depth;
+        else if (std::string(1, c) == start) {
+            if (depth == 0) { open = i; break; }
+            --depth;
+        } else if (depth == 0 && std::string(1, c) == api.paramSeparator) ++param;
+    }
+    if (open == std::string::npos) return;
+    size_t nameEnd = open;
+    size_t nameStart = nameEnd;
+    while (nameStart > 0 && (std::isalnum(static_cast<unsigned char>(text[nameStart - 1])) || text[nameStart - 1] == '_' ||
+                             api.extraWordChars.find(text[nameStart - 1]) != std::string::npos)) {
+        --nameStart;
+    }
+    const std::string tip = Apis::callTip(api, text.substr(nameStart, nameEnd - nameStart), param);
+    if (tip.empty()) return;
+    editor->send(SCI_CALLTIPSHOW, static_cast<uintptr_t>(caret), reinterpret_cast<intptr_t>(tip.c_str()));
+}
+
 void MainWindow::ghostType(const QString& text, int speed) {
     ScintillaEditBase* e = newDocument();
     QTimer* timer = new QTimer(this);
