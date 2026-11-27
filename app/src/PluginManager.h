@@ -16,6 +16,7 @@ struct PluginEntry {
     unsigned int messageCount = 0;
     FuncItem* funcs = nullptr;   // itens de menu do plugin
     int funcCount = 0;
+    intptr_t (*messageProc)(unsigned int, uintptr_t, intptr_t) = nullptr;  // mensagens entre plugins
 };
 
 class PluginManager {
@@ -23,6 +24,8 @@ public:
     // Carrega todos os .so de uma pasta. Devolve quantos foram aceitos.
     int loadFrom(const std::string& directory, void* nppHandle, void* mainView, void* secondView);
     void notify(unsigned int code, uintptr_t idFrom = 0);
+    // Entrega uma mensagem ao plugin de nome `dest` (messageProc dele). Sem plugin ou sem messageProc: 0.
+    intptr_t relay(const std::string& dest, unsigned int msg, uintptr_t wParam, intptr_t lParam);
     const std::vector<PluginEntry>& plugins() const { return plugins_; }
     ~PluginManager();
 

@@ -13,6 +13,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QStatusBar>
+#include <QStorageInfo>
 #include <QSystemTrayIcon>
 #include <QSettings>
 #include <QTabBar>
@@ -499,6 +500,17 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     connect(beginEndColumn, &QAction::triggered, this, [this]() { beginEndSelect(true); });
     QAction* columnEditor = edit->addAction(tr("Column Editor..."));
     connect(columnEditor, &QAction::triggered, this, [this]() { showColumnEditor(); });
+    QAction* columnTip = edit->addAction(tr("Column Mode Tip..."));
+    connect(columnTip, &QAction::triggered, this, [this]() {
+        QMessageBox::information(this, tr("Column Mode Tip"),
+                                 tr("Hold Alt and drag with the mouse to select a block, or use Begin/End Select in Column Mode."));
+    });
+    QAction* pasteHtml = edit->addAction(tr("Paste HTML Content"));
+    connect(pasteHtml, &QAction::triggered, this, [this]() { pasteClipboardMarkup(true); });
+    QAction* pasteRtf = edit->addAction(tr("Paste RTF Content"));
+    connect(pasteRtf, &QAction::triggered, this, [this]() { pasteClipboardMarkup(false); });
+    QAction* redact = edit->addAction(tr("Redact Selection"));
+    connect(redact, &QAction::triggered, this, [this]() { redactSelection(); });
 
     // Comentários pelo marcador da linguagem (linhas e blocos).
     QAction* blockComment = edit->addAction(tr("Block Comment"));
@@ -682,6 +694,14 @@ ScintillaEditBase* MainWindow::newDocument() {
     // Preferências: fim de linha dos documentos novos (0 Windows, 1 Unix, 2 Macintosh).
     const int newEol = QSettings("Quill", "Quill").value("newEol", 1).toInt();
     doc.format.eol = newEol == 0 ? Eol::Crlf : (newEol == 2 ? Eol::Cr : Eol::Lf);
+    // Preferências: codificação dos documentos novos (0 UTF-8, 1 UTF-8 com BOM, 2 UTF-16 LE, 3 UTF-16 BE).
+    const int newEncoding = QSettings("Quill", "Quill").value("newEncoding", 0).toInt();
+    if (newEncoding == 1) {
+        doc.format.bom = true;
+    } else if (newEncoding == 2 || newEncoding == 3) {
+        doc.format.encoding = newEncoding == 2 ? "UTF-16LE" : "UTF-16BE";
+        doc.format.bom = true;
+    }
     docs_[editor] = doc;
 
     editor->send(SCI_SETCODEPAGE, SC_CP_UTF8, 0);
@@ -704,6 +724,10 @@ bool MainWindow::openFile(const QString& path) {
         }
     }
 
+    if (QSettings("Quill", "Quill").value("networkWarning", true).toBool() &&
+        isNetworkFileSystem(QString::fromLatin1(QStorageInfo(QFileInfo(path).absolutePath()).fileSystemType()))) {
+        statusBar()->showMessage(tr("This file is on a network path: opening and saving may be slow."), 8000);
+    }
     notifyPlugins(NPPN_FILEBEFOREOPEN);
     TextFile file;
     std::string error;
@@ -853,6 +877,7 @@ bool MainWindow::closeTab(int index) {
     docs_.erase(editor);
     pinned_.erase(editor);
     changeLines_.erase(editor);
+    tabColorIds_.erase(editor);
     editor->deleteLater();
     notifyPlugins(NPPN_FILECLOSED);
     updateStatus();
@@ -1149,12 +1174,42 @@ void MainWindow::setDocumentEncoding(const std::string& iconvName, bool bom) {
     updateStatus();
 }
 
-void MainWindow::addEncodingActions(QMenu* menu, const std::vector<EncodingChoice>& list) {
+// "Encode in": relê o arquivo com a codificação escolhida, sem converter o conteúdo. Documento sem arquivo ou com
+// alterações só muda a codificação em que será salvo.
+bool MainWindow::reopenWithEncoding(const std::string& iconvName, bool bom) {
+    ScintillaEditBase* e = currentEditor();
+    auto it = e ? docs_.find(e) : docs_.end();
+    if (it == docs_.end()) return false;
+    if (it->second.path.empty() || it->second.dirty) {
+        setDocumentEncoding(iconvName, bom);
+        return false;
+    }
+    TextFile file;
+    std::string error;
+    if (!readTextFileAs(it->second.path, iconvName, file, error)) return false;
+    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(file.utf8.c_str()));
+    e->send(SCI_EMPTYUNDOBUFFER, 0, 0);
+    e->send(SCI_SETSAVEPOINT, 0, 0);
+    clearChangeHistory(e);
+    it->second.format = file;
+    it->second.dirty = false;
+    updateTab(e);
+    updateStatus();
+    return true;
+}
+
+void MainWindow::addEncodingActions(QMenu* menu, const std::vector<EncodingChoice>& list, bool reinterpret) {
     for (const EncodingChoice& choice : list) {
         QAction* a = new QAction(QString::fromUtf8(choice.label), menu);
         const std::string name = choice.iconv;
         const bool bom = choice.bom;
-        QObject::connect(a, &QAction::triggered, menu, [this, name, bom]() { setDocumentEncoding(name, bom); });
+        QObject::connect(a, &QAction::triggered, menu, [this, name, bom, reinterpret]() {
+            if (reinterpret) {
+                reopenWithEncoding(name, bom);
+            } else {
+                setDocumentEncoding(name, bom);
+            }
+        });
         menu->addAction(a);
     }
 }
@@ -1188,7 +1243,7 @@ void MainWindow::createFormatMenu() {
         for (const auto& c : all) {
             if (pred(c.idm)) items.push_back(c);
         }
-        addEncodingActions(sub, items);
+        addEncodingActions(sub, items, true);  // "Encode in" relê o arquivo
     };
     family("Windows", [](const char* n) { return std::string(n).find("WIN_") != std::string::npos; });
     family("ISO 8859", [](const char* n) { return std::string(n).find("ISO_8859") != std::string::npos; });
@@ -1224,9 +1279,11 @@ void MainWindow::setLanguage(const std::string& lexer, const std::string& label)
     if (it != docs_.end()) {
         it->second.language = label;
         it->second.userLanguage.clear();  // uma linguagem do Lexilla substitui a definida pelo usuário
+        if (lexer == "null" && Udl::findByName(userLanguages_, label)) it->second.userLanguage = label;  // definição interna
     }
     applyLexerStyles(e);
     e->send(SCI_COLOURISE, 0, -1);
+    restyleUserLanguage(e);
     const int index = indexOf(e);
     if (index >= 0) notifyPlugins(NPPN_LANGCHANGED, static_cast<uintptr_t>(index));
     updateStatus();

@@ -60,6 +60,55 @@ QString fileNameFor(const std::string& name) {
 
 }  // namespace
 
+namespace {
+
+// Definições que acompanham o Quill, para linguagens sem lexer do Lexilla. Um arquivo do usuário com o mesmo nome prevalece.
+std::vector<UserLanguage> builtinLanguages() {
+    std::vector<UserLanguage> out;
+    auto add = [&out](const char* name, const char* ext, const char* keywords, bool ignoreCase, const char* line,
+                      const char* open, const char* close, const char* quotes) {
+        UserLanguage lang;
+        lang.name = name;
+        lang.extensions = ext;
+        lang.keywords = keywords;
+        lang.ignoreCase = ignoreCase;
+        lang.lineComment = line;
+        lang.blockOpen = open;
+        lang.blockClose = close;
+        lang.quotes = quotes;
+        lang.operators = "+-*/%&|^<>=!:.,;()[]{}";
+        out.push_back(lang);
+    };
+    add("Go", "go",
+        "break default func interface select case defer go map struct chan else goto package switch const fallthrough "
+        "if range type continue for import return var true false nil iota string int int8 int16 int32 int64 uint uint8 "
+        "uint16 uint32 uint64 uintptr float32 float64 complex64 complex128 bool byte rune error any append cap close "
+        "copy delete len make new panic print println recover",
+        false, "//", "/*", "*/", "\"'`");
+    add("Swift", "swift",
+        "associatedtype class deinit enum extension fileprivate func import init inout internal let open operator "
+        "private protocol public rethrows static struct subscript typealias var break case continue default defer do "
+        "else fallthrough for guard if in repeat return switch where while as Any catch false is nil super self Self "
+        "throw throws true try Int String Bool Double Float Array Dictionary Set Optional",
+        false, "//", "/*", "*/", "\"");
+    add("RC", "rc rc2",
+        "ACCELERATORS AUTOCHECKBOX AUTORADIOBUTTON BEGIN BITMAP CAPTION CHARACTERISTICS CHECKBOX CLASS COMBOBOX "
+        "CONTROL CTEXT CURSOR DEFPUSHBUTTON DIALOG DIALOGEX DISCARDABLE EDITTEXT END EXSTYLE FILEFLAGS FILEFLAGSMASK "
+        "FILEOS FILESUBTYPE FILETYPE FILEVERSION FONT GROUPBOX HTML ICON LANGUAGE LISTBOX LOADONCALL LTEXT MENU "
+        "MENUITEM MESSAGETABLE MOVEABLE POPUP PRELOAD PRODUCTVERSION PUSHBUTTON RADIOBUTTON RCDATA RTEXT SCROLLBAR "
+        "SEPARATOR STATE3 STRINGTABLE STYLE TEXTINCLUDE VALUE VERSIONINFO VIRTKEY",
+        true, "//", "/*", "*/", "\"");
+    add("fcST", "st fcst",
+        "IF THEN ELSIF ELSE END_IF CASE OF END_CASE FOR TO BY DO END_FOR WHILE END_WHILE REPEAT UNTIL END_REPEAT EXIT "
+        "RETURN FUNCTION END_FUNCTION FUNCTION_BLOCK END_FUNCTION_BLOCK PROGRAM END_PROGRAM VAR VAR_INPUT VAR_OUTPUT "
+        "VAR_IN_OUT VAR_GLOBAL VAR_TEMP END_VAR TYPE END_TYPE STRUCT END_STRUCT BOOL BYTE WORD DWORD INT DINT SINT "
+        "UINT UDINT REAL LREAL STRING TIME DATE TRUE FALSE AND OR XOR NOT MOD",
+        true, "//", "(*", "*)", "\"'");
+    return out;
+}
+
+}  // namespace
+
 QString directory() {
     return QDir::homePath() + QStringLiteral("/.local/share/quill/udl");
 }
@@ -92,6 +141,11 @@ std::vector<UserLanguage> loadAll() {
         }
         if (found && !xml.hasError() && !lang.name.empty()) out.push_back(lang);
         lang = UserLanguage();
+    }
+    for (const UserLanguage& builtin : builtinLanguages()) {
+        bool overridden = false;
+        for (const UserLanguage& user : out) overridden = overridden || user.name == builtin.name;
+        if (!overridden) out.push_back(builtin);
     }
     return out;
 }

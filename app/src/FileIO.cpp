@@ -127,6 +127,34 @@ bool readTextFile(const std::string& path, TextFile& out, std::string& error) {
     return true;
 }
 
+bool readTextFileAs(const std::string& path, const std::string& encoding, TextFile& out, std::string& error) {
+    bool ok = false;
+    const std::string raw = readAll(path, ok);
+    if (!ok) {
+        error = "Não foi possível abrir o arquivo.";
+        return false;
+    }
+    std::string body = raw;
+    out.bom = false;
+    if (encoding == "UTF-8" && raw.size() >= 3 && raw.compare(0, 3, "\xEF\xBB\xBF") == 0) {
+        out.bom = true;
+        body = raw.substr(3);
+    } else if (encoding == "UTF-16LE" && raw.size() >= 2 && raw.compare(0, 2, "\xFF\xFE") == 0) {
+        out.bom = true;
+        body = raw.substr(2);
+    } else if (encoding == "UTF-16BE" && raw.size() >= 2 && raw.compare(0, 2, "\xFE\xFF") == 0) {
+        out.bom = true;
+        body = raw.substr(2);
+    }
+    out.encoding = encoding;
+    if (!convertEncoding(body, encoding.c_str(), "UTF-8", out.utf8)) {
+        error = "Codificação não suportada: " + encoding;
+        return false;
+    }
+    out.eol = detectEol(out.utf8);
+    return true;
+}
+
 bool writeTextFile(const std::string& path, const TextFile& file, std::string& error) {
     // O texto do editor usa LF ou CRLF/CR conforme o fim de linha escolhido.
     std::string text = file.utf8;

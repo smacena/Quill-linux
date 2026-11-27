@@ -49,6 +49,10 @@
 #include <QSet>
 #include <QStandardPaths>
 #include <QStatusBar>
+#include <algorithm>
+#include <cstdio>
+#include <functional>
+#include <memory>
 #include <QCheckBox>
 #include <QFormLayout>
 #include <QPlainTextEdit>
@@ -69,6 +73,7 @@
 #include <vector>
 
 #include "FindOps.h"
+#include "PluginManager.h"
 #include "MainWindow.h"
 #include "PluginInterface.h"
 #include "QuillSdkVersion.h"
@@ -179,7 +184,7 @@ void MainWindow::rebuildRecentMenu() {
     const QStringList list = settings.value("recentFiles").toStringList();
     for (const QString& p : list) {
         QAction* a = new QAction(p, recentMenu_);
-        QObject::connect(a, &QAction::triggered, recentMenu_, [this, p]() { openFile(p); });
+        QObject::connect(a, &QAction::triggered, recentMenu_, [this, p]() { openRecent(p); });
         recentMenu_->addAction(a);
     }
     if (!list.isEmpty()) recentMenu_->addSeparator();
@@ -456,6 +461,18 @@ void MainWindow::createDockPanels() {
     docList_->hide();
     connect(docListWidget_, &QListWidget::itemClicked, this,
             [this](QListWidgetItem* item) { activateIndex(docListWidget_->row(item)); });
+    docListWidget_->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    docListWidget_->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(docListWidget_, &QWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+        if (!docListWidget_->itemAt(pos)) return;
+        QMenu menu(docListWidget_);
+        QAction* close = menu.addAction(tr("Close"));
+        if (menu.exec(docListWidget_->mapToGlobal(pos)) != close) return;
+        QList<int> rows;  // de baixo para cima: fechar uma aba não muda o número das anteriores
+        for (QListWidgetItem* item : docListWidget_->selectedItems()) rows.append(docListWidget_->row(item));
+        std::sort(rows.begin(), rows.end(), std::greater<int>());
+        for (int row : rows) closeTab(row);
+    });
 
     fileBrowser_ = new QDockWidget(tr("File Browser"), this);
     fileBrowser_->setObjectName(QStringLiteral("fileBrowser"));
@@ -556,6 +573,7 @@ void MainWindow::setToolBarHidden(bool hidden) {
 
 void MainWindow::setToolBarIconSize(int px) {
     if (toolBar_) toolBar_->setIconSize(QSize(px, px));
+    notifyPlugins(NPPN_TOOLBARICONSETCHANGED, static_cast<uintptr_t>(px));
 }
 
 void MainWindow::createToolBar() {
@@ -620,6 +638,10 @@ void MainWindow::createHelpMenu() {
     QAction* pluginsHome = help->addAction(tr("Plugins Home"));
     connect(pluginsHome, &QAction::triggered, this,
             [repo]() { QDesktopServices::openUrl(QUrl(repo + "/tree/main/sdk/docs")); });
+    QAction* forum = help->addAction(tr("Community Forum"));
+    connect(forum, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo + "/discussions")); });
+    QAction* wiki = help->addAction(tr("Wiki / FAQ"));
+    connect(wiki, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo + "/wiki")); });
     help->addSeparator();
     QAction* args = help->addAction(tr("Command Line Arguments"));
     connect(args, &QAction::triggered, this, [this]() {
@@ -837,6 +859,26 @@ void MainWindow::refreshFunctionList() {
     }
 }
 
+// Grava a lista de funções do documento atual (nome, tabulação e linha), um por linha. Caminho vazio: saída padrão.
+bool MainWindow::exportFunctionList(const QString& path) {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return false;
+    char lexer[64] = {0};
+    e->send(SCI_GETLEXERLANGUAGE, 0, reinterpret_cast<intptr_t>(lexer));
+    QString out;
+    for (const FoundFunction& f : findFunctions(QString::fromLatin1(lexer), QString::fromUtf8(documentText(e).c_str()))) {
+        out += QStringLiteral("%1\t%2\n").arg(f.name).arg(f.line + 1);
+    }
+    if (path.isEmpty()) {
+        std::fputs(out.toUtf8().constData(), stdout);
+        return true;
+    }
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    file.write(out.toUtf8());
+    return true;
+}
+
 // Miniatura do documento (Exibir > Document Map). Compartilha o texto da aba atual; clique leva à linha.
 void MainWindow::createDocumentMap() {
     mapDock_ = new QDockWidget(tr("Document Map"), this);
@@ -955,6 +997,104 @@ void MainWindow::markSavedChanges(ScintillaEditBase* e) {
         e->send(SCI_MARKERADD, static_cast<uintptr_t>(line), kSaved);
         line = e->send(SCI_MARKERNEXT, static_cast<uintptr_t>(line + 1), 1 << kChanged);
     }
+}
+
+// ---------------------------------------------------------------- linha de comando, rede e mensagens entre plugins
+
+void MainWindow::notifyCommandLineMessage(const std::string& message) {
+    notifyPlugins(NPPN_CMDLINEPLUGINMSG, reinterpret_cast<uintptr_t>(message.c_str()));  // vale durante a chamada
+}
+
+bool MainWindow::setCurrentUserLanguage(const std::string& name) {
+    userLanguages_ = Udl::loadAll();
+    if (!Udl::findByName(userLanguages_, name)) return false;
+    setUserLanguage(name);
+    return true;
+}
+
+intptr_t MainWindow::relayToPlugin(const std::string& dest, unsigned int msg, uintptr_t wParam, intptr_t lParam) {
+    return plugins_ ? plugins_->relay(dest, msg, wParam, lParam) : 0;
+}
+
+// Digita o texto aos poucos num documento novo. Velocidade: 1 lenta, 2 média, 3 rápida.
+void MainWindow::ghostType(const QString& text, int speed) {
+    ScintillaEditBase* e = newDocument();
+    QTimer* timer = new QTimer(this);
+    auto position = std::make_shared<int>(0);
+    connect(timer, &QTimer::timeout, this, [this, e, timer, text, position]() {
+        if (!docs_.count(e) || *position >= text.size()) {
+            timer->stop();
+            timer->deleteLater();
+            return;
+        }
+        const QByteArray piece = QString(text.at(*position)).toUtf8();
+        e->send(SCI_ADDTEXT, static_cast<uintptr_t>(piece.size()), reinterpret_cast<intptr_t>(piece.constData()));
+        ++*position;
+    });
+    timer->start(speed <= 1 ? 90 : (speed >= 3 ? 15 : 40));
+}
+
+// -r: pastas e nomes com curinga (* ou ?) viram os arquivos que contêm, em todas as subpastas (até 2000).
+QStringList MainWindow::expandRecursive(const QStringList& args) {
+    QStringList out;
+    constexpr int kMax = 2000;
+    for (const QString& arg : args) {
+        const QFileInfo info(arg);
+        if (info.isDir()) {
+            QDirIterator it(arg, QDir::Files, QDirIterator::Subdirectories);
+            while (it.hasNext() && out.size() < kMax) out << it.next();
+        } else if (info.fileName().contains(QLatin1Char('*')) || info.fileName().contains(QLatin1Char('?'))) {
+            QDirIterator it(info.path(), {info.fileName()}, QDir::Files, QDirIterator::Subdirectories);
+            while (it.hasNext() && out.size() < kMax) out << it.next();
+        } else {
+            out << arg;
+        }
+    }
+    return out;
+}
+
+bool MainWindow::isNetworkFileSystem(const QString& fsType) {
+    static const QStringList kinds = {QStringLiteral("nfs"),  QStringLiteral("nfs4"),       QStringLiteral("cifs"),
+                                      QStringLiteral("smb"),  QStringLiteral("smb2"),       QStringLiteral("smb3"),
+                                      QStringLiteral("smbfs"), QStringLiteral("sshfs"),     QStringLiteral("fuse.sshfs"),
+                                      QStringLiteral("9p"),   QStringLiteral("afs"),        QStringLiteral("davfs"),
+                                      QStringLiteral("fuse.davfs"), QStringLiteral("ceph"), QStringLiteral("glusterfs")};
+    return kinds.contains(fsType.toLower());
+}
+
+// Procura em `root` (e nas subpastas) outro arquivo com o mesmo nome do que sumiu.
+QString MainWindow::locateMoved(const QString& missing, const QString& root) {
+    const QString name = QFileInfo(missing).fileName();
+    if (name.isEmpty() || !QDir(root).exists()) return QString();
+    QDirIterator it(root, {name}, QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        const QString found = it.next();
+        if (QFileInfo(found).absoluteFilePath() != QFileInfo(missing).absoluteFilePath()) return found;
+    }
+    return QString();
+}
+
+// Arquivo recente que sumiu: procura o que mudou de pasta ao lado; sem achar, pergunta onde ele está.
+void MainWindow::openRecent(const QString& path) {
+    if (QFileInfo::exists(path)) {
+        openFile(path);
+        return;
+    }
+    QDir root(QFileInfo(path).absolutePath());
+    while (!root.exists() && root.cdUp()) {
+    }
+    root.cdUp();  // a pasta de cima: acha arquivos movidos para uma pasta irmã
+    QString found = locateMoved(path, root.absolutePath());
+    if (found.isEmpty()) {
+        found = QFileDialog::getOpenFileName(this, tr("File not found: locate it"), root.absolutePath(),
+                                             QFileInfo(path).fileName());
+    }
+    if (found.isEmpty()) return;
+    QSettings settings("Quill", "Quill");
+    QStringList list = settings.value("recentFiles").toStringList();
+    list.removeAll(path);
+    settings.setValue("recentFiles", list);
+    openFile(found);
 }
 
 // ---------------------------------------------------------------- linguagens definidas pelo usuário
@@ -1092,6 +1232,8 @@ void MainWindow::applyDarkMode(bool on) {
     p.setColor(QPalette::Disabled, QPalette::Text, Qt::gray);
     p.setColor(QPalette::Disabled, QPalette::ButtonText, Qt::gray);
     QApplication::setPalette(p);
+    const std::string darkTheme = Themes::pathFor("DarkModeDefault");  // sem tema escolhido, o escuro padrão
+    if (currentThemePath_.empty() && QFileInfo::exists(QString::fromStdString(darkTheme))) applyTheme(darkTheme);
     notifyPlugins(NPPN_DARKMODECHANGED);
 }
 
@@ -1210,6 +1352,7 @@ bool MainWindow::setActionShortcut(const QString& text, const QKeySequence& seq)
     action->setShortcut(seq);
     QSettings(QStringLiteral("Quill"), QStringLiteral("Quill"))
         .setValue(shortcutKey(QString(text).remove('&')), seq.toString(QKeySequence::PortableText));
+    notifyPlugins(NPPN_SHORTCUTREMAPPED, 0);
     return true;
 }
 
@@ -1226,7 +1369,7 @@ void MainWindow::applySavedShortcuts() {
 }
 
 // Mapeador de atalhos (Configurações). Avisa quando o atalho já é de outro comando.
-void MainWindow::showShortcutMapper() {
+void MainWindow::showShortcutMapper(const QString& menuTitle) {
     QDialog dialog(this);
     dialog.setWindowTitle(tr("Shortcut Mapper"));
     dialog.resize(560, 420);
@@ -1252,9 +1395,19 @@ void MainWindow::showShortcutMapper() {
     layout->addWidget(buttons);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::accept);
 
-    auto fill = [this, table]() {
+    auto scope = [this, menuTitle]() -> QList<QAction*> {  // todos os comandos, ou só os de um menu
+        if (menuTitle.isEmpty()) return commandsUnder(this);
+        QList<QAction*> out;
+        if (QMenu* menu = findMenu(menuTitle)) {
+            for (QAction* action : menu->actions()) {
+                if (!action->isSeparator() && !action->menu() && !action->text().isEmpty()) out.append(action);
+            }
+        }
+        return out;
+    };
+    auto fill = [table, scope]() {
         table->setRowCount(0);
-        for (QAction* action : commandsUnder(this)) {
+        for (QAction* action : scope()) {
             const int r = table->rowCount();
             table->insertRow(r);
             table->setItem(r, 0, new QTableWidgetItem(QString(action->text()).remove('&')));
@@ -1466,6 +1619,10 @@ void MainWindow::createToolsAndMacroMenus() {
     connect(prefs, &QAction::triggered, this, [this]() { showPreferences(); });
     QAction* shortcutMapper = settings->addAction(tr("Shortcut Mapper..."));
     connect(shortcutMapper, &QAction::triggered, this, [this]() { showShortcutMapper(); });
+    QAction* mapperMacro = settings->addAction(tr("Shortcut Mapper (Macros)..."));
+    connect(mapperMacro, &QAction::triggered, this, [this]() { showShortcutMapper(tr("Macro")); });
+    QAction* mapperRun = settings->addAction(tr("Shortcut Mapper (Run Commands)..."));
+    connect(mapperRun, &QAction::triggered, this, [this]() { showShortcutMapper(tr("Run")); });
     QAction* importNpp = settings->addAction(tr("Import Notepad++ Settings..."));
     connect(importNpp, &QAction::triggered, this, [this]() {
         const QString file = QFileDialog::getOpenFileName(this, tr("Import Notepad++ Settings"), QDir::homePath(),
@@ -1610,6 +1767,11 @@ void MainWindow::createViewExtras() {
     syncZ->setCheckable(true);
     connect(syncZ, &QAction::toggled, this, [this](bool on) { syncZoom_ = on; });
     act(tr("Docking Manager..."), [this]() { showDockingManager(); }, false);
+    QAction* dimInactive = view->addAction(tr("Dim Inactive Tabs"));
+    dimInactive->setCheckable(true);
+    connect(dimInactive, &QAction::toggled, this, [this](bool on) {
+        tabs_->tabBar()->setStyleSheet(on ? QStringLiteral("QTabBar::tab:!selected { color: gray; }") : QString());
+    });
     act(tr("File Browser"), [this](bool on) { fileBrowser_->setVisible(on); }, true);
     act(tr("Switch to File Browser"), [this]() {
         fileBrowser_->show();

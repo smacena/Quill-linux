@@ -100,6 +100,7 @@ private:
     std::vector<MacroStep> savedMacro_;
     PluginManager* plugins_ = nullptr;
     QMenu* pluginsMenu_ = nullptr;
+    std::map<ScintillaEditBase*, int> tabColorIds_;  // cor da aba, por documento
     std::map<int, QAction*> pluginCmdActions_;  // cmdID do plugin (FuncItem::_cmdID) -> ação do menu
     std::vector<Udl::UserLanguage> userLanguages_;  // definições da pasta do usuário (carregadas ao abrir arquivos)
     QMenu* userLangMenu_ = nullptr;                 // Linguagem > User Defined Language
@@ -174,7 +175,23 @@ public:
     std::string lexerNameAt(int index);                                  // lexer do documento (-1: o atual)
     std::string languageLabelAt(int index);                              // rótulo da linguagem (-1: o atual)
     bool setUntitledName(int index, const std::string& name);            // nome de documento sem arquivo (-1: o atual)
-    QAction* pluginCommandAction(int cmdId) const;                       // ação do menu do plugin pelo cmdID
+    QAction* pluginCommandAction(int cmdId) const;
+    bool pasteClipboardMarkup(bool html);          // cola o HTML (ou RTF) da área de transferência como texto
+    int redactSelection();                         // troca os caracteres selecionados por '*'; devolve quantos
+    int tabColorId(int index);                     // 0 amarelo, 1 verde, 2 azul, 3 laranja, 4 rosa; -1 sem cor (-1: a atual)
+    bool setTabColorId(int index, int colorId);    // fora de 0 a 4 tira a cor
+    bool triggerTabBarContextMenu(int index);      // ativa a aba e abre o menu de contexto dela
+    void notifyCommandLineMessage(const std::string& message);    // NPPN_CMDLINEPLUGINMSG (-pluginMessage=)
+    bool setCurrentUserLanguage(const std::string& name);         // linguagem do usuário no documento atual (-udl=)
+    bool printQuiet();                                            // imprime o documento atual na impressora padrão
+    void ghostType(const QString& text, int speed);               // digita o texto num documento novo (-qt, -qf, -qSpeed)
+    static QStringList expandRecursive(const QStringList& args);  // -r: pastas e curingas viram arquivos
+    static QStringList sessionFilePaths(const QString& path, bool* valid = nullptr);  // sessão do Quill ou XML do Notepad++
+    static bool isNetworkFileSystem(const QString& fsType);       // nfs, cifs, smb, sshfs...
+    static QString locateMoved(const QString& missing, const QString& root);  // arquivo que mudou de pasta
+    bool reopenWithEncoding(const std::string& iconvName, bool bom);          // relê o arquivo com outra codificação
+    intptr_t relayToPlugin(const std::string& dest, unsigned int msg, uintptr_t wParam, intptr_t lParam);
+    bool exportFunctionList(const QString& path);  // lista de funções do documento atual num arquivo (vazio: saída padrão)                       // ação do menu do plugin pelo cmdID
     int importNotepadConfig(const QString& path);    // histórico de recentes de um config.xml; devolve quantos (-1: erro)
     bool exportNotepadConfig(const QString& path);   // grava o histórico de recentes num config.xml do Notepad++
     static QString printableText(const QString& text, bool lineNumbers);  // texto para imprimir, com números opcionais
@@ -212,12 +229,13 @@ private:
     void createDockPanels();
     void applyTheme(const std::string& path);
     void rebuildThemesMenu();
+    void openRecent(const QString& path);
     void importStyleThemes();
     QMenu* themesMenu_ = nullptr;  // submenu Configurações > Themes
     void applyLexerStyles(ScintillaEditBase* e);
 public:
     void gotoChange(bool next);
-    void showShortcutMapper();
+    void showShortcutMapper(const QString& menuTitle = QString());  // título de menu: só os comandos dele
     void applySavedShortcuts();
     bool openInBrowser(const QStringList& candidates);
     void showColumnEditor();
@@ -335,7 +353,7 @@ private:
     void setLanguage(const std::string& lexer, const std::string& label);
     std::string languageForPath(const std::string& path, std::string& label);
     void setDocumentEncoding(const std::string& iconvName, bool bom);
-    void addEncodingActions(QMenu* menu, const std::vector<struct EncodingChoice>& list);
+    void addEncodingActions(QMenu* menu, const std::vector<struct EncodingChoice>& list, bool reinterpret = false);
     void foldLevel(ScintillaEditBase* editor, int level, bool expand);
     void setTabColour(int colour);
     bool toggleTabBarOption(const char* which);

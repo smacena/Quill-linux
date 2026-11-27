@@ -4,10 +4,14 @@
 #include "SelfTest.h"
 
 #include <QAction>
+#include <QMimeData>
 #include <QDockWidget>
 #include <QListWidget>
 #include "FindDialog.h"
 #include "Translations.h"
+#include "Themes.h"
+#include <QEventLoop>
+#include <QElapsedTimer>
 #include "Udl.h"
 #include <QTranslator>
 #include <QLineEdit>
@@ -26,6 +30,7 @@
 #include <iconv.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -1330,6 +1335,150 @@ int runSelfTest() {
               "realce: palavra-chave, comentário, texto, número, palavra-chave e operador");
         w.closeTab(w.tabCount() - 1);
         QFile::remove(Udl::directory() + QStringLiteral("/teste-udl.xml"));
+    }
+
+    // Linguagens internas (Go), colar HTML e RTF, ocultar texto, cor de aba e lista de funções exportada.
+    {
+        check(Udl::findByName(Udl::loadAll(), "Go") != nullptr, "a linguagem Go acompanha o Quill");
+        writeBytes(d + "/exemplo.go", "func main() {}\n// nota");
+        check(w.openFile(d + "/exemplo.go") && w.currentEditor()->send(SCI_GETSTYLEAT, 0, 0) == 1 &&
+                  w.currentEditor()->send(SCI_GETSTYLEAT, 16, 0) == 2,
+              "arquivo Go tem palavra-chave e comentário destacados");
+
+        ScintillaEditBase* mk = w.newDocument();
+        QMimeData* mime = new QMimeData;
+        mime->setHtml(QStringLiteral("<b>negrito</b>"));
+        mime->setData(QStringLiteral("text/rtf"), QByteArray("{\\rtf1 texto}"));
+        QGuiApplication::clipboard()->setMimeData(mime);
+        check(w.pasteClipboardMarkup(true) && mk->send(SCI_GETLENGTH, 0, 0) > 0, "colar conteúdo HTML");
+        mk->send(SCI_CLEARALL, 0, 0);
+        check(w.pasteClipboardMarkup(false) && mk->send(SCI_GETLENGTH, 0, 0) == 13, "colar conteúdo RTF");
+        mk->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("segredo\nlinha"));
+        mk->send(SCI_SETSEL, 0, 7);
+        check(w.redactSelection() == 7 && mk->send(SCI_GETCHARAT, 0, 0) == '*' && mk->send(SCI_GETCHARAT, 7, 0) == '\n',
+              "ocultar a seleção troca por asteriscos e mantém a quebra de linha");
+        check(w.setTabColorId(-1, 2) && w.tabColorId(-1) == 2, "cor da aba é guardada");
+        check(w.setTabColorId(-1, -1) && w.tabColorId(-1) == -1, "cor da aba pode ser tirada");
+
+        writeBytes(d + "/lista.cpp", "int main() {\n}\nvoid dois() {\n}\n");
+        check(w.openFile(d + "/lista.cpp"), "abrir arquivo para exportar funções");
+        check(w.exportFunctionList(d + "/funcoes.txt"), "exportar a lista de funções");
+        QFile listFile(d + "/funcoes.txt");
+        listFile.open(QIODevice::ReadOnly);
+        const QByteArray listed = listFile.readAll();
+        check(listed.contains("main\t1\n") && listed.contains("dois\t3\n"), "a lista exportada tem nome e linha");
+        w.markAllSavedForTests();
+        while (w.tabCount() > 1) w.closeTab(w.tabCount() - 1);
+    }
+
+    // Reabrir com outra codificação, codificação padrão, linha de comando, sessões e mensagens entre plugins.
+    {
+        QSettings prefs(QStringLiteral("Quill"), QStringLiteral("Quill"));
+        writeBytes(d + "/acento.txt", "caf\xC3\xA9");
+        check(w.openFile(d + "/acento.txt"), "abrir arquivo com acento");
+        check(w.reopenWithEncoding("ISO-8859-1", false) && w.currentEditor()->send(SCI_GETLENGTH, 0, 0) == 7,
+              "reabrir com outra codificação relê o arquivo sem converter");
+        w.closeTab(w.tabCount() - 1);
+
+        prefs.setValue("newEncoding", 1);
+        w.newDocument();
+        check(quill_host_send_message(nullptr, NPPM_GETBUFFERENCODING, static_cast<WPARAM>(w.tabCount() - 1), 0) == 1,
+              "documento novo usa a codificação padrão escolhida");
+        prefs.remove("newEncoding");
+        w.closeTab(w.tabCount() - 1);
+
+        QDir().mkpath(d + "/rec/sub");
+        writeBytes(d + "/rec/a.txt", "a");
+        writeBytes(d + "/rec/sub/b.txt", "b");
+        writeBytes(d + "/rec/sub/c.log", "c");
+        check(MainWindow::expandRecursive({d + "/rec/*.txt"}).size() == 2 && MainWindow::expandRecursive({d + "/rec"}).size() == 3,
+              "-r troca pastas e curingas pelos arquivos");
+        check(MainWindow::isNetworkFileSystem(QStringLiteral("cifs")) && MainWindow::isNetworkFileSystem(QStringLiteral("NFS4")) &&
+                  !MainWindow::isNetworkFileSystem(QStringLiteral("ext4")),
+              "reconhece sistemas de arquivos de rede");
+        QDir().mkpath(d + "/mv/novo");
+        writeBytes(d + "/mv/novo/perdido.txt", "x");
+        check(MainWindow::locateMoved(d + "/mv/antigo/perdido.txt", d + "/mv") == d + "/mv/novo/perdido.txt",
+              "acha o arquivo que mudou de pasta");
+
+        const QString textSession = d + "/sessao-texto.txt";
+        writeBytes(textSession, (d + "/s1.txt").toStdString() + "\n" + (d + "/s2.txt").toStdString() + "\n");
+        check(MainWindow::sessionFilePaths(textSession).size() == 2, "sessão em texto lista os caminhos");
+        char buf1[260] = {0};
+        char buf2[260] = {0};
+        char* listed[2] = {buf1, buf2};
+        const QByteArray sessionBytes2 = textSession.toUtf8();
+        check(quill_host_send_message(nullptr, NPPM_GETSESSIONFILES, reinterpret_cast<WPARAM>(listed),
+                                      reinterpret_cast<LPARAM>(sessionBytes2.constData())) == TRUE &&
+                  QString::fromUtf8(buf1) == d + "/s1.txt" && QString::fromUtf8(buf2) == d + "/s2.txt",
+              "NPPM_GETSESSIONFILES preenche os caminhos");
+        std::wstring p1 = (d + "/s1.txt").toStdWString();
+        std::wstring p2 = (d + "/s2.txt").toStdWString();
+        std::wstring outPath = (d + "/salva.txt").toStdWString();
+        wchar_t* wfiles[2] = {p1.data(), p2.data()};
+        sessionInfo info{outPath.data(), 2, wfiles};
+        check(quill_host_send_message(nullptr, NPPM_SAVESESSION, 0, reinterpret_cast<LPARAM>(&info)) != 0 &&
+                  MainWindow::sessionFilePaths(d + "/salva.txt").size() == 2,
+              "NPPM_SAVESESSION grava os arquivos listados");
+
+        prefs.setValue("uiLanguage", QStringLiteral("pt_BR"));
+        check(quill_host_send_message(nullptr, NPPM_GETNATIVELANGFILENAME, 0, 0) == 24, "arquivo de idioma do português");
+        prefs.setValue("uiLanguage", QStringLiteral("en"));
+        check(quill_host_send_message(nullptr, NPPM_GETNATIVELANGFILENAME, 0, 0) == 0, "inglês não tem arquivo de idioma");
+        prefs.remove("uiLanguage");
+
+        w.newDocument();
+        w.setTabColorId(-1, 3);
+        check(quill_host_send_message(nullptr, NPPM_GETTABCOLORID, 0, static_cast<LPARAM>(-1)) == 3,
+              "NPPM_GETTABCOLORID devolve a cor da aba");
+        w.closeTab(w.tabCount() - 1);
+        check(quill_host_send_message(nullptr, NPPM_GETTOOLBARICONSETCHOICE, 0, 0) == 4, "conjunto de ícones padrão");
+        {
+            check(w.openFile(d + "/s1.txt"), "abrir arquivo para listar os nomes");
+            const int open = w.tabCount();
+            std::vector<std::array<char, 260>> storage(static_cast<size_t>(open));
+            std::vector<char*> names;
+            for (auto& buffer : storage) names.push_back(buffer.data());
+            check(quill_host_send_message(nullptr, NPPM_GETOPENFILENAMESPRIMARY_DEPRECATED, reinterpret_cast<WPARAM>(names.data()), open) == TRUE &&
+                      QString::fromUtf8(names.back()) == d + "/s1.txt",
+                  "NPPM_GETOPENFILENAMES lista os arquivos abertos");
+            check(quill_host_send_message(nullptr, NPPM_GETOPENFILENAMESSECOND_DEPRECATED, reinterpret_cast<WPARAM>(names.data()), open) == TRUE,
+                  "a segunda vista não tem arquivos");
+            w.closeTab(w.tabCount() - 1);
+        }
+        check(quill_host_send_message(nullptr, NPPM_MENUCOMMAND, 0, 99999) == FALSE, "NPPM_MENUCOMMAND recusa cmdID que não existe");
+        check(quill_host_send_message(nullptr, NPPM_MSGTOPLUGIN, reinterpret_cast<WPARAM>("nenhum"), 0) == 0,
+              "NPPM_MSGTOPLUGIN sem o plugin de destino devolve 0");
+        check(QFileInfo::exists(QString::fromStdString(Themes::pathFor("DarkModeDefault"))), "tema escuro padrão acompanha o Quill");
+
+        w.setRecordNotifications(true);
+        w.clearRecordedNotifications();
+        w.notifyCommandLineMessage("mensagem");
+        w.triggerAction("Enlarge Toolbar Icons");
+        w.triggerAction("Standard Toolbar Icons");
+        w.setActionShortcut(QStringLiteral("Select All"), QKeySequence(QStringLiteral("Ctrl+Alt+Shift+F11")));
+        w.setActionShortcut(QStringLiteral("Select All"), QKeySequence(QKeySequence::SelectAll));
+        prefs.remove(QStringLiteral("shortcuts/") + QString::fromLatin1(QByteArray("Select All").toHex()));
+        auto sent = [&](unsigned int code) {
+            for (const auto& n : w.recordedNotifications()) {
+                if (n.first == code) return true;
+            }
+            return false;
+        };
+        check(sent(NPPN_CMDLINEPLUGINMSG) && sent(NPPN_TOOLBARICONSETCHANGED) && sent(NPPN_SHORTCUTREMAPPED),
+              "notificações de linha de comando, ícones da barra e atalho");
+        w.setRecordNotifications(false);
+
+        w.ghostType(QStringLiteral("abc"), 3);
+        ScintillaEditBase* ghost = w.currentEditor();
+        QElapsedTimer waitTimer;
+        waitTimer.start();
+        while (ghost->send(SCI_GETLENGTH, 0, 0) < 3 && waitTimer.elapsed() < 3000) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        }
+        check(ghost->send(SCI_GETLENGTH, 0, 0) == 3, "a digitação automática escreve o texto");
+        w.markAllSavedForTests();
+        w.closeTab(w.tabCount() - 1);
     }
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);

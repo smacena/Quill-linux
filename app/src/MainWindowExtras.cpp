@@ -4,6 +4,7 @@
 #include <QAction>
 #include <QXmlStreamReader>
 #include <QClipboard>
+#include <QMimeData>
 #include <QDesktopServices>
 #include <QFile>
 #include <QFileDialog>
@@ -150,6 +151,80 @@ void MainWindow::closeAllButPinned() {
 }
 
 // Menu da aba (botão direito sobre a aba).
+// Cola o HTML ou o RTF da área de transferência como texto (o código-fonte do conteúdo).
+bool MainWindow::pasteClipboardMarkup(bool html) {
+    ScintillaEditBase* e = currentEditor();
+    const QMimeData* mime = QGuiApplication::clipboard()->mimeData();
+    if (!e || !mime) return false;
+    QByteArray bytes;
+    if (html) {
+        if (!mime->hasHtml()) return false;
+        bytes = mime->html().toUtf8();
+    } else {
+        for (const char* type : {"text/rtf", "application/rtf", "text/richtext"}) {
+            if (mime->hasFormat(QString::fromLatin1(type))) {
+                bytes = mime->data(QString::fromLatin1(type));
+                break;
+            }
+        }
+    }
+    if (bytes.isEmpty()) return false;
+    e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(bytes.constData()));
+    return true;
+}
+
+// Troca cada caractere selecionado por '*' (quebras de linha ficam). Devolve quantos caracteres foram trocados.
+int MainWindow::redactSelection() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return 0;
+    const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
+    const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
+    if (t <= s) return 0;
+    std::vector<char> buf(static_cast<size_t>(t - s) + 1, '\0');
+    e->send(SCI_GETSELTEXT, 0, reinterpret_cast<intptr_t>(buf.data()));
+    QString text = QString::fromUtf8(buf.data());
+    int count = 0;
+    for (QChar& c : text) {
+        if (c != QLatin1Char('\n') && c != QLatin1Char('\r')) {
+            c = QLatin1Char('*');
+            ++count;
+        }
+    }
+    const QByteArray out = text.toUtf8();
+    e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(out.constData()));
+    return count;
+}
+
+int MainWindow::tabColorId(int index) {
+    ScintillaEditBase* e = index < 0 ? currentEditor() : editorAt(index);
+    const auto it = e ? tabColorIds_.find(e) : tabColorIds_.end();
+    return it == tabColorIds_.end() ? -1 : it->second;
+}
+
+// Cor do título da aba: 0 amarelo, 1 verde, 2 azul, 3 laranja, 4 rosa. Outro valor tira a cor.
+bool MainWindow::setTabColorId(int index, int colorId) {
+    ScintillaEditBase* e = index < 0 ? currentEditor() : editorAt(index);
+    if (!e) return false;
+    const int position = indexOf(e);
+    static const QColor colors[5] = {QColor(190, 150, 0), QColor(0, 140, 0), QColor(0, 90, 200), QColor(220, 110, 0),
+                                     QColor(210, 50, 140)};
+    if (colorId < 0 || colorId > 4) {
+        tabColorIds_.erase(e);
+        tabs_->tabBar()->setTabTextColor(position, QColor());
+    } else {
+        tabColorIds_[e] = colorId;
+        tabs_->tabBar()->setTabTextColor(position, colors[colorId]);
+    }
+    return true;
+}
+
+bool MainWindow::triggerTabBarContextMenu(int index) {
+    if (index < 0 || index >= tabs_->count()) return false;
+    activateIndex(index);
+    showTabMenu(tabs_->tabBar()->tabRect(index).center());
+    return true;
+}
+
 void MainWindow::showTabMenu(const QPoint& pos) {
     const int index = tabs_->tabBar()->tabAt(pos);
     if (index < 0) return;
@@ -157,7 +232,16 @@ void MainWindow::showTabMenu(const QPoint& pos) {
     QAction* close = menu.addAction(tr("Close"));
     QAction* pin = menu.addAction(pinned_.count(editorAt(index)) ? tr("Unpin Tab") : tr("Pin Tab"));
     QAction* copyPath = menu.addAction(tr("Copy File Path"));
+    QMenu* colours = menu.addMenu(tr("Tab Colour"));
+    QAction* colourActions[5] = {colours->addAction(tr("Yellow")), colours->addAction(tr("Green")),
+                                 colours->addAction(tr("Blue")), colours->addAction(tr("Orange")),
+                                 colours->addAction(tr("Pink"))};
+    QAction* noColour = colours->addAction(tr("No Colour"));
     QAction* chosen = menu.exec(tabs_->tabBar()->mapToGlobal(pos));
+    for (int c = 0; c < 5; ++c) {
+        if (chosen == colourActions[c]) setTabColorId(index, c);
+    }
+    if (chosen == noColour) setTabColorId(index, -1);
     if (chosen == close) {
         closeTab(index);
     } else if (chosen == pin) {
@@ -248,6 +332,7 @@ void MainWindow::restoreBackups(const QString& folder) {
         ScintillaEditBase* e = newDocument();
         e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(bytes.constData()));
         clearChangeHistory(e);
+        notifyPlugins(NPPN_SNAPSHOTDIRTYFILELOADED, static_cast<uintptr_t>(indexOf(e)));
     }
     updateStatus();
 }
@@ -409,6 +494,11 @@ void MainWindow::showPreferences(const QString& page) {
     QWidget* newDocument = new QWidget;
     QFormLayout* newDocumentLayout = new QFormLayout(newDocument);
     newDocumentLayout->addRow(tr("Line ending of new documents:"), newEol);
+    QComboBox* newEncoding = new QComboBox;
+    newEncoding->addItems({QStringLiteral("UTF-8"), QStringLiteral("UTF-8 BOM"), QStringLiteral("UTF-16 LE BOM"),
+                           QStringLiteral("UTF-16 BE BOM")});
+    newEncoding->setCurrentIndex(settings.value("newEncoding", 0).toInt());
+    newDocumentLayout->addRow(tr("Encoding of new documents:"), newEncoding);
     addPage(tr("New Document"), newDocument);
 
     QLineEdit* defaultDir = new QLineEdit(settings.value("defaultDir", QDir::homePath()).toString());
@@ -498,6 +588,9 @@ void MainWindow::showPreferences(const QString& page) {
     QWidget* misc = new QWidget;
     QFormLayout* miscLayout = new QFormLayout(misc);
     miscLayout->addRow(statusOn);
+    QCheckBox* netWarn = new QCheckBox(tr("Warn when a file is on a network path"));
+    netWarn->setChecked(QSettings("Quill", "Quill").value("networkWarning", true).toBool());
+    miscLayout->addRow(netWarn);
     addPage(tr("Miscellaneous"), misc);
 
     QCheckBox* darkMode = new QCheckBox(tr("Dark colours for the interface (the editor colours come from the theme)"));
@@ -572,6 +665,7 @@ void MainWindow::showPreferences(const QString& page) {
     tabs_->setTabsClosable(closeButtons->isChecked());
 
     settings.setValue("newEol", newEol->currentIndex());
+    settings.setValue("newEncoding", newEncoding->currentIndex());
     settings.setValue("defaultDir", defaultDir->text());
     settings.setValue("recentMax", recentMax->value());
     settings.setValue("backupMinutes", backupMinutes->value());
@@ -607,6 +701,7 @@ void MainWindow::showPreferences(const QString& page) {
     setToolBarIconSize(iconSize->value());
     setToolBarHidden(!toolbarOn->isChecked());
     settings.setValue("uiLanguage", uiLang->currentData().toString());
+    settings.setValue("networkWarning", netWarn->isChecked());
     settings.setValue("statusBarVisible", statusOn->isChecked());
     setStatusBarHidden(!statusOn->isChecked());
 }
@@ -751,11 +846,13 @@ QString MainWindow::printableText(const QString& text, bool lineNumbers) {
     return numbered.join(QLatin1Char('\n'));
 }
 
-// Sessão: o formato do Quill (um caminho por linha) ou a sessão XML do Notepad++ (elementos File).
-bool MainWindow::loadSessionFile(const QString& path) {
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) return false;
+// Caminhos de uma sessão: o formato do Quill (um por linha) ou a sessão XML do Notepad++ (elementos File).
+// `valid` diz se o arquivo pôde ser lido.
+QStringList MainWindow::sessionFilePaths(const QString& path, bool* valid) {
     QStringList paths;
+    if (valid) *valid = false;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return paths;
     QXmlStreamReader xml(&file);
     while (!xml.atEnd()) {
         xml.readNext();
@@ -768,9 +865,30 @@ bool MainWindow::loadSessionFile(const QString& path) {
         file.seek(0);
         while (!file.atEnd()) paths << QString::fromUtf8(file.readLine()).trimmed();
     }
+    paths.removeAll(QString());
+    if (valid) *valid = true;
+    return paths;
+}
+
+bool MainWindow::loadSessionFile(const QString& path) {
+    bool valid = false;
+    const QStringList paths = sessionFilePaths(path, &valid);
+    if (!valid) return false;
     for (const QString& p : paths) {
-        if (!p.isEmpty() && QFileInfo::exists(p)) openFile(p);  // arquivos que sumiram ficam de fora, sem aviso
+        if (QFileInfo::exists(p)) openFile(p);  // arquivos que sumiram ficam de fora, sem aviso
     }
+    return true;
+}
+
+// Imprime o documento atual na impressora padrão, sem diálogo (-quickPrint).
+bool MainWindow::printQuiet() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return false;
+    QPrinter printer;
+    QTextDocument doc;
+    doc.setPlainText(printableText(QString::fromStdString(documentText(e)),
+                                   QSettings("Quill", "Quill").value("printLineNumbers", false).toBool()));
+    doc.print(&printer);
     return true;
 }
 

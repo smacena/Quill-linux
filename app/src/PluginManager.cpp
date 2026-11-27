@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "PluginManager.h"
 
+#include <cctype>
 #include <dlfcn.h>
 
 #include <cstdio>
@@ -18,6 +19,7 @@ using SetInfoFn = void (*)(NppData);
 using GetNameFn = const wchar_t* (*)();
 using GetFuncsFn = FuncItem* (*)(int*);
 using BeNotifiedFn = void (*)(SCNotification*);
+using MessageProcFn = intptr_t (*)(unsigned int, uintptr_t, intptr_t);
 
 template <typename Fn>
 Fn sym(void* lib, const char* name) {
@@ -61,12 +63,31 @@ int PluginManager::loadFrom(const std::string& directory, void* nppHandle, void*
         const wchar_t* name = getName();
         for (const wchar_t* c = name; c && *c; ++c) pe.name.push_back(static_cast<char>(*c));
         pe.beNotified = beNotified;
+        pe.messageProc = sym<MessageProcFn>(lib, "messageProc");
         auto getFuncs = sym<GetFuncsFn>(lib, "getFuncsArray");
         pe.funcs = getFuncs(&pe.funcCount);
         plugins_.push_back(pe);
         ++accepted;
     }
     return accepted;
+}
+
+intptr_t PluginManager::relay(const std::string& dest, unsigned int msg, uintptr_t wParam, intptr_t lParam) {
+    auto lowered = [](std::string text) {
+        for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return text;
+    };
+    std::string wanted = lowered(dest);
+    for (const char* extension : {".so", ".dll"}) {
+        const std::string suffix = extension;
+        if (wanted.size() > suffix.size() && wanted.compare(wanted.size() - suffix.size(), suffix.size(), suffix) == 0) {
+            wanted.resize(wanted.size() - suffix.size());
+        }
+    }
+    for (const PluginEntry& pe : plugins_) {
+        if (pe.messageProc && lowered(pe.name) == wanted) return pe.messageProc(msg, wParam, lParam);
+    }
+    return 0;
 }
 
 void PluginManager::notify(unsigned int code, uintptr_t idFrom) {

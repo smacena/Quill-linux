@@ -61,7 +61,7 @@ return TRUE
 
 ### `NPPM_GETOPENFILENAMES_DEPRECATED`
 
-- **Status:** Obsoleta
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_GETOPENFILENAMES_DEPRECATED(wchar_t** fileNames, int nbFileNames) - DEPRECATED: It is kept for the compatibility. Use NPPM_GETBUFFERIDFROMPOS & NPPM_GETFULLPATHFROMBUFFERID instead.`
 
 Get the open files full paths of both views. User is responsible to allocate a big enough fileNames array by using NPPM_GETNBOPENFILES.
@@ -98,7 +98,7 @@ return value: The number of files in XML session file
 
 ### `NPPM_GETSESSIONFILES`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_GETSESSIONFILES (wchar_t** sessionFileArray, wchar_t* sessionFileName)`
 
 the files' full path name from a session file.
@@ -112,7 +112,7 @@ Return FALSE on failure, TRUE on success
 
 ### `NPPM_SAVESESSION`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -135,7 +135,7 @@ Returns sessionFileName on success, NULL otherwise
 
 ### `NPPM_GETOPENFILENAMESPRIMARY_DEPRECATED`
 
-- **Status:** Obsoleta
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_GETOPENFILENAMESPRIMARY_DEPRECATED(wchar_t** fileNames, int nbFileNames) - DEPRECATED: It is kept for the compatibility. Use NPPM_GETBUFFERIDFROMPOS & NPPM_GETFULLPATHFROMBUFFERID instead.`
 
 Get the open files full paths of main view. User is responsible to allocate an big enough fileNames array by using NPPM_GETNBOPENFILES.
@@ -149,7 +149,7 @@ return value: The number of files copied into fileNames array
 
 ### `NPPM_GETOPENFILENAMESSECOND_DEPRECATED`
 
-- **Status:** Obsoleta
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_GETOPENFILENAMESSECOND_DEPRECATED(wchar_t** fileNames, int nbFileNames) - DEPRECATED: It is kept for the compatibility. Use NPPM_GETBUFFERIDFROMPOS & NPPM_GETFULLPATHFROMBUFFERID instead.`
 
 Get the open files full paths of sub-view. User is responsible to allocate an big enough fileNames array by using NPPM_GETNBOPENFILES.
@@ -534,7 +534,7 @@ The 2nd call - FALSE on failure, TRUE on success
 
 ### `NPPM_MSGTOPLUGIN`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -543,7 +543,7 @@ The 2nd call - FALSE on failure, TRUE on success
 
 ### `NPPM_MENUCOMMAND`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_MENUCOMMAND(0, int cmdID)`
 
 Run Notepad++ command with the given command ID.
@@ -557,7 +557,7 @@ Return TRUE
 
 ### `NPPM_TRIGGERTABBARCONTEXTMENU`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_TRIGGERTABBARCONTEXTMENU(int inView, int index2Activate)`
 
 Switch to the document by the given view and index and trigger the context menu
@@ -1466,7 +1466,7 @@ then indicator ID 7 is preserved by Notepad++, and it is safe to be used by the 
 
 ### `NPPM_GETTABCOLORID`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETTABCOLORID(int view, int tabIndex)`
 
 Get the tab color ID with given tab index and view.
@@ -1495,7 +1495,7 @@ Return TRUE upon success; FALSE upon failure
 
 ### `NPPM_GETNATIVELANGFILENAME`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETNATIVELANGFILENAME(size_t strLen, char* nativeLangFileName)`
 
 Get the Current native language file name string. Use it after getting NPPN_READY notification to find out which native language is used.
@@ -1545,7 +1545,7 @@ break;
 
 ### `NPPM_GETTOOLBARICONSETCHOICE`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_GETTOOLBARICONSETCHOICE(0, 0)`
 
 Get Notepad++ toolbar icon set choice (Fluent UI: small, Fluent UI: large, Filled Fluent UI: small, Filled Fluent UI: large and Standard icons: small.

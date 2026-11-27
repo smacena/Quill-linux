@@ -9,22 +9,17 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 
 | Status | Quantidade |
 |---|---|
-| Suportada | 105 |
-| Planejada | 21 |
-| Depende do toolkit | 16 |
+| Suportada | 116 |
+| Planejada | 16 |
+| Depende do toolkit | 13 |
 | Somente Windows | 1 |
-| Obsoleta | 7 |
+| Obsoleta | 4 |
 
 ## Lista
 
 | Mensagem | Status | Motivo |
 |---|---|---|
-| `NPPM_GETOPENFILENAMES_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
 | `NPPM_MODELESSDIALOG` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_GETSESSIONFILES` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_SAVESESSION` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_GETOPENFILENAMESPRIMARY_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
-| `NPPM_GETOPENFILENAMESSECOND_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
 | `NPPM_CREATESCINTILLAHANDLE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
 | `NPPM_GETMENUHANDLE` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
@@ -39,9 +34,6 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 | `NPPM_GETWINDOWSVERSION` | Somente Windows | Usa conceito exclusivo do Windows (versão, plataforma). Sem equivalente no Linux. |
 | `NPPM_DMMGETPLUGINHWNDBYNAME` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
-| `NPPM_MSGTOPLUGIN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_MENUCOMMAND` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_TRIGGERTABBARCONTEXTMENU` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_ALLOCATESUPPORTED_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
 | `NPPM_DOCLISTDISABLEEXTCOLUMN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_DOCLISTDISABLEPATHCOLUMN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
@@ -50,10 +42,7 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 | `NPPM_SETEXTERNALLEXERAUTOINDENTMODE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETDARKMODECOLORS` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_DARKMODESUBCLASSANDTHEME` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_GETTABCOLORID` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_GETNATIVELANGFILENAME` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_ADDSCNMODIFIEDFLAGS` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_GETTOOLBARICONSETCHOICE` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPN_TBMODIFICATION` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPN_WORDSTYLESUPDATED` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPN_SHORTCUTREMAPPED` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |

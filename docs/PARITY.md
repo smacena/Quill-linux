@@ -23,11 +23,11 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [x] Arquivo `.desktop` com nome, ícone, categoria `TextEditor` e tipos MIME
 - [x] Associação dos tipos de texto e código (`text/plain`, `text/x-*`, `application/xml`, `application/json`, `text/markdown`) [A]
 - [x] Comando `quill` no `PATH`
-- [ ] Release separado, com tag `linux-vX.Y.Z` e workflow próprio
+- [n/a] Release separado, com tag `linux-vX.Y.Z` e workflow próprio (o projeto é pessoal e não é publicado; decisão do dono)
 - [ ] Pacote AppImage
 - [x] Pacote `.tar.gz` (decidido: instalação universal)
 - [x] Pacote `.deb` (decidido)
-- [ ] Dados do usuário em `~/.config/quill` e `~/.local/share/quill` (XDG) [A]
+- [~] Dados do usuário em `~/.config/quill` e `~/.local/share/quill` (XDG) [A] (configurações em ~/.config/Quill; dados em ~/.local/share/quill)
 - [ ] Verificação de nova versão nas GitHub Releases (equivale a `IDM_UPDATE`) [A]
 - [~] Desinstalação sem deixar resíduos (`cmake --build <build> --target uninstall` remove os arquivos instalados; dados do usuário ficam)
 
@@ -96,7 +96,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_EDIT_CLEARREADONLYFORALLDOCS`
 - [~] `IDM_EDIT_CLIPBOARDHISTORY_PANEL`
 - [x] `IDM_EDIT_COLUMNMODE` (Editar > Editor de colunas)
-- [ ] `IDM_EDIT_COLUMNMODETIP`
+- [x] `IDM_EDIT_COLUMNMODETIP`
 - [x] `IDM_EDIT_COPY`
 - [~] `IDM_EDIT_COPY_ALL_NAMES`
 - [~] `IDM_EDIT_COPY_ALL_PATHS`
@@ -133,13 +133,13 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_EDIT_OPENSELECTEDFILEFOLDERINEXPLORER` [A]
 - [~] `IDM_EDIT_OPENSELECTEDFILETOEDIT`
 - [x] `IDM_EDIT_PASTE`
-- [ ] `IDM_EDIT_PASTE_AS_HTML`
-- [ ] `IDM_EDIT_PASTE_AS_RTF`
+- [x] `IDM_EDIT_PASTE_AS_HTML`
+- [x] `IDM_EDIT_PASTE_AS_RTF`
 - [~] `IDM_EDIT_PASTE_BINARY`
 - [x] `IDM_EDIT_PROPERCASE_BLEND`
 - [x] `IDM_EDIT_PROPERCASE_FORCE`
 - [x] `IDM_EDIT_RANDOMCASE`
-- [ ] `IDM_EDIT_REDACT_SELECTION`
+- [~] `IDM_EDIT_REDACT_SELECTION` (troca a seleção por asteriscos)
 - [x] `IDM_EDIT_REDO`
 - [x] `IDM_EDIT_REMOVEEMPTYLINES`
 - [x] `IDM_EDIT_REMOVEEMPTYLINESWITHBLANK`
@@ -263,8 +263,8 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_VIEW_DOC_MAP` (miniatura; clique vai à linha; sem o retângulo da área visível)
 - [x] `IDM_VIEW_DRAWTABBAR_CLOSEBOTTUN`
 - [~] `IDM_VIEW_DRAWTABBAR_DBCLK2CLOSE`
-- [ ] `IDM_VIEW_DRAWTABBAR_INACTIVETAB`
-- [ ] `IDM_VIEW_DRAWTABBAR_MULTILINE`
+- [~] `IDM_VIEW_DRAWTABBAR_INACTIVETAB` (Exibir > Dim Inactive Tabs)
+- [n/a] `IDM_VIEW_DRAWTABBAR_MULTILINE` (a barra de abas do Qt não quebra em várias linhas)
 - [x] `IDM_VIEW_DRAWTABBAR_TOPBAR`
 - [x] `IDM_VIEW_DRAWTABBAR_VERTICAL`
 - [x] `IDM_VIEW_EDGENONE`
@@ -373,7 +373,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_FORMAT_CONV2_UTF_16LE`
 - [x] `IDM_FORMAT_CONV2_UTF_8`
 - [x] `IDM_FORMAT_DOS_437`
-- [ ] `IDM_FORMAT_DOS_720` (o iconv do sistema não tem CP720)
+- [n/a] `IDM_FORMAT_DOS_720` (o iconv do sistema não tem CP720)
 - [x] `IDM_FORMAT_DOS_737`
 - [x] `IDM_FORMAT_DOS_775`
 - [x] `IDM_FORMAT_DOS_850`
@@ -456,15 +456,15 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_LANG_ERRORLIST` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_ESCRIPT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_ESCSEQ` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [ ] `IDM_LANG_EXTERNAL`
-- [ ] `IDM_LANG_EXTERNAL_LIMIT`
+- [n/a] `IDM_LANG_EXTERNAL` (linguagens externas do Notepad++ são DLLs do Windows)
+- [n/a] `IDM_LANG_EXTERNAL_LIMIT` (linguagens externas do Notepad++ são DLLs do Windows)
 - [~] `IDM_LANG_FLASH` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_FORTH` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_FORTRAN` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_FORTRAN_77` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_FREEBASIC` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_GDSCRIPT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [ ] `IDM_LANG_GOLANG`
+- [~] `IDM_LANG_GOLANG` (definição interna; sem lexer do Lexilla)
 - [~] `IDM_LANG_GUI4CLI` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_HASKELL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_HOLLYWOOD` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
@@ -501,7 +501,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_LANG_PYTHON` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_R` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_RAKU` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [ ] `IDM_LANG_RC`
+- [~] `IDM_LANG_RC` (definição interna; sem lexer do Lexilla)
 - [~] `IDM_LANG_REBOL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_REGISTRY`
 - [~] `IDM_LANG_RUBY` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
@@ -513,7 +513,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_LANG_SQL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_SREC` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_STTXT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [ ] `IDM_LANG_SWIFT`
+- [~] `IDM_LANG_SWIFT` (definição interna; sem lexer do Lexilla)
 - [~] `IDM_LANG_TCL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_TEHEX` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_TEX` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
@@ -534,7 +534,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ### 2.7 Configurações (11)
 
-- [ ] `IDM_SETTING_EDITCONTEXTMENU`
+- [n/a] `IDM_SETTING_EDITCONTEXTMENU` (o menu de contexto do Quill é fixo)
 - [~] `IDM_SETTING_IMPORTPLUGIN` [A]
 - [x] `IDM_SETTING_IMPORTSTYLETHEMES`
 - [~] `IDM_SETTING_OPENPLUGINSDIR` [A] (abre a pasta de plugins no gerenciador de arquivos)
@@ -542,8 +542,8 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_SETTING_PREFERENCE`
 - [x] `IDM_SETTING_REMEMBER_LAST_SESSION`
 - [x] `IDM_SETTING_SHORTCUT_MAPPER` (Configurações > Mapeador de atalhos)
-- [ ] `IDM_SETTING_SHORTCUT_MAPPER_MACRO`
-- [ ] `IDM_SETTING_SHORTCUT_MAPPER_RUN`
+- [~] `IDM_SETTING_SHORTCUT_MAPPER_MACRO` (Configurações > Shortcut Mapper (Macros))
+- [~] `IDM_SETTING_SHORTCUT_MAPPER_RUN` (Configurações > Shortcut Mapper (Run Commands))
 - [~] `IDM_SETTING_TRAYICON`
 
 ### 2.8 Ferramentas (12)
@@ -571,7 +571,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ### 2.10 Executar (1)
 
-- [ ] `IDM_EXECUTE_VALIDATE_SHORTCUTSXML`
+- [n/a] `IDM_EXECUTE_VALIDATE_SHORTCUTSXML` (o Quill não usa shortcuts.xml)
 
 ### 2.11 Janela (2)
 
@@ -582,7 +582,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 - [~] `IDM_DOCLIST_COPYNAMES`
 - [~] `IDM_DOCLIST_COPYPATHS`
-- [ ] `IDM_DOCLIST_FILESCLOSE`
+- [~] `IDM_DOCLIST_FILESCLOSE` (menu de contexto da lista de documentos)
 - [~] `IDM_DOCLIST_FILESCLOSEOTHERS`
 
 ### 2.13 Menu da bandeja (5)
@@ -596,9 +596,9 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 ### 2.14 Ajuda, links e atualização (12)
 
 - [~] `IDM_CMDLINEARGUMENTS` (abre a lista de opções em uma caixa)
-- [ ] `IDM_CONFUPDATERPROXY` [A]
+- [n/a] `IDM_CONFUPDATERPROXY` [A] (o Quill não tem atualizador)
 - [~] `IDM_DEBUGINFO` (caixa com versões)
-- [ ] `IDM_FORUM`
+- [~] `IDM_FORUM` (link para as discussões do repositório)
 - [~] `IDM_HELP` (abre o README)
 - [x] `IDM_HOMESWEETHOME` (Ajuda > Quill Project Page)
 - [x] `IDM_ONLINEDOCUMENT` (Ajuda > Help)
@@ -606,12 +606,12 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_PLUGINSHOME` (Ajuda > Plugins Home)
 - [~] `IDM_PROJECTPAGE` (abre o repositório)
 - [~] `IDM_UPDATE_NPP` [A] (decidido: verificar release no GitHub, sem instalar sozinho) (só abre a página de releases; não verifica nem instala)
-- [ ] `IDM_WIKIFAQ`
+- [~] `IDM_WIKIFAQ` (link para a wiki do repositório)
 
 ### 2.15 Outros (6)
 
 - [x] `IDM_CLEAN_RECENT_FILE_LIST`
-- [ ] `IDM_EXPORT_FUNC_LIST_AND_QUIT`
+- [~] `IDM_EXPORT_FUNC_LIST_AND_QUIT` (`-export=functionList`)
 - [x] `IDM_FOCUS_ON_FOUND_RESULTS`
 - [ ] `IDM_LANGSTYLE_CONFIG_DLG`
 - [x] `IDM_OPEN_ALL_RECENT_FILE`
@@ -643,7 +643,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 - [~] Sobre — `IDD_ABOUTBOX`
 - [~] Caracteres ANSI (painel) — `IDD_ANSIASCII_PANEL`
-- [ ] Caixa de botões — `IDD_BUTTON_DLG`
+- [~] Caixa de botões — `IDD_BUTTON_DLG` (equivalente do Qt: QMessageBox e QInputDialog)
 - [~] Histórico da área de transferência — `IDD_CLIPBOARDHISTORY_PANEL`
 - [ ] Seletor de cor — `IDD_COLOUR_POPUP`
 - [~] Editor de colunas — `IDD_COLUMNEDIT` (insere texto em uma coluna; sem sequência numérica)
@@ -657,21 +657,21 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] Salvar todos — `IDD_DOSAVEALLBOX`
 - [~] Salvar ou não — `IDD_DOSAVEORNOTBOX`
 - [x] Navegador de arquivos — `IDD_FILEBROWSER`
-- [ ] Localizar arquivo movido — `IDD_FILERELOCALIZER_DIALOG`
+- [~] Localizar arquivo movido — `IDD_FILERELOCALIZER_DIALOG` (procura ao lado; senão, pergunta)
 - [ ] Visualizar arquivo — `IDD_FILEVIEW_DIALOG`
 - [~] Localizar caracteres em intervalo — `IDD_FINDCHARACTERS`
 - [~] Localizar e substituir — `IDD_FIND_REPLACE_DLG`
 - [~] Lista de funções — `IDD_FUNCLIST_PANEL` (C/C++, Java, C#, JavaScript e Python; duplo clique vai à linha)
 - [~] Estilos globais — `IDD_GLOBAL_STYLER_DLG`
 - [~] Ir para linha — `IDD_GOLINE`
-- [ ] Inserir texto — `IDD_INSERT_INPUT_TEXT`
+- [~] Inserir texto — `IDD_INSERT_INPUT_TEXT` (equivalente do Qt: QMessageBox e QInputDialog)
 - [~] MD5 de arquivos — `IDD_MD5FROMFILES_DLG`
 - [~] MD5 de texto — `IDD_MD5FROMTEXT_DLG`
-- [ ] Aviso de caminho de rede — `IDD_NETWORKPATHWARNINGBOX`
+- [~] Aviso de caminho de rede — `IDD_NETWORKPATHWARNINGBOX` (aviso na barra de status)
 - [~] Gerenciador de plugins — `IDD_PLUGINSADMIN_DLG`
 - [~] Preferências — `IDD_PREFERENCE_BOX`
 - [~] Painel de projetos — `IDD_PROJECTPANEL` (três painéis de pasta; sem projetos em XML)
-- [ ] Extensão do menu de contexto do sistema (ver seção 17) — `IDD_REGEXT`
+- [n/a] Extensão do menu de contexto do sistema (ver seção 17) — `IDD_REGEXT` (no Linux, vale o arquivo .desktop)
 - [~] Executar — `IDD_RUN_DLG`
 - [ ] Configurações — `IDD_SETTING_DLG`
 - [~] Mapeador de atalhos — `IDD_SHORTCUTMAPPER_DLG` (comandos de menu; sem as abas de macro e execução)
@@ -679,7 +679,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] Configurador de estilo — `IDD_STYLER_DLG`
 - [~] Lista de tarefas — `IDD_TASKLIST_DLG`
 - [~] Linguagem definida pelo usuário — `IDD_USER_DEFINE_BOX` (formulário próprio; sem a tela do Notepad++)
-- [ ] Caixa de valor — `IDD_VALUE_DLG`
+- [~] Caixa de valor — `IDD_VALUE_DLG` (equivalente do Qt: QMessageBox e QInputDialog)
 
 
 ## 5. Preferências (23 páginas, `preferenceDlg.cpp`)
@@ -735,12 +735,12 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] Recarregar o arquivo quando ele muda no disco, com aviso (sem a caixa de decisão quando há alterações não salvas)
 - [~] Somente leitura: `-ro`, `-fullReadOnly`, `-fullReadOnlySavingForbidden` (só -ro; -fullReadOnly pendentes)
 - [~] Abrir pastas como espaço de trabalho (`-openFoldersAsWorkspace`)
-- [ ] Mover pasta (`-moveFolder`)
-- [ ] Aviso ao abrir caminho de rede (`IDD_NETWORKPATHWARNINGBOX`) [A]
+- [n/a] Mover pasta (`-moveFolder`) (usado pelo atualizador de plugins do Windows)
+- [~] Aviso ao abrir caminho de rede (`IDD_NETWORKPATHWARNINGBOX`) [A] (aviso na barra de status)
 - [~] Arrastar e soltar arquivos na janela para abrir
 - [~] Arquivos grandes: carregamento com ajustes de desempenho (`IDD_PREFERENCE_SUB_PERFORMANCE`, `-loadingTime`, `-qSpeed`)
 - [x] Criar pasta ao salvar (`IDD_CREATE_DIRECTORY`)
-- [ ] Caminho e nome do arquivo em `IDD_FILERELOCALIZER_DIALOG` (localizar arquivo movido)
+- [~] Caminho e nome do arquivo em `IDD_FILERELOCALIZER_DIALOG` (localizar arquivo movido)
 - [~] Aviso de salvar tudo e de salvar ou não (`IDD_DOSAVEALLBOX`, `IDD_DOSAVEORNOTBOX`)
 
 
@@ -787,7 +787,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] **Linguagem definida pelo usuário (UDL)**: palavras-chave, delimitadores, comentários e operadores; sem números, dobra nem estilos configuráveis, e importação do XML do Notepad++ pendente
 - [~] **Configurador de estilos** por linguagem (`IDD_STYLER_DLG`) e **estilos globais** (`IDD_GLOBAL_STYLER_DLG`)
 - [~] **Temas de estilo**: 22 em `PowerEditor/installer/themes` (lista na seção 10b)
-- [ ] **Modo escuro** com tema próprio (`DarkModeDefault.xml`)
+- [~] **Modo escuro** com tema próprio (`DarkModeDefault.xml`) (`DarkModeDefault.xml` quando nenhum tema foi escolhido)
 - [~] **Listas de funções**: 48 parsers em `installer/functionList`
 - [ ] **APIs de autocompletar**: 34 arquivos em `installer/APIs`
 - [~] Associação de extensões a linguagens (`IDD_PREFERENCE_SUB_LANGUAGE`)
@@ -828,7 +828,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] `fortran`
 - [~] `fortran77` (lexer do Lexilla)
 - [~] `freebasic`
-- [ ] `go`
+- [~] `go` (definição interna)
 - [~] `gui4cli`
 - [~] `haskell`
 - [~] `hollywood`
@@ -852,7 +852,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] `mmixal`
 - [~] `nim`
 - [~] `nncrontab`
-- [ ] `nfo`
+- [~] `nfo` (texto simples, sem fonte OEM)
 - [~] `nsis`
 - [~] `oscript`
 - [~] `objc`
@@ -869,17 +869,17 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] `raku`
 - [~] `rebol`
 - [~] `registry` (lexer do Lexilla)
-- [ ] `rc`
+- [~] `rc` (definição interna)
 - [~] `ruby`
 - [~] `rust`
 - [~] `sas`
 - [~] `scheme` (lexer do Lexilla)
 - [~] `smalltalk`
-- [ ] `fcST`
+- [~] `fcST` (definição interna)
 - [~] `spice`
 - [~] `sql`
 - [~] `srec`
-- [ ] `swift`
+- [~] `swift` (definição interna)
 - [~] `tcl`
 - [~] `tehex`
 - [~] `tex`
@@ -924,9 +924,9 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 ## 11. Codificação e fim de linha
 
 - [x] Detecção automática de codificação (uchardet)
-- [ ] Reabrir o arquivo com outra codificação, sem converter o conteúdo
+- [x] Reabrir o arquivo com outra codificação, sem converter o conteúdo (Formatar > Encode in)
 - [~] Converter o texto para outra codificação e salvar (Formatar > Converter para; salvar depois)
-- [ ] Codificação padrão de novo documento (`IDD_PREFERENCE_SUB_NEWDOCUMENT`)
+- [x] Codificação padrão de novo documento (`IDD_PREFERENCE_SUB_NEWDOCUMENT`)
 - [x] Fim de linha: Windows (CRLF), Unix (LF) e Mac (CR), com conversão
 - [x] Mostrar a codificação e o fim de linha na barra de status
 - [ ] Lista completa de codificações: seção 11a
@@ -956,7 +956,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [x] `iso-celtic` (CP 28604)
 - [x] `Latin-9` (CP 28605)
 - [x] `IBM437` (CP 437)
-- [ ] `IBM720` (CP 720)
+- [n/a] `IBM720` (CP 720) (o iconv do sistema não tem CP720)
 - [x] `IBM737` (CP 737)
 - [x] `IBM775` (CP 775)
 - [x] `IBM850` (CP 850)
@@ -1010,27 +1010,27 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 
 - [x] `NPPM_ACTIVATEDOC`
 - [ ] `NPPM_ADDSCNMODIFIEDFLAGS`
-- [ ] `NPPM_ADDTOOLBARICON`
-- [ ] `NPPM_ADDTOOLBARICON_DEPRECATED`
-- [ ] `NPPM_ADDTOOLBARICON_FORDARKMODE`
+- [n/a] `NPPM_ADDTOOLBARICON` (usa HBITMAP do Windows)
+- [n/a] `NPPM_ADDTOOLBARICON_DEPRECATED` (descontinuada; usa HBITMAP do Windows)
+- [n/a] `NPPM_ADDTOOLBARICON_FORDARKMODE` (usa HBITMAP do Windows)
 - [~] `NPPM_ALLOCATECMDID`
 - [~] `NPPM_ALLOCATEINDICATOR`
 - [~] `NPPM_ALLOCATEMARKER`
-- [ ] `NPPM_ALLOCATESUPPORTED_DEPRECATED`
+- [n/a] `NPPM_ALLOCATESUPPORTED_DEPRECATED` (descontinuada)
 - [x] `NPPM_CREATELEXER` (nome do lexer em UTF-8; devolve o lexer do Lexilla)
 - [ ] `NPPM_CREATESCINTILLAHANDLE`
-- [ ] `NPPM_DARKMODESUBCLASSANDTHEME`
+- [n/a] `NPPM_DARKMODESUBCLASSANDTHEME` (subclasse de janelas do Windows)
 - [ ] `NPPM_DECODESCI`
-- [ ] `NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED`
+- [n/a] `NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED` (descontinuada)
 - [x] `NPPM_DISABLEAUTOUPDATE`
-- [ ] `NPPM_DMMGETPLUGINHWNDBYNAME`
-- [ ] `NPPM_DMMHIDE`
-- [ ] `NPPM_DMMREGASDCKDLG`
-- [ ] `NPPM_DMMSHOW`
-- [ ] `NPPM_DMMUPDATEDISPINFO`
-- [ ] `NPPM_DMMVIEWOTHERTAB`
-- [ ] `NPPM_DOCLISTDISABLEEXTCOLUMN`
-- [ ] `NPPM_DOCLISTDISABLEPATHCOLUMN`
+- [n/a] `NPPM_DMMGETPLUGINHWNDBYNAME` (docking por HWND do Windows)
+- [n/a] `NPPM_DMMHIDE` (docking por HWND do Windows)
+- [n/a] `NPPM_DMMREGASDCKDLG` (docking por HWND do Windows)
+- [n/a] `NPPM_DMMSHOW` (docking por HWND do Windows)
+- [n/a] `NPPM_DMMUPDATEDISPINFO` (docking por HWND do Windows)
+- [n/a] `NPPM_DMMVIEWOTHERTAB` (docking por HWND do Windows)
+- [n/a] `NPPM_DOCLISTDISABLEEXTCOLUMN` (a lista de documentos do Quill não tem colunas)
+- [n/a] `NPPM_DOCLISTDISABLEPATHCOLUMN` (a lista de documentos do Quill não tem colunas)
 - [x] `NPPM_DOOPEN`
 - [ ] `NPPM_ENCODESCI`
 - [x] `NPPM_GETAPPDATAPLUGINSALLOWED`
@@ -1055,9 +1055,9 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_GETDARKMODECOLORS`
 - [x] `NPPM_GETEDITORDEFAULTBACKGROUNDCOLOR`
 - [x] `NPPM_GETEDITORDEFAULTFOREGROUNDCOLOR`
-- [ ] `NPPM_GETENABLETHEMETEXTUREFUNC`
-- [ ] `NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED`
-- [ ] `NPPM_GETEXTERNALLEXERAUTOINDENTMODE`
+- [n/a] `NPPM_GETENABLETHEMETEXTUREFUNC` (depende do Windows)
+- [n/a] `NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED` (descontinuada; depende do Windows)
+- [n/a] `NPPM_GETEXTERNALLEXERAUTOINDENTMODE` (sem lexers externos)
 - [x] `NPPM_GETEXTPART`
 - [x] `NPPM_GETFILENAME`
 - [~] `NPPM_GETFILENAMEATCURSOR`
@@ -1066,9 +1066,9 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_GETLANGUAGEDESC` (tipos da tabela do Quill; os demais tipos não têm resposta)
 - [~] `NPPM_GETLANGUAGENAME` (tipos da tabela do Quill; os demais tipos não têm resposta)
 - [~] `NPPM_GETLINENUMBERWIDTHMODE`
-- [ ] `NPPM_GETMENUHANDLE`
+- [n/a] `NPPM_GETMENUHANDLE` (HMENU do Windows)
 - [x] `NPPM_GETNAMEPART`
-- [ ] `NPPM_GETNATIVELANGFILENAME`
+- [x] `NPPM_GETNATIVELANGFILENAME` (`brazilian_portuguese.xml`; inglês devolve 0)
 - [x] `NPPM_GETNBOPENFILES`
 - [~] `NPPM_GETNBSESSIONFILES` (conta os arquivos de uma sessão XML do Notepad++; o Quill grava sessão em texto)
 - [~] `NPPM_GETNBUSERLANG`
@@ -1076,20 +1076,20 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_GETNPPFULLFILEPATH`
 - [x] `NPPM_GETNPPSETTINGSDIRPATH`
 - [~] `NPPM_GETNPPVERSION` (devolve a versão da API do Quill, não a do Notepad++)
-- [ ] `NPPM_GETOPENFILENAMESPRIMARY_DEPRECATED`
-- [ ] `NPPM_GETOPENFILENAMESSECOND_DEPRECATED`
-- [ ] `NPPM_GETOPENFILENAMES_DEPRECATED`
+- [~] `NPPM_GETOPENFILENAMESPRIMARY_DEPRECATED` (caminhos em UTF-8, buffers de MAX_PATH)
+- [~] `NPPM_GETOPENFILENAMESSECOND_DEPRECATED` (só há uma vista)
+- [~] `NPPM_GETOPENFILENAMES_DEPRECATED` (caminhos em UTF-8, buffers de MAX_PATH)
 - [x] `NPPM_GETPLUGINHOMEPATH`
 - [x] `NPPM_GETPLUGINSCONFIGDIR`
 - [~] `NPPM_GETPOSFROMBUFFERID` (só a visão principal)
-- [ ] `NPPM_GETSESSIONFILES`
+- [~] `NPPM_GETSESSIONFILES` (caminhos em UTF-8, buffers de MAX_PATH; lê a sessão do Quill e o XML do Notepad++)
 - [x] `NPPM_GETSETTINGSCLOUDPATH` (mesma mensagem de NPPM_GETSETTINGSONCLOUDPATH)
 - [~] `NPPM_GETSETTINGSONCLOUDPATH`
 - [~] `NPPM_GETSHORTCUTBYCMDID` (itens de plugin; testado só com cmdID inexistente)
-- [ ] `NPPM_GETTABCOLORID`
-- [ ] `NPPM_GETTOOLBARICONSETCHOICE`
-- [ ] `NPPM_GETWINDOWSVERSION`
-- [ ] `NPPM_GETXXXXXXXXXXXXXXXX`
+- [x] `NPPM_GETTABCOLORID` (0 amarelo, 1 verde, 2 azul, 3 laranja, 4 rosa)
+- [~] `NPPM_GETTOOLBARICONSETCHOICE` (só os ícones padrão)
+- [n/a] `NPPM_GETWINDOWSVERSION` (Windows)
+- [n/a] `NPPM_GETXXXXXXXXXXXXXXXX` (marcador do cabeçalho, não é uma mensagem)
 - [~] `NPPM_HIDEMENU`
 - [x] `NPPM_HIDESTATUSBAR`
 - [x] `NPPM_HIDETABBAR`
@@ -1104,9 +1104,9 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_LAUNCHFINDINFILESDLG` (abre Localizar em arquivos)
 - [x] `NPPM_LOADSESSION` (caminho do arquivo de sessão em UTF-8)
 - [x] `NPPM_MAKECURRENTBUFFERDIRTY`
-- [ ] `NPPM_MENUCOMMAND`
-- [ ] `NPPM_MODELESSDIALOG`
-- [ ] `NPPM_MSGTOPLUGIN`
+- [~] `NPPM_MENUCOMMAND` (só comandos de plugin pelo cmdID)
+- [n/a] `NPPM_MODELESSDIALOG` (o Qt trata o teclado dos diálogos)
+- [~] `NPPM_MSGTOPLUGIN` (testado só sem o plugin de destino)
 - [~] `NPPM_RELOADBUFFERID` (só recarrega documento sem alterações; sem diálogo)
 - [~] `NPPM_RELOADFILE`
 - [~] `NPPM_REMOVESHORTCUTBYCMDID` (itens de plugin; testado só com cmdID inexistente)
@@ -1115,13 +1115,13 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_SAVECURRENTFILEAS`
 - [~] `NPPM_SAVECURRENTSESSION` (grava a lista de caminhos em texto, não o XML do Notepad++)
 - [x] `NPPM_SAVEFILE`
-- [ ] `NPPM_SAVESESSION`
+- [~] `NPPM_SAVESESSION` (estrutura do SDK com wchar_t; grava no formato do Quill)
 - [~] `NPPM_SETBUFFERENCODING` (só em documento novo e sem alterações; ID do buffer = índice da aba)
 - [~] `NPPM_SETBUFFERFORMAT` (converte o texto; ID do buffer = índice da aba)
 - [~] `NPPM_SETBUFFERLANGTYPE` (tipos da tabela do Quill; os demais tipos não têm resposta)
 - [~] `NPPM_SETCURRENTLANGTYPE` (tipos da tabela do Quill; os demais tipos não têm resposta)
 - [~] `NPPM_SETEDITORBORDEREDGE`
-- [ ] `NPPM_SETEXTERNALLEXERAUTOINDENTMODE`
+- [n/a] `NPPM_SETEXTERNALLEXERAUTOINDENTMODE` (sem lexers externos)
 - [~] `NPPM_SETLINENUMBERWIDTHMODE`
 - [~] `NPPM_SETMENUITEMCHECK` (itens de plugin; testado só com cmdID inexistente)
 - [~] `NPPM_SETSMOOTHFONT`
@@ -1130,17 +1130,17 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_SETUNTITLEDNAME` (documento sem arquivo)
 - [x] `NPPM_SHOWDOCLIST`
 - [x] `NPPM_SWITCHTOFILE`
-- [ ] `NPPM_TRIGGERTABBARCONTEXTMENU`
+- [x] `NPPM_TRIGGERTABBARCONTEXTMENU`
 
 ## 12b. Notificações para plugins (`NPPN_`, 33)
 
 - [~] `NPPN_BEFORESHUTDOWN` (enviada ao fechar a janela; sem teste automático)
 - [~] `NPPN_BUFFERACTIVATED` (ID do buffer = índice da aba)
 - [ ] `NPPN_CANCELSHUTDOWN`
-- [ ] `NPPN_CMDLINEPLUGINMSG`
+- [x] `NPPN_CMDLINEPLUGINMSG` (`-pluginMessage=`)
 - [x] `NPPN_DARKMODECHANGED` (enviado ao mudar o modo escuro)
 - [x] `NPPN_DOCORDERCHANGED`
-- [ ] `NPPN_EXTERNALLEXERBUFFER`
+- [n/a] `NPPN_EXTERNALLEXERBUFFER` (sem lexers externos)
 - [x] `NPPN_FILEBEFORECLOSE`
 - [~] `NPPN_FILEBEFOREDELETE` (sem teste automático: depende de diálogo ou do sistema de arquivos)
 - [x] `NPPN_FILEBEFORELOAD`
@@ -1158,14 +1158,14 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPN_FIRST` (marcador do enum; não é enviado)
 - [~] `NPPN_GLOBALMODIFIED` (sem teste automático: depende de diálogo ou do sistema de arquivos)
 - [~] `NPPN_LANGCHANGED` (ID do buffer = índice da aba)
-- [ ] `NPPN_NATIVELANGCHANGED`
+- [n/a] `NPPN_NATIVELANGCHANGED` (o idioma só muda ao reiniciar)
 - [~] `NPPN_READONLYCHANGED` (só ao alternar o documento atual)
 - [~] `NPPN_READY`
-- [ ] `NPPN_SHORTCUTREMAPPED`
+- [~] `NPPN_SHORTCUTREMAPPED` (sem os dados do atalho)
 - [~] `NPPN_SHUTDOWN`
-- [ ] `NPPN_SNAPSHOTDIRTYFILELOADED`
+- [~] `NPPN_SNAPSHOTDIRTYFILELOADED` (ao restaurar a sessão do backup)
 - [x] `NPPN_TBMODIFICATION` (enviado no início, depois da barra de ferramentas)
-- [ ] `NPPN_TOOLBARICONSETCHANGED`
+- [x] `NPPN_TOOLBARICONSETCHANGED` (ao mudar o tamanho dos ícones)
 - [x] `NPPN_WORDSTYLESUPDATED` (enviado ao aplicar um tema)
 
 
@@ -1174,15 +1174,15 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns switches são internos, como `-clean` (usado pelo gerenciador de plugins). O significado de cada um deve ser confirmado antes da implementação.
 
 - [~] `-alwaysOnTop`
-- [ ] `-clean`
-- [ ] `-export`
+- [n/a] `-clean` (interno do gerenciador de plugins do Windows)
+- [~] `-export` (`-export=functionList` e `-outFilePath=`)
 - [~] `-fullReadOnly`
 - [x] `-fullReadOnlySavingForbidden`
 - [~] `-lLANG`
 - [~] `-loadingTime` (sem tela de tempo; efeito descrito na Ajuda)
 - [~] `-monitor` (liga o monitoramento ao abrir)
-- [ ] `-monitoringMode`
-- [ ] `-moveFolder`
+- [~] `-monitoringMode` (liga o monitoramento)
+- [n/a] `-moveFolder` (interno do gerenciador de plugins do Windows)
 - [~] `-multiInst` (sem tela de tempo; efeito descrito na Ajuda)
 - [~] `-noPlugin`
 - [~] `-nosession`
@@ -1191,19 +1191,19 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 - [~] `-openFoldersAsWorkspace` (pastas na linha de comando já abrem como workspace; a opção é ignorada)
 - [~] `-openSession`
 - [ ] `-options`
-- [ ] `-pluginMessage`
-- [ ] `-qSpeed`
-- [ ] `-qf`
-- [ ] `-qn`
-- [ ] `-qt`
-- [ ] `-quickPrint`
-- [ ] `-r`
+- [x] `-pluginMessage` (`-pluginMessage=`)
+- [~] `-qSpeed` (`-qSpeed=1` a `3`)
+- [~] `-qf` (digita o conteúdo do arquivo)
+- [n/a] `-qn` (as citações do Notepad++ não acompanham o Quill)
+- [~] `-qt` (digita o texto)
+- [~] `-quickPrint` (imprime na impressora padrão; sem teste de impressora)
+- [~] `-r` (pastas e curingas viram arquivos)
 - [~] `-ro`
 - [~] `-settingsDir`
 - [~] `-systemtray`
 - [~] `-titleAdd`
-- [ ] `-udl`
-- [ ] `-unzipTo`
+- [~] `-udl` (`-udl=nome` no último arquivo aberto)
+- [n/a] `-unzipTo` (interno do gerenciador de plugins do Windows)
 - [~] `-v`
 - [ ] `-z`
 
@@ -1220,7 +1220,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [ ] `toolbarButtonsConf.xml` (barra de ferramentas)
 - [~] `session.xml` (sessão) (lê a sessão XML do Notepad++; grava no formato do Quill)
 - [~] `userDefineLang.xml` (linguagens do usuário) (formato XML próprio do Quill; não lê o do Notepad++)
-- [ ] `disableNppAutoUpdate.xml` e `doLocalConf.xml` (`PowerEditor/installer/xml4Config`), para desativar a atualização e usar configuração local [A]
+- [~] `disableNppAutoUpdate.xml` e `doLocalConf.xml` (`PowerEditor/installer/xml4Config`), para desativar a atualização e usar configuração local [A] (`doLocalConf.xml` liga o modo portátil; o Quill não se atualiza sozinho)
 - [~] Importar as configurações do Notepad++ (XML) para o Quill (histórico de arquivos recentes e seu tamanho)
 - [~] Exportar as configurações do Quill em XML (histórico de arquivos recentes, no formato do config.xml)
 - [~] Modo portátil: configurações na pasta do programa (`-settingsDir`)
@@ -1332,7 +1332,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [~] Verificar nova versão nas GitHub Releases, sem instalar sozinho [A] (decidido; equivale ao WinGup)
 - [x] Desativar a atualização automática (`disableNppAutoUpdate.xml`) (o Quill não se atualiza sozinho)
 - [~] Instalação para o usuário, sem root, e instalação para o sistema [A]
-- [ ] Instalador: NSIS (`nppSetup.nsi`) e MSI (`msi/`) viram AppImage e `.deb` no Linux [A]
+- [~] Instalador: NSIS (`nppSetup.nsi`) e MSI (`msi/`) viram AppImage e `.deb` no Linux [A] (.deb e .tar.gz prontos; AppImage pendente)
 - [~] Modo portátil (seção 14) (`-settingsDir`)
 
 
@@ -1352,9 +1352,9 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 
 - [~] MD5 de texto (`IDD_MD5FROMTEXT_DLG`) e de arquivos (`IDD_MD5FROMFILES_DLG`) (texto testado; arquivos não)
 - [x] SHA-1, SHA-2 e SHA-512: confirmar quais comandos existem em 2.8 e se têm diálogo próprio
-- [ ] Caixa de valor (`IDD_VALUE_DLG`)
-- [ ] Caixa de botões para escolhas (`IDD_BUTTON_DLG`)
-- [ ] Caixa de entrada de texto para inserção (`IDD_INSERT_INPUT_TEXT`)
+- [~] Caixa de valor (`IDD_VALUE_DLG`) (equivalente do Qt: QMessageBox e QInputDialog)
+- [~] Caixa de botões para escolhas (`IDD_BUTTON_DLG`) (equivalente do Qt: QMessageBox e QInputDialog)
+- [~] Caixa de entrada de texto para inserção (`IDD_INSERT_INPUT_TEXT`) (equivalente do Qt: QMessageBox e QInputDialog)
 - [~] Informações de depuração e de sistema (`IDD_DEBUGINFOBOX`) (versões e plugins; sem dados do sistema)
 
 
@@ -1366,7 +1366,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [ ] Teste de expressões regulares com o arquivo de casos
 - [x] Teste de arquivos grandes (100 MB ou mais) e de linhas muito longas
 - [x] Teste de abrir muitos arquivos de uma vez
-- [ ] Teste de importação das configurações do Notepad++ (seção 14)
+- [~] Teste de importação das configurações do Notepad++ (seção 14) (autoteste com config.xml e sessão XML)
 - [x] CI no Linux (GitHub Actions, Ubuntu)
 - [ ] Acessibilidade por AT-SPI e navegação completa pelo teclado
 
@@ -1380,11 +1380,11 @@ Ordem sugerida. Cada fase termina com commit, CI verde e esta lista atualizada.
 - [~] **F2, menus**: os 520 comandos da seção 2, em lotes: Arquivo, Editar, Pesquisar, Exibir, Formatar, Linguagem, Configurações, Ferramentas, Macro, Executar, Janela, Ajuda
 - [~] **F3, pesquisa e codificação**: seções 9 e 11
 - [~] **F4, linguagens e estilos**: seções 10 e 10a, com compatibilidade de XML (seção 14)
-- [ ] **F5, preferências e sessão**: seções 5, 7 e 14
-- [ ] **F6, painéis**: seções 3, 4 e 6
+- [~] **F5, preferências e sessão**: seções 5, 7 e 14
+- [~] **F6, painéis**: seções 3, 4 e 6
 - [~] **F7, plugins**: host da API `NPPM_`/`NPPN_` (seção 12) e port dos plugins recomendados
 - [~] **F8, integração e instalação**: seções 16 e 17
-- [ ] **F9, localização e testes**: seções 15 e 19
+- [~] **F9, localização e testes**: seções 15 e 19
 - [~] **F10, release Linux**: tag `linux-vX.Y.Z`, AppImage, `.deb` e `.tar.gz`
 
 

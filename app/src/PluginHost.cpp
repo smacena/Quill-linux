@@ -4,6 +4,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QCoreApplication>
 #include <QFile>
+#include <QLocale>
+#include <QSettings>
+#include <algorithm>
 #include <QXmlStreamReader>
 #include <QFileInfo>
 #include <QDir>
@@ -426,6 +429,67 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
             action->setShortcut(QKeySequence());
             return TRUE;
         }
+        case NPPM_GETOPENFILENAMES_DEPRECATED:
+        case NPPM_GETOPENFILENAMESPRIMARY_DEPRECATED:
+        case NPPM_GETOPENFILENAMESSECOND_DEPRECATED: {  // wParam: char** com buffers de MAX_PATH; lParam: quantos
+            char** names = reinterpret_cast<char**>(wParam);
+            if (!w || !names) return FALSE;
+            if (message == NPPM_GETOPENFILENAMESSECOND_DEPRECATED) return TRUE;  // só existe uma vista
+            const int count = std::min<int>(static_cast<int>(lParam), w->tabCount());
+            for (int i = 0; i < count; ++i) {
+                const std::string path = w->documentPathAt(i);
+                const size_t length = std::min<size_t>(path.size(), 259);
+                std::memcpy(names[i], path.data(), length);
+                names[i][length] = '\0';
+            }
+            return TRUE;
+        }
+        case NPPM_MENUCOMMAND: {  // comando de plugin pelo cmdID (os IDM_ do Notepad++ não têm número equivalente)
+            QAction* action = w ? w->pluginCommandAction(static_cast<int>(lParam)) : nullptr;
+            if (!action) return FALSE;
+            action->trigger();
+            return TRUE;
+        }
+        case NPPM_TRIGGERTABBARCONTEXTMENU:  // wParam: vista (o Quill tem uma); lParam: índice da aba
+            return w && w->triggerTabBarContextMenu(static_cast<int>(lParam)) ? TRUE : FALSE;
+        case NPPM_GETTABCOLORID:  // lParam: índice da aba (-1: a atual); 0 amarelo ... 4 rosa, -1 sem cor
+            return w ? w->tabColorId(static_cast<int>(lParam)) : -1;
+        case NPPM_GETTOOLBARICONSETCHOICE:
+            return 4;  // só existem os ícones padrão
+        case NPPM_GETNATIVELANGFILENAME: {  // interface em inglês: sem arquivo de idioma, devolve 0
+            const QString chosen = QSettings(QStringLiteral("Quill"), QStringLiteral("Quill")).value(QStringLiteral("uiLanguage")).toString();
+            const bool portuguese = chosen == QLatin1String("pt_BR") || (chosen.isEmpty() && QLocale().name().startsWith(QLatin1String("pt")));
+            if (!portuguese) return 0;
+            static const char kName[] = "brazilian_portuguese.xml";
+            const size_t length = sizeof(kName) - 1;
+            if (lParam && wParam > length) std::memcpy(reinterpret_cast<char*>(lParam), kName, length + 1);
+            return static_cast<LRESULT>(length);
+        }
+        case NPPM_GETSESSIONFILES: {  // wParam: char** com buffers de MAX_PATH; lParam: caminho da sessão (UTF-8)
+            char** array = reinterpret_cast<char**>(wParam);
+            bool valid = false;
+            const QStringList paths = MainWindow::sessionFilePaths(QString::fromUtf8(reinterpret_cast<const char*>(lParam)), &valid);
+            if (!array || !valid) return FALSE;
+            for (int i = 0; i < paths.size(); ++i) {
+                const QByteArray bytes = paths.at(i).toUtf8();
+                const size_t length = std::min<size_t>(static_cast<size_t>(bytes.size()), 259);  // cabe em MAX_PATH
+                std::memcpy(array[i], bytes.constData(), length);
+                array[i][length] = '\0';
+            }
+            return TRUE;
+        }
+        case NPPM_SAVESESSION: {  // sessionInfo do SDK (wchar_t): grava os arquivos listados; devolve o caminho ou 0
+            const sessionInfo* info = reinterpret_cast<const sessionInfo*>(lParam);
+            if (!info || !info->sessionFilePathName) return 0;
+            QFile file(QString::fromWCharArray(info->sessionFilePathName));
+            if (!file.open(QIODevice::WriteOnly)) return 0;
+            for (int i = 0; i < info->nbFile; ++i) {
+                if (info->files && info->files[i]) file.write(QString::fromWCharArray(info->files[i]).toUtf8() + '\n');
+            }
+            return reinterpret_cast<LRESULT>(info->sessionFilePathName);
+        }
+        case NPPM_MSGTOPLUGIN:  // wParam: nome do plugin de destino (UTF-8); entrega ao messageProc dele
+            return w ? w->relayToPlugin(reinterpret_cast<const char*>(wParam), NPPM_MSGTOPLUGIN, wParam, lParam) : FALSE;
         case NPPM_SAVECURRENTSESSION:  // grava as abas abertas no caminho dado; devolve o caminho ou 0
             return w->saveSessionFile(QString::fromUtf8(reinterpret_cast<const char*>(lParam))) ? lParam : 0;
         case NPPM_LOADSESSION:  // arquivo de sessão pelo caminho (UTF-8)

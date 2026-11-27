@@ -4,6 +4,8 @@
 #include <QApplication>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QFile>
+#include <string>
 #include <QSettings>
 #include <cctype>
 #include <cstdlib>
@@ -19,6 +21,13 @@
 
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
+
+    // doLocalConf.xml ao lado do executável: modo portátil, com as configurações numa pasta ao lado dele.
+    if (QFileInfo::exists(QCoreApplication::applicationDirPath() + QStringLiteral("/doLocalConf.xml"))) {
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope,
+                           QCoreApplication::applicationDirPath() + QStringLiteral("/config"));
+    }
 
     // -settingsDir PASTA: guarda as configurações (modo portátil) na pasta indicada, em formato INI.
     for (int i = 1; i + 1 < argc; ++i) {
@@ -44,6 +53,27 @@ int main(int argc, char* argv[]) {
     bool noSession = false;
     bool readOnly = false;
     QStringList files;
+    bool recursive = false;
+    bool exportFunctions = false;
+    bool quickPrint = false;
+    std::string userLanguage;
+    std::string pluginMessage;
+    QString outFile;
+    QString ghostText;
+    QString ghostFile;
+    int ghostSpeed = 2;
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "-r") recursive = true;
+        if (arg == "-quickPrint") quickPrint = true;
+        if (arg == "-export=functionList") exportFunctions = true;
+        if (arg.rfind("-outFilePath=", 0) == 0) outFile = QString::fromLocal8Bit(argv[i] + 13);
+        if (arg.rfind("-udl=", 0) == 0) userLanguage = arg.substr(5);
+        if (arg.rfind("-pluginMessage=", 0) == 0) pluginMessage = arg.substr(15);
+        if (arg.rfind("-qt=", 0) == 0) ghostText = QString::fromLocal8Bit(argv[i] + 4);
+        if (arg.rfind("-qf=", 0) == 0) ghostFile = QString::fromLocal8Bit(argv[i] + 4);
+        if (arg.rfind("-qSpeed=", 0) == 0) ghostSpeed = std::atoi(argv[i] + 8);
+    }
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "-nosession") == 0) {
             noSession = true;
@@ -58,6 +88,7 @@ int main(int argc, char* argv[]) {
     for (int i = 1; i < argc; ++i) if (std::strcmp(argv[i], "-noPlugin") == 0) noPlugins = true;
     window.setPluginsEnabled(!noPlugins);
     window.startPlugins();
+    if (!pluginMessage.empty()) window.notifyCommandLineMessage(pluginMessage);
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "-v") == 0) {
             std::printf("Quill %s (API de plugins %d)\n", QUILL_SDK_VERSION_STRING, QUILL_SDK_API_VERSION);
@@ -68,7 +99,7 @@ int main(int argc, char* argv[]) {
         if (std::strcmp(argv[i], "-systemtray") == 0) window.setTrayVisible(true);
         if (std::strcmp(argv[i], "-fullReadOnly") == 0) window.setFullReadOnly(true);
         if (std::strncmp(argv[i], "-titleAdd=", 10) == 0) window.setTitleSuffix(QString::fromLocal8Bit(argv[i] + 10));
-        if (std::strcmp(argv[i], "-monitor") == 0) window.setMonitoring(true);
+        if (std::strcmp(argv[i], "-monitor") == 0 || std::strcmp(argv[i], "-monitoringMode") == 0) window.setMonitoring(true);
         if (std::strcmp(argv[i], "-fullReadOnlySavingForbidden") == 0) window.setSaveForbidden(true);
         // -multiInst: cada execução já abre a própria janela, então a opção não muda nada.
     }
@@ -81,6 +112,7 @@ int main(int argc, char* argv[]) {
     }();
     QElapsedTimer loadTimer;
     loadTimer.start();
+    if (recursive) files = MainWindow::expandRecursive(files);  // -r: pastas e curingas viram arquivos
     // Pastas na linha de comando viram o espaço de trabalho (navegador de arquivos).
     for (int i = files.size() - 1; i >= 0; --i) {
         if (QFileInfo(files[i]).isDir()) {
@@ -102,6 +134,20 @@ int main(int argc, char* argv[]) {
         }
     }
     if (gotoLine > 0) window.gotoLineColumn(gotoLine, gotoColumn);
+    if (!userLanguage.empty()) window.setCurrentUserLanguage(userLanguage);
+    if (exportFunctions) return window.exportFunctionList(outFile) ? 0 : 1;  // -export=functionList: grava e sai
+    if (quickPrint) {  // -quickPrint: imprime cada arquivo na impressora padrão e sai
+        for (int i = 0; i < window.tabCount(); ++i) {
+            window.activateIndex(i);
+            window.printQuiet();
+        }
+        return 0;
+    }
+    if (!ghostFile.isEmpty()) {
+        QFile file(ghostFile);
+        if (file.open(QIODevice::ReadOnly)) ghostText = QString::fromUtf8(file.readAll());
+    }
+    if (!ghostText.isEmpty()) window.ghostType(ghostText, ghostSpeed);
     if (loadingTime) std::fprintf(stderr, "[quill] carregamento: %lld ms\n", static_cast<long long>(loadTimer.elapsed()));
     if (smoke) {
         QTimer::singleShot(0, &app, &QCoreApplication::quit);

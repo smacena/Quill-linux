@@ -17,6 +17,9 @@ struct TextFile {
 // Lê um arquivo. Devolve false e preenche `error` se não conseguir.
 bool readTextFile(const std::string& path, TextFile& out, std::string& error);
 
+// Lê um arquivo como a codificação dada (nome do iconv), sem detectar. Tira o BOM que combina com ela.
+bool readTextFileAs(const std::string& path, const std::string& encoding, TextFile& out, std::string& error);
+
 // Grava um texto (UTF-8, com fim de linha já ajustado) na codificação pedida.
 bool writeTextFile(const std::string& path, const TextFile& file, std::string& error);
 
