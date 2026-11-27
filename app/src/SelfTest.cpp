@@ -1224,6 +1224,33 @@ int runSelfTest() {
         w.closeTab(w.tabCount() - 1);
     }
 
+    // Nome de aba sem arquivo (NPPM_SETUNTITLEDNAME) e contagem de arquivos de sessão do Notepad++ (XML).
+    {
+        ScintillaEditBase* untitled = w.newDocument();
+        (void)untitled;
+        check(quill_host_send_message(nullptr, NPPM_SETUNTITLEDNAME, static_cast<WPARAM>(-1),
+                                      reinterpret_cast<LPARAM>("rascunho")) == TRUE,
+              "NPPM_SETUNTITLEDNAME renomeia uma aba sem arquivo");
+        QTabWidget* tabs = w.findChild<QTabWidget*>();
+        check(tabs && tabs->tabText(tabs->currentIndex()) == QLatin1String("rascunho"),
+              "a aba mostra o nome dado pelo plugin");
+        w.closeTab(w.tabCount() - 1);
+
+        const QString nppSession = d + "/sessao-npp.xml";
+        writeBytes(nppSession, "<NotepadPlus><Session><mainView><File filename=\"/a.txt\"/>"
+                               "<File filename=\"/b.txt\"/></mainView></Session></NotepadPlus>");
+        BOOL isXml = FALSE;
+        const QByteArray nppBytes = nppSession.toUtf8();
+        check(quill_host_send_message(nullptr, NPPM_GETNBSESSIONFILES, reinterpret_cast<WPARAM>(&isXml),
+                                      reinterpret_cast<LPARAM>(nppBytes.constData())) == 2 && isXml == TRUE,
+              "NPPM_GETNBSESSIONFILES conta os arquivos de uma sessão XML");
+        const QByteArray notXml = (d + "/texto.txt").toUtf8();
+        writeBytes(d + "/texto.txt", "isto não é XML");
+        check(quill_host_send_message(nullptr, NPPM_GETNBSESSIONFILES, reinterpret_cast<WPARAM>(&isXml),
+                                      reinterpret_cast<LPARAM>(notXml.constData())) == 0 && isXml == FALSE,
+              "NPPM_GETNBSESSIONFILES recusa um arquivo que não é XML");
+    }
+
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;
 }

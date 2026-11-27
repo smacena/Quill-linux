@@ -41,6 +41,7 @@ struct Document {
     std::string path;     // vazio enquanto o documento não tem nome
     TextFile format;      // codificação, BOM e fim de linha
     int untitled = 0;     // número de "Sem título N"
+    std::string untitledName;  // nome dado por plugin (NPPM_SETUNTITLEDNAME); vazio: o padrão
     bool dirty = false;   // há alterações não salvas
     std::string language = "Normal text";  // rótulo da linguagem na barra de status
 };
@@ -162,6 +163,7 @@ public:
     void openFindInFiles();           // Localizar em arquivos (NPPM_LAUNCHFINDINFILESDLG)
     std::string lexerNameAt(int index);                                  // lexer do documento (-1: o atual)
     std::string languageLabelAt(int index);                              // rótulo da linguagem (-1: o atual)
+    bool setUntitledName(int index, const std::string& name);            // nome de documento sem arquivo (-1: o atual)
     bool setLexerAt(int index, const std::string& lexer, const std::string& label);  // -1: o atual
     int docListRows() const;        // itens na Lista de documentos
     bool fileBrowserShown() const;  // painel Navegador de arquivos visível

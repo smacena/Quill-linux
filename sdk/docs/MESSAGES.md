@@ -84,7 +84,7 @@ return value: The number of files copied into fileNames array
 
 ### `NPPM_GETNBSESSIONFILES`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETNBSESSIONFILES (BOOL* pbIsValidXML, wchar_t* sessionFileName)`
 
 Get the number of files to load in the session sessionFileName. sessionFileName should be a full path name of an xml file.
@@ -1481,7 +1481,7 @@ Note: there's no symmetric command NPPM_SETTABCOLORID. Plugins can use NPPM_MENU
 
 ### `NPPM_SETUNTITLEDNAME`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_SETUNTITLEDNAME(BufferID id, const wchar_t* newName)`
 
 Rename the tab name for an untitled tab.

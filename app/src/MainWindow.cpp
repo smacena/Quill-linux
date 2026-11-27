@@ -865,8 +865,9 @@ void MainWindow::updateTab(ScintillaEditBase* editor) {
     const int index = indexOf(editor);
     if (index < 0) return;
     const Document& doc = docs_.at(editor);
-    QString name = doc.path.empty() ? tr("Untitled %1").arg(doc.untitled)
-                                    : QFileInfo(QString::fromStdString(doc.path)).fileName();
+    QString name = !doc.path.empty()                ? QFileInfo(QString::fromStdString(doc.path)).fileName()
+                   : !doc.untitledName.empty()      ? QString::fromStdString(doc.untitledName)
+                                                    : tr("Untitled %1").arg(doc.untitled);
     if (doc.dirty) name += "*";
     tabs_->setTabText(index, name);
     tabs_->setTabToolTip(index, doc.path.empty() ? name : QString::fromStdString(doc.path));

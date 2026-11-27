@@ -3,6 +3,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QCoreApplication>
+#include <QFile>
+#include <QXmlStreamReader>
 #include <QFileInfo>
 #include <QDir>
 #include <QMessageBox>
@@ -75,6 +77,21 @@ bool encodingFromUnimode(int mode, std::string& iconvName, bool& bom) {
         case 7: iconvName = "UTF-16LE"; bom = false; return true;
         default: return false;
     }
+}
+
+// Arquivos de uma sessão do Notepad++ (XML, elementos File). valid diz se o arquivo é XML lido sem erro.
+int sessionFileCount(const QString& path, bool& valid) {
+    valid = false;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return 0;
+    QXmlStreamReader reader(&file);
+    int count = 0;
+    while (!reader.atEnd()) {
+        reader.readNext();
+        if (reader.isStartElement() && reader.name().toString() == QLatin1String("File")) ++count;
+    }
+    valid = !reader.hasError();
+    return valid ? count : 0;
 }
 
 // Tipos de linguagem (LangType) que o Quill conhece: nome e descrição do Notepad++, o rótulo que o Quill
@@ -348,6 +365,14 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
         case NPPM_SETCURRENTLANGTYPE: {
             const LangEntry* entry = langEntry(static_cast<int>(lParam));
             return w && entry && w->setLexerAt(-1, entry->lexer, entry->label) ? TRUE : FALSE;
+        }
+        case NPPM_SETUNTITLEDNAME:  // nome de uma aba sem arquivo (bufferID; -1: a atual)
+            return w && w->setUntitledName(static_cast<int>(wParam), reinterpret_cast<const char*>(lParam)) ? TRUE : FALSE;
+        case NPPM_GETNBSESSIONFILES: {  // arquivos de uma sessão do Notepad++; *pbIsValidXML (wParam) diz se leu
+            bool valid = false;
+            const int count = sessionFileCount(QString::fromUtf8(reinterpret_cast<const char*>(lParam)), valid);
+            if (wParam) *reinterpret_cast<BOOL*>(wParam) = valid ? TRUE : FALSE;
+            return count;
         }
         case NPPM_SAVECURRENTSESSION:  // grava as abas abertas no caminho dado; devolve o caminho ou 0
             return w->saveSessionFile(QString::fromUtf8(reinterpret_cast<const char*>(lParam))) ? lParam : 0;

@@ -429,6 +429,16 @@ void MainWindow::openFindInFiles() {
     findInFiles();
 }
 
+// Nome de um documento sem arquivo (NPPM_SETUNTITLEDNAME). Documento com arquivo mantém o nome do arquivo.
+bool MainWindow::setUntitledName(int index, const std::string& name) {
+    ScintillaEditBase* e = index < 0 ? currentEditor() : editorAt(index);
+    const auto it = e ? docs_.find(e) : docs_.end();
+    if (it == docs_.end() || !it->second.path.empty()) return false;
+    it->second.untitledName = name;
+    updateTab(e);
+    return true;
+}
+
 // Rótulo da linguagem do documento da aba (-1: a atual), como o Quill mostra. Vazio se não há.
 std::string MainWindow::languageLabelAt(int index) {
     ScintillaEditBase* e = index < 0 ? currentEditor() : editorAt(index);

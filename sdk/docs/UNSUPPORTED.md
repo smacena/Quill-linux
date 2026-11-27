@@ -9,8 +9,8 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 
 | Status | Quantidade |
 |---|---|
-| Suportada | 100 |
-| Planejada | 25 |
+| Suportada | 102 |
+| Planejada | 23 |
 | Depende do toolkit | 17 |
 | Somente Windows | 1 |
 | Obsoleta | 7 |
@@ -21,7 +21,6 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 |---|---|---|
 | `NPPM_GETOPENFILENAMES_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
 | `NPPM_MODELESSDIALOG` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_GETNBSESSIONFILES` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETSESSIONFILES` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_SAVESESSION` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETOPENFILENAMESPRIMARY_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
@@ -55,7 +54,6 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 | `NPPM_GETDARKMODECOLORS` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_DARKMODESUBCLASSANDTHEME` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_GETTABCOLORID` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_SETUNTITLEDNAME` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETNATIVELANGFILENAME` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_ADDSCNMODIFIEDFLAGS` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETTOOLBARICONSETCHOICE` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |

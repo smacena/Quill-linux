@@ -1070,7 +1070,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_GETNAMEPART`
 - [ ] `NPPM_GETNATIVELANGFILENAME`
 - [x] `NPPM_GETNBOPENFILES`
-- [ ] `NPPM_GETNBSESSIONFILES`
+- [~] `NPPM_GETNBSESSIONFILES` (conta os arquivos de uma sessão XML do Notepad++; o Quill grava sessão em texto)
 - [~] `NPPM_GETNBUSERLANG`
 - [~] `NPPM_GETNPPDIRECTORY` (pasta de configuração do Quill)
 - [x] `NPPM_GETNPPFULLFILEPATH`
@@ -1127,7 +1127,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_SETSMOOTHFONT`
 - [~] `NPPM_SETSTATUSBAR` (texto na barra de status; não testado)
 - [n/a] `NPPM_SETTABCOLORID` (não existe no Notepad++; a cor da aba se define com `NPPM_MENUCOMMAND`)
-- [ ] `NPPM_SETUNTITLEDNAME`
+- [x] `NPPM_SETUNTITLEDNAME` (documento sem arquivo)
 - [x] `NPPM_SHOWDOCLIST`
 - [x] `NPPM_SWITCHTOFILE`
 - [ ] `NPPM_TRIGGERTABBARCONTEXTMENU`
@@ -1188,7 +1188,7 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 - [~] `-nosession`
 - [~] `-notabbar`
 - [~] `-notepadStyleCmdline`
-- [ ] `-openFoldersAsWorkspace`
+- [~] `-openFoldersAsWorkspace` (pastas na linha de comando já abrem como workspace; a opção é ignorada)
 - [~] `-openSession`
 - [ ] `-options`
 - [ ] `-pluginMessage`
