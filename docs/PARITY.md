@@ -339,11 +339,11 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_VIEW_TAB_PREV`
 - [x] `IDM_VIEW_TAB_SPACE`
 - [x] `IDM_VIEW_TAB_START`
-- [ ] `IDM_VIEW_TOOLBAR_ENLARGE`
-- [ ] `IDM_VIEW_TOOLBAR_ENLARGE_SET2`
-- [ ] `IDM_VIEW_TOOLBAR_HIDE`
-- [ ] `IDM_VIEW_TOOLBAR_REDUCE`
-- [ ] `IDM_VIEW_TOOLBAR_STANDARD`
+- [~] `IDM_VIEW_TOOLBAR_ENLARGE`
+- [~] `IDM_VIEW_TOOLBAR_ENLARGE_SET2`
+- [x] `IDM_VIEW_TOOLBAR_HIDE`
+- [~] `IDM_VIEW_TOOLBAR_REDUCE`
+- [~] `IDM_VIEW_TOOLBAR_STANDARD`
 - [ ] `IDM_VIEW_UNFOLD`
 - [~] `IDM_VIEW_UNFOLDALL` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
 - [~] `IDM_VIEW_UNFOLD_1` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
@@ -437,7 +437,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_LANG_ASP` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_AU3` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_AVS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [ ] `IDM_LANG_BAANC`
+- [~] `IDM_LANG_BAANC`
 - [~] `IDM_LANG_BASH` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_BATCH` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_BLITZBASIC` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
@@ -452,7 +452,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_LANG_CSS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_D` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_DIFF` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [ ] `IDM_LANG_ERLANG`
+- [~] `IDM_LANG_ERLANG`
 - [~] `IDM_LANG_ERRORLIST` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_ESCRIPT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_ESCSEQ` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
@@ -474,8 +474,8 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_LANG_INNO` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_JAVA` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_JS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [ ] `IDM_LANG_JSON`
-- [ ] `IDM_LANG_JSON5`
+- [~] `IDM_LANG_JSON`
+- [~] `IDM_LANG_JSON5`
 - [~] `IDM_LANG_JSP` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_KIX` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_LATEX` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
@@ -503,11 +503,11 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_LANG_RAKU` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [ ] `IDM_LANG_RC`
 - [~] `IDM_LANG_REBOL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [ ] `IDM_LANG_REGISTRY`
+- [~] `IDM_LANG_REGISTRY`
 - [~] `IDM_LANG_RUBY` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_RUST` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_SAS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [ ] `IDM_LANG_SCHEME`
+- [~] `IDM_LANG_SCHEME`
 - [~] `IDM_LANG_SMALLTALK` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_SPICE` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_SQL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
@@ -786,7 +786,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] **Lexers**: 128 arquivos em `lexilla/lexers`, usados pelas linguagens acima
 - [ ] **Linguagem definida pelo usuário (UDL)**: editor completo (palavras-chave, delimitadores, comentários, operadores, números, dobra e estilos), importar e exportar XML (`userDefineLang.xml`, `IDD_USER_DEFINE_BOX`)
 - [ ] **Configurador de estilos** por linguagem (`IDD_STYLER_DLG`) e **estilos globais** (`IDD_GLOBAL_STYLER_DLG`)
-- [ ] **Temas de estilo**: 22 em `PowerEditor/installer/themes` (lista na seção 10b)
+- [~] **Temas de estilo**: 22 em `PowerEditor/installer/themes` (lista na seção 10b)
 - [ ] **Modo escuro** com tema próprio (`DarkModeDefault.xml`)
 - [ ] **Listas de funções**: 48 parsers em `installer/functionList`
 - [ ] **APIs de autocompletar**: 34 arquivos em `installer/APIs`
@@ -897,28 +897,28 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 ## 10b. Temas de estilo (22, de `installer/themes`)
 
-- [ ] `Bespin`
-- [ ] `Black board`
-- [ ] `Choco`
-- [ ] `DansLeRuSH-Dark`
-- [ ] `DarkModeDefault`
-- [ ] `Deep Black`
-- [ ] `Hello Kitty`
-- [ ] `HotFudgeSundae`
-- [ ] `Mono Industrial`
-- [ ] `Monokai`
-- [ ] `MossyLawn`
-- [ ] `Navajo`
-- [ ] `Obsidian`
-- [ ] `Plastic Code Wrap`
-- [ ] `Ruby Blue`
-- [ ] `Solarized-light`
-- [ ] `Solarized`
-- [ ] `Twilight`
-- [ ] `Vibrant Ink`
-- [ ] `Zenburn`
-- [ ] `khaki`
-- [ ] `vim Dark Blue`
+- [~] `Bespin` (cores globais do tema)
+- [~] `Black board` (cores globais do tema)
+- [~] `Choco` (cores globais do tema)
+- [~] `DansLeRuSH-Dark` (cores globais do tema)
+- [~] `DarkModeDefault` (cores globais do tema)
+- [~] `Deep Black` (cores globais do tema)
+- [~] `Hello Kitty` (cores globais do tema)
+- [~] `HotFudgeSundae` (cores globais do tema)
+- [~] `Mono Industrial` (cores globais do tema)
+- [~] `Monokai` (cores globais do tema)
+- [~] `MossyLawn` (cores globais do tema)
+- [~] `Navajo` (cores globais do tema)
+- [~] `Obsidian` (cores globais do tema)
+- [~] `Plastic Code Wrap` (cores globais do tema)
+- [~] `Ruby Blue` (cores globais do tema)
+- [~] `Solarized-light` (cores globais do tema)
+- [~] `Solarized` (cores globais do tema)
+- [~] `Twilight` (cores globais do tema)
+- [~] `Vibrant Ink` (cores globais do tema)
+- [~] `Zenburn` (cores globais do tema)
+- [~] `khaki` (cores globais do tema)
+- [~] `vim Dark Blue` (cores globais do tema)
 
 
 ## 11. Codificação e fim de linha
@@ -1093,14 +1093,14 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_HIDEMENU`
 - [x] `NPPM_HIDESTATUSBAR`
 - [x] `NPPM_HIDETABBAR`
-- [ ] `NPPM_HIDETOOLBAR`
+- [x] `NPPM_HIDETOOLBAR`
 - [ ] `NPPM_ISAUTOINDENTON`
 - [x] `NPPM_ISDARKMODEENABLED`
 - [x] `NPPM_ISDOCLISTSHOWN`
 - [~] `NPPM_ISMENUHIDDEN`
 - [x] `NPPM_ISSTATUSBARHIDDEN`
 - [x] `NPPM_ISTABBARHIDDEN`
-- [ ] `NPPM_ISTOOLBARHIDDEN`
+- [x] `NPPM_ISTOOLBARHIDDEN`
 - [ ] `NPPM_LAUNCHFINDINFILESDLG`
 - [ ] `NPPM_LOADSESSION`
 - [x] `NPPM_MAKECURRENTBUFFERDIRTY`
@@ -1177,7 +1177,7 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 - [ ] `-clean`
 - [ ] `-export`
 - [~] `-fullReadOnly`
-- [ ] `-fullReadOnlySavingForbidden`
+- [x] `-fullReadOnlySavingForbidden`
 - [~] `-lLANG`
 - [~] `-loadingTime` (sem tela de tempo; efeito descrito na Ajuda)
 - [~] `-monitor` (liga o monitoramento ao abrir)

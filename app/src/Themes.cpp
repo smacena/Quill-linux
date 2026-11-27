@@ -1,0 +1,125 @@
+// Temas de estilo do Notepad++ (XML de installer/themes): aplica as cores globais ao editor.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "Themes.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+
+#include <cstring>
+
+#include <pugixml.hpp>
+
+#include "ScintillaEditBase.h"
+
+#ifndef QUILL_THEMES_DIR
+#define QUILL_THEMES_DIR "themes"
+#endif
+
+namespace {
+
+// Cor "RRGGBB" do tema para o formato do Scintilla (0xBBGGRR). Devolve false se não for uma cor.
+bool parseColour(const char* hex, int& out) {
+    if (hex == nullptr || std::strlen(hex) != 6) return false;
+    unsigned int value = 0;
+    for (int i = 0; i < 6; ++i) {
+        const char c = hex[i];
+        unsigned int digit = 0;
+        if (c >= '0' && c <= '9') {
+            digit = static_cast<unsigned int>(c - '0');
+        } else if (c >= 'a' && c <= 'f') {
+            digit = static_cast<unsigned int>(c - 'a' + 10);
+        } else if (c >= 'A' && c <= 'F') {
+            digit = static_cast<unsigned int>(c - 'A' + 10);
+        } else {
+            return false;
+        }
+        value = value * 16 + digit;
+    }
+    const unsigned int r = (value >> 16) & 0xFF;
+    const unsigned int g = (value >> 8) & 0xFF;
+    const unsigned int b = value & 0xFF;
+    out = static_cast<int>((b << 16) | (g << 8) | r);
+    return true;
+}
+
+}  // namespace
+
+namespace Themes {
+
+std::string directory() {
+    const QString installed = QCoreApplication::applicationDirPath() + QStringLiteral("/../share/quill/themes");
+    if (QFileInfo(installed).isDir()) return QFileInfo(installed).absoluteFilePath().toStdString();
+    return QStringLiteral(QUILL_THEMES_DIR).toStdString();
+}
+
+std::vector<std::string> names() {
+    std::vector<std::string> out;
+    const QDir dir(QString::fromStdString(directory()));
+    for (const QString& file : dir.entryList({QStringLiteral("*.xml")}, QDir::Files, QDir::Name)) {
+        out.push_back(QFileInfo(file).completeBaseName().toStdString());
+    }
+    return out;
+}
+
+std::string pathFor(const std::string& name) {
+    return QDir(QString::fromStdString(directory())).filePath(QString::fromStdString(name) + QStringLiteral(".xml")).toStdString();
+}
+
+bool apply(ScintillaEditBase* e, const std::string& xmlPath) {
+    pugi::xml_document doc;
+    if (!doc.load_file(xmlPath.c_str())) return false;
+    const pugi::xml_node globals = doc.child("NotepadPlus").child("GlobalStyles");
+    if (!globals) return false;
+
+    // Primeiro o estilo padrão; depois STYLECLEARALL, que copia o padrão para os demais estilos;
+    // por último os estilos específicos, para que não sejam apagados pelo passo anterior.
+    bool hasDefault = false;
+    for (const pugi::xml_node w : globals.children("WidgetStyle")) {
+        if (std::strcmp(w.attribute("name").as_string(), "Default Style") != 0) continue;
+        int fg = 0;
+        int bg = 0;
+        const bool hasFg = parseColour(w.attribute("fgColor").as_string(), fg);
+        const bool hasBg = parseColour(w.attribute("bgColor").as_string(), bg);
+        if (hasFg) e->send(SCI_STYLESETFORE, STYLE_DEFAULT, fg);
+        if (hasBg) e->send(SCI_STYLESETBACK, STYLE_DEFAULT, bg);
+        hasDefault = hasFg || hasBg;
+    }
+    if (hasDefault) e->send(SCI_STYLECLEARALL, 0, 0);
+
+    for (const pugi::xml_node w : globals.children("WidgetStyle")) {
+        const std::string name = w.attribute("name").as_string();
+        int fg = 0;
+        int bg = 0;
+        const bool hasFg = parseColour(w.attribute("fgColor").as_string(), fg);
+        const bool hasBg = parseColour(w.attribute("bgColor").as_string(), bg);
+        if (name == "Default Style") {
+            continue;  // já aplicado
+        } else if (name == "Line number margin") {
+            if (hasFg) e->send(SCI_STYLESETFORE, STYLE_LINENUMBER, fg);
+            if (hasBg) e->send(SCI_STYLESETBACK, STYLE_LINENUMBER, bg);
+        } else if (name == "Brace highlight style") {
+            if (hasFg) e->send(SCI_STYLESETFORE, STYLE_BRACELIGHT, fg);
+            if (hasBg) e->send(SCI_STYLESETBACK, STYLE_BRACELIGHT, bg);
+        } else if (name == "Bad brace colour") {
+            if (hasFg) e->send(SCI_STYLESETFORE, STYLE_BRACEBAD, fg);
+            if (hasBg) e->send(SCI_STYLESETBACK, STYLE_BRACEBAD, bg);
+        } else if (name == "Indent guideline style") {
+            if (hasFg) e->send(SCI_STYLESETFORE, STYLE_INDENTGUIDE, fg);
+            if (hasBg) e->send(SCI_STYLESETBACK, STYLE_INDENTGUIDE, bg);
+        } else if (name == "Caret colour") {
+            if (hasFg) e->send(SCI_SETCARETFORE, fg, 0);
+        } else if (name == "Current line background colour") {
+            if (hasBg) e->send(SCI_SETCARETLINEBACK, bg, 0);
+        } else if (name == "Selected text colour") {
+            if (hasFg) e->send(SCI_SETSELFORE, 1, fg);
+            if (hasBg) e->send(SCI_SETSELBACK, 1, bg);
+        } else if (name == "Edge colour") {
+            if (hasFg) e->send(SCI_SETEDGECOLOUR, fg, 0);
+        }
+    }
+    return true;
+}
+
+}  // namespace Themes

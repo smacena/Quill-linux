@@ -29,7 +29,11 @@ add_executable(quill
   src/FindDialog.cpp
   src/FindDialog.h
   src/SelfTest.cpp
-  src/SelfTest.h)
+  src/SelfTest.h
+  src/Themes.cpp
+  src/Themes.h)
+# Pasta dos temas do código-fonte (em desenvolvimento e nos testes); a instalada fica em share/quill/themes.
+target_compile_definitions(quill PRIVATE QUILL_THEMES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/themes")
 target_compile_features(quill PRIVATE cxx_std_17)
 # O host exporta quill_host_send_message para os plugins; o SDK fica em sdk/include.
 set_target_properties(quill PROPERTIES ENABLE_EXPORTS ON)
@@ -54,6 +58,7 @@ set_tests_properties(quill_selftest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offs
 
 # Instalação: o programa (comando quill), o atalho .desktop e o ícone nos tamanhos padrão.
 install(TARGETS quill RUNTIME DESTINATION bin)
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/themes/ DESTINATION share/quill/themes FILES_MATCHING PATTERN "*.xml")
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../packaging/quill.desktop DESTINATION share/applications)
 foreach(size 16 32 128 256 512)
   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../packaging/icons/hicolor/${size}x${size}/apps/quill.png

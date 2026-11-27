@@ -28,6 +28,7 @@ class QDragEnterEvent;
 class QDropEvent;
 class PluginManager;
 class QDockWidget;
+class QToolBar;
 class QListWidget;
 class QTreeView;
 class QFileSystemModel;
@@ -186,6 +187,16 @@ private:
     void showSummary();
     void createToolBar();
     void createDockPanels();
+    void applyTheme(const std::string& path);
+    QToolBar* toolBar_ = nullptr;   // barra de ferramentas padrão
+    bool saveForbidden_ = false;    // -fullReadOnlySavingForbidden: não grava nada
+public:
+    void setSaveForbidden(bool on) { saveForbidden_ = on; }
+    bool toolBarHidden() const;
+    void setToolBarHidden(bool hidden);
+private:
+    void setToolBarIconSize(int px);
+    std::string currentThemePath_;  // tema de estilo escolhido (vazio: padrão do Qt)
     void refreshDocList();
     QDockWidget* docList_ = nullptr;
     QListWidget* docListWidget_ = nullptr;

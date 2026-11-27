@@ -23,6 +23,7 @@
 #include "Encodings.h"
 #include "Languages.h"
 #include "PluginManager.h"
+#include "Themes.h"
 #include "PluginInterface.h"
 #include "ILexer.h"
 #include "Lexilla.h"
@@ -527,6 +528,7 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
     connect(editor, &ScintillaEditBase::macroRecord, this, [this](Scintilla::Message m, Scintilla::uptr_t w, Scintilla::sptr_t l) {
         if (recording_) macro_.push_back({static_cast<unsigned int>(m), static_cast<uintptr_t>(w), static_cast<intptr_t>(l)});
     });
+    if (!currentThemePath_.empty()) Themes::apply(editor, currentThemePath_);
     FindOps::setupBookmarks(editor);
     FindOps::setupMarkIndicators(editor);
 
@@ -616,6 +618,7 @@ bool MainWindow::openFile(const QString& path) {
 }
 
 bool MainWindow::saveEditor(ScintillaEditBase* editor, const std::string& path) {
+    if (saveForbidden_) return false;  // -fullReadOnlySavingForbidden: nada é gravado
     auto it = docs_.find(editor);
     if (it == docs_.end()) return false;
     Document& doc = it->second;

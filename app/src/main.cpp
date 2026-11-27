@@ -55,6 +55,7 @@ int main(int argc, char* argv[]) {
         if (std::strcmp(argv[i], "-fullReadOnly") == 0) window.setFullReadOnly(true);
         if (std::strncmp(argv[i], "-titleAdd=", 10) == 0) window.setTitleSuffix(QString::fromLocal8Bit(argv[i] + 10));
         if (std::strcmp(argv[i], "-monitor") == 0) window.setMonitoring(true);
+        if (std::strcmp(argv[i], "-fullReadOnlySavingForbidden") == 0) window.setSaveForbidden(true);
         // -multiInst: cada execução já abre a própria janela, então a opção não muda nada.
     }
     if (files.isEmpty() && !noSession) {

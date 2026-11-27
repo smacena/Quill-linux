@@ -257,6 +257,13 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
             return w->setSmoothFont(lParam != 0) ? TRUE : FALSE;
         case NPPM_ISDOCLISTSHOWN:
             return w->docListShown() ? TRUE : FALSE;
+        case NPPM_HIDETOOLBAR: {
+            const bool wasHidden = w->toolBarHidden();
+            w->setToolBarHidden(lParam != 0);
+            return wasHidden ? TRUE : FALSE;  // devolve o estado anterior
+        }
+        case NPPM_ISTOOLBARHIDDEN:
+            return w->toolBarHidden() ? TRUE : FALSE;
         default:
             return 0;  // mensagem ainda não tratada: devolve 0 (ver sdk/docs/UNSUPPORTED.md)
     }

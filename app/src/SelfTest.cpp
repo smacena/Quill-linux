@@ -585,6 +585,36 @@ int runSelfTest() {
         w.markAllSavedForTests();
     }
 
+    // Barra de ferramentas (ocultar e tamanho dos ícones), e -fullReadOnlySavingForbidden.
+    {
+        check(quill_host_send_message(nullptr, NPPM_ISTOOLBARHIDDEN, 0, 0) == FALSE, "barra de ferramentas visível");
+        check(quill_host_send_message(nullptr, NPPM_HIDETOOLBAR, 0, TRUE) == FALSE
+              && quill_host_send_message(nullptr, NPPM_ISTOOLBARHIDDEN, 0, 0) == TRUE, "NPPM_HIDETOOLBAR esconde a barra");
+        check(quill_host_send_message(nullptr, NPPM_HIDETOOLBAR, 0, FALSE) == TRUE, "NPPM_HIDETOOLBAR mostra a barra de novo");
+        check(w.triggerAction("Hide Toolbar") && w.toolBarHidden(), "Ocultar barra pelo menu");
+        w.triggerAction("Hide Toolbar");
+        check(!w.toolBarHidden(), "mostrar barra pelo menu");
+
+        w.setSaveForbidden(true);
+        w.newDocument();
+        w.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("nada\n"));
+        check(!w.saveCurrentTo(d + "/proibido.txt") && !QFile::exists(d + "/proibido.txt"),
+              "-fullReadOnlySavingForbidden: não grava");
+        w.setSaveForbidden(false);
+        w.markAllSavedForTests();
+    }
+
+    // Temas de estilo: as cores globais do tema escolhido chegam ao editor.
+    {
+        w.newDocument();
+        check(w.triggerAction("Bespin") && w.currentEditor()->send(SCI_STYLEGETBACK, STYLE_DEFAULT, 0) == 0x1C212A,
+              "tema Bespin: fundo padrão do editor");
+        const intptr_t bespinBack = w.currentEditor()->send(SCI_STYLEGETBACK, STYLE_DEFAULT, 0);
+        check(w.triggerAction("Monokai") && w.currentEditor()->send(SCI_STYLEGETBACK, STYLE_DEFAULT, 0) != bespinBack,
+              "trocar de tema muda as cores");
+        w.markAllSavedForTests();
+    }
+
     // Menus Arquivo, Editar e Janela (extras).
     w.markAllSavedForTests();
     w.closeAll();

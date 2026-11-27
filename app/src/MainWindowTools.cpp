@@ -18,7 +18,10 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QMouseEvent>
+#include <QActionGroup>
+#include <QSize>
 #include <QToolBar>
+#include "Themes.h"
 #include <QDockWidget>
 #include <QFileSystemModel>
 #include <QListWidget>
@@ -170,6 +173,16 @@ void MainWindow::onFileChanged(const QString& path) {
     }
 }
 
+// ---------------------------------------------------------------- temas de estilo
+
+// Aplica o tema a todos os documentos abertos e aos próximos.
+void MainWindow::applyTheme(const std::string& path) {
+    currentThemePath_ = path;
+    for (int i = 0; i < tabs_->count(); ++i) {
+        if (ScintillaEditBase* e = editorAt(i)) Themes::apply(e, path);
+    }
+}
+
 // ---------------------------------------------------------------- painéis acoplados
 
 void MainWindow::createDockPanels() {
@@ -223,8 +236,21 @@ void MainWindow::refreshDocList() {
 // ---------------------------------------------------------------- barra de ferramentas e eventos
 
 // Barra padrão com os comandos que já existem nos menus (sem personalização).
+bool MainWindow::toolBarHidden() const {
+    return toolBar_ ? toolBar_->isHidden() : true;
+}
+
+void MainWindow::setToolBarHidden(bool hidden) {
+    if (toolBar_) toolBar_->setVisible(!hidden);
+}
+
+void MainWindow::setToolBarIconSize(int px) {
+    if (toolBar_) toolBar_->setIconSize(QSize(px, px));
+}
+
 void MainWindow::createToolBar() {
     QToolBar* bar = addToolBar(tr("Standard"));
+    toolBar_ = bar;
     bar->setMovable(false);
     const QStringList names = {QStringLiteral("New"), QStringLiteral("Open..."), QStringLiteral("Save"),
                                QStringLiteral("Cut"), QStringLiteral("Copy"), QStringLiteral("Paste"),
@@ -427,6 +453,17 @@ void MainWindow::createToolsAndMacroMenus() {
 
     // Configurações: ícone na bandeja.
     QMenu* settings = menuBar()->addMenu(tr("&Settings"));
+    // Temas de estilo do Notepad++ (cores globais). Um por vez.
+    QMenu* themesMenu = settings->addMenu(tr("Themes"));
+    QActionGroup* themeGroup = new QActionGroup(themesMenu);
+    themeGroup->setExclusive(true);
+    for (const std::string& theme : Themes::names()) {
+        QAction* t = themesMenu->addAction(QString::fromStdString(theme));
+        t->setCheckable(true);
+        themeGroup->addAction(t);
+        const std::string path = Themes::pathFor(theme);
+        QObject::connect(t, &QAction::triggered, themesMenu, [this, path]() { applyTheme(path); });
+    }
     QAction* remember = new QAction(tr("Remember Last Session"), settings);
     remember->setCheckable(true);
     remember->setChecked(sessionEnabled_);
@@ -484,6 +521,11 @@ void MainWindow::createViewExtras() {
         if (ScintillaEditBase* e = currentEditor()) FindOps::hideSelectedLines(e, false);
     }, false);
     act(tr("Summary..."), [this]() { showSummary(); }, false);
+    act(tr("Hide Toolbar"), [this](bool on) { setToolBarHidden(on); }, true);
+    act(tr("Enlarge Toolbar Icons"), [this]() { setToolBarIconSize(32); }, false);
+    act(tr("Enlarge Toolbar Icons (Set 2)"), [this]() { setToolBarIconSize(48); }, false);
+    act(tr("Reduce Toolbar Icons"), [this]() { setToolBarIconSize(16); }, false);
+    act(tr("Standard Toolbar Icons"), [this]() { setToolBarIconSize(24); }, false);
     act(tr("Document List"), [this](bool on) {
         docList_->setVisible(on);
         refreshDocList();
