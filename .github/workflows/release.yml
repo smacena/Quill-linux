@@ -1,0 +1,63 @@
+name: Release
+
+# Publica o Quill para Linux quando se cria uma tag linux-vX.Y.Z (ou ao rodar o workflow à mão com a tag).
+on:
+  push:
+    tags: ['linux-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag da versão (por exemplo linux-v0.1.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar dependências
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ pkg-config qt6-base-dev libqt6core5compat6-dev libgl-dev libegl-dev libboost-regex-dev libuchardet-dev libpugixml-dev qt6-base-dev-tools curl python3-pip hunspell file xsltproc libxml2-utils
+          pip3 install pyftpdlib
+
+      - name: Compilar e testar
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j "$(nproc)"
+          ctest --test-dir build --output-on-failure
+
+      - name: Pacotes (.tar.gz e .deb)
+        run: |
+          cd build
+          cpack
+          mkdir -p ../dist
+          cp quill-*.tar.gz quill-*.deb ../dist/
+
+      - name: AppImage (Ubuntu 22.04)
+        run: |
+          sh packaging/appimage/build-appimage.sh "$PWD/dist"
+          chmod +x dist/Quill*.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 timeout 120 ./dist/Quill*.AppImage --smoke
+
+      - name: SDK de plugins
+        run: |
+          sh sdk/tools/package.sh
+          cp dist/quill-sdk-*.tar.gz dist/ 2>/dev/null || true
+          ls -l dist
+
+      - name: Somas de verificação
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Criar a release e anexar os arquivos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/* --title "Quill para Linux ${TAG#linux-v}" --generate-notes \
+            --notes "Editor de texto e código para Linux com o comportamento do Notepad++. Baixe o AppImage (roda em qualquer Linux, sem instalar: chmod +x e execute) ou o .deb (Ubuntu/Debian). O SDK de plugins está em quill-sdk." \
+            || gh release upload "$TAG" dist/* --clobber
