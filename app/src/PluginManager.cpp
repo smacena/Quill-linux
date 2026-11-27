@@ -100,6 +100,14 @@ void PluginManager::notify(unsigned int code, uintptr_t idFrom) {
     }
 }
 
+void PluginManager::notifyScintilla(const void* notification, void* hwndFrom) {
+    for (auto& pe : plugins_) {
+        SCNotification copy = *static_cast<const SCNotification*>(notification);
+        copy.nmhdr.hwndFrom = hwndFrom;
+        if (pe.beNotified) pe.beNotified(&copy);
+    }
+}
+
 PluginManager::~PluginManager() {
     for (auto& pe : plugins_) {
         if (pe.library) dlclose(pe.library);

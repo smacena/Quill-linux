@@ -163,7 +163,7 @@ return value: The number of files copied into fileNames array
 
 ### `NPPM_CREATESCINTILLAHANDLE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `HWND NPPM_CREATESCINTILLAHANDLE(0, HWND hParent)`
 
 A plugin can create a Scintilla for its usage by sending this message to Notepad++.
@@ -232,7 +232,7 @@ Return the number of user defined languages identified
 
 ### `NPPM_ENCODESCI`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_ENCODESCI(int inView, 0)`
 
 Changes current buffer in view to UTF-8.
@@ -254,7 +254,7 @@ return new UniMode, with the following value:
 
 ### `NPPM_DECODESCI`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_DECODESCI(int inView, 0)`
 
 Changes current buffer in view to ANSI.
@@ -1358,7 +1358,7 @@ Return TRUE if Dark Mode is enable, otherwise FALSE
 
 ### `NPPM_GETDARKMODECOLORS`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_GETDARKMODECOLORS (size_t cbSize, NppDarkMode::Colors* returnColors)`
 
 Get the colors used in Dark Mode.
@@ -1512,7 +1512,7 @@ Return the number of char copied/to copy
 
 ### `NPPM_ADDSCNMODIFIEDFLAGS`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_ADDSCNMODIFIEDFLAGS(0, unsigned long scnModifiedFlags2Add)`
 
 Add the necessary SCN_MODIFIED flags so that your plugin will receive the SCN_MODIFIED notification for these events, enabling your specific treatments.
@@ -1865,7 +1865,7 @@ scnNotification->nmhdr.idFrom = 0;
 
 ### `NPPN_CANCELSHUTDOWN`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_CANCELSHUTDOWN;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;

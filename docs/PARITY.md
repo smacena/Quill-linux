@@ -1009,7 +1009,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 
 - [x] `NPPM_ACTIVATEDOC`
-- [ ] `NPPM_ADDSCNMODIFIEDFLAGS`
+- [x] `NPPM_ADDSCNMODIFIEDFLAGS`
 - [n/a] `NPPM_ADDTOOLBARICON` (usa HBITMAP do Windows)
 - [n/a] `NPPM_ADDTOOLBARICON_DEPRECATED` (descontinuada; usa HBITMAP do Windows)
 - [n/a] `NPPM_ADDTOOLBARICON_FORDARKMODE` (usa HBITMAP do Windows)
@@ -1018,9 +1018,9 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_ALLOCATEMARKER`
 - [n/a] `NPPM_ALLOCATESUPPORTED_DEPRECATED` (descontinuada)
 - [x] `NPPM_CREATELEXER` (nome do lexer em UTF-8; devolve o lexer do Lexilla)
-- [ ] `NPPM_CREATESCINTILLAHANDLE`
+- [x] `NPPM_CREATESCINTILLAHANDLE`
 - [n/a] `NPPM_DARKMODESUBCLASSANDTHEME` (subclasse de janelas do Windows)
-- [ ] `NPPM_DECODESCI`
+- [x] `NPPM_DECODESCI`
 - [n/a] `NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED` (descontinuada)
 - [x] `NPPM_DISABLEAUTOUPDATE`
 - [n/a] `NPPM_DMMGETPLUGINHWNDBYNAME` (docking por HWND do Windows)
@@ -1032,7 +1032,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [n/a] `NPPM_DOCLISTDISABLEEXTCOLUMN` (a lista de documentos do Quill não tem colunas)
 - [n/a] `NPPM_DOCLISTDISABLEPATHCOLUMN` (a lista de documentos do Quill não tem colunas)
 - [x] `NPPM_DOOPEN`
-- [ ] `NPPM_ENCODESCI`
+- [x] `NPPM_ENCODESCI`
 - [x] `NPPM_GETAPPDATAPLUGINSALLOWED`
 - [~] `NPPM_GETBOOKMARKID` (ID 1, o marcador usado pelo Quill)
 - [~] `NPPM_GETBUFFERENCODING` (ID do buffer = índice da aba; UniMode 0/1/4/6/7 e 2/3)
@@ -1052,7 +1052,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_GETCURRENTSCINTILLA` (suportada no host de teste do SDK)
 - [~] `NPPM_GETCURRENTVIEW` (só a visão principal)
 - [x] `NPPM_GETCURRENTWORD`
-- [ ] `NPPM_GETDARKMODECOLORS`
+- [x] `NPPM_GETDARKMODECOLORS`
 - [x] `NPPM_GETEDITORDEFAULTBACKGROUNDCOLOR`
 - [x] `NPPM_GETEDITORDEFAULTFOREGROUNDCOLOR`
 - [n/a] `NPPM_GETENABLETHEMETEXTUREFUNC` (depende do Windows)
@@ -1136,7 +1136,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 
 - [~] `NPPN_BEFORESHUTDOWN` (enviada ao fechar a janela; sem teste automático)
 - [~] `NPPN_BUFFERACTIVATED` (ID do buffer = índice da aba)
-- [ ] `NPPN_CANCELSHUTDOWN`
+- [x] `NPPN_CANCELSHUTDOWN`
 - [x] `NPPN_CMDLINEPLUGINMSG` (`-pluginMessage=`)
 - [x] `NPPN_DARKMODECHANGED` (enviado ao mudar o modo escuro)
 - [x] `NPPN_DOCORDERCHANGED`
@@ -1190,7 +1190,7 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 - [~] `-notepadStyleCmdline`
 - [~] `-openFoldersAsWorkspace` (pastas na linha de comando já abrem como workspace; a opção é ignorada)
 - [~] `-openSession`
-- [ ] `-options`
+- [x] `-options`
 - [x] `-pluginMessage` (`-pluginMessage=`)
 - [~] `-qSpeed` (`-qSpeed=1` a `3`)
 - [~] `-qf` (digita o conteúdo do arquivo)
@@ -1205,7 +1205,7 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 - [~] `-udl` (`-udl=nome` no último arquivo aberto)
 - [n/a] `-unzipTo` (interno do gerenciador de plugins do Windows)
 - [~] `-v`
-- [ ] `-z`
+- [x] `-z`
 
 
 ## 14. Arquivos de configuração (compatíveis com o Notepad++)

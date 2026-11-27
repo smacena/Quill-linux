@@ -639,6 +639,15 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
     if (!currentThemePath_.empty()) Themes::apply(editor, currentThemePath_);
     // Histórico de alterações (linhas) e autocompletar ao digitar (Preferências: Autocompletar).
     connect(editor, &ScintillaEditBase::notify, this, [this, editor](Scintilla::NotificationData* n) {
+        if (plugins_) {  // plugins recebem as notificações do Scintilla (SCN_*)
+            const int code = static_cast<int>(n->nmhdr.code);
+            const bool modified = code == SCN_MODIFIED && (static_cast<unsigned long>(n->modificationType) & scnModifiedFlags_);
+            if (modified || code == SCN_CHARADDED || code == SCN_UPDATEUI || code == SCN_SAVEPOINTREACHED ||
+                code == SCN_SAVEPOINTLEFT || code == SCN_MARGINCLICK || code == SCN_DOUBLECLICK || code == SCN_ZOOM ||
+                code == SCN_DWELLSTART || code == SCN_DWELLEND) {
+                plugins_->notifyScintilla(n, editor == currentEditor() ? reinterpret_cast<void*>(0x1) : reinterpret_cast<void*>(0x2));
+            }
+        }
         if (static_cast<int>(n->nmhdr.code) == SCN_MODIFIED &&
             (static_cast<int>(n->modificationType) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))) {
             auto& lines = changeLines_[editor];
@@ -906,12 +915,40 @@ bool MainWindow::closeAll() {
 void MainWindow::closeEvent(QCloseEvent* event) {
     notifyPlugins(NPPN_BEFORESHUTDOWN);
     if (sessionEnabled_) saveSession();
-    notifyPlugins(NPPN_SHUTDOWN);
     if (closeAll()) {
+        notifyPlugins(NPPN_SHUTDOWN);
         event->accept();
     } else {
+        notifyPlugins(NPPN_CANCELSHUTDOWN);  // o usuário cancelou o fechamento
         event->ignore();
     }
+}
+
+bool MainWindow::isScintillaHandle(void* handle) const {
+    const auto h = reinterpret_cast<uintptr_t>(handle);
+    if (h == 1 || h == 2) return true;
+    for (ScintillaEditBase* e : pluginEditors_) if (e == handle) return true;
+    return false;
+}
+
+intptr_t MainWindow::sendToScintilla(void* handle, unsigned int message, uintptr_t wParam, intptr_t lParam) {
+    const auto h = reinterpret_cast<uintptr_t>(handle);
+    ScintillaEditBase* target = nullptr;
+    if (h == 1) target = currentEditor();
+    else if (h == 2) target = otherView_ ? otherView_ : currentEditor();
+    else for (ScintillaEditBase* e : pluginEditors_) if (e == handle) target = e;
+    return target ? target->send(message, wParam, lParam) : 0;
+}
+
+void* MainWindow::createScintillaHandle() {
+    ScintillaEditBase* editor = new ScintillaEditBase(this);
+    editor->hide();
+    pluginEditors_.push_back(editor);
+    return editor;
+}
+
+void MainWindow::addScnModifiedFlags(unsigned long flags) {
+    scnModifiedFlags_ |= flags;  // quais SCN_MODIFIED chegam aos plugins
 }
 
 void MainWindow::updateTab(ScintillaEditBase* editor) {

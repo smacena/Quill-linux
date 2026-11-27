@@ -2,6 +2,9 @@
 // Só as mensagens listadas em docs/PARITY.md (seção 12a) são tratadas.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include <QApplication>
+#include <QColor>
+#include <QPalette>
 #include <QCoreApplication>
 #include <QFile>
 #include <QLocale>
@@ -193,9 +196,11 @@ UCHAR virtualKeyOf(int key) {
 
 }  // namespace
 
-extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPARAM wParam, LPARAM lParam) {
+extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     MainWindow* w = MainWindow::hostInstance();
     if (!w) return 0;
+    // Mensagens SCI_ vão para a vista (handle 1 ou 2) ou para um controle criado pelo plugin.
+    if (w->isScintillaHandle(hwnd)) return w->sendToScintilla(hwnd, message, wParam, lParam);
     const int current = w->activeIndex();
 
     switch (message) {
@@ -349,7 +354,41 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
         case NPPM_DISABLEAUTOUPDATE:
             return TRUE;  // plugins da pasta do usuário são aceitos; o Quill não se atualiza sozinho
         case NPPM_ISDARKMODEENABLED:
-            return FALSE;  // o Quill ainda não tem modo escuro
+            return w->isDarkMode() ? TRUE : FALSE;
+        case NPPM_GETDARKMODECOLORS: {
+            // NppDarkMode::Colors: 12 COLORREF (0x00BBGGRR). Modo claro: as cores atuais da paleta.
+            if (wParam != 12 * sizeof(uint32_t) || lParam == 0) return FALSE;
+            auto rgb = [](const QColor& c) { return static_cast<uint32_t>(c.red() | (c.green() << 8) | (c.blue() << 16)); };
+            const QPalette pal = QApplication::palette();
+            uint32_t* out = reinterpret_cast<uint32_t*>(lParam);
+            if (w->isDarkMode()) {
+                const uint32_t dark[12] = {0x202020, 0x383838, 0x454545, 0x000000, 0x0000B0, 0xE0E0E0,
+                                           0xC0C0C0, 0x808080, 0x00FFFF, 0x646464, 0x9B9B9B, 0x484848};
+                for (int i = 0; i < 12; ++i) out[i] = dark[i];
+            } else {
+                const uint32_t light[12] = {rgb(pal.color(QPalette::Window)), rgb(pal.color(QPalette::AlternateBase)),
+                                            rgb(pal.color(QPalette::Midlight)), rgb(pal.color(QPalette::Base)),
+                                            0x0000FF, rgb(pal.color(QPalette::WindowText)),
+                                            rgb(pal.color(QPalette::Dark)), rgb(pal.color(QPalette::Mid)),
+                                            rgb(pal.color(QPalette::Link)), rgb(pal.color(QPalette::Dark)),
+                                            rgb(pal.color(QPalette::Highlight)), rgb(pal.color(QPalette::Mid))};
+                for (int i = 0; i < 12; ++i) out[i] = light[i];
+            }
+            return TRUE;
+        }
+        case NPPM_ENCODESCI:    // buffer passa para UTF-8 (sem BOM); devolve o novo UniMode
+        case NPPM_DECODESCI: {  // buffer passa para ANSI; devolve o UniMode anterior
+            const TextFile* f = w->formatAt(current);
+            if (!f) return -1;
+            const int before = unimodeFor(*f);
+            w->setDocumentEncoding(message == NPPM_ENCODESCI ? "UTF-8" : "WINDOWS-1252", false);  // como o menu Formatar
+            return message == NPPM_ENCODESCI ? 4 : before;
+        }
+        case NPPM_ADDSCNMODIFIEDFLAGS:
+            w->addScnModifiedFlags(static_cast<unsigned long>(lParam));
+            return TRUE;
+        case NPPM_CREATESCINTILLAHANDLE:
+            return reinterpret_cast<LRESULT>(w->createScintillaHandle());
         case NPPM_SAVECURRENTFILEAS: {
             const std::string path = quill::wide_to_utf8(reinterpret_cast<const wchar_t*>(lParam));
             return w->saveCurrentPathAs(path, wParam != 0) ? TRUE : FALSE;

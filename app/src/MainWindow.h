@@ -196,6 +196,14 @@ public:
     int importNotepadConfig(const QString& path);    // histórico de recentes de um config.xml; devolve quantos (-1: erro)
     bool exportNotepadConfig(const QString& path);   // grava o histórico de recentes num config.xml do Notepad++
     static QString printableText(const QString& text, bool lineNumbers);  // texto para imprimir, com números opcionais
+    // Plugins: mensagens SCI_ para as vistas (1 principal, 2 secundária) ou para um controle criado com NPPM_CREATESCINTILLAHANDLE.
+    bool isScintillaHandle(void* handle) const;
+    intptr_t sendToScintilla(void* handle, unsigned int message, uintptr_t wParam, intptr_t lParam);
+    void* createScintillaHandle();
+    unsigned long scnModifiedFlags() const { return scnModifiedFlags_; }
+    void addScnModifiedFlags(unsigned long flags);
+    bool isDarkMode() const { return darkMode_; }
+    void setDocumentEncoding(const std::string& iconvName, bool bom);  // converte o documento atual (menu Formatar)
     void updateCallTip(ScintillaEditBase* editor, const Apis::Api& api, char typed);  // dica de parâmetros da função
     bool setLexerAt(int index, const std::string& lexer, const std::string& label);  // -1: o atual
     int docListRows() const;        // itens na Lista de documentos
@@ -296,6 +304,10 @@ private:
     QTimer* funcTimer_ = nullptr;        // atualiza a lista depois de uma pausa na digitação
     QDockWidget* mapDock_ = nullptr;
     ScintillaEditBase* docMap_ = nullptr;  // miniatura do documento da aba atual (mesmo texto)
+    std::vector<ScintillaEditBase*> pluginEditors_;  // criados por NPPM_CREATESCINTILLAHANDLE
+    // SCN_MODIFIED repassados aos plugins: inserção, remoção, desfazer, refazer e dobras; NPPM_ADDSCNMODIFIEDFLAGS acrescenta.
+    unsigned long scnModifiedFlags_ = 0x1 | 0x2 | 0x8 | 0x20 | 0x40;
+    bool darkMode_ = false;
     QDockWidget* otherDock_ = nullptr;     // segunda vista do documento (painel acoplado, editável)
     ScintillaEditBase* otherView_ = nullptr;
     bool syncZoom_ = false;                // Exibir > Synchronize Zoom
@@ -354,7 +366,6 @@ private:
     std::vector<std::string> closedPaths_;
     void setLanguage(const std::string& lexer, const std::string& label);
     std::string languageForPath(const std::string& path, std::string& label);
-    void setDocumentEncoding(const std::string& iconvName, bool bom);
     void addEncodingActions(QMenu* menu, const std::vector<struct EncodingChoice>& list, bool reinterpret = false);
     void foldLevel(ScintillaEditBase* editor, int level, bool expand);
     void setTabColour(int colour);

@@ -1465,6 +1465,32 @@ int runSelfTest() {
                   "a segunda vista não tem arquivos");
             w.closeTab(w.tabCount() - 1);
         }
+        {
+            // Plugins falam com o Scintilla pelos handles 1 (principal) e 2 (secundária).
+            void* main = reinterpret_cast<void*>(0x1);
+            ScintillaEditBase* cur = w.currentEditor();
+            cur->send(SCI_CLEARALL, 0, 0);
+            quill_host_send_message(main, SCI_ADDTEXT, 5, reinterpret_cast<LPARAM>("hello"));
+            check(quill_host_send_message(main, SCI_GETLENGTH, 0, 0) == 5 && cur->send(SCI_GETLENGTH, 0, 0) == 5,
+                  "SendMessage no handle da vista principal chega ao editor");
+            void* made = reinterpret_cast<void*>(quill_host_send_message(nullptr, NPPM_CREATESCINTILLAHANDLE, 0, 0));
+            check(made != nullptr && quill_host_send_message(made, SCI_GETLENGTH, 0, 0) == 0,
+                  "NPPM_CREATESCINTILLAHANDLE cria um controle independente");
+            quill_host_send_message(made, SCI_ADDTEXT, 2, reinterpret_cast<LPARAM>("ab"));
+            check(quill_host_send_message(made, SCI_GETLENGTH, 0, 0) == 2 && cur->send(SCI_GETLENGTH, 0, 0) == 5,
+                  "o controle criado não mexe no documento aberto");
+            check(quill_host_send_message(nullptr, NPPM_ADDSCNMODIFIEDFLAGS, 0, 0x400) == TRUE &&
+                      (w.scnModifiedFlags() & 0x400) != 0,
+                  "NPPM_ADDSCNMODIFIEDFLAGS guarda as marcas");
+            uint32_t colors[12] = {};
+            check(quill_host_send_message(nullptr, NPPM_GETDARKMODECOLORS, sizeof(colors), reinterpret_cast<LPARAM>(colors)) == TRUE &&
+                      quill_host_send_message(nullptr, NPPM_GETDARKMODECOLORS, 4, reinterpret_cast<LPARAM>(colors)) == FALSE,
+                  "NPPM_GETDARKMODECOLORS preenche 12 cores e confere o tamanho");
+            check(quill_host_send_message(nullptr, NPPM_ENCODESCI, 0, 0) == 4 &&
+                      quill_host_send_message(nullptr, NPPM_DECODESCI, 0, 0) == 4,
+                  "NPPM_ENCODESCI e NPPM_DECODESCI trocam o modo de codificação");
+            cur->send(SCI_CLEARALL, 0, 0);
+        }
         check(quill_host_send_message(nullptr, NPPM_MENUCOMMAND, 0, 99999) == FALSE, "NPPM_MENUCOMMAND recusa cmdID que não existe");
         check(quill_host_send_message(nullptr, NPPM_MSGTOPLUGIN, reinterpret_cast<WPARAM>("nenhum"), 0) == 0,
               "NPPM_MSGTOPLUGIN sem o plugin de destino devolve 0");

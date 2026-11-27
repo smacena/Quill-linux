@@ -24,6 +24,8 @@ public:
     // Carrega todos os .so de uma pasta. Devolve quantos foram aceitos.
     int loadFrom(const std::string& directory, void* nppHandle, void* mainView, void* secondView);
     void notify(unsigned int code, uintptr_t idFrom = 0);
+    // SCN_*: repassa a notificação do Scintilla (mesmo formato do SCNotification) ao beNotified de cada plugin.
+    void notifyScintilla(const void* notification, void* hwndFrom);
     // Entrega uma mensagem ao plugin de nome `dest` (messageProc dele). Sem plugin ou sem messageProc: 0.
     intptr_t relay(const std::string& dest, unsigned int msg, uintptr_t wParam, intptr_t lParam);
     const std::vector<PluginEntry>& plugins() const { return plugins_; }

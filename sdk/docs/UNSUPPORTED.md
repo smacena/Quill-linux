@@ -9,9 +9,9 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 
 | Status | Quantidade |
 |---|---|
-| Suportada | 116 |
-| Planejada | 16 |
-| Depende do toolkit | 13 |
+| Suportada | 122 |
+| Planejada | 11 |
+| Depende do toolkit | 12 |
 | Somente Windows | 1 |
 | Obsoleta | 4 |
 
@@ -20,11 +20,8 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 | Mensagem | Status | Motivo |
 |---|---|---|
 | `NPPM_MODELESSDIALOG` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_CREATESCINTILLAHANDLE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
 | `NPPM_GETMENUHANDLE` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_ENCODESCI` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_DECODESCI` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_DMMSHOW` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_DMMHIDE` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_DMMUPDATEDISPINFO` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
@@ -40,14 +37,11 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 | `NPPM_ADDTOOLBARICON_FORDARKMODE` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_GETEXTERNALLEXERAUTOINDENTMODE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_SETEXTERNALLEXERAUTOINDENTMODE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_GETDARKMODECOLORS` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_DARKMODESUBCLASSANDTHEME` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_ADDSCNMODIFIEDFLAGS` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPN_TBMODIFICATION` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPN_WORDSTYLESUPDATED` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPN_SHORTCUTREMAPPED` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPN_SNAPSHOTDIRTYFILELOADED` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPN_CANCELSHUTDOWN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPN_DARKMODECHANGED` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPN_CMDLINEPLUGINMSG` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPN_EXTERNALLEXERBUFFER` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |

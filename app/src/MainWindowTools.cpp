@@ -1252,6 +1252,7 @@ void MainWindow::defineUserLanguage() {
 
 // Cores escuras da interface (Preferências > Modo escuro). As cores do editor continuam vindo do tema.
 void MainWindow::applyDarkMode(bool on) {
+    darkMode_ = on;
     if (!on) {
         QApplication::setPalette(QPalette());
         notifyPlugins(NPPN_DARKMODECHANGED);
