@@ -632,6 +632,74 @@ void highlightBraces(ScintillaEditBase* e) {
     }
 }
 
+namespace {
+constexpr int kUrlIndicator = 12;  // dos cinco estilos de marca (8 a 12), o último fica livre para os endereços
+}
+
+void markUrls(ScintillaEditBase* e, const std::vector<std::string>& schemes) {
+    e->send(SCI_INDICSETSTYLE, kUrlIndicator, INDIC_PLAIN);
+    e->send(SCI_INDICSETFORE, kUrlIndicator, 0xFF0000);
+    e->send(SCI_INDICSETHOVERSTYLE, kUrlIndicator, INDIC_STRAIGHTBOX);
+    e->send(SCI_SETINDICATORCURRENT, kUrlIndicator, 0);
+    const intptr_t first = e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(e->send(SCI_GETFIRSTVISIBLELINE, 0, 0)), 0);
+    const intptr_t lastLine = qMin<intptr_t>(e->send(SCI_GETFIRSTVISIBLELINE, 0, 0) + e->send(SCI_LINESONSCREEN, 0, 0) + 1, e->send(SCI_GETLINECOUNT, 0, 0) - 1);
+    const intptr_t last = e->send(SCI_GETLINEENDPOSITION, static_cast<uintptr_t>(lastLine), 0);
+    e->send(SCI_INDICATORCLEARRANGE, static_cast<uintptr_t>(first), last - first);
+    if (schemes.empty()) return;
+    std::string pattern = "(";
+    for (size_t i = 0; i < schemes.size(); ++i) pattern += (i ? "|" : "") + schemes[i];
+    pattern += ")[^ \t\r\n<>\"']+";
+    intptr_t pos = first;
+    for (int guard = 0; guard < 500; ++guard) {
+        e->send(SCI_SETTARGETRANGE, static_cast<uintptr_t>(pos), last);
+        e->send(SCI_SETSEARCHFLAGS, SCFIND_REGEXP, 0);
+        const intptr_t found = e->send(SCI_SEARCHINTARGET, pattern.size(), reinterpret_cast<intptr_t>(pattern.c_str()));
+        if (found < 0) break;
+        const intptr_t end = e->send(SCI_GETTARGETEND, 0, 0);
+        e->send(SCI_INDICATORFILLRANGE, static_cast<uintptr_t>(found), end - found);
+        pos = end;
+    }
+}
+
+std::string urlAt(ScintillaEditBase* e, intptr_t position) {
+    if (e->send(SCI_INDICATORVALUEAT, kUrlIndicator, position) == 0) return {};
+    const intptr_t start = e->send(SCI_INDICATORSTART, kUrlIndicator, position);
+    const intptr_t end = e->send(SCI_INDICATOREND, kUrlIndicator, position);
+    if (end <= start || end - start > 2000) return {};
+    std::string text(static_cast<size_t>(end - start) + 1, '\0');
+    Sci_TextRangeFull range{};
+    range.chrg.cpMin = start;
+    range.chrg.cpMax = end;
+    range.lpstrText = text.data();
+    e->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
+    text.resize(static_cast<size_t>(end - start));
+    return text;
+}
+
+bool selectBetweenDelimiters(ScintillaEditBase* e, intptr_t position, const std::string& open, const std::string& close, bool multiline) {
+    if (open.empty() || close.empty()) return false;
+    const intptr_t line = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(position), 0);
+    intptr_t from = multiline ? 0 : e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line), 0);
+    intptr_t to = multiline ? e->send(SCI_GETLENGTH, 0, 0) : e->send(SCI_GETLINEENDPOSITION, static_cast<uintptr_t>(line), 0);
+    const std::string text = [&] {
+        std::string t(static_cast<size_t>(to - from) + 1, '\0');
+        Sci_TextRangeFull range{};
+        range.chrg.cpMin = from;
+        range.chrg.cpMax = to;
+        range.lpstrText = t.data();
+        e->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
+        t.resize(static_cast<size_t>(to - from));
+        return t;
+    }();
+    const size_t rel = static_cast<size_t>(position - from);
+    const size_t o = text.rfind(open, rel);
+    if (o == std::string::npos) return false;
+    const size_t c = text.find(close, std::max(rel, o + open.size()));
+    if (c == std::string::npos) return false;
+    e->send(SCI_SETSEL, static_cast<uintptr_t>(from + static_cast<intptr_t>(o + open.size())), from + static_cast<intptr_t>(c));
+    return true;
+}
+
 bool selectBetweenBraces(ScintillaEditBase* e) {
     const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
     const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);

@@ -1441,6 +1441,16 @@ int runSelfTest() {
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
         }
+        {   // Endereços clicáveis e seleção entre delimitadores
+            ScintillaEditBase* ue = pw.newDocument();
+            ue->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("veja https://exemplo.com/a?b=1 e pronto\n\"entre aspas\" fim"));
+            FindOps::markUrls(ue, {"https?://"});
+            check(FindOps::urlAt(ue, 10) == "https://exemplo.com/a?b=1" && FindOps::urlAt(ue, 2).empty(), "endereços: acha o link no texto e só nele");
+            check(FindOps::selectBetweenDelimiters(ue, 45, "\"", "\"", false) && ue->send(SCI_GETSELECTIONEND, 0, 0) - ue->send(SCI_GETSELECTIONSTART, 0, 0) == 11,
+                  "delimitadores: seleciona o texto entre aspas");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+        }
         {   // CP720 (árabe DOS): tabela própria
             std::string cpOut, back;
             const std::string arabic = "\xD8\xB3\xD9\x84\xD8\xA7\xD9\x85";  // "سلام"

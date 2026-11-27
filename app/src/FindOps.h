@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -72,6 +73,14 @@ void highlightBraces(ScintillaEditBase* editor);
 // depois de '{' e alinha a '}' com a linha da chave que abriu.
 void autoIndentNewLine(ScintillaEditBase* editor, bool advanced);
 void autoIndentCloseBrace(ScintillaEditBase* editor);
+
+// Sublinha os endereços (http://, https://, ftp://, file://, mailto:) das linhas visíveis. Devolve o texto do endereço
+// que está na posição, ou vazio.
+void markUrls(ScintillaEditBase* editor, const std::vector<std::string>& schemes);
+std::string urlAt(ScintillaEditBase* editor, intptr_t position);
+
+// Ctrl + duplo clique: seleciona o que está entre o delimitador de abertura e o de fechamento em volta da posição.
+bool selectBetweenDelimiters(ScintillaEditBase* editor, intptr_t position, const std::string& open, const std::string& close, bool multiline);
 
 // Fecha sozinho ( [ { ' " ao digitar, e pula o fecho já existente. `mask`: bit 0 (), 1 [], 2 {}, 3 ', 4 ".
 // Seleciona o que está entre o par de chaves, colchetes ou parênteses que envolve o cursor. Falso se não há par.

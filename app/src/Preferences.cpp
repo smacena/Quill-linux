@@ -108,6 +108,8 @@ const std::vector<Opt>& options() {
         {"Performance", "largeAllowAutoComplete", "Allow Auto-Completion", 'b', false},
         {"Performance", "largeAllowSmart", "Allow Smart Highlighting", 'b', false},
         {"Performance", "wrapGlobalOff", "Deactivate Word Wrap globally", 'b', false},
+        {"Performance", "urlClickable", "Allow URL Clickable Link", 'b', true},
+        {"Performance", "urlSchemes", "URI customized schemes:", 's', QString()},
         // ---- Miscellaneous
         {"Miscellaneous", "fileAutoDetect", "File Status Auto-Detection", 'c', 0, 0, 0, {"Enable for all opened files", "Disable"}},
         {"Miscellaneous", "titleNameOnly", "Show only filename in title bar", 'b', false},

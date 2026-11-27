@@ -696,6 +696,11 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         const bool large = isLargeDocument(editor);
         if ((!large || Prefs::flag("largeAllowSmart")) && prefs.value("smartHighlight", true).toBool()) FindOps::highlightSelection(editor);
         if ((!large || Prefs::flag("largeAllowBrace")) && prefs.value("braceHighlight", true).toBool()) FindOps::highlightBraces(editor);
+        if (Prefs::flag("urlClickable") && !large) {
+            std::vector<std::string> schemes = {"https?://", "ftp://", "file://", "mailto:"};
+            for (const QString& custom : prefs.value("urlSchemes").toString().split(' ', Qt::SkipEmptyParts)) schemes.push_back(custom.toStdString());
+            FindOps::markUrls(editor, schemes);
+        }
         if (!large && prefs.value("tagHighlight", true).toBool() && docs_.count(editor)) {
             const std::string& lang = docs_[editor].language;
             if (lang == "HTML" || lang == "XML" || lang == "PHP" || lang == "ASP" || lang == "JSP") FindOps::highlightMatchingTags(editor);
@@ -715,6 +720,15 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
                 code == SCN_DWELLSTART || code == SCN_DWELLEND) {
                 plugins_->notifyScintilla(n, editor == currentEditor() ? reinterpret_cast<void*>(0x1) : reinterpret_cast<void*>(0x2));
             }
+        }
+        if (static_cast<int>(n->nmhdr.code) == SCN_INDICATORRELEASE && Prefs::flag("urlClickable")) {
+            const std::string url = FindOps::urlAt(editor, n->position);
+            if (!url.empty()) QDesktopServices::openUrl(QUrl::fromUserInput(QString::fromStdString(url)));
+        }
+        if (static_cast<int>(n->nmhdr.code) == SCN_DOUBLECLICK && (static_cast<int>(n->modifiers) & SCMOD_CTRL)) {
+            const QSettings p("Quill", "Quill");  // Ctrl + duplo clique: seleciona entre os delimitadores (Preferências > Delimitadores)
+            FindOps::selectBetweenDelimiters(editor, n->position, p.value("delimOpen").toString().toStdString(), p.value("delimClose").toString().toStdString(),
+                                             p.value("delimMultiline", false).toBool());
         }
         if (static_cast<int>(n->nmhdr.code) == SCN_MODIFIED &&
             (static_cast<int>(n->modificationType) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))) {
