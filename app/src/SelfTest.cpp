@@ -15,6 +15,7 @@
 #include "Udl.h"
 #include "Apis.h"
 #include "PluginsAdmin.h"
+#include "StyleConfigurator.h"
 #include <QTranslator>
 #include <QLineEdit>
 #include <QToolBar>
@@ -1058,6 +1059,28 @@ int runSelfTest() {
             pw.makeHostInstance();
             check(pw.triggerAction("Plugins Admin..."), "Gerenciador de plugins: abre pelo menu");
             off.markAllSavedForTests();
+        }
+        {   // Configurador de estilos: edita um estilo e grava o tema na pasta do usuário
+            const QByteArray oldHome = qgetenv("HOME");
+            qputenv("HOME", dir.path().toUtf8());
+            StyleConfigurator::StyleValues values;
+            values.foreground = "010203";
+            values.background = "FFFFFF";
+            values.fontStyle = 3;  // negrito e itálico
+            std::string saved;
+            const bool ok = StyleConfigurator::saveEditedStyle(Themes::pathFor("Obsidian"), "cpp", 5, "", values, saved);
+            check(ok && QString::fromStdString(saved).startsWith(dir.path()), "Configurador de estilos: grava o tema editado na pasta do usuário");
+            ScintillaEditBase* styled = pw.newDocument();
+            Themes::applyLexerStyles(styled, saved, "cpp");
+            check(styled->send(SCI_STYLEGETFORE, 5, 0) == 0x030201 && styled->send(SCI_STYLEGETBOLD, 5, 0) != 0 &&
+                      styled->send(SCI_STYLEGETITALIC, 5, 0) != 0,
+                  "Configurador de estilos: o tema gravado traz as cores e o estilo da fonte");
+            check(!StyleConfigurator::saveEditedStyle(Themes::pathFor("Obsidian"), "cpp", 9999, "", values, saved),
+                  "Configurador de estilos: estilo que não existe é recusado");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+            check(pw.triggerAction("Style Configurator..."), "Configurador de estilos: abre pelo menu Configurações");
+            qputenv("HOME", oldHome);
         }
         {   // NppExport: exporta com o realce para HTML e RTF, ao lado do arquivo
             writeBytes(d + "/export.c", std::string("int a = 1; // x < y\n"));

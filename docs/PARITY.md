@@ -28,7 +28,7 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [x] Pacote `.tar.gz` (decidido: instalação universal)
 - [x] Pacote `.deb` (decidido)
 - [~] Dados do usuário em `~/.config/quill` e `~/.local/share/quill` (XDG) [A] (configurações em ~/.config/Quill; dados em ~/.local/share/quill)
-- [ ] Verificação de nova versão nas GitHub Releases (equivale a `IDM_UPDATE`) [A]
+- [n/a] Verificação de nova versão nas GitHub Releases (equivale a `IDM_UPDATE`) (decidido: o projeto é de uso pessoal e não é publicado; não há versões para consultar)
 - [~] Desinstalação sem deixar resíduos (`cmake --build <build> --target uninstall` remove os arquivos instalados; dados do usuário ficam)
 
 
@@ -613,7 +613,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_CLEAN_RECENT_FILE_LIST`
 - [~] `IDM_EXPORT_FUNC_LIST_AND_QUIT` (`-export=functionList`)
 - [x] `IDM_FOCUS_ON_FOUND_RESULTS`
-- [ ] `IDM_LANGSTYLE_CONFIG_DLG`
+- [x] `IDM_LANGSTYLE_CONFIG_DLG` (Configurações > Configurador de estilos: escolhe o tema, a linguagem e o estilo; cores, negrito, itálico, sublinhado e fonte; grava o tema na pasta do usuário)
 - [x] `IDM_OPEN_ALL_RECENT_FILE`
 - [x] `IDM_PINTAB`
 
@@ -645,20 +645,20 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] Caracteres ANSI (painel) — `IDD_ANSIASCII_PANEL`
 - [~] Caixa de botões — `IDD_BUTTON_DLG` (equivalente do Qt: QMessageBox e QInputDialog)
 - [~] Histórico da área de transferência — `IDD_CLIPBOARDHISTORY_PANEL`
-- [ ] Seletor de cor — `IDD_COLOUR_POPUP`
+- [~] Seletor de cor — `IDD_COLOUR_POPUP` (o seletor de cores do Qt, usado no configurador de estilos)
 - [~] Editor de colunas — `IDD_COLUMNEDIT` (insere texto em uma coluna; sem sequência numérica)
 - [~] Argumentos de linha de comando — `IDD_COMMANDLINEARGSBOX`
 - [~] Criar pasta — `IDD_CREATE_DIRECTORY`
 - [~] Informações de depuração — `IDD_DEBUGINFOBOX`
 - [~] Gerenciador de painéis acoplados — `IDD_DOCKING_MNG` (lista e mostra ou esconde os painéis)
 - [x] Lista de documentos — `IDD_DOCLIST`
-- [ ] Instantâneo do documento — `IDD_DOCUMENSNAPSHOT`
+- [n/a] Instantâneo do documento — `IDD_DOCUMENSNAPSHOT` (verificado: o ID está comentado em `resource.h` e nenhuma tela o usa)
 - [~] Mapa do documento — `IDD_DOCUMENTMAP` (miniatura; clique vai à linha)
 - [~] Salvar todos — `IDD_DOSAVEALLBOX`
 - [~] Salvar ou não — `IDD_DOSAVEORNOTBOX`
 - [x] Navegador de arquivos — `IDD_FILEBROWSER`
 - [~] Localizar arquivo movido — `IDD_FILERELOCALIZER_DIALOG` (procura ao lado; senão, pergunta)
-- [ ] Visualizar arquivo — `IDD_FILEVIEW_DIALOG`
+- [n/a] Visualizar arquivo — `IDD_FILEVIEW_DIALOG` (verificado: o ID só existe em `resource.h`; nenhum recurso nem código o usa)
 - [~] Localizar caracteres em intervalo — `IDD_FINDCHARACTERS`
 - [~] Localizar e substituir — `IDD_FIND_REPLACE_DLG`
 - [~] Lista de funções — `IDD_FUNCLIST_PANEL` (C/C++, Java, C#, JavaScript e Python; duplo clique vai à linha)
@@ -673,7 +673,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] Painel de projetos — `IDD_PROJECTPANEL` (três painéis de pasta; sem projetos em XML)
 - [n/a] Extensão do menu de contexto do sistema (ver seção 17) — `IDD_REGEXT` (no Linux, vale o arquivo .desktop)
 - [~] Executar — `IDD_RUN_DLG`
-- [ ] Configurações — `IDD_SETTING_DLG`
+- [n/a] Configurações — `IDD_SETTING_DLG` (verificado: o ID só existe em `resource.h`; as configurações estão em Preferências)
 - [~] Mapeador de atalhos — `IDD_SHORTCUTMAPPER_DLG` (comandos de menu; sem as abas de macro e execução)
 - [~] Edição de atalho — `IDD_SHORTCUT_DLG` (campo de tecla com aviso de conflito)
 - [~] Configurador de estilo — `IDD_STYLER_DLG`

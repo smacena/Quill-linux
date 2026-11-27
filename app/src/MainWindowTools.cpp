@@ -30,6 +30,7 @@
 #include <QTimer>
 #include <QToolBar>
 #include "Themes.h"
+#include "StyleConfigurator.h"
 #include <QDockWidget>
 #include <QFileSystemModel>
 #include <QListWidget>
@@ -1661,6 +1662,10 @@ void MainWindow::createToolsAndMacroMenus() {
     QMenu* settings = menuBar()->addMenu(tr("&Settings"));
     QAction* prefs = settings->addAction(tr("Preferences..."));
     connect(prefs, &QAction::triggered, this, [this]() { showPreferences(); });
+    QAction* styleConfig = settings->addAction(tr("Style Configurator..."));
+    connect(styleConfig, &QAction::triggered, this, [this]() {
+        StyleConfigurator::showDialog(this, currentThemePath_, [this](const std::string& path) { applyTheme(path); });
+    });
     QAction* shortcutMapper = settings->addAction(tr("Shortcut Mapper..."));
     connect(shortcutMapper, &QAction::triggered, this, [this]() { showShortcutMapper(); });
     QAction* mapperMacro = settings->addAction(tr("Shortcut Mapper (Macros)..."));
