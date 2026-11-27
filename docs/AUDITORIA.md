@@ -1,0 +1,71 @@
+# Auditoria: Quill para Linux contra o Notepad++ original
+
+Feita lendo o código e os arquivos de idioma do Notepad++ (`PowerEditor/`) e comparando com o Quill (menus
+gerados do próprio programa, preferências, código-fonte). Não é um teste de uso: onde não tenho certeza, digo.
+
+## 1. Tamanho
+
+- Notepad++ (`PowerEditor/src`): cerca de 160 mil linhas de C++.
+- Quill: cerca de 18 mil linhas no aplicativo, mais os plugins.
+- Dos 1075 itens contados como feitos, 617 são `[~]` (parciais). Várias notas dessas linhas estão velhas
+  (dizem "cores pendentes" para linguagens que agora têm tema e palavras-chave), então o 88,6% está inflado.
+  Uma conta honesta: só `[x]` dá cerca de 458 itens (38%).
+
+## 2. O que falta fazer (lacunas confirmadas)
+
+Preferências (a maior lacuna): o original tem 24 páginas com cerca de 350 controles; o Quill tem 22 páginas
+com cerca de 34 controles. Faltam, por exemplo:
+- Barra de abas (17 opções: ocultar, vertical, cores, fechar com botão do meio...)
+- Editor (24 + 14 opções: espessura do cursor, linha atual, quebra, margens...)
+- Modo escuro com cores personalizáveis (25)
+- Margens, borda e régua (22), Novo documento (15), Barra de ferramentas (20)
+- Impressão (35: cabeçalho, rodapé, margens, cores)
+- Backup (13), Autocompletar (20), Pesquisa (10), Diversos (34), Desempenho (10)
+- Associação de arquivos, tamanho de tabulação por linguagem
+
+Comportamentos:
+- Restaurar documentos não salvos ao reabrir (hot exit). Hoje só há a cópia de segurança e um comando manual.
+- Fechar automaticamente parênteses, colchetes, chaves e aspas.
+- Destacar a tag correspondente em HTML/XML.
+- Lista de funções: o original usa 48 arquivos de regras (`functionList`); o Quill usa regras próprias, mais pobres.
+- Duas vistas reais (dividir a janela, mover e clonar documentos entre vistas). O Quill tem um painel
+  acoplado com o mesmo documento.
+- Janela "Windows..." (lista e ordena as abas), Ctrl+Tab por ordem de uso, painel de caracteres ASCII.
+- Salvar e restaurar o tamanho e a posição da janela.
+- Diálogo de linguagem definida pelo usuário completo (pastas, 8 delimitadores, 8 grupos de palavras).
+- Menu Linguagem em submenus por letra; menu Codificação por conjuntos de caracteres.
+- Selecionar e localizar o próximo, comentar/descomentar linha única (alternar), selecionar entre chaves,
+  desfazer a última multisseleção, mover/clonar para outra vista ou instância, executar macro várias vezes,
+  vários macros nomeados e salvos (hoje só um macro), atalhos de macros e de comandos "Executar".
+- Cores das abas pelo menu, impressão com cabeçalho e rodapé, dicas de mouse sobre trechos, comparar
+  nomes de menu com o original (a maioria existe com texto um pouco diferente).
+- Verificação visual do conjunto: só vi a janela principal, Preferências e Localizar em captura de tela.
+
+## 3. O que está feito mas incompleto ou diferente
+
+- Plugins: são equivalentes feitos para o Quill, não os plugins originais (que são DLLs do Windows).
+  FTP só foi testado com `file://`.
+- Regex: usa o mesmo motor do Notepad++ (Boost), mas a busca em arquivos usa o QRegularExpression
+  (sintaxe quase igual, não idêntica).
+- Dobras, indentação automática e palavras-chave foram feitas no fim; falta ajuste fino por linguagem.
+- Muitas mensagens para plugins (`NPPM_`) respondem só ao básico.
+- Idiomas da interface: só inglês e português, por decisão do dono.
+
+## 4. O que é impossível ou não faz sentido no Linux
+
+- DLLs de plugins do Windows (formato e API Win32): o Quill usa `.so` próprios.
+- Mensagens de plugin com tipos do Windows: `HBITMAP`/`HMENU`/`HWND` de docking, `NPPM_ADDTOOLBARICON*`,
+  `NPPM_DARKMODESUBCLASSANDTHEME`, `NPPM_MODELESSDIALOG`, `NPPM_GETWINDOWSVERSION`.
+- Lexers externos em DLL, Internet Explorer (`View in IE`), atributo somente leitura do Windows,
+  registro do Windows, extensão do menu do Explorer, substituir o Bloco de Notas, instalador MSI/NSIS.
+- Atualizador do Notepad++ e gerenciador de plugins do Windows (`-unzipTo`, `-clean`, `-moveFolder`).
+- Página de código CP720 (o iconv do Linux não tem).
+- Barra de abas em várias linhas (o `QTabBar` do Qt não faz).
+- Os outros 93 idiomas: possíveis, mas fora do escopo por decisão sua.
+- Pacote AppImage: possível; falta rodar o script autorizado.
+
+## 5. Próximos passos sugeridos (por valor para quem usa)
+
+1. Preferências completas. 2. Restaurar não salvos ao abrir. 3. Fechar parênteses e aspas automaticamente.
+4. Lista de funções com as 48 regras do original. 5. Duas vistas reais. 6. Salvar a janela.
+7. Tag correspondente, painel de caracteres, janela Windows. 8. UDL completo. 9. Macros nomeados.
