@@ -218,6 +218,19 @@ void MainWindow::showFindDialog() {
             FindOps::unmarkAll(currentEditor(), style);
         });
     }
+    // Preferências > Pesquisa: o termo selecionado (uma linha) vai para o campo de busca.
+    if (ScintillaEditBase* e = currentEditor()) {
+        const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
+        const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
+        if (t > s && t - s < 200 && QSettings("Quill", "Quill").value("fillFindWithSelection", true).toBool()) {
+            std::vector<char> buf(static_cast<size_t>(t - s) + 1, '\0');
+            e->send(SCI_GETSELTEXT, 0, reinterpret_cast<intptr_t>(buf.data()));
+            const std::string selected(buf.data());
+            if (selected.find('\n') == std::string::npos && selected.find('\r') == std::string::npos) {
+                findDialog_->setFindText(QString::fromUtf8(selected.c_str()));
+            }
+        }
+    }
     findDialog_->show();
     findDialog_->raise();
 }

@@ -425,6 +425,10 @@ bool MainWindow::docListShown() const {
     return docList_ && !docList_->isHidden();
 }
 
+void MainWindow::openFindInFiles() {
+    findInFiles();
+}
+
 void MainWindow::setDocListVisible(bool on) {
     if (!docList_) return;
     docList_->setVisible(on);

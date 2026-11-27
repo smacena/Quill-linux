@@ -282,7 +282,7 @@ Return TRUE
 
 ### `NPPM_LAUNCHFINDINFILESDLG`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_LAUNCHFINDINFILESDLG(wchar_t * dir2Search, wchar_t * filtre)`
 
 Launch Find in Files dialog and set "Find in" directory and filters with the given arguments.
@@ -354,7 +354,7 @@ Return TRUE
 
 ### `NPPM_LOADSESSION`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_LOADSESSION(0, wchar_t* sessionFileName)`
 
 Open all files of same session in Notepad++ via a xml format session file sessionFileName.

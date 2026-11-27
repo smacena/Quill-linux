@@ -698,7 +698,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [ ] **Impressão**: `IDD_PREFERENCE_SUB_PRINT`
 - [~] **Histórico de arquivos recentes**: `IDD_PREFERENCE_SUB_RECENTFILESHISTORY`
 - [~] **Mecanismo de busca na web**: `IDD_PREFERENCE_SUB_SEARCHENGINE`
-- [ ] **Pesquisa**: `IDD_PREFERENCE_SUB_SEARCHING`
+- [~] **Pesquisa**: `IDD_PREFERENCE_SUB_SEARCHING` (preencher o campo de busca com a seleção; as demais opções pendentes)
 - [~] **Barra de abas**: `IDD_PREFERENCE_SUB_TABBAR`
 - [~] **Barra de ferramentas**: `IDD_PREFERENCE_SUB_TOOLBAR`
 - [~] **Autocompletar**: `IDD_PREFERENCE_SUB_AUTOCOMPLETION` (número mínimo de caracteres; só palavras do documento). Ativar; por palavra, por função ou ambos; aceitar com Tab ou Enter; número mínimo de caracteres; ignorar números; fechar automaticamente colchetes, chaves, parênteses, aspas e tags
@@ -1101,8 +1101,8 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_ISSTATUSBARHIDDEN`
 - [x] `NPPM_ISTABBARHIDDEN`
 - [x] `NPPM_ISTOOLBARHIDDEN`
-- [ ] `NPPM_LAUNCHFINDINFILESDLG`
-- [ ] `NPPM_LOADSESSION`
+- [x] `NPPM_LAUNCHFINDINFILESDLG` (abre Localizar em arquivos)
+- [x] `NPPM_LOADSESSION` (caminho do arquivo de sessão em UTF-8)
 - [x] `NPPM_MAKECURRENTBUFFERDIRTY`
 - [ ] `NPPM_MENUCOMMAND`
 - [ ] `NPPM_MODELESSDIALOG`
@@ -1213,7 +1213,7 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário trazer as configurações sem perder nada.
 
 - [ ] `config.xml` e `config.model.xml` (preferências)
-- [ ] `stylers.xml` e `stylers.model.xml` (estilos)
+- [~] `stylers.xml` e `stylers.model.xml` (estilos) (lê o formato dos temas; não grava)
 - [ ] `langs.xml` e `langs.model.xml` (linguagens)
 - [ ] `shortcuts.xml` e `shortcuts.model.xml` (atalhos)
 - [ ] `contextMenu.xml` e `contextMenu.model.xml` (menu de contexto)
@@ -1351,7 +1351,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 ## 18. Ferramentas
 
 - [~] MD5 de texto (`IDD_MD5FROMTEXT_DLG`) e de arquivos (`IDD_MD5FROMFILES_DLG`) (texto testado; arquivos não)
-- [ ] SHA-1, SHA-2 e SHA-512: confirmar quais comandos existem em 2.8 e se têm diálogo próprio
+- [x] SHA-1, SHA-2 e SHA-512: confirmar quais comandos existem em 2.8 e se têm diálogo próprio
 - [ ] Caixa de valor (`IDD_VALUE_DLG`)
 - [ ] Caixa de botões para escolhas (`IDD_BUTTON_DLG`)
 - [ ] Caixa de entrada de texto para inserção (`IDD_INSERT_INPUT_TEXT`)

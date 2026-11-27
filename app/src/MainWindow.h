@@ -159,6 +159,7 @@ public:
     bool macroRecording() const { return recording_; }
     bool docListShown() const;      // painel Lista de documentos visível
     void setDocListVisible(bool on);  // mostra ou esconde a lista (também usado por NPPM_SHOWDOCLIST)
+    void openFindInFiles();           // Localizar em arquivos (NPPM_LAUNCHFINDINFILESDLG)
     int docListRows() const;        // itens na Lista de documentos
     bool fileBrowserShown() const;  // painel Navegador de arquivos visível
     bool setEditorBorderEdge(bool on);

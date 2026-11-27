@@ -497,6 +497,14 @@ void MainWindow::showPreferences(const QString& page) {
     darkLayout->addStretch();
     addPage(tr("Dark Mode"), dark);
 
+    QCheckBox* fillFind = new QCheckBox(tr("Fill the Find field with the selected text (one line)"));
+    fillFind->setChecked(settings.value("fillFindWithSelection", true).toBool());
+    QWidget* searching = new QWidget;
+    QVBoxLayout* searchingLayout = new QVBoxLayout(searching);
+    searchingLayout->addWidget(fillFind);
+    searchingLayout->addStretch();
+    addPage(tr("Searching"), searching);
+
     if (!page.isEmpty()) {
         for (int i = 0; i < pages->count(); ++i) {
             if (pages->item(i)->text() == page) pages->setCurrentRow(i);
@@ -548,6 +556,7 @@ void MainWindow::showPreferences(const QString& page) {
     settings.setValue("braceHighlight", braces->isChecked());
     settings.setValue("highlightLimitMB", highlightLimit->value());
     settings.setValue("autoCompleteMin", autoMin->value());
+    settings.setValue("fillFindWithSelection", fillFind->isChecked());
     settings.setValue("darkMode", darkMode->isChecked());
     applyDarkMode(darkMode->isChecked());
     settings.setValue("toolbarVisible", toolbarOn->isChecked());

@@ -264,6 +264,11 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
             return TRUE;
         case NPPM_CREATELEXER:  // o lexer do Lexilla pelo nome (UTF-8); o plugin o aplica com SCI_SETILEXER
             return reinterpret_cast<intptr_t>(CreateLexer(reinterpret_cast<const char*>(lParam)));
+        case NPPM_LAUNCHFINDINFILESDLG:
+            w->openFindInFiles();
+            return TRUE;
+        case NPPM_LOADSESSION:  // arquivo de sessão pelo caminho (UTF-8)
+            return w->loadSessionFile(QString::fromUtf8(reinterpret_cast<const char*>(lParam))) ? TRUE : FALSE;
         case NPPM_SETLINENUMBERWIDTHMODE:
             w->setLineNumberWidthDynamic(lParam == LINENUMWIDTH_DYNAMIC);
             return TRUE;

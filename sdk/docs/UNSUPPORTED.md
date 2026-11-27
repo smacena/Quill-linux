@@ -9,9 +9,9 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 
 | Status | Quantidade |
 |---|---|
-| Suportada | 92 |
-| Planejada | 32 |
-| Depende do toolkit | 18 |
+| Suportada | 94 |
+| Planejada | 31 |
+| Depende do toolkit | 17 |
 | Somente Windows | 1 |
 | Obsoleta | 7 |
 
@@ -33,12 +33,10 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 | `NPPM_GETMENUHANDLE` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_ENCODESCI` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_DECODESCI` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_LAUNCHFINDINFILESDLG` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_DMMSHOW` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_DMMHIDE` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_DMMUPDATEDISPINFO` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_DMMREGASDCKDLG` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
-| `NPPM_LOADSESSION` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_DMMVIEWOTHERTAB` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_SETMENUITEMCHECK` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_ADDTOOLBARICON_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |

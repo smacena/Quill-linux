@@ -6,6 +6,7 @@
 #include <QAction>
 #include <QDockWidget>
 #include <QListWidget>
+#include "FindDialog.h"
 #include <QLineEdit>
 #include <QToolBar>
 #include <QCoreApplication>
@@ -1124,6 +1125,23 @@ int runSelfTest() {
               "mapa do documento mostra o documento da aba atual");
         w.triggerAction("Document Map");
         w.closeTab(w.tabCount() - 1);
+    }
+
+    // Localizar preenchido com a seleção; NPPM_LOADSESSION abre uma sessão salva.
+    {
+        ScintillaEditBase* fe = w.newDocument();
+        fe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra escolhida"));
+        fe->send(SCI_SETSEL, 0, 7);  // "palavra"
+        w.triggerAction("Find...");
+        FindDialog* fd = w.findChild<FindDialog*>();
+        check(fd && fd->findText() == QLatin1String("palavra"), "Localizar recebe o termo selecionado");
+        fd->hide();
+
+        const QString session = d + "/sessao.xml";
+        check(w.saveSessionFile(session), "salvar uma sessão para o teste");
+        const QByteArray sessionBytes = session.toUtf8();
+        check(quill_host_send_message(nullptr, NPPM_LOADSESSION, 0, reinterpret_cast<intptr_t>(sessionBytes.constData())) == TRUE,
+              "NPPM_LOADSESSION abre a sessão pelo caminho");
     }
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
