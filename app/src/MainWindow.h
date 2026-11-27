@@ -261,6 +261,9 @@ private:
 public:
     int changeCount() const;
     bool setActionShortcut(const QString& text, const QKeySequence& seq);
+    bool editContextMenuFile();                           // abre o contextMenu.xml do usuário (cria o modelo se faltar)
+    // Confere um shortcuts.xml: devolve quantos atalhos tem, ou -1 com a mensagem (linha e motivo) em `error`.
+    static int validateShortcutsFile(const QString& path, QString& error);
     int importShortcutsFile(const QString& path);          // shortcuts.xml do Notepad++ (InternalCommands); devolve quantos atalhos mudou, -1 em erro
     bool exportShortcutsFile(const QString& path);        // grava os atalhos dos comandos conhecidos no formato do shortcuts.xml
     void clearChanges();

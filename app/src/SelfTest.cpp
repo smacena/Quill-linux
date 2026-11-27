@@ -1288,6 +1288,27 @@ int runSelfTest() {
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
         }
+        {   // Validar shortcuts.xml, Editar menu de contexto e mensagens da lista de documentos
+            QString err;
+            writeBytes(d + "/sc_ok.xml", "<NotepadPlus><InternalCommands><Shortcut id=\"41001\" Ctrl=\"yes\" Alt=\"no\" Shift=\"no\" Key=\"78\"/></InternalCommands></NotepadPlus>");
+            check(MainWindow::validateShortcutsFile(d + "/sc_ok.xml", err) == 1, "validar shortcuts.xml: arquivo certo");
+            writeBytes(d + "/sc_bad.xml", "<NotepadPlus><InternalCommands><Shortcut id=\"x\" Key=\"78\"/></InternalCommands></NotepadPlus>");
+            check(MainWindow::validateShortcutsFile(d + "/sc_bad.xml", err) == -1 && err.contains("Line 1"), "validar shortcuts.xml: id que não é número");
+            writeBytes(d + "/sc_broken.xml", "<NotepadPlus><oops></NotepadPlus>");
+            check(MainWindow::validateShortcutsFile(d + "/sc_broken.xml", err) == -1, "validar shortcuts.xml: XML malformado");
+            const QByteArray oldHome = qgetenv("HOME");
+            qputenv("HOME", dir.path().toUtf8());
+            const int before = pw.tabCount();
+            check(pw.editContextMenuFile() && QFile::exists(dir.path() + "/.config/quill/contextMenu.xml") && pw.tabCount() >= before,
+                  "editar o menu de contexto: cria o modelo e abre no editor");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+            QFile::remove(dir.path() + "/.config/quill/contextMenu.xml");  // os outros testes partem do menu padrão
+            qputenv("HOME", oldHome);
+            check(quill_host_send_message(nullptr, NPPM_DOCLISTDISABLEEXTCOLUMN, 0, 0) == TRUE &&
+                      quill_host_send_message(nullptr, NPPM_DOCLISTDISABLEPATHCOLUMN, 0, 0) == TRUE,
+                  "NPPM_DOCLISTDISABLE*COLUMN aceita (a lista não tem colunas)");
+        }
         {   // shortcuts.xml: importa e exporta os atalhos dos comandos conhecidos
             writeBytes(d + "/shortcuts.xml",
                        "<NotepadPlus><InternalCommands><Shortcut id=\"41001\" Ctrl=\"yes\" Alt=\"yes\" Shift=\"no\" Key=\"78\" />"

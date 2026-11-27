@@ -1090,7 +1090,7 @@ Return: current edit view of Notepad++. Only 2 possible values: 0 = Main, 1 = Se
 
 ### `NPPM_DOCLISTDISABLEEXTCOLUMN`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_DOCLISTDISABLEEXTCOLUMN(0, BOOL disableOrNot)`
 
 Disable or enable extension column of Document List
@@ -1104,7 +1104,7 @@ Return TRUE
 
 ### `NPPM_DOCLISTDISABLEPATHCOLUMN`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_DOCLISTDISABLEPATHCOLUMN(0, BOOL disableOrNot)`
 
 Disable or enable path column of Document List

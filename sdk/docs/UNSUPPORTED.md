@@ -9,8 +9,8 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 
 | Status | Quantidade |
 |---|---|
-| Suportada | 122 |
-| Planejada | 11 |
+| Suportada | 124 |
+| Planejada | 9 |
 | Depende do toolkit | 12 |
 | Somente Windows | 1 |
 | Obsoleta | 4 |
@@ -32,8 +32,6 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 | `NPPM_DMMGETPLUGINHWNDBYNAME` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
 | `NPPM_ALLOCATESUPPORTED_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
-| `NPPM_DOCLISTDISABLEEXTCOLUMN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_DOCLISTDISABLEPATHCOLUMN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_ADDTOOLBARICON_FORDARKMODE` | Depende do toolkit | Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente. |
 | `NPPM_GETEXTERNALLEXERAUTOINDENTMODE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_SETEXTERNALLEXERAUTOINDENTMODE` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |

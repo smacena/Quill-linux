@@ -1552,6 +1552,78 @@ int vkFromQtKey(int key) {
 
 }  // namespace
 
+int MainWindow::validateShortcutsFile(const QString& path, QString& error) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        error = tr("The file could not be opened.");
+        return -1;
+    }
+    QXmlStreamReader xml(&file);
+    int count = 0;
+    bool sawRoot = false;
+    while (!xml.atEnd()) {
+        xml.readNext();
+        if (!xml.isStartElement()) continue;
+        if (!sawRoot) {
+            sawRoot = true;
+            if (xml.name() != QLatin1String("NotepadPlus")) {
+                error = tr("Line %1: the root element must be NotepadPlus.").arg(xml.lineNumber());
+                return -1;
+            }
+        } else if (xml.name() == QLatin1String("Shortcut") || xml.name() == QLatin1String("Macro") || xml.name() == QLatin1String("Command")) {
+            const QXmlStreamAttributes a = xml.attributes();
+            bool ok = true;
+            if (xml.name() == QLatin1String("Shortcut")) {
+                a.value(QLatin1String("id")).toInt(&ok);
+                if (!ok) {
+                    error = tr("Line %1: a Shortcut needs a numeric id.").arg(xml.lineNumber());
+                    return -1;
+                }
+            }
+            a.value(QLatin1String("Key")).toInt(&ok);
+            if (!ok) {
+                error = tr("Line %1: the Key must be a number (virtual key code).").arg(xml.lineNumber());
+                return -1;
+            }
+            ++count;
+        }
+    }
+    if (xml.hasError()) {
+        error = tr("Line %1: %2").arg(xml.lineNumber()).arg(xml.errorString());
+        return -1;
+    }
+    if (!sawRoot) {
+        error = tr("The file is empty.");
+        return -1;
+    }
+    return count;
+}
+
+bool MainWindow::editContextMenuFile() {
+    const QString path = QDir::homePath() + QStringLiteral("/.config/quill/contextMenu.xml");
+    if (!QFileInfo::exists(path)) {
+        QDir().mkpath(QFileInfo(path).absolutePath());
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) return false;
+        file.write(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n"
+            "<!-- Menu de contexto do editor. Cada Item aponta um comando pelo nome do menu e do item (como aparecem em inglês),\n"
+            "     ou de um plugin (PluginEntryName e PluginCommandItemName). id=\"0\" é um separador; FolderName agrupa num submenu. -->\n"
+            "<NotepadPlus>\n"
+            "    <ScintillaContextMenu>\n"
+            "        <Item MenuEntryName=\"Edit\" MenuItemName=\"Cut\"/>\n"
+            "        <Item MenuEntryName=\"Edit\" MenuItemName=\"Copy\"/>\n"
+            "        <Item MenuEntryName=\"Edit\" MenuItemName=\"Paste\"/>\n"
+            "        <Item id=\"0\"/>\n"
+            "        <Item MenuEntryName=\"Edit\" MenuItemName=\"Select All\"/>\n"
+            "        <Item id=\"0\"/>\n"
+            "        <Item MenuEntryName=\"Search\" MenuItemName=\"Find...\"/>\n"
+            "    </ScintillaContextMenu>\n"
+            "</NotepadPlus>\n");
+    }
+    return openFile(path);
+}
+
 int MainWindow::importShortcutsFile(const QString& path) {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) return -1;
@@ -1904,6 +1976,17 @@ void MainWindow::createToolsAndMacroMenus() {
         const QString file = QFileDialog::getSaveFileName(this, tr("Export Shortcuts"), QDir::homePath() + QStringLiteral("/shortcuts.xml"), tr("XML (*.xml)"));
         if (!file.isEmpty()) exportShortcutsFile(file);
     });
+    QAction* validateShortcuts = settings->addAction(tr("Validate shortcuts.xml..."));
+    connect(validateShortcuts, &QAction::triggered, this, [this]() {
+        const QString file = QFileDialog::getOpenFileName(this, tr("Validate shortcuts.xml"), QDir::homePath(), tr("XML (*.xml)"));
+        if (file.isEmpty()) return;
+        QString error;
+        const int count = validateShortcutsFile(file, error);
+        if (count < 0) QMessageBox::warning(this, tr("Validate shortcuts.xml"), error);
+        else QMessageBox::information(this, tr("Validate shortcuts.xml"), tr("The file is valid: %1 shortcut(s).").arg(count));
+    });
+    QAction* editContext = settings->addAction(tr("Edit Popup ContextMenu"));
+    connect(editContext, &QAction::triggered, this, [this]() { editContextMenuFile(); });
     QAction* importNpp = settings->addAction(tr("Import Notepad++ Settings..."));
     connect(importNpp, &QAction::triggered, this, [this]() {
         const QString file = QFileDialog::getOpenFileName(this, tr("Import Notepad++ Settings"), QDir::homePath(),

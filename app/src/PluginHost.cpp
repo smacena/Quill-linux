@@ -386,6 +386,9 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message,
             w->setDocumentEncoding(message == NPPM_ENCODESCI ? "UTF-8" : "WINDOWS-1252", false);  // como o menu Formatar
             return message == NPPM_ENCODESCI ? 4 : before;
         }
+        case NPPM_DOCLISTDISABLEEXTCOLUMN:   // a lista de documentos do Quill não tem essas colunas: já estão desligadas
+        case NPPM_DOCLISTDISABLEPATHCOLUMN:
+            return TRUE;
         case NPPM_ADDSCNMODIFIEDFLAGS:
             w->addScnModifiedFlags(static_cast<unsigned long>(lParam));
             return TRUE;

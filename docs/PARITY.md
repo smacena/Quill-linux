@@ -534,7 +534,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ### 2.7 Configurações (11)
 
-- [n/a] `IDM_SETTING_EDITCONTEXTMENU` (o menu de contexto do Quill é fixo)
+- [x] `IDM_SETTING_EDITCONTEXTMENU` (Configurações > Editar o menu de contexto: abre `~/.config/quill/contextMenu.xml`, criando o modelo se faltar)
 - [~] `IDM_SETTING_IMPORTPLUGIN` [A]
 - [x] `IDM_SETTING_IMPORTSTYLETHEMES`
 - [~] `IDM_SETTING_OPENPLUGINSDIR` [A] (abre a pasta de plugins no gerenciador de arquivos)
@@ -571,7 +571,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ### 2.10 Executar (1)
 
-- [n/a] `IDM_EXECUTE_VALIDATE_SHORTCUTSXML` (o Quill não usa shortcuts.xml)
+- [x] `IDM_EXECUTE_VALIDATE_SHORTCUTSXML` (Configurações > Validar shortcuts.xml: confere o XML, o id e a tecla, com a linha do erro)
 
 ### 2.11 Janela (2)
 
@@ -1032,8 +1032,8 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [n/a] `NPPM_DMMSHOW` (docking por HWND do Windows)
 - [n/a] `NPPM_DMMUPDATEDISPINFO` (docking por HWND do Windows)
 - [n/a] `NPPM_DMMVIEWOTHERTAB` (docking por HWND do Windows)
-- [n/a] `NPPM_DOCLISTDISABLEEXTCOLUMN` (a lista de documentos do Quill não tem colunas)
-- [n/a] `NPPM_DOCLISTDISABLEPATHCOLUMN` (a lista de documentos do Quill não tem colunas)
+- [~] `NPPM_DOCLISTDISABLEEXTCOLUMN` (aceita e devolve TRUE: a lista de documentos não tem a coluna)
+- [~] `NPPM_DOCLISTDISABLEPATHCOLUMN` (aceita e devolve TRUE: a lista de documentos não tem a coluna)
 - [x] `NPPM_DOOPEN`
 - [x] `NPPM_ENCODESCI`
 - [x] `NPPM_GETAPPDATAPLUGINSALLOWED`
@@ -1297,7 +1297,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [n/a] `occitan` (fora de escopo: só inglês e português, decisão do dono)
 - [n/a] `piglatin` (fora de escopo: só inglês e português, decisão do dono)
 - [n/a] `polish` (fora de escopo: só inglês e português, decisão do dono)
-- [n/a] `portuguese` (fora de escopo: só inglês e português, decisão do dono)
+- [~] `portuguese` (o sistema em português de Portugal recebe a mesma tradução do português do Brasil; sem variante própria)
 - [n/a] `punjabi` (fora de escopo: só inglês e português, decisão do dono)
 - [n/a] `romanian` (fora de escopo: só inglês e português, decisão do dono)
 - [n/a] `russian` (fora de escopo: só inglês e português, decisão do dono)
