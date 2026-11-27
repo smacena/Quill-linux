@@ -159,6 +159,7 @@ bool MainWindow::tabBarExpanding() const {
 
 // Fixar aba: a aba fixada não fecha com "Fechar todas, exceto fixadas".
 void MainWindow::togglePinAt(int index) {
+    if (!Prefs::flag("pinTabs")) return;  // Preferências: recurso de fixar abas desligado
     ScintillaEditBase* e = editorAt(index);
     if (!e) return;
     if (!pinned_.erase(e)) pinned_.insert(e);
@@ -1585,7 +1586,8 @@ void MainWindow::createExtraMenus() {
             }
         });
         add(tr("Save Session As..."), [this]() {
-            const QString path = QFileDialog::getSaveFileName(this, tr("Save Session As"));
+            QString path = QFileDialog::getSaveFileName(this, tr("Save Session As"), QString(), tr("Session (*.%1)").arg(QSettings("Quill", "Quill").value("sessionExt", "xml").toString()));
+            if (!path.isEmpty() && QFileInfo(path).suffix().isEmpty()) path += "." + QSettings("Quill", "Quill").value("sessionExt", "xml").toString();
             if (!path.isEmpty()) saveSessionFile(path);
         });
         add(tr("Load Session..."), [this]() {

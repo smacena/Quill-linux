@@ -967,6 +967,9 @@ int runSelfTest() {
         check(Hashes::hmac(QCryptographicHash::Sha256, "key", "The quick brown fox jumps over the lazy dog") ==
                   "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8", "HMAC-SHA256 conhecido");
     }
+    check(quill_host_send_message(nullptr, NPPM_ALLOCATESUPPORTED_DEPRECATED, 0, 0) == TRUE &&
+              quill_host_send_message(nullptr, NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED, 0, 0) == TRUE,
+          "mensagens obsoletas ALLOCATESUPPORTED e DESTROYSCINTILLAHANDLE respondem");
     // Menu Executar: variáveis e comandos salvos.
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra outra"));
     m->send(SCI_GOTOPOS, 2, 0);

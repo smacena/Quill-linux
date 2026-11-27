@@ -598,7 +598,7 @@ bool isWordByte(char c) {
 
 }  // namespace
 
-void highlightSelection(ScintillaEditBase* e) {
+void highlightSelection(ScintillaEditBase* e, bool matchCase, bool wholeWord) {
     e->send(SCI_SETINDICATORCURRENT, kSelectionIndicator, 0);
     e->send(SCI_INDICATORCLEARRANGE, 0, e->send(SCI_GETLENGTH, 0, 0));
     const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
@@ -609,7 +609,7 @@ void highlightSelection(ScintillaEditBase* e) {
     e->send(SCI_INDICSETSTYLE, kSelectionIndicator, INDIC_ROUNDBOX);
     e->send(SCI_INDICSETFORE, kSelectionIndicator, 0x808080);
     e->send(SCI_SETINDICATORVALUE, 1, 0);
-    for (const auto& h : occurrences(e, needle, true, false)) {
+    for (const auto& h : occurrences(e, needle, matchCase, wholeWord)) {
         e->send(SCI_INDICATORFILLRANGE, static_cast<uintptr_t>(h.first), h.second - h.first);
     }
 }

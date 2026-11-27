@@ -137,7 +137,30 @@ const std::vector<Opt>& options() {
         {"Print", "printFooterRight", "Footer Right part", 's', QString("Page $(CURRENT_PRINTING_PAGE)")},
         {"Print", "printFooterBold", "Footer Bold", 'b', false},
         {"Print", "printFooterItalic", "Footer Italic", 'b', false},
+        // ---- Editing (aparência e seleção)
+        {"Editing", "selForeEnable", "Apply custom color to selected text foreground", 'b', false},
+        {"Editing", "selForeColor", "Selected text foreground color (#RRGGBB):", 's', QStringLiteral("#FFFFFF")},
+        {"Editing", "ctrlCharMode", "Control characters (C0) shown as", 'c', 0, 0, 0, {"Abbreviation", "Codepoint"}},
+        {"Editing", "ctrlCharPlain", "Show control characters as plain text (no box)", 'b', false},
+        {"Editing", "ctrlCharCustomColor", "Custom color for control characters (#RRGGBB, empty: default):", 's', QString()},
+        // ---- Margin, Border and Edge
+        {"Margin, Border and Edge", "edgeMode", "Vertical edge", 'c', 0, 0, 0, {"No edge", "Line", "Background"}},
+        {"Margin, Border and Edge", "edgeColumn", "Vertical edge column:", 'i', 80, 1, 400},
+        // ---- Searching (janela Localizar)
+        {"Searching", "findKeepOpen", "Find dialog remains open after search that outputs to results window", 'b', true},
+        {"Searching", "findInSelAutoMin", "Minimum size for auto-checking \"In selection\" (0: never):", 'i', 1024, 0, 100000},
+        {"Searching", "resultsOnePerLine", "Search results window: show only one entry per found line", 'b', false},
+        {"Searching", "resultsMaxEntries", "Max. number of entries in the results (0: no limit):", 'i', 0, 0, 1000000},
+        // ---- Miscellaneous
+        {"Miscellaneous", "scrollAfterUpdate", "Scroll to the last line after the file is updated", 'b', false},
+        {"Miscellaneous", "dateTimeReverse", "Reverse default date time order (short and long formats)", 'b', false},
+        {"Miscellaneous", "pinTabs", "Enable pin tab feature", 'b', true},
+        {"Miscellaneous", "folderNoSymlinks", "Do not follow symlinks in Folder as Workspace panel", 'b', false},
+        {"Miscellaneous", "languageMenuCompact", "Make language menu compact (submenus by letter)", 'b', true},
+        {"Miscellaneous", "sessionExt", "Session file ext.:", 's', QStringLiteral("xml")},
+        {"Miscellaneous", "workspaceExt", "Workspace file ext.:", 's', QStringLiteral("xml")},
         // ---- Highlighting
+        {"Highlighting", "smartUseFindSettings", "Smart Highlighting: use the Find dialog settings (match case, whole word)", 'b', false},
         {"Highlighting", "smartMatchCase", "Smart Highlighting: Match case", 'b', false},
         {"Highlighting", "smartWholeWord", "Smart Highlighting: Match whole word only", 'b', true},
         {"Highlighting", "tagHighlight", "Highlight Matching Tags Enable", 'b', true},
@@ -221,6 +244,27 @@ QString MainWindow::startDirectory() {
 void MainWindow::applyEditorPreferences(ScintillaEditBase* e) {
     using namespace Prefs;
     e->send(SCI_SETCARETWIDTH, static_cast<uintptr_t>(number("caretWidth")), 0);
+    {   // Cor do texto selecionado, aparência dos caracteres de controle e linha vertical.
+        const QColor sel(value("selForeColor").toString());
+        if (flag("selForeEnable") && sel.isValid()) e->send(SCI_SETSELFORE, 1, sel.red() | (sel.green() << 8) | (sel.blue() << 16));
+        else if (!flag("selForeEnable")) e->send(SCI_SETSELFORE, 0, 0);
+        const bool codepoint = number("ctrlCharMode") == 1;
+        const QColor custom(value("ctrlCharCustomColor").toString());
+        static const char* const abbreviations[32] = {"NUL","SOH","STX","ETX","EOT","ENQ","ACK","BEL","BS","HT","LF","VT","FF","CR","SO","SI",
+                                                      "DLE","DC1","DC2","DC3","DC4","NAK","SYN","ETB","CAN","EM","SUB","ESC","FS","GS","RS","US"};
+        for (int c = 0; c < 32; ++c) {
+            if (c == 9 || c == 10 || c == 13) continue;  // tabulação e fim de linha têm tratamento próprio
+            const char key[2] = {static_cast<char>(c ? c : 0x01), 0};
+            if (c == 0) continue;  // NUL não cabe em texto C
+            const QByteArray name = codepoint ? QByteArray("U+00") + QByteArray::number(c, 16).rightJustified(2, '0').toUpper() : QByteArray(abbreviations[c]);
+            e->send(SCI_SETREPRESENTATION, reinterpret_cast<uintptr_t>(key), reinterpret_cast<intptr_t>(name.constData()));
+            e->send(SCI_SETREPRESENTATIONAPPEARANCE, reinterpret_cast<uintptr_t>(key), flag("ctrlCharPlain") ? SC_REPRESENTATION_PLAIN : SC_REPRESENTATION_BLOB);
+            if (custom.isValid()) e->send(SCI_SETREPRESENTATIONCOLOUR, reinterpret_cast<uintptr_t>(key), custom.red() | (custom.green() << 8) | (custom.blue() << 16));
+        }
+        const int edge = number("edgeMode");
+        e->send(SCI_SETEDGEMODE, edge == 0 ? EDGE_NONE : edge == 1 ? EDGE_LINE : EDGE_BACKGROUND, 0);
+        e->send(SCI_SETEDGECOLUMN, static_cast<uintptr_t>(number("edgeColumn")), 0);
+    }
     e->send(SCI_SETCARETPERIOD, static_cast<uintptr_t>(number("caretBlink")), 0);
     e->send(SCI_SETFONTLOCALE, 0, 0);
     e->send(SCI_SETFONTQUALITY, flag("smoothFont") ? SC_EFF_QUALITY_LCD_OPTIMIZED : SC_EFF_QUALITY_NON_ANTIALIASED, 0);

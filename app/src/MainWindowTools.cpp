@@ -399,7 +399,7 @@ void MainWindow::onFileChanged(const QString& path) {
                 }
             }
             reloadEditor(editor);
-            if (monitoring_) editor->send(SCI_GOTOPOS, static_cast<uintptr_t>(editor->send(SCI_GETLENGTH, 0, 0)), 0);
+            if (monitoring_ || Prefs::flag("scrollAfterUpdate")) editor->send(SCI_GOTOPOS, static_cast<uintptr_t>(editor->send(SCI_GETLENGTH, 0, 0)), 0);
             if (QFileInfo::exists(path)) watcher_->addPath(path);
             break;
         }
@@ -614,6 +614,7 @@ void MainWindow::createDockPanels() {
     fileBrowser_ = new QDockWidget(tr("File Browser"), this);
     fileBrowser_->setObjectName(QStringLiteral("fileBrowser"));
     fileModel_ = new QFileSystemModel(fileBrowser_);
+    if (Prefs::flag("folderNoSymlinks")) fileModel_->setFilter(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::NoSymLinks);
     fileModel_->setRootPath(QDir::rootPath());
     fileTree_ = new QTreeView(fileBrowser_);
     fileTree_->setModel(fileModel_);
@@ -767,11 +768,15 @@ void MainWindow::createToolBar() {
     // toolbarButtonsConf.xml (~/.config/quill): esconde botões pelo índice do Notepad++ (hide="yes") ou todos (hideAll="yes").
     QSet<int> hidden;
     bool hideAll = false;
+    QString iconFolder;
+    bool haveIconSet = false;
+    pluginButtonCount_ = 0;
     {
         QFile file(QDir::homePath() + QStringLiteral("/.config/quill/toolbarButtonsConf.xml"));
         if (file.open(QIODevice::ReadOnly)) {
             QXmlStreamReader xml(&file);
             bool inStandard = false;
+            bool inPlugin = false;
             while (!xml.atEnd()) {
                 xml.readNext();
                 if (xml.isStartElement() && xml.name() == QLatin1String("Standard")) {
@@ -782,10 +787,35 @@ void MainWindow::createToolBar() {
                 } else if (inStandard && xml.isStartElement() && xml.name() == QLatin1String("Button") &&
                            xml.attributes().value(QLatin1String("hide")) == QLatin1String("yes")) {
                     hidden.insert(xml.attributes().value(QLatin1String("index")).toInt());
+                } else if (xml.isStartElement() && xml.name() == QLatin1String("Plugin")) {  // botões de plugins, pela ordem
+                    pluginHideAll_ = xml.attributes().value(QLatin1String("hideAll")) == QLatin1String("yes");
+                    pluginButtonHidden_.clear();
+                    inPlugin = true;
+                } else if (xml.isEndElement() && xml.name() == QLatin1String("Plugin")) {
+                    inPlugin = false;
+                } else if (inPlugin && xml.isStartElement() && xml.name() == QLatin1String("Button")) {
+                    pluginButtonHidden_.append(xml.attributes().value(QLatin1String("hide")) == QLatin1String("yes"));
+                } else if (xml.isStartElement() && xml.name() == QLatin1String("ToolBarIcons")) {  // conjunto de ícones próprio
+                    iconFolder = xml.attributes().value(QLatin1String("icoFolderName")).toString();
+                    haveIconSet = true;
                 }
             }
         }
     }
+    // Nomes dos arquivos de ícone do Notepad++, por índice do botão (toolbarIcons/<pasta>/<nome>.ico|.png|.svg).
+    static const char* const kIconFiles[] = {"new", "open", "save", "save-all", "close", "close-all", "print", nullptr, "cut", "copy", "paste", nullptr,
+                                             "undo", "redo", nullptr, "find", "replace", nullptr, "zoom-in", "zoom-out", nullptr, "sync-vertical",
+                                             "sync-horizontal", nullptr, "word-wrap", "all-chars", "indent-guide", nullptr, "udl-dlg", "doc-map",
+                                             "doc-list", "function-list", "folder-as-workspace", nullptr, "monitoring", nullptr, "record", "stop-record",
+                                             "playback", "playback-multiple", "save-macro"};
+    auto customIcon = [&](int index) {
+        if (!haveIconSet || index < 0 || index >= static_cast<int>(sizeof kIconFiles / sizeof *kIconFiles) || !kIconFiles[index]) return QIcon();
+        const QString base = QDir::homePath() + QStringLiteral("/.config/quill/toolbarIcons/") + (iconFolder.isEmpty() ? QStringLiteral("default") : iconFolder) + "/" + kIconFiles[index];
+        for (const char* ext : {".png", ".svg", ".ico"}) {
+            if (QFileInfo::exists(base + ext)) return QIcon(base + ext);
+        }
+        return QIcon();
+    };
     bar->setToolButtonStyle(Qt::ToolButtonIconOnly);
     if (!hideAll) {
         bool lastWasSeparator = true;
@@ -799,8 +829,9 @@ void MainWindow::createToolBar() {
             const QString wanted = tr(button.text);  // o texto no idioma atual, como o menu o mostra
             for (QAction* a : findChildren<QAction*>()) {
                 if (commandKey(a) != wanted || a->menu() != nullptr) continue;
+                const QIcon custom = customIcon(button.index);
                 const QIcon themed = QIcon::fromTheme(button.icon);
-                a->setIcon(themed.isNull() ? style()->standardIcon(button.fallback) : themed);
+                a->setIcon(!custom.isNull() ? custom : themed.isNull() ? style()->standardIcon(button.fallback) : themed);
                 a->setToolTip(QString(a->text()).remove('&'));
                 bar->addAction(a);
                 lastWasSeparator = false;
@@ -2075,7 +2106,17 @@ void MainWindow::dragEnterEvent(QDragEnterEvent* event) {
 
 void MainWindow::dropEvent(QDropEvent* event) {
     for (const QUrl& url : event->mimeData()->urls()) {
-        if (url.isLocalFile()) openFile(url.toLocalFile());
+        if (!url.isLocalFile()) continue;
+        const QString local = url.toLocalFile();
+        if (QFileInfo(local).isDir()) {
+            if (Prefs::flag("dropFolderOpensFiles")) {  // abre todos os arquivos da pasta
+                for (const QFileInfo& f : QDir(local).entryInfoList(QDir::Files, QDir::Name)) openFile(f.absoluteFilePath());
+            } else {
+                openFolderAsWorkspace(local);
+            }
+            continue;
+        }
+        openFile(local);
     }
     event->acceptProposedAction();
 }
@@ -2447,6 +2488,8 @@ bool MainWindow::addPluginToolbarIcon(int cmdId, const QString& imagePath, const
     if (icon.isNull()) return false;
     action->setIcon(icon);
     action->setToolTip(QString(action->text()).remove('&'));
+    const int order = pluginButtonCount_++;  // posição entre os botões de plugins, para o hide do toolbarButtonsConf.xml
+    if (pluginHideAll_ || (order < pluginButtonHidden_.size() && pluginButtonHidden_[order])) return true;
     toolBar_->addAction(action);
     return true;
 }

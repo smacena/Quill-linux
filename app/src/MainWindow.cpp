@@ -678,7 +678,10 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         QSettings prefs("Quill", "Quill");  // Preferências: Realce
         syncScrollTo(editor);
         const bool large = isLargeDocument(editor);
-        if ((!large || Prefs::flag("largeAllowSmart")) && prefs.value("smartHighlight", true).toBool()) FindOps::highlightSelection(editor);
+        if ((!large || Prefs::flag("largeAllowSmart")) && prefs.value("smartHighlight", true).toBool()) {
+            const bool useFind = Prefs::flag("smartUseFindSettings") && findDialog_;
+            FindOps::highlightSelection(editor, useFind ? findDialog_->matchCase() : Prefs::flag("smartMatchCase"), useFind ? findDialog_->wholeWord() : Prefs::flag("smartWholeWord"));
+        }
         if ((!large || Prefs::flag("largeAllowBrace")) && prefs.value("braceHighlight", true).toBool()) FindOps::highlightBraces(editor);
         if (Prefs::flag("urlClickable") && !large) {
             std::vector<std::string> schemes = {"https?://", "ftp://", "file://", "mailto:"};
@@ -1626,6 +1629,10 @@ void MainWindow::createLanguageMenu() {
         const std::string label = def.label;
         QObject::connect(a, &QAction::triggered, lang, [this, lexer, label]() { setLanguage(lexer, label); });
         if (text == QLatin1String("Normal text")) {
+            lang->addAction(a);
+            return;
+        }
+        if (!Prefs::flag("languageMenuCompact")) {  // menu comprido: todas as linguagens soltas
             lang->addAction(a);
             return;
         }

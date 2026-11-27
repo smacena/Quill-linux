@@ -217,6 +217,7 @@ void MainWindow::showFindDialog(int tab) {
                 FindOptions o = currentFindOptions();
                 findAllIn({e}, o);
                 findDialog_->setStatus(tr("Find All: %1 match(es) in the current document").arg(FindOps::countMatches(e, o)));
+            if (!Prefs::flag("findKeepOpen")) findDialog_->hide();
             }
         });
         connect(findDialog_, &FindDialog::findAllOpenedRequested, this, [this]() {
@@ -229,6 +230,7 @@ void MainWindow::showFindDialog(int tab) {
             o.rangeStart = o.rangeEnd = -1;
             findAllIn(all, o);
             findDialog_->setStatus(tr("Find All: search finished in %1 opened documents").arg(all.size()));
+            if (!Prefs::flag("findKeepOpen")) findDialog_->hide();
         });
         connect(findDialog_, &FindDialog::markAllRequested, this, [this]() {
             ScintillaEditBase* e = currentEditor();
@@ -278,8 +280,11 @@ void MainWindow::showFindDialog(int tab) {
                 findDialog_->setFindText(QString::fromUtf8(selected.c_str()));
             }
         }
+        const int autoMin = Prefs::number("findInSelAutoMin");  // seleção grande de várias linhas: marca "Na seleção"
+        const bool multiLine = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(t2), 0) != e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(s2), 0);
+        findDialog_->setInSelection(autoMin > 0 && multiLine && t2 - s2 >= autoMin && (tab == FindDialog::FindTab || tab == FindDialog::ReplaceTab || tab == FindDialog::MarkTab));
         const Document* d = documentFor(e);
-        if (tab == FindDialog::FindInFilesTab && d && !d->path.empty() && (findDialog_->followCurrentDocument() || findDialog_->directory().isEmpty())) {
+        if (tab == FindDialog::FindInFilesTab && d && !d->path.empty() && Prefs::flag("findInFilesFillDir") && (findDialog_->followCurrentDocument() || findDialog_->directory().isEmpty())) {
             findDialog_->setDirectory(QFileInfo(QString::fromStdString(d->path)).absolutePath());
         }
     }

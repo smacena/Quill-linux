@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "EditOps.h"
+#include <QSettings>
 
 #include <QCollator>
 #include <QDateTime>
@@ -268,6 +269,9 @@ std::string currentDateTime(bool longFormat) {
     const QLocale locale;
     const QDateTime now = QDateTime::currentDateTime();
     const auto format = longFormat ? QLocale::LongFormat : QLocale::ShortFormat;
+    if (QSettings("Quill", "Quill").value("dateTimeReverse", false).toBool()) {  // hora antes da data
+        return (locale.toString(now.time(), format) + QStringLiteral(" ") + locale.toString(now.date(), format)).toStdString();
+    }
     return locale.toString(now, format).toStdString();
 }
 

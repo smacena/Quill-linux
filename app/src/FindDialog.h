@@ -50,6 +50,7 @@ public:
     void setDirectory(const QString& directory);
     void setProjectsAvailable(const QList<bool>& available);
     void setStatus(const QString& text);
+    void setInSelection(bool on);
     void setBusy(bool busy);  // Localizar em arquivos em andamento
     void rememberSearch();    // guarda o termo no histórico
 

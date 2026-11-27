@@ -440,6 +440,10 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message,
             return WV_UNKNOWN;  // não é Windows
         case NPPM_MODELESSDIALOG:
             return TRUE;  // o Qt já cuida do teclado dos diálogos
+        case NPPM_ALLOCATESUPPORTED_DEPRECATED:
+            return TRUE;  // NPPM_ALLOCATECMDID existe
+        case NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED:
+            return TRUE;  // como no Notepad++ atual: não faz nada; o plugin destrói o próprio widget
         case NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED:
             return reinterpret_cast<LRESULT>(&noThemeTexture);  // função que não faz nada: o Qt não precisa dela
         case NPPM_GETEXTERNALLEXERAUTOINDENTMODE: {  // wParam: nome da linguagem; lParam: int* com 0 padrão, 1 estilo C, 2 do plugin

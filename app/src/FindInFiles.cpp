@@ -251,7 +251,16 @@ void ResultsPanel::appendHighlighted(const QString& prefix, const QString& lineT
 void ResultsPanel::addFile(const FileHits& fh) {
     append(QString("%1 (%2)\n").arg(fh.path).arg(tr("%n hit(s)", nullptr, fh.hits.size())), kFileHeader);
     lines_.push_back({fh.path, 0, 0, 0, false});
+    static int shownThisRun = 0;
+    if (lines_.size() <= 1) shownThisRun = 0;
+    const int maxEntries = QSettings("Quill", "Quill").value("resultsMaxEntries", 0).toInt();
+    const bool onePerLine = QSettings("Quill", "Quill").value("resultsOnePerLine", false).toBool();
+    int lastLine = -1;
     for (const Hit& h : fh.hits) {
+        if (maxEntries > 0 && shownThisRun >= maxEntries) break;
+        if (onePerLine && h.line != 0 && h.line == lastLine) continue;
+        lastLine = h.line;
+        ++shownThisRun;
         if (h.line == 0) {  // resultado de substituição: só o texto
             append("    " + h.text + "\n", kDefault);
             lines_.push_back({fh.path, 0, 0, 0, false});

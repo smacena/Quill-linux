@@ -8,6 +8,7 @@
 #include <QComboBox>
 #include <QDir>
 #include <QEvent>
+#include <QFontDatabase>
 #include <QFileDialog>
 #include <QGridLayout>
 #include <QGroupBox>
@@ -216,6 +217,10 @@ FindDialog::FindDialog(QWidget* parent) : QDialog(parent) {
         }
     });
 
+    if (QSettings("Quill", "Quill").value("findMonospace", false).toBool()) {  // fonte de largura fixa nos campos
+        QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+        for (QComboBox* c : {find_, replace_, filters_, directory_}) c->setFont(mono);
+    }
     loadHistory();
     resize(640, 360);
     applyTab();
@@ -345,6 +350,7 @@ void FindDialog::setProjectsAvailable(const QList<bool>& available) {
     for (int i = 0; i < 3 && i < available.size(); ++i) projects_[i]->setEnabled(available[i]);
 }
 void FindDialog::setStatus(const QString& text) { status_->setText(text); }
+void FindDialog::setInSelection(bool on) { inSelection_->setChecked(on); }
 void FindDialog::setBusy(bool busy) {
     findAllFiles_->setEnabled(!busy);
     replaceInFiles_->setEnabled(!busy);
