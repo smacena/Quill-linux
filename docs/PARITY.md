@@ -563,11 +563,11 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ### 2.9 Macro (5)
 
-- [~] `IDM_MACRO_PLAYBACKRECORDEDMACRO`
-- [~] `IDM_MACRO_RUNMULTIMACRODLG`
-- [~] `IDM_MACRO_SAVECURRENTMACRO`
-- [~] `IDM_MACRO_STARTRECORDINGMACRO`
-- [~] `IDM_MACRO_STOPRECORDINGMACRO`
+- [x] `IDM_MACRO_PLAYBACKRECORDEDMACRO`
+- [x] `IDM_MACRO_RUNMULTIMACRODLG`
+- [x] `IDM_MACRO_SAVECURRENTMACRO`
+- [x] `IDM_MACRO_STARTRECORDINGMACRO`
+- [x] `IDM_MACRO_STOPRECORDINGMACRO`
 
 ### 2.10 Executar (1)
 
@@ -1432,7 +1432,7 @@ Itens achados na comparação com o código do Notepad++ (`docs/AUDITORIA.md`). 
 - [~] Menu Linguagem em submenus por letra e menu Codificação por conjuntos de caracteres (Linguagem em submenus por letra e linguagens externas; Codificação por conjuntos de caracteres pendente)
 - [x] Selecionar e localizar o próximo e o anterior; selecionar entre chaves; desfazer e pular multisseleção
 - [x] Alternar comentário de linha; comentário de linha única e remoção
-- [ ] Macros nomeados, salvos em arquivo, com atalho, reprodução várias vezes e menu Macro
+- [x] Macros nomeados, salvos em arquivo, com atalho, reprodução várias vezes e menu Macro
 - [ ] Comandos do menu Executar com atalho, variáveis e janela de edição
 - [ ] Cores das abas no menu e na barra de abas
 - [x] Impressão com cabeçalho, rodapé e cores
