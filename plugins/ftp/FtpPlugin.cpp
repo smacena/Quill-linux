@@ -1,4 +1,4 @@
-// FTP para o Quill: abre arquivos de servidores FTP, FTPS e SFTP, navega nas pastas e envia o arquivo de volta ao salvar.
+// FTP para o Quill: abre arquivos de servidores FTP, FTPS (implícito e explícito) e SFTP, navega nas pastas e envia o arquivo de volta ao salvar.
 //
 // Usa o programa `curl` (já presente no Ubuntu). A senha vai ao curl pela entrada padrão, não pela linha de comando,
 // e fica só na memória durante a sessão.
@@ -15,6 +15,8 @@
 #include <QListWidget>
 #include <QMap>
 #include <QPointer>
+#include <QSet>
+#include <QMessageBox>
 #include <QProcess>
 #include <QProgressDialog>
 #include <QEventLoop>
@@ -48,7 +50,13 @@ bool needsLogin(const QUrl& url) {
 }
 
 // Executa o curl com a configuração pela entrada padrão. extra: opções de linha de comando (sem segredos).
-bool curl(const QUrl& url, const QStringList& config, QByteArray& output, QString& error) {
+bool curlOnce(const QUrl& original, const QStringList& configIn, QByteArray& output, QString& error, int* exitCode) {
+    QUrl url = original;
+    QStringList config = configIn;
+    if (url.scheme() == "ftpes") {  // FTPS explícito (AUTH TLS): é o ftp:// com TLS exigido
+        url.setScheme("ftp");
+        config << "ssl-reqd";
+    }
     const QString program = QStandardPaths::findExecutable("curl");
     if (program.isEmpty()) {
         error = "The 'curl' program is not installed (sudo apt install curl).";
@@ -94,12 +102,63 @@ bool curl(const QUrl& url, const QStringList& config, QByteArray& output, QStrin
     if (cancelled) { error = "Cancelled."; return false; }
     if (process.state() != QProcess::NotRunning) { process.kill(); error = "Timed out."; return false; }
     output = process.readAllStandardOutput();
+    if (exitCode) *exitCode = process.exitCode();
     if (process.exitCode() != 0) {
         error = QString::fromUtf8(process.readAllStandardError()).trimmed();
         if (error.isEmpty()) error = QString("curl failed (code %1).").arg(process.exitCode());
         return false;
     }
     return true;
+}
+
+QSet<QString> g_insecureHosts;  // servidores FTPS cujo certificado o usuário aceitou nesta sessão (só na memória)
+
+bool trustAnswer(const QString& title, const QString& text) {
+    if (qEnvironmentVariableIntValue("QUILL_FTP_TRUST") == 1) return true;  // testes automáticos
+    if (qEnvironmentVariableIsSet("QUILL_HEADLESS")) return false;
+    return QMessageBox::question(nullptr, title, text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
+}
+
+// SFTP: busca a chave do servidor, mostra a impressão digital e, se o usuário confirmar, grava em ~/.ssh/known_hosts (como o ssh).
+bool trustSshHost(const QUrl& url) {
+    const int port = url.port(22);
+    QProcess scan;
+    scan.start("ssh-keyscan", {"-T", "8", "-p", QString::number(port), "-t", "ed25519,ecdsa,rsa", url.host()});
+    if (!scan.waitForFinished(15000)) return false;
+    const QByteArray keys = scan.readAllStandardOutput();
+    if (keys.trimmed().isEmpty()) return false;
+    QProcess print;
+    print.start("ssh-keygen", {"-lf", "-"});
+    print.write(keys);
+    print.closeWriteChannel();
+    print.waitForFinished(5000);
+    const QString fingerprints = QString::fromUtf8(print.readAllStandardOutput()).trimmed();
+    if (!trustAnswer("SFTP", "The authenticity of host '" + url.host() + "' can't be established.\n\n" + fingerprints +
+                                 "\n\nTrust this server and continue connecting?")) return false;
+    const QString dir = QDir::homePath() + "/.ssh";
+    QDir().mkpath(dir);
+    QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    QFile known(dir + "/known_hosts");
+    if (!known.open(QIODevice::Append)) return false;
+    known.write(keys);
+    return true;
+}
+
+// Executa o curl; se o servidor não for conhecido (chave SSH nova ou certificado FTPS não confiável), pergunta e tenta de novo.
+bool curl(const QUrl& url, const QStringList& config, QByteArray& output, QString& error) {
+    int code = 0;
+    QStringList extra = config;
+    if (g_insecureHosts.contains(url.host())) extra << "insecure";
+    if (curlOnce(url, extra, output, error, &code)) return true;
+    if (code != 60) return false;  // 60: certificado ou chave do servidor não confiável
+    if (url.scheme() == "sftp") {
+        if (!trustSshHost(url)) return false;
+    } else {
+        if (!trustAnswer("FTPS", "The certificate of '" + url.host() + "' is not trusted.\n\nContinue without verifying it?")) return false;
+        g_insecureHosts.insert(url.host());
+        extra << "insecure";
+    }
+    return curlOnce(url, extra, output, error, nullptr);
 }
 
 QString cachePath(const QUrl& url) {
@@ -156,7 +215,7 @@ QUrl askUrl(const QString& title) {
         if (selected.isValid() && !selected.scheme().isEmpty() && selected.scheme() != "http" && selected.scheme() != "https") return selected;
     }
     bool ok = false;
-    const QString text = QInputDialog::getText(nullptr, title, "Address (ftp://, ftps://, sftp://):", QLineEdit::Normal, "ftp://", &ok);
+    const QString text = QInputDialog::getText(nullptr, title, "Address (ftp://, ftps://, ftpes://, sftp://):", QLineEdit::Normal, "ftp://", &ok);
     return ok ? QUrl(text.trimmed()) : QUrl();
 }
 
@@ -270,7 +329,7 @@ void onNotify(SCNotification* n) {
 }
 
 void about() {
-    qp::message(g_nppData, "FTP\nAbre e salva arquivos em servidores FTP, FTPS e SFTP, usando o curl.", "FTP");
+    qp::message(g_nppData, "FTP\nAbre e salva arquivos em servidores FTP, FTPS (implícito e explícito) e SFTP, usando o curl.", "FTP");
 }
 
 FuncItem* funcs() {

@@ -1373,6 +1373,34 @@ int runSelfTest() {
             }
         }
 
+        for (const char* kind : {"SFTP", "FTPS"}) {  // SFTP e FTPS de verdade, com servidores que o ambiente de teste liga (variáveis QUILL_TEST_*)
+            const QByteArray url = qgetenv((QByteArray("QUILL_TEST_") + kind + "_URL").constData());
+            const QString serverFile = QString::fromLocal8Bit(qgetenv((QByteArray("QUILL_TEST_") + kind + "_FILE").constData()));
+            if (url.isEmpty() || serverFile.isEmpty()) {
+                std::printf("[PULADO] %s: sem servidor de teste (QUILL_TEST_%s_URL)\n", kind, kind);
+                continue;
+            }
+            writeBytes(serverFile, std::string("um\n"));
+            ScintillaEditBase* addr = pw.newDocument();
+            addr->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(url.constData()));
+            addr->send(SCI_SELECTALL, 0, 0);
+            pw.triggerAction("Open remote file...");
+            ScintillaEditBase* remote = pw.currentEditor();
+            const intptr_t n = remote->send(SCI_GETLENGTH, 0, 0);
+            std::vector<char> buf(static_cast<size_t>(n) + 1, '\0');
+            remote->send(SCI_GETTEXT, static_cast<uintptr_t>(n) + 1, reinterpret_cast<intptr_t>(buf.data()));
+            check(remote != addr && std::string(buf.data()) == "um\n", (std::string(kind) + ": o arquivo remoto abre com o conteúdo do servidor").c_str());
+            remote->send(SCI_APPENDTEXT, 5, reinterpret_cast<intptr_t>("dois\n"));
+            if (remote != addr) pw.triggerAction("Save");
+            QFile onServer(serverFile);
+            onServer.open(QIODevice::ReadOnly);
+            check(onServer.readAll() == QByteArray("um\ndois\n"), (std::string(kind) + ": salvar envia o arquivo de volta ao servidor").c_str());
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+        }
+
         auto run = [&](const char* item, const char* input, const char* expected, const char* label) {
             pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(input));
             pe->send(SCI_SELECTALL, 0, 0);
