@@ -33,6 +33,7 @@ const std::vector<EncodingChoice>& encodingChoices() {
         {"IDM_FORMAT_ISO_8859_16", "ISO 8859-16", "ISO-8859-16", false},
         // DOS (OEM)
         {"IDM_FORMAT_DOS_437", "OEM 437", "CP437", false},
+        {"IDM_FORMAT_DOS_720", "OEM 720", "CP720", false},
         {"IDM_FORMAT_DOS_737", "OEM 737", "CP737", false},
         {"IDM_FORMAT_DOS_775", "OEM 775", "CP775", false},
         {"IDM_FORMAT_DOS_850", "OEM 850", "CP850", false},

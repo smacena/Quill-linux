@@ -23,6 +23,8 @@
 #include "StyleConfigurator.h"
 #include "FindInFiles.h"
 #include "SingleInstance.h"
+#include "QuillDocking.h"
+#include <QLabel>
 #include "LangKeywords.h"
 #include <QTranslator>
 #include <QLineEdit>
@@ -317,11 +319,12 @@ int runSelfTest() {
 
     int iconvOk = 0;
     for (const auto& c : encodingChoices()) {
+        if (std::string(c.iconv) == "CP720") { ++iconvOk; continue; }  // tabela própria
         iconv_t cd = iconv_open("UTF-8", c.iconv);
         if (cd != reinterpret_cast<iconv_t>(-1)) { ++iconvOk; iconv_close(cd); }
     }
     check(iconvOk == static_cast<int>(encodingChoices().size()),
-          "todas as codificações do menu Formatar existem no iconv");
+          "todas as codificações do menu Formatar existem (iconv ou tabela própria)");
 
     // Cada lexer do menu Linguagem existe no Lexilla vendorizado.
     {
@@ -1343,6 +1346,60 @@ int runSelfTest() {
             second.markAllSavedForTests();
             qputenv("HOME", oldHome);
             pw.makeHostInstance();
+        }
+        {   // Mensagens de plugin com Qt: painel acoplável, ícone da barra, menu, versão
+            pw.makeHostInstance();
+            QLabel* client = new QLabel("painel do plugin");
+            tTbData dock{};
+            dock.hClient = client;
+            dock.pszName = L"Painel de teste";
+            dock.pszModuleName = L"Teste";
+            dock.uMask = DWS_DF_CONT_RIGHT;
+            check(quill_host_send_message(nullptr, NPPM_DMMREGASDCKDLG, 0, reinterpret_cast<LPARAM>(&dock)) == TRUE, "docking: registra o painel do plugin");
+            check(quill_host_send_message(nullptr, NPPM_DMMGETPLUGINHWNDBYNAME, reinterpret_cast<WPARAM>(L"Painel de teste"), reinterpret_cast<LPARAM>(L"Teste")) ==
+                      reinterpret_cast<LRESULT>(client),
+                  "docking: acha o painel pelo nome");
+            check(quill_host_send_message(nullptr, NPPM_DMMSHOW, 0, reinterpret_cast<LPARAM>(client)) == TRUE && client->parentWidget() != nullptr,
+                  "docking: mostra o painel dentro da janela");
+            check(quill_host_send_message(nullptr, NPPM_DMMHIDE, 0, reinterpret_cast<LPARAM>(client)) == TRUE, "docking: esconde o painel");
+            check(quill_host_send_message(nullptr, NPPM_DMMVIEWOTHERTAB, 0, reinterpret_cast<LPARAM>(L"Painel de teste")) == TRUE, "docking: mostra pelo título");
+            check(quill_host_send_message(nullptr, NPPM_DARKMODESUBCLASSANDTHEME, 0, reinterpret_cast<LPARAM>(client)) == TRUE, "tema escuro aplicado ao painel do plugin");
+            check(quill_host_send_message(nullptr, NPPM_GETMENUHANDLE, NPPMAINMENU, 0) != 0 && quill_host_send_message(nullptr, NPPM_GETWINDOWSVERSION, 0, 0) == WV_UNKNOWN &&
+                      quill_host_send_message(nullptr, NPPM_MODELESSDIALOG, 0, 0) == TRUE && quill_host_send_message(nullptr, NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED, 0, 0) != 0,
+                  "menu, versão do sistema, diálogo e função de tema respondem");
+            int mode = -1;
+            check(quill_host_send_message(nullptr, NPPM_SETEXTERNALLEXERAUTOINDENTMODE, reinterpret_cast<WPARAM>(L"fooLang"), 1) == TRUE &&
+                      quill_host_send_message(nullptr, NPPM_GETEXTERNALLEXERAUTOINDENTMODE, reinterpret_cast<WPARAM>(L"fooLang"), reinterpret_cast<LPARAM>(&mode)) == TRUE && mode == 1,
+                  "modo de indentação de lexer externo guardado");
+            QSettings("Quill", "Quill").remove("externalLexerIndent/fooLang");
+            check(quill_host_send_message(nullptr, NPPM_ADDTOOLBARICON_FORDARKMODE, 99999, 0) == FALSE, "ícone da barra: sem comando, recusa");
+        }
+        {   // CP720 (árabe DOS): tabela própria
+            std::string cpOut, back;
+            const std::string arabic = "\xD8\xB3\xD9\x84\xD8\xA7\xD9\x85";  // "سلام"
+            check(convertEncoding(arabic, "UTF-8", "CP720", cpOut) && cpOut.size() == 4 && convertEncoding(cpOut, "CP720", "UTF-8", back) && back == arabic,
+                  "CP720: texto árabe faz ida e volta pela tabela própria");
+        }
+        {   // Alternar comentário e selecionar entre chaves
+            ScintillaEditBase* te = pw.newDocument();
+            pw.setLexerAt(-1, "cpp", "C++");
+            te->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\n"));
+            te->send(SCI_SELECTALL, 0, 0);
+            pw.triggerAction("Toggle Single Line Comment");
+            std::vector<char> tb(32, '\0');
+            te->send(SCI_GETTEXT, tb.size(), reinterpret_cast<intptr_t>(tb.data()));
+            check(std::string(tb.data()).rfind("// a\n// b", 0) == 0, "alternar comentário: comenta as linhas");
+            te->send(SCI_SELECTALL, 0, 0);
+            pw.triggerAction("Toggle Single Line Comment");
+            std::fill(tb.begin(), tb.end(), '\0');
+            te->send(SCI_GETTEXT, tb.size(), reinterpret_cast<intptr_t>(tb.data()));
+            check(std::string(tb.data()) == "a\nb\n", "alternar comentário: descomenta quando já está comentado");
+            te->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("f(a, (b))"));
+            te->send(SCI_GOTOPOS, 3, 0);
+            check(FindOps::selectBetweenBraces(te) && te->send(SCI_GETSELECTIONSTART, 0, 0) == 2 && te->send(SCI_GETSELECTIONEND, 0, 0) == 8,
+                  "selecionar entre chaves: pega o conteúdo do par que envolve o cursor");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
         }
         {   // Fechar sozinho e tags correspondentes
             ScintillaEditBase* ce = pw.newDocument();

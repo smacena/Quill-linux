@@ -72,6 +72,9 @@ void autoIndentNewLine(ScintillaEditBase* editor, bool advanced);
 void autoIndentCloseBrace(ScintillaEditBase* editor);
 
 // Fecha sozinho ( [ { ' " ao digitar, e pula o fecho já existente. `mask`: bit 0 (), 1 [], 2 {}, 3 ', 4 ".
+// Seleciona o que está entre o par de chaves, colchetes ou parênteses que envolve o cursor. Falso se não há par.
+bool selectBetweenBraces(ScintillaEditBase* editor);
+
 void autoCloseChar(ScintillaEditBase* editor, char typed, int mask);
 
 // Destaca a tag de abertura e a de fechamento que se correspondem, quando o cursor está dentro de uma tag (HTML e XML).

@@ -33,6 +33,7 @@
 #include "Themes.h"
 #include "Languages.h"
 #include "menuCmdID.h"
+#include "QuillDocking.h"
 #include "StyleConfigurator.h"
 #include <QDockWidget>
 #include <QFileSystemModel>
@@ -2247,4 +2248,58 @@ void MainWindow::createViewExtras() {
             e->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDEROPEN, fs.open);
         });
     }
+}
+
+
+// ---------------------------------------------------------------- painéis e ícones de plugins
+
+bool MainWindow::dockPluginWidget(QWidget* client, const QString& title, const QString& module, unsigned int mask) {
+    if (!client || pluginDocks_.count(client)) return client != nullptr;
+    QDockWidget* dock = new QDockWidget(title, this);
+    dock->setObjectName(QStringLiteral("pluginDock_") + module + QStringLiteral("_") + title);
+    dock->setWidget(client);
+    const unsigned int side = (mask >> 28) & 3u;
+    const Qt::DockWidgetArea area = side == CONT_RIGHT ? Qt::RightDockWidgetArea : side == CONT_TOP ? Qt::TopDockWidgetArea
+                                    : side == CONT_BOTTOM ? Qt::BottomDockWidgetArea : Qt::LeftDockWidgetArea;
+    addDockWidget(area, dock);
+    if (mask & DWS_DF_FLOATING) dock->setFloating(true);
+    dock->hide();  // o plugin chama NPPM_DMMSHOW quando quiser mostrar
+    pluginDocks_[client] = {dock, title, module};
+    return true;
+}
+
+bool MainWindow::showPluginDock(QWidget* client, bool show) {
+    const auto it = pluginDocks_.find(client);
+    if (it == pluginDocks_.end()) return false;
+    it->second.dock->setVisible(show);
+    if (show) it->second.dock->raise();
+    return true;
+}
+
+QWidget* MainWindow::pluginDockClient(const QString& title, const QString& module) const {
+    for (const auto& [client, info] : pluginDocks_) {
+        if (info.module == module && (title.isEmpty() || info.title == title)) return client;
+    }
+    return nullptr;
+}
+
+QWidget* MainWindow::pluginDockClientByTitle(const QString& title) const {
+    for (const auto& [client, info] : pluginDocks_) if (info.title == title) return client;
+    return nullptr;
+}
+
+bool MainWindow::addPluginToolbarIcon(int cmdId, const QString& imagePath, const QString& darkImagePath) {
+    QAction* action = pluginCommandAction(cmdId);
+    if (!action || !toolBar_) return false;
+    const QString use = darkMode_ && !darkImagePath.isEmpty() ? darkImagePath : imagePath;
+    QIcon icon(use);
+    if (icon.isNull()) return false;
+    action->setIcon(icon);
+    action->setToolTip(QString(action->text()).remove('&'));
+    toolBar_->addAction(action);
+    return true;
+}
+
+void* MainWindow::pluginMenuHandle(bool mainMenu) {
+    return mainMenu ? static_cast<void*>(menuBar()) : static_cast<void*>(pluginsMenu_);
 }

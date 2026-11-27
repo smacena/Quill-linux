@@ -27,6 +27,7 @@
 #include <QKeySequence>
 #include "PluginInterface.h"
 #include "menuCmdID.h"
+#include "QuillDocking.h"
 #include "QuillPluginKit.h"
 
 namespace {
@@ -197,6 +198,8 @@ UCHAR virtualKeyOf(int key) {
 }
 
 }  // namespace
+
+static LRESULT noThemeTexture(HWND, UINT) { return 0; }
 
 extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     MainWindow* w = MainWindow::hostInstance();
@@ -385,6 +388,71 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message,
             const int before = unimodeFor(*f);
             w->setDocumentEncoding(message == NPPM_ENCODESCI ? "UTF-8" : "WINDOWS-1252", false);  // como o menu Formatar
             return message == NPPM_ENCODESCI ? 4 : before;
+        }
+        case NPPM_DMMREGASDCKDLG: {  // hClient é um QWidget* do plugin
+            const tTbData* data = reinterpret_cast<const tTbData*>(lParam);
+            if (!data || !data->hClient) return FALSE;
+            const QString title = data->pszName ? QString::fromStdString(quill::wide_to_utf8(data->pszName)) : QString();
+            const QString module = data->pszModuleName ? QString::fromStdString(quill::wide_to_utf8(data->pszModuleName)) : QString();
+            return w->dockPluginWidget(static_cast<QWidget*>(data->hClient), title, module, data->uMask) ? TRUE : FALSE;
+        }
+        case NPPM_DMMSHOW:
+            return w->showPluginDock(static_cast<QWidget*>(reinterpret_cast<void*>(lParam)), true) ? TRUE : FALSE;
+        case NPPM_DMMHIDE:
+            return w->showPluginDock(static_cast<QWidget*>(reinterpret_cast<void*>(lParam)), false) ? TRUE : FALSE;
+        case NPPM_DMMUPDATEDISPINFO: {
+            QWidget* client = static_cast<QWidget*>(reinterpret_cast<void*>(lParam));
+            if (!client) return FALSE;
+            client->update();
+            return TRUE;
+        }
+        case NPPM_DMMVIEWOTHERTAB: {
+            const QString title = QString::fromStdString(quill::wide_to_utf8(reinterpret_cast<const wchar_t*>(lParam)));
+            QWidget* client = w->pluginDockClientByTitle(title);
+            return client && w->showPluginDock(client, true) ? TRUE : FALSE;
+        }
+        case NPPM_DMMGETPLUGINHWNDBYNAME: {
+            if (!lParam) return 0;
+            const QString title = wParam ? QString::fromStdString(quill::wide_to_utf8(reinterpret_cast<const wchar_t*>(wParam))) : QString();
+            const QString module = QString::fromStdString(quill::wide_to_utf8(reinterpret_cast<const wchar_t*>(lParam)));
+            return reinterpret_cast<LRESULT>(w->pluginDockClient(title, module));
+        }
+        case NPPM_DARKMODESUBCLASSANDTHEME: {  // wParam: flags; lParam: QWidget* do plugin. A paleta do aplicativo já vale para ele.
+            QWidget* client = static_cast<QWidget*>(reinterpret_cast<void*>(lParam));
+            if (!client) return FALSE;
+            client->setPalette(QApplication::palette());
+            client->update();
+            return TRUE;
+        }
+        case NPPM_ADDTOOLBARICON_DEPRECATED:
+        case NPPM_ADDTOOLBARICON_FORDARKMODE: {  // os campos da estrutura são caminhos de imagem (const char*)
+            if (!lParam) return FALSE;
+            const toolbarIconsWithDarkMode* icons = reinterpret_cast<const toolbarIconsWithDarkMode*>(lParam);
+            const char* normal = message == NPPM_ADDTOOLBARICON_FORDARKMODE ? static_cast<const char*>(icons->hToolbarIcon)
+                                                                           : static_cast<const char*>(reinterpret_cast<const toolbarIcons*>(lParam)->hToolbarIcon);
+            const char* dark = message == NPPM_ADDTOOLBARICON_FORDARKMODE ? static_cast<const char*>(icons->hToolbarIconDarkMode) : nullptr;
+            if (!normal) return FALSE;
+            return w->addPluginToolbarIcon(static_cast<int>(wParam), QString::fromUtf8(normal), dark ? QString::fromUtf8(dark) : QString()) ? TRUE : FALSE;
+        }
+        case NPPM_GETMENUHANDLE:
+            return reinterpret_cast<LRESULT>(w->pluginMenuHandle(wParam == NPPMAINMENU));  // QMenu* (plugin) ou QMenuBar* (principal)
+        case NPPM_GETWINDOWSVERSION:
+            return WV_UNKNOWN;  // não é Windows
+        case NPPM_MODELESSDIALOG:
+            return TRUE;  // o Qt já cuida do teclado dos diálogos
+        case NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED:
+            return reinterpret_cast<LRESULT>(&noThemeTexture);  // função que não faz nada: o Qt não precisa dela
+        case NPPM_GETEXTERNALLEXERAUTOINDENTMODE: {  // wParam: nome da linguagem; lParam: int* com 0 padrão, 1 estilo C, 2 do plugin
+            if (!wParam || !lParam) return FALSE;
+            const QString key = "externalLexerIndent/" + QString::fromStdString(quill::wide_to_utf8(reinterpret_cast<const wchar_t*>(wParam)));
+            *reinterpret_cast<int*>(lParam) = QSettings("Quill", "Quill").value(key, 0).toInt();
+            return TRUE;
+        }
+        case NPPM_SETEXTERNALLEXERAUTOINDENTMODE: {
+            if (!wParam) return FALSE;
+            const QString key = "externalLexerIndent/" + QString::fromStdString(quill::wide_to_utf8(reinterpret_cast<const wchar_t*>(wParam)));
+            QSettings("Quill", "Quill").setValue(key, static_cast<int>(lParam));
+            return TRUE;
         }
         case NPPM_DOCLISTDISABLEEXTCOLUMN:   // a lista de documentos do Quill não tem essas colunas: já estão desligadas
         case NPPM_DOCLISTDISABLEPATHCOLUMN:

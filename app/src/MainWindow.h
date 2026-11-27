@@ -228,6 +228,14 @@ public:
     bool reloadAt(int index);
     void restoreLastSession() { restoreSession(); }
     void saveSessionNow() { saveSession(); }
+    // Painéis de plugins: o `client` é o QWidget* do plugin (no lugar do HWND do Windows).
+    bool dockPluginWidget(QWidget* client, const QString& title, const QString& module, unsigned int mask);
+    bool showPluginDock(QWidget* client, bool show);
+    QWidget* pluginDockClient(const QString& title, const QString& module) const;  // título vazio: o primeiro do módulo
+    QWidget* pluginDockClientByTitle(const QString& title) const;
+    bool addPluginToolbarIcon(int cmdId, const QString& imagePath, const QString& darkImagePath);
+    void* pluginMenuHandle(bool mainMenu);
+    void toggleLineComment();  // comenta, ou descomenta se todas as linhas já estão comentadas
     void openFilesFromCommandLine(const QStringList& files, bool readOnly);
 private:
     QMenu* findMenu(const QString& title) const;
@@ -318,6 +326,8 @@ private:
     // SCN_MODIFIED repassados aos plugins: inserção, remoção, desfazer, refazer e dobras; NPPM_ADDSCNMODIFIEDFLAGS acrescenta.
     unsigned long scnModifiedFlags_ = 0x1 | 0x2 | 0x8 | 0x20 | 0x40;
     bool darkMode_ = false;
+    struct PluginDock { QDockWidget* dock; QString title; QString module; };
+    std::map<QWidget*, PluginDock> pluginDocks_;
     bool themeChosen_ = false;  // o usuário escolheu um tema; sem escolha, valem o padrão claro ou o escuro
     QDockWidget* otherDock_ = nullptr;     // segunda vista do documento (painel acoplado, editável)
     ScintillaEditBase* otherView_ = nullptr;

@@ -198,6 +198,11 @@ void MainWindow::createMenus() {
             applyTheme(Themes::pathFor(saved.toStdString()));
         }
     }
+    {   // janela como ficou da última vez
+        QSettings window("Quill", "Quill");
+        if (window.contains("window/geometry")) restoreGeometry(window.value("window/geometry").toByteArray());
+        if (window.contains("window/state")) restoreState(window.value("window/state").toByteArray());
+    }
     applyDarkMode(QSettings("Quill", "Quill").value("darkMode", false).toBool());
     setAcceptDrops(true);
     watcher_ = new QFileSystemWatcher(this);
@@ -313,14 +318,14 @@ void MainWindow::createSearchMenu() {
         buf.resize(static_cast<size_t>(t - s));
         return buf;
     };
-    act(tr("Set & Find Next"), QKeySequence(Qt::CTRL | Qt::Key_F3), [this, selectionText]() {
+    act(tr("Select and Find Next"), QKeySequence(Qt::CTRL | Qt::Key_F3), [this, selectionText]() {
         const std::string sel = selectionText();
         if (sel.empty()) return;
         lastFind_.text = sel;
         if (findDialog_) findDialog_->setFindText(QString::fromStdString(sel));
         FindOps::findNext(currentEditor(), currentFindOptions());
     });
-    act(tr("Set & Find Previous"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F3), [this, selectionText]() {
+    act(tr("Select and Find Previous"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F3), [this, selectionText]() {
         const std::string sel = selectionText();
         if (sel.empty()) return;
         lastFind_.text = sel;
@@ -372,6 +377,9 @@ void MainWindow::createSearchMenu() {
     act(tr("Paste to Marked Lines"), QKeySequence(), [this]() { pasteToMarkedLines(); });
     act(tr("Find in Files..."), QKeySequence(), [this]() { findInFiles(); });
     act(tr("Find Characters in Range..."), QKeySequence(), [this]() { findCharacterInRange(); });
+    act(tr("Select All In-between {} [] or ()"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_B), [this]() {
+        if (ScintillaEditBase* e = currentEditor()) FindOps::selectBetweenBraces(e);
+    });
     act(tr("Mark..."), QKeySequence(), [this]() { markWithDialog(); });
     act(tr("Incremental Search"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_I), [this]() { showIncrementalSearch(); });
     act(tr("Focus on Found Results"), QKeySequence(), [this]() {
@@ -532,6 +540,15 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     connect(redact, &QAction::triggered, this, [this]() { redactSelection(); });
 
     // Comentários pelo marcador da linguagem (linhas e blocos).
+    QAction* toggleComment = edit->addAction(tr("Toggle Single Line Comment"));
+    toggleComment->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q));
+    connect(toggleComment, &QAction::triggered, this, [this]() { toggleLineComment(); });
+    QAction* lineComment = edit->addAction(tr("Single Line Comment"));
+    lineComment->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_K));
+    connect(lineComment, &QAction::triggered, this, [this]() { commentLines(true); });
+    QAction* lineUncomment = edit->addAction(tr("Single Line Uncomment"));
+    lineUncomment->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_K));
+    connect(lineUncomment, &QAction::triggered, this, [this]() { commentLines(false); });
     QAction* blockComment = edit->addAction(tr("Block Comment"));
     connect(blockComment, &QAction::triggered, this, [this]() { commentLines(true); });
     QAction* blockUncomment = edit->addAction(tr("Block Uncomment"));
@@ -987,6 +1004,11 @@ bool MainWindow::closeAll() {
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
+    {   // tamanho, posição e painéis da janela para a próxima abertura
+        QSettings window("Quill", "Quill");
+        window.setValue("window/geometry", saveGeometry());
+        window.setValue("window/state", saveState());
+    }
     notifyPlugins(NPPN_BEFORESHUTDOWN);
     if (sessionEnabled_) saveSession();
     if (sessionEnabled_ && QSettings("Quill", "Quill").value("hotExit", true).toBool()) {

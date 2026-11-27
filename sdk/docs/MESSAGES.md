@@ -75,7 +75,7 @@ return value: The number of files copied into fileNames array
 
 ### `NPPM_MODELESSDIALOG`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -223,7 +223,7 @@ Return the number of user defined languages identified
 
 ### `NPPM_GETMENUHANDLE`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -296,7 +296,7 @@ Return TRUE
 
 ### `NPPM_DMMSHOW`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_DMMSHOW(0, HWND hDlg)`
 
 Show the dialog which was previously registered by NPPM_DMMREGASDCKDLG.
@@ -310,7 +310,7 @@ Return TRUE
 
 ### `NPPM_DMMHIDE`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_DMMHIDE(0, HWND hDlg)`
 
 Hide the dialog which was previously registered by NPPM_DMMREGASDCKDLG.
@@ -324,7 +324,7 @@ Return TRUE
 
 ### `NPPM_DMMUPDATEDISPINFO`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_DMMUPDATEDISPINFO(0, HWND hDlg)`
 
 Redraw the dialog.
@@ -338,7 +338,7 @@ Return TRUE
 
 ### `NPPM_DMMREGASDCKDLG`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_DMMREGASDCKDLG(0, DockedWidgetData* pData)`
 
 Pass the necessary dockingData to Notepad++ in order to make your dialog dockable.
@@ -368,7 +368,7 @@ Return TRUE
 
 ### `NPPM_DMMVIEWOTHERTAB`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL WM_DMM_VIEWOTHERTAB(0, wchar_t* name)`
 
 Show the plugin dialog (switch to plugin tab) with the given name.
@@ -452,7 +452,7 @@ Return TRUE
 
 ### `NPPM_ADDTOOLBARICON_DEPRECATED`
 
-- **Status:** Obsoleta
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -461,7 +461,7 @@ Return TRUE
 
 ### `NPPM_GETWINDOWSVERSION`
 
-- **Status:** Somente Windows
+- **Status:** Suportada
 - **Assinatura:** `winVer NPPM_GETWINDOWSVERSION(0, 0)`
 
 Get OS (Windows) version.
@@ -475,7 +475,7 @@ Return enum winVer, which is defined at the beginning of this file
 
 ### `NPPM_DMMGETPLUGINHWNDBYNAME`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `HWND NPPM_DMMGETPLUGINHWNDBYNAME(const wchar_t *windowName, const wchar_t *moduleName)`
 
 Retrieve the dialog handle corresponds to the windowName and moduleName. You may need this message if you want to communicate with another plugin "dockable" dialog.
@@ -503,7 +503,7 @@ Return TRUE
 
 ### `NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED`
 
-- **Status:** Obsoleta
+- **Status:** Suportada
 - **Assinatura:** `THEMEAPI NPPM_GETENABLETHEMETEXTUREFUNC(0, 0) -- DEPRECATED: plugin can use EnableThemeDialogTexture directly from uxtheme.h instead`
 
 Get "EnableThemeDialogTexture" function address.
@@ -1269,7 +1269,7 @@ Return current line number margin width mode (LINENUMWIDTH_DYNAMIC or LINENUMWID
 
 ### `NPPM_ADDTOOLBARICON_FORDARKMODE`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -1278,7 +1278,7 @@ Return current line number margin width mode (LINENUMWIDTH_DYNAMIC or LINENUMWID
 
 ### `NPPM_GETEXTERNALLEXERAUTOINDENTMODE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_GETEXTERNALLEXERAUTOINDENTMODE(const wchar_t* languageName, ExternalLexerAutoIndentMode* autoIndentMode)`
 
 Get ExternalLexerAutoIndentMode for an installed external programming language.
@@ -1295,7 +1295,7 @@ returned values: TRUE for successful searches, otherwise FALSE.
 
 ### `NPPM_SETEXTERNALLEXERAUTOINDENTMODE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_SETEXTERNALLEXERAUTOINDENTMODE(const wchar_t* languageName, ExternalLexerAutoIndentMode autoIndentMode)`
 
 Set ExternalLexerAutoIndentMode for an installed external programming language.
@@ -1437,7 +1437,7 @@ Return bookmark ID
 
 ### `NPPM_DARKMODESUBCLASSANDTHEME`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp

@@ -632,6 +632,24 @@ void highlightBraces(ScintillaEditBase* e) {
     }
 }
 
+bool selectBetweenBraces(ScintillaEditBase* e) {
+    const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
+    const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
+    auto isOpen = [](char c) { return c == '(' || c == '[' || c == '{'; };
+    // Volta do cursor até um abre-chave sem par; confere o par com o Scintilla.
+    for (intptr_t p = caret; p >= 0; --p) {
+        if (p >= length) continue;
+        const char c = static_cast<char>(e->send(SCI_GETCHARAT, static_cast<uintptr_t>(p), 0));
+        if (!isOpen(c)) continue;
+        const intptr_t match = e->send(SCI_BRACEMATCH, static_cast<uintptr_t>(p), 0);
+        if (match >= 0 && match >= caret - (p == caret ? 0 : 0) && match > p) {
+            e->send(SCI_SETSEL, static_cast<uintptr_t>(p + 1), match);
+            return true;
+        }
+    }
+    return false;
+}
+
 void autoCloseChar(ScintillaEditBase* e, char typed, int mask) {
     const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
     const char next = caret < e->send(SCI_GETLENGTH, 0, 0) ? static_cast<char>(e->send(SCI_GETCHARAT, static_cast<uintptr_t>(caret), 0)) : '\0';

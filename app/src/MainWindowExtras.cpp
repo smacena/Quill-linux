@@ -1105,6 +1105,28 @@ std::string lexerNameOf(ScintillaEditBase* e) {
 }  // namespace
 
 // Comentário de linha em cada linha da seleção (ou na linha do cursor). Desfaz com a mesma ação.
+void MainWindow::toggleLineComment() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const CommentTokens t = commentTokensFor(lexerNameOf(e));
+    if (t.line[0] == '\0') return;
+    const std::string bare = std::string(t.line).substr(0, std::string(t.line).size() - 1);
+    const intptr_t first = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETSELECTIONSTART, 0, 0)), 0);
+    const intptr_t last = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETSELECTIONEND, 0, 0)), 0);
+    const int index = indexOf(e);
+    bool allCommented = true;
+    bool any = false;
+    for (intptr_t line = first; line <= last; ++line) {
+        const std::string text = textBetweenAt(index, e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line), 0),
+                                               e->send(SCI_GETLINEENDPOSITION, static_cast<uintptr_t>(line), 0));
+        const size_t p = text.find_first_not_of(" \t");
+        if (p == std::string::npos) continue;  // linha em branco não decide
+        any = true;
+        if (text.compare(p, bare.size(), bare) != 0) { allCommented = false; break; }
+    }
+    commentLines(!(any && allCommented));
+}
+
 void MainWindow::commentLines(bool comment) {
     ScintillaEditBase* e = currentEditor();
     if (!e) return;
