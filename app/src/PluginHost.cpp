@@ -589,13 +589,14 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message,
             return w ? w->tabColorId(static_cast<int>(lParam)) : -1;
         case NPPM_GETTOOLBARICONSETCHOICE:
             return 4;  // só existem os ícones padrão
-        case NPPM_GETNATIVELANGFILENAME: {  // interface em inglês: sem arquivo de idioma, devolve 0
+        case NPPM_GETNATIVELANGFILENAME: {  // arquivo de idioma do Notepad++ em uso (inglês: 0)
             const QString chosen = QSettings(QStringLiteral("Quill"), QStringLiteral("Quill")).value(QStringLiteral("uiLanguage")).toString();
-            const bool portuguese = chosen == QLatin1String("pt_BR") || (chosen.isEmpty() && QLocale().name().startsWith(QLatin1String("pt")));
-            if (!portuguese) return 0;
-            static const char kName[] = "brazilian_portuguese.xml";
-            const size_t length = sizeof(kName) - 1;
-            if (lParam && wParam > length) std::memcpy(reinterpret_cast<char*>(lParam), kName, length + 1);
+            QByteArray name;
+            if (chosen.startsWith(QLatin1String("npp:"))) name = (chosen.mid(4) + QStringLiteral(".xml")).toUtf8();
+            else if (chosen == QLatin1String("pt_BR") || (chosen.isEmpty() && QLocale().name().startsWith(QLatin1String("pt")))) name = "brazilian_portuguese.xml";
+            if (name.isEmpty()) return 0;
+            const size_t length = static_cast<size_t>(name.size());
+            if (lParam && wParam > length) std::memcpy(reinterpret_cast<char*>(lParam), name.constData(), length + 1);
             return static_cast<LRESULT>(length);
         }
         case NPPM_GETSESSIONFILES: {  // wParam: char** com buffers de MAX_PATH; lParam: caminho da sessão (UTF-8)

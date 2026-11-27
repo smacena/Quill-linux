@@ -4,6 +4,11 @@
 #include "Translations.h"
 
 #include <QByteArray>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QXmlStreamReader>
+#include <QSet>
 #include <QCoreApplication>
 #include <QHash>
 #include <QLocale>
@@ -571,6 +576,121 @@ public:
 
 }  // namespace
 
+// ---------------------------------------------------------------- idiomas do Notepad++ (nativeLang/*.xml)
+
+namespace {
+
+// Atributos que identificam o elemento (não são texto a traduzir).
+bool isIdentity(const QString& name) {
+    static const QSet<QString> ids = {"id", "menuId", "subMenuId", "CMDID", "folderName", "index", "idName", "subId"};
+    return ids.contains(name);
+}
+
+// Lê o arquivo e devolve chave (caminho + identidade + atributo) -> texto.
+QHash<QString, QString> readNativeLang(const QString& file, QString* displayName = nullptr) {
+    QHash<QString, QString> out;
+    QFile f(file);
+    if (!f.open(QIODevice::ReadOnly)) return out;
+    QXmlStreamReader xml(&f);
+    QStringList path;
+    while (!xml.atEnd()) {
+        xml.readNext();
+        if (xml.isStartElement()) {
+            const QXmlStreamAttributes attrs = xml.attributes();
+            if (xml.name() == QLatin1String("Native-Langue") && displayName) *displayName = attrs.value("name").toString();
+            QString identity;
+            for (const auto& a : attrs) if (isIdentity(a.name().toString())) identity += a.name().toString() + '=' + a.value().toString() + ';';
+            QString element = xml.name().toString();
+            path << element + '[' + identity + ']';
+            const QString base = path.join('/');
+            for (const auto& a : attrs) {
+                if (isIdentity(a.name().toString())) continue;
+                const QString key = a.name().toString();
+                if (key == QLatin1String("filename") || key == QLatin1String("version")) continue;
+                out.insert(base + '@' + key, a.value().toString());
+            }
+        } else if (xml.isEndElement() && !path.isEmpty()) {
+            path.removeLast();
+        }
+    }
+    return out;
+}
+
+QString normalizeSource(QString s) {
+    s.remove('&');
+    if (s.endsWith(QStringLiteral("..."))) s.chop(3);
+    else if (s.endsWith(QChar(0x2026))) s.chop(1);
+    return s.trimmed();
+}
+
+class NativeLangTranslator : public QTranslator {
+public:
+    QString translate(const char*, const char* sourceText, const char*, int) const override {
+        if (!sourceText) return QString();
+        const QString source = QString::fromUtf8(sourceText);
+        const QString key = normalizeSource(source);
+        if (key.isEmpty()) return QString();
+        auto it = table_.constFind(key);
+        if (it == table_.constEnd()) return QString();
+        QString text = it.value();
+        const bool dots = source.endsWith(QStringLiteral("..."));
+        if (dots && !text.endsWith(QStringLiteral("...")) && !text.endsWith(QChar(0x2026))) text += QStringLiteral("...");
+        // Atalho (&) do texto original sem equivalente na tradução: mantém sem.
+        return text;
+    }
+    QHash<QString, QString> table_;
+};
+
+}  // namespace
+
+QString nativeLangDirectory() {
+    const QString installed = QCoreApplication::applicationDirPath() + QStringLiteral("/../share/quill/nativeLang");
+    if (QFileInfo(installed).isDir()) return QFileInfo(installed).absoluteFilePath();
+    return QStringLiteral(QUILL_NATIVELANG_DIR);
+}
+
+QList<QPair<QString, QString>> nativeLanguages() {
+    QList<QPair<QString, QString>> list;
+    const QDir dir(nativeLangDirectory());
+    for (const QString& file : dir.entryList({QStringLiteral("*.xml")}, QDir::Files, QDir::Name)) {
+        const QString stem = QFileInfo(file).completeBaseName();
+        if (stem == QLatin1String("english") || stem == QLatin1String("english_customizable")) continue;
+        QString display;
+        QFile f(dir.filePath(file));
+        if (f.open(QIODevice::ReadOnly)) {
+            QXmlStreamReader xml(&f);
+            while (!xml.atEnd()) {
+                xml.readNext();
+                if (xml.isStartElement() && xml.name() == QLatin1String("Native-Langue")) {
+                    display = xml.attributes().value("name").toString();
+                    break;
+                }
+            }
+        }
+        list.append({stem, display.isEmpty() ? stem : display});
+    }
+    return list;
+}
+
+QTranslator* createNativeLangTranslator(const QString& stem) {
+    const QString dir = nativeLangDirectory();
+    const QHash<QString, QString> english = readNativeLang(dir + "/english.xml");
+    const QHash<QString, QString> target = readNativeLang(dir + "/" + stem + ".xml");
+    if (english.isEmpty() || target.isEmpty()) return nullptr;
+    auto* tr = new NativeLangTranslator;
+    for (auto it = english.constBegin(); it != english.constEnd(); ++it) {
+        auto t = target.constFind(it.key());
+        if (t == target.constEnd() || t.value().isEmpty()) continue;
+        const QString src = normalizeSource(it.value());
+        if (src.isEmpty() || src.contains('\n')) continue;
+        QString translated = t.value();
+        if (translated.endsWith(QStringLiteral("..."))) translated.chop(3);
+        else if (translated.endsWith(QChar(0x2026))) translated.chop(1);
+        tr->table_.insert(src, translated);
+    }
+    return tr;
+}
+
 QTranslator* createPortugueseTranslator() {
     return new PortugueseTranslator;
 }
@@ -578,5 +698,12 @@ QTranslator* createPortugueseTranslator() {
 void installInterfaceLanguage(QCoreApplication* app) {
     const QString chosen = QSettings(QStringLiteral("Quill"), QStringLiteral("Quill")).value(QStringLiteral("uiLanguage")).toString();
     const bool portuguese = chosen == QLatin1String("pt_BR") || (chosen.isEmpty() && QLocale().name().startsWith(QLatin1String("pt")));
-    if (portuguese) app->installTranslator(createPortugueseTranslator());
+    if (chosen.startsWith(QLatin1String("npp:"))) {  // idioma do Notepad++
+        if (QTranslator* t = createNativeLangTranslator(chosen.mid(4))) app->installTranslator(t);
+        return;
+    }
+    if (portuguese) {
+        if (QTranslator* t = createNativeLangTranslator(QStringLiteral("brazilian_portuguese"))) app->installTranslator(t);  // base
+        app->installTranslator(createPortugueseTranslator());  // o dicionário próprio tem prioridade
+    }
 }

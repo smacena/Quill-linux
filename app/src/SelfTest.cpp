@@ -2064,6 +2064,15 @@ int runSelfTest() {
         QCoreApplication::installTranslator(pt);
         check(QCoreApplication::translate("MainWindow", "Save All") == QStringLiteral("Salvar tudo"),
               "tradução para português de um comando");
+        {
+            QTranslator* fr = createNativeLangTranslator("french");
+            check(fr != nullptr, "idioma do Notepad++ (francês) carrega");
+            if (fr) {
+                check(fr->translate("x", "&Save") == QStringLiteral("&Enregistrer") || !fr->translate("x", "Save").isEmpty(), "tradução francesa de Save");
+                check(!nativeLanguages().isEmpty() && nativeLanguages().size() > 80, "lista de idiomas do Notepad++");
+                delete fr;
+            }
+        }
         check(QCoreApplication::translate("MainWindow", "Sem tradução neste texto") == QStringLiteral("Sem tradução neste texto"),
               "texto sem tradução continua em inglês");
         QCoreApplication::removeTranslator(pt);

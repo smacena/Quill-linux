@@ -70,6 +70,7 @@ QString searchEngineUrl() {
 #include "EditOps.h"
 #include "FileIO.h"
 #include "MainWindow.h"
+#include "Translations.h"
 #include "Preferences.h"
 #include "PluginInterface.h"
 #include "ScintillaEditBase.h"
@@ -450,6 +451,7 @@ void MainWindow::showPreferences(const QString& page) {
     uiLang->addItem(tr("Automatic (system language)"), QString());
     uiLang->addItem(QStringLiteral("English"), QStringLiteral("en"));
     uiLang->addItem(QStringLiteral("Português (Brasil)"), QStringLiteral("pt_BR"));
+    for (const auto& language : nativeLanguages()) uiLang->addItem(language.second, QStringLiteral("npp:") + language.first);
     uiLang->setCurrentIndex(qMax(0, uiLang->findData(QSettings("Quill", "Quill").value("uiLanguage", QString()).toString())));
     generalLayout->addRow(tr("Interface language (applies on restart):"), uiLang);
     addPage(tr("General"), general);
