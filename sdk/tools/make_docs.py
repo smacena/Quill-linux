@@ -21,7 +21,7 @@ EXCLUDED = {"NPPN_FIRST"}  # marcador do enum de notificações, não é mensage
 
 # Conceitos que não existem no Linux (pelo nome da mensagem).
 WINDOWS_RE = re.compile(r"WINDOWSVERSION|WINVER|PLATFORM")
-# Dependem da escolha do toolkit de interface (decisão pendente). Pelo nome.
+# Dependem do toolkit de interface (Qt). Pelo nome.
 TOOLKIT_RE = re.compile(
     r"DMM|DLG|DIALOG|DOCK|TOOLBAR|TOOLBUTTON|TABBAR|TABCOLOR|TABCONTEXT|MENUHANDLE|"
     r"MENUITEMCHECK|HIDEMENU|MENUHIDDEN|ICON|BITMAP|DARKMODE"
@@ -69,8 +69,8 @@ def classify(name, comment, supported):
 
 REASONS = {
     "Suportada": "Tratada pelo host do Quill (app/src/PluginHost.cpp e PluginManager.cpp).",
-    "Planejada": "Ainda não implementada. Entra na fase F7 do plano (plugins).",
-    "Depende do toolkit": "Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente.",
+    "Planejada": "Ainda não implementada.",
+    "Depende do toolkit": "Depende do toolkit de interface (Qt).",
     "Somente Windows": "Usa conceito exclusivo do Windows (versão, plataforma). Sem equivalente no Linux.",
     "Obsoleta": "Marcada como obsoleta no Notepad++. Não será implementada no Quill.",
 }

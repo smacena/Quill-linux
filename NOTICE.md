@@ -29,6 +29,7 @@ Copyright do Notepad++ conforme o cabeçalho: `Copyright (C)2025 Don HO`.
 ## Markdown-plus-plus (MIT, Edditoria)
 
 - `app/udl/markdown._preinstalled.udl.xml`: linguagem definida pelo usuário "Markdown (preinstalled)". Veja o cabeçalho do arquivo.
+- `app/udl/markdown._preinstalled_DM.udl.xml`: a mesma linguagem, para o modo escuro.
 
 ## Componentes ligados ao programa
 

@@ -2761,6 +2761,8 @@ int runSelfTest() {
                   back[0].folderCode1.close == "}" && back[0].styles[Udl::kKeywords1].fg == 0x112233,
               "importar devolve grupos, delimitadores, pastas e estilos");
         check(Udl::findByName(Udl::loadAll(), "Markdown (preinstalled)") != nullptr, "a UDL Markdown do Notepad++ acompanha o Quill");
+        check(Udl::findByName(Udl::loadAll(), "Markdown (preinstalled dark mode)") != nullptr,
+              "a UDL Markdown para o modo escuro acompanha o Quill");
         const auto markdown = Udl::loadFile("/home/user/notepad-plus-plus/notepad-plus-plus/PowerEditor/bin/userDefineLangs/markdown._preinstalled.udl.xml");
         check(markdown.empty() || (markdown[0].keywords[0].find("http://") != std::string::npos && markdown[0].lineComment == "#"),
               "UDL do Notepad++ (Markdown) é lida");

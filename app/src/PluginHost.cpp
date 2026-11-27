@@ -572,6 +572,14 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message,
                     if (ScintillaEditBase* e = w->newDocument()) e->send(SCI_PASTE, 0, 0);
                     return TRUE;
                 }
+                case IDM_SYSTRAYPOPUP_OPENFILE: {
+                    w->showNormal();
+                    w->raise();
+                    QAction* open = w->idmAction(IDM_FILE_OPEN);
+                    if (!open) return FALSE;
+                    open->trigger();
+                    return TRUE;
+                }
                 case IDM_SYSTRAYPOPUP_CLOSE: w->close(); return TRUE;
                 case IDM_FILE_CLOSE: return w->closeTab(current) ? TRUE : FALSE;
                 case IDM_FILE_SAVE: return w->saveDocumentAt(current) ? TRUE : FALSE;

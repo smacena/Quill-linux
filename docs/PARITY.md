@@ -11,7 +11,7 @@ Como ler:
 - `[A]` existe no Notepad++, mas no Linux exige um equivalente diferente
 - `[?]` foi verificado no código-fonte do Notepad++ (textos em `nativeLang/english.xml` e `src/`). Nenhum item ficou sem confirmação
 
-Status: itens das seções 0 a 20 feitos (`[x]` ou `[~]`); todos os itens estão marcados `[x]`; ver "Lacunas conhecidas" no fim sobre o que não foi testado em ambiente real.
+Status: todos os itens estão marcados `[x]` (release `linux-v0.1.0` publicada); ver "Lacunas conhecidas" no fim sobre o que não foi testado em ambiente real.
 
 Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Notepad++. As demais foram escritas à mão.
 
@@ -1482,4 +1482,4 @@ Não são itens de implementação. Escolhas já feitas.
 - Os leitores de tela reais (Orca, NVDA) não estão disponíveis no ambiente de desenvolvimento: o AT-SPI foi testado pela interface `QAccessible` do Qt (texto, cursor, seleção, edição e nomes dos controles), não com um leitor.
 - O SFTP e o FTPS usam o mesmo caminho do curl que o FTP, que foi testado com um servidor real; os dois não foram testados com servidor próprio.
 - Impressão: testada gravando em PDF; sem teste com impressora física.
-- O release público não existe por decisão do dono.
+- Os pacotes da release (AppImage, .deb, .tar.gz) foram gerados e testados no CI do Ubuntu 22.04 (build, autoteste e teste de partida do AppImage), mas ainda não foram instalados numa máquina real; essa é a validação final do dono.
