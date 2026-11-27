@@ -147,6 +147,84 @@ QByteArray hashBytes(QCryptographicHash::Algorithm alg, const QByteArray& data) 
 
 // Histórico de arquivos recentes de um config.xml do Notepad++ (History/File e nbMaxFile). Devolve quantos entraram;
 // -1 se o arquivo não pôde ser lido como XML. O restante do config.xml não é lido.
+namespace {
+
+// Preferências do config.xml do Notepad++ (<GUIConfigs><GUIConfig name="...">): elemento, atributo, chave nas configurações,
+// tipo (b: yes/no, i: número) e se o valor é invertido (dragAndDrop ligado = aba não travada).
+struct ConfigMap {
+    const char* element;
+    const char* attribute;
+    const char* key;
+    char type;
+    bool invert;
+};
+const ConfigMap kConfigMap[] = {
+    {"ScintillaPrimaryView", "lineNumberMargin", "lineNumbers", 'b', false}, {"ScintillaPrimaryView", "bookMarkMargin", "bookmarkMargin", 'b', false},
+    {"ScintillaPrimaryView", "folderMarkStyle", "foldStyle", 'i', false}, {"ScintillaPrimaryView", "lineWrapMethod", "wrapIndentMode", 'i', false},
+    {"ScintillaPrimaryView", "scrollBeyondLastLine", "scrollBeyondLast", 'b', false}, {"ScintillaPrimaryView", "smoothFont", "smoothFont", 'b', false},
+    {"ScintillaPrimaryView", "virtualSpace", "virtualSpace", 'b', false}, {"ScintillaPrimaryView", "multiSelection", "multiEdit", 'b', false},
+    {"ScintillaPrimaryView", "caretWidth", "caretWidth", 'i', false}, {"ScintillaPrimaryView", "caretBlinkRate", "caretBlink", 'i', false},
+    {"TabBar", "dragAndDrop", "tabLocked", 'b', true}, {"TabBar", "drawTopBar", "tabColoredBar", 'b', false},
+    {"TabBar", "drawInactiveTab", "tabInactiveColor", 'b', false}, {"TabBar", "reduce", "tabReduce", 'b', false},
+    {"TabBar", "closeButton", "tabCloseButton", 'b', false}, {"TabBar", "doubleClick2Close", "tabDblClose", 'b', false},
+    {"TabBar", "vertical", "tabVertical", 'b', false}, {"TabBar", "multiLine", "tabMultiline", 'b', false},
+    {"TabBar", "hide", "tabHidden", 'b', false}, {"TabBar", "quitOnEmpty", "tabExitOnLast", 'b', false},
+    {"Backup", "action", "backupOnSave", 'i', false}, {"Backup", "dir", "backupDir", 's', false},
+    {"MISC", "fileSwitcherWithoutExtColumn", "docSwitcherMRU", 'b', false}, {"MISC", "saveAllConfirm", "saveAllConfirm", 'b', false},
+    {"Auto-completion", "autoCAction", "autoCompleteMode", 'i', false}, {"Auto-completion", "autoCIgnoreNumbers", "autoCompleteIgnoreNumbers", 'b', false},
+    {"Searching", "fillFindFieldWithSelected", "fillFindWithSelection", 'b', false}, {"Searching", "fillFindFieldSelectCaret", "selectWordUnderCaret", 'b', false},
+    {"GUIConfig:DarkMode", "enable", "darkMode", 'b', false}, {"GUIConfig:DarkMode", "colorTone", "darkTone", 'i', false},
+};
+
+}  // namespace
+
+// Lê as preferências de um config.xml do Notepad++ para as configurações do Quill. Devolve quantas valeram.
+int MainWindow::importConfigGuiSettings(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return -1;
+    QXmlStreamReader xml(&file);
+    QSettings settings("Quill", "Quill");
+    int applied = 0;
+    while (!xml.atEnd()) {
+        xml.readNext();
+        if (!xml.isStartElement() || xml.name() != QLatin1String("GUIConfig")) continue;
+        const QString name = xml.attributes().value(QLatin1String("name")).toString();
+        for (const ConfigMap& m : kConfigMap) {
+            if (name != QLatin1String(m.element) && QString(m.element) != QStringLiteral("GUIConfig:") + name) continue;
+            if (!xml.attributes().hasAttribute(QLatin1String(m.attribute))) continue;
+            const QString v = xml.attributes().value(QLatin1String(m.attribute)).toString();
+            if (m.type == 'b') settings.setValue(m.key, (v == QLatin1String("yes")) != m.invert);
+            else if (m.type == 'i') settings.setValue(m.key, v.toInt());
+            else settings.setValue(m.key, v);
+            ++applied;
+        }
+    }
+    return xml.hasError() ? -1 : applied;
+}
+
+void MainWindow::writeConfigGuiSettings(QXmlStreamWriter& xml) const {
+    QSettings settings("Quill", "Quill");
+    xml.writeStartElement(QStringLiteral("GUIConfigs"));
+    QStringList order;
+    for (const ConfigMap& m : kConfigMap) {
+        const QString element = QString::fromLatin1(m.element).startsWith("GUIConfig:") ? QString::fromLatin1(m.element).mid(10) : QString::fromLatin1(m.element);
+        if (!order.contains(element)) order << element;
+    }
+    for (const QString& element : order) {
+        xml.writeStartElement(QStringLiteral("GUIConfig"));
+        xml.writeAttribute(QStringLiteral("name"), element);
+        for (const ConfigMap& m : kConfigMap) {
+            const QString e = QString::fromLatin1(m.element).startsWith("GUIConfig:") ? QString::fromLatin1(m.element).mid(10) : QString::fromLatin1(m.element);
+            if (e != element || !settings.contains(m.key)) continue;
+            const QVariant v = settings.value(m.key);
+            if (m.type == 'b') xml.writeAttribute(QString::fromLatin1(m.attribute), (v.toBool() != m.invert) ? "yes" : "no");
+            else xml.writeAttribute(QString::fromLatin1(m.attribute), v.toString());
+        }
+        xml.writeEndElement();
+    }
+    xml.writeEndElement();
+}
+
 int MainWindow::importNotepadConfig(const QString& path) {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) return -1;
@@ -166,6 +244,7 @@ int MainWindow::importNotepadConfig(const QString& path) {
         }
     }
     if (xml.hasError()) return -1;
+    importConfigGuiSettings(path);  // as demais preferências do config.xml
     if (maxFiles > 0 && maxFiles <= 50) QSettings("Quill", "Quill").setValue("recentMax", maxFiles);
     for (auto it = files.crbegin(); it != files.crend(); ++it) {  // addRecent põe na frente: do mais antigo ao recente
         if (!it->isEmpty()) addRecent(it->toUtf8().toStdString());
@@ -189,6 +268,7 @@ bool MainWindow::exportNotepadConfig(const QString& path) {
         xml.writeAttribute(QStringLiteral("filename"), p);
     }
     xml.writeEndElement();  // History
+    writeConfigGuiSettings(xml);
     xml.writeEndElement();  // NotepadPlus
     xml.writeEndDocument();
     return true;

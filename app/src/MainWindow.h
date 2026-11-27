@@ -247,6 +247,8 @@ public:
     QList<bool> pluginButtonHidden_;
     int pluginButtonCount_ = 0;
     void updateCloseButtons();
+    int importConfigGuiSettings(const QString& path);
+    void writeConfigGuiSettings(QXmlStreamWriter& xml) const;
     void applySciKeys();
     static int sciCommandId(const QString& name);
     QAction* idmAction(int idm) const { return idmActions_.value(idm); }  // comando IDM_ do Notepad++

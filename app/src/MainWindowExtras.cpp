@@ -1235,6 +1235,10 @@ bool MainWindow::loadSessionFile(const QString& path) {
 // Imprime o documento atual na impressora padrão, sem diálogo (-quickPrint).
 bool MainWindow::printQuiet() {
     QPrinter printer;
+    if (qEnvironmentVariableIsSet("QUILL_PRINT_PDF")) {  // sem impressora (testes e servidores): grava num PDF
+        printer.setOutputFormat(QPrinter::PdfFormat);
+        printer.setOutputFileName(QString::fromLocal8Bit(qgetenv("QUILL_PRINT_PDF")));
+    }
     return printEditor(&printer, currentEditor());
 }
 

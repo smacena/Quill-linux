@@ -38,6 +38,7 @@
 #include <QHeaderView>
 #include <QScrollBar>
 #include "Accessibility.h"
+#include <pugixml.hpp>
 #include "ProjectPanel.h"
 #include <QTreeWidget>
 #include "menuCmdID.h"
@@ -1016,6 +1017,66 @@ int runSelfTest() {
         w.markAllSavedForTests();
         w.closeTab(w.tabCount() - 1);
         w.closeTab(w.tabCount() - 1);
+    }
+    {   // config.xml com preferências: importa de um arquivo do Notepad++ e exporta de volta.
+        writeBytes(d + "/config-gui.xml", std::string("<NotepadPlus><GUIConfigs><GUIConfig name=\"TabBar\" dragAndDrop=\"no\" vertical=\"yes\" doubleClick2Close=\"yes\"/>"
+                                                       "<GUIConfig name=\"ScintillaPrimaryView\" lineNumberMargin=\"no\" folderMarkStyle=\"1\"/></GUIConfigs></NotepadPlus>"));
+        check(w.importConfigGuiSettings(d + "/config-gui.xml") == 5, "config.xml: importa as preferências do Notepad++");
+        QSettings cs("Quill", "Quill");
+        check(cs.value("tabLocked").toBool() && cs.value("tabVertical").toBool() && !cs.value("lineNumbers").toBool() && cs.value("foldStyle").toInt() == 1,
+              "config.xml: os valores chegam (dragAndDrop=no vira aba travada)");
+        check(w.exportNotepadConfig(d + "/config-out.xml"), "config.xml: exporta");
+        QFile co(d + "/config-out.xml");
+        co.open(QIODevice::ReadOnly);
+        const QByteArray cob = co.readAll();
+        check(cob.contains("name=\"TabBar\"") && cob.contains("vertical=\"yes\"") && cob.contains("dragAndDrop=\"no\""), "config.xml: a exportação leva as preferências");
+        for (const char* k : {"tabLocked", "tabVertical", "tabDblClose", "lineNumbers", "foldStyle"}) cs.remove(k);
+    }
+    {   // filesForTesting do Notepad++: o parser regexGlobalTest usa regex recursiva (?R) para achar parênteses balanceados.
+        const QString udir = QString::fromStdString(FunctionList::userDirectory());
+        QDir().mkpath(udir);
+        const QString src = QStringLiteral(QUILL_TESTDATA_DIR) + "/filesForTesting/regexGlobalTest.xml";
+        QFile::remove(udir + "/regexGlobalTest.xml");
+        check(QFile::copy(src, udir + "/regexGlobalTest.xml"), "filesForTesting: copiar regexGlobalTest.xml");
+        ScintillaEditBase* re = w.newDocument();
+        re->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x (a (b) c) y (d) z"));
+        const auto found = FunctionList::parse(re, "regexGlobalTest");
+        check(found.size() == 2, "filesForTesting: a regex recursiva acha os dois grupos de parênteses");
+        QFile::remove(udir + "/regexGlobalTest.xml");
+        // overrideMap.xml: lê sem erro e traz a tabela de associação.
+        pugi::xml_document om;
+        check(om.load_file((QStringLiteral(QUILL_TESTDATA_DIR) + "/filesForTesting/overrideMap.xml").toUtf8().constData()) &&
+                  om.child("NotepadPlus").child("functionList").child("associationMap"), "filesForTesting: overrideMap.xml é lido");
+        w.markAllSavedForTests();
+        w.closeTab(w.tabCount() - 1);
+    }
+    {   // -quickPrint (num PDF, sem impressora) e -noPlugin (processo próprio).
+        ScintillaEditBase* qp = w.newDocument();
+        qp->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("imprimir agora\nsegunda linha"));
+        qputenv("QUILL_PRINT_PDF", (d + "/rapida.pdf").toLocal8Bit());
+        check(w.printQuiet(), "-quickPrint imprime sem janela");
+        qunsetenv("QUILL_PRINT_PDF");
+        QFile pdf(d + "/rapida.pdf");
+        pdf.open(QIODevice::ReadOnly);
+        check(pdf.readAll().startsWith("%PDF"), "-quickPrint gerou um PDF");
+        w.markAllSavedForTests();
+        w.closeTab(w.tabCount() - 1);
+        auto menusOf = [&](const QStringList& args) {
+            QProcess p;
+            QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+            env.insert("QUILL_DUMP_MENUS", "1");
+            env.insert("QT_QPA_PLATFORM", "offscreen");
+            env.insert("QUILL_HEADLESS", "1");
+            env.insert("HOME", d + "/home-noplugin");
+            p.setProcessEnvironment(env);
+            QDir().mkpath(d + "/home-noplugin");
+            p.start(QCoreApplication::applicationFilePath(), args);
+            p.waitForFinished(60000);
+            return QString::fromUtf8(p.readAllStandardOutput());
+        };
+        const QString with = menusOf({});
+        const QString without = menusOf({"-noPlugin"});
+        check(with.contains("Plugins/FTP/") && !without.contains("Plugins/FTP/"), "-noPlugin desliga os plugins");
     }
     // Menu Executar: variáveis e comandos salvos.
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra outra"));
