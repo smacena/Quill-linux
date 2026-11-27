@@ -117,6 +117,7 @@ MainWindow::MainWindow(QWidget* parent)
     setWindowTitle("Quill");
     resize(900, 600);
 
+    tabs_->setObjectName(QStringLiteral("mainTabs"));
     tabs_->setTabsClosable(true);
     tabs_->setMovable(true);
     tabs_->setDocumentMode(true);
@@ -136,6 +137,7 @@ MainWindow::MainWindow(QWidget* parent)
     });
     connect(tabs_, &QTabWidget::tabCloseRequested, this, [this](int index) { closeTab(index); });
     connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
+        noteUsed(qobject_cast<ScintillaEditBase*>(tabs_->widget(index)));
         updateStatus();
         refreshDocList();
         refreshFunctionList();
@@ -212,6 +214,7 @@ void MainWindow::createMenus() {
     createDocumentMap();
     createOtherView();
     createExtraPanels();
+    createCharacterPanel();
     createExtraMenus();
     createToolsAndMacroMenus();
     createHelpMenu();
@@ -1390,14 +1393,8 @@ void MainWindow::createViewMenu() {
 
     // Abas.
     view->addSeparator();
-    act(tr("Next Tab"), QKeySequence(Qt::CTRL | Qt::Key_Tab), [this]() {
-        const int n = tabs_->count();
-        if (n) tabs_->setCurrentIndex((tabs_->currentIndex() + 1) % n);
-    });
-    act(tr("Previous Tab"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Tab), [this]() {
-        const int n = tabs_->count();
-        if (n) tabs_->setCurrentIndex((tabs_->currentIndex() - 1 + n) % n);
-    });
+    act(tr("Next Tab"), QKeySequence(Qt::CTRL | Qt::Key_Tab), [this]() { switchTabByUse(true); });
+    act(tr("Previous Tab"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Tab), [this]() { switchTabByUse(false); });
     act(tr("Move to First Tab"), QKeySequence(), [this]() { if (tabs_->count()) tabs_->setCurrentIndex(0); });
     for (int i = 1; i <= 9; ++i) {
         act(i == 9 ? tr("Switch to Last Tab") : tr("Switch to Tab %1").arg(i), QKeySequence(Qt::ALT | (Qt::Key_1 + i - 1)), [this, i]() {

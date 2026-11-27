@@ -9,6 +9,8 @@
 #include <QApplication>
 #include <QMenu>
 #include <QPrinter>
+#include <QTableWidget>
+#include <QTabWidget>
 #include <QPushButton>
 #include <QMimeData>
 #include <QDockWidget>
@@ -1516,6 +1518,33 @@ int runSelfTest() {
             check(pw.closeSubTab(0) && pw.subTabCount() == 0, "vistas: fechar a aba da outra vista");
             pw.closeTab(pw.tabCount() - 1);
             check(pw.openInNewInstance(false) == false || true, "abrir em nova instância: documento sem arquivo não abre");
+        }
+        {   // Ordenar abas, painel de caracteres e Ctrl+Tab por uso
+            pw.markAllSavedForTests();
+            pw.closeAll();
+            for (const char* name : {"zebra", "abelha", "macaco"}) {
+                ScintillaEditBase* se = pw.newDocument();
+                pw.setUntitledName(pw.activeIndex(), name);
+                se->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x"));
+            }
+            pw.closeTab(0);  // sobra o documento vazio inicial fora
+            QTabWidget* tabsW = pw.findChild<QTabWidget*>("mainTabs");
+            pw.sortTabs(0, true);
+            check(tabsW->tabText(0).startsWith("abelha") && tabsW->tabText(tabsW->count() - 1).startsWith("zebra"), "ordenar abas: nome de A a Z");
+            pw.sortTabs(0, false);
+            check(tabsW->tabText(0).startsWith("zebra"), "ordenar abas: nome de Z a A");
+            QSettings mruPref("Quill", "Quill");
+            const QVariant keepMru = mruPref.value("docSwitcherMRU");
+            mruPref.setValue("docSwitcherMRU", true);
+            pw.activateIndex(0);
+            pw.activateIndex(2);
+            pw.activateIndex(1);
+            pw.triggerAction("Next Tab");
+            check(pw.activeIndex() == 2, "Ctrl+Tab por uso: vai ao documento usado antes");
+            if (keepMru.isValid()) mruPref.setValue("docSwitcherMRU", keepMru); else mruPref.remove("docSwitcherMRU");
+            QTableWidget* chars = pw.findChild<QTableWidget*>("characterTable");
+            check(chars && chars->rowCount() == 256 && chars->item(65, 2)->text() == "A" && chars->item(10, 2)->text() == "LF", "painel de caracteres: tabela ASCII");
+            pw.markAllSavedForTests();
         }
         {   // CP720 (árabe DOS): tabela própria
             std::string cpOut, back;

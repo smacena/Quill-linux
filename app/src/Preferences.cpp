@@ -113,6 +113,7 @@ const std::vector<Opt>& options() {
         // ---- Miscellaneous
         {"Miscellaneous", "fileAutoDetect", "File Status Auto-Detection", 'c', 0, 0, 0, {"Enable for all opened files", "Disable"}},
         {"Miscellaneous", "titleNameOnly", "Show only filename in title bar", 'b', false},
+        {"Miscellaneous", "docSwitcherMRU", "Enable MRU behaviour (Document Switcher Ctrl+TAB)", 'b', false},
         {"Miscellaneous", "saveAllConfirm", "Enable Save All confirm dialog", 'b', false},
         // ---- Print
         {"Print", "printColorMode", "Color Options", 'c', 0, 0, 0, {"WYSIWYG", "Invert", "Black on white", "No background color"}},

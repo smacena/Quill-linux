@@ -23,6 +23,7 @@
 #include <QUrl>
 
 #include <QCheckBox>
+#include <QDockWidget>
 #include <QLabel>
 #include <QPushButton>
 #include <QRadioButton>
@@ -1576,6 +1577,19 @@ void MainWindow::createExtraMenus() {
         const Document* d = documentFor(currentEditor());
         if (d && !d->path.empty()) QGuiApplication::clipboard()->setText(QString::fromStdString(d->path));
     });
+    window->addSeparator();
+    add(tr("Windows..."), [this]() { showWindowsDialog(); });
+    QMenu* sortMenu = window->addMenu(tr("Sort By"));
+    struct SortItem { const char* text; int key; bool asc; };
+    for (const SortItem& item : {SortItem{"Name A to Z", 0, true}, SortItem{"Name Z to A", 0, false}, SortItem{"Path A to Z", 1, true}, SortItem{"Path Z to A", 1, false},
+                                 SortItem{"Type A to Z", 2, true}, SortItem{"Type Z to A", 2, false}, SortItem{"Content Length Ascending", 3, true},
+                                 SortItem{"Content Length Descending", 3, false}, SortItem{"Modified Time Ascending", 4, true}, SortItem{"Modified Time Descending", 4, false}}) {
+        QAction* a = sortMenu->addAction(tr(item.text));
+        connect(a, &QAction::triggered, this, [this, item]() { sortTabs(item.key, item.asc); });
+    }
+    QAction* charPanel = window->addAction(tr("Character Panel"));
+    charPanel->setCheckable(true);
+    connect(charPanel, &QAction::toggled, this, [this](bool on) { charDock_->setVisible(on); });
     window->addSeparator();
     add(tr("Document List: Copy All Names"), [this]() { copyDocumentNames(false); });
     add(tr("Document List: Copy All Paths"), [this]() { copyDocumentNames(true); });

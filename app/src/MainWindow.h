@@ -8,6 +8,7 @@
 #include <QString>
 
 #include <cstdint>
+#include <QElapsedTimer>
 #include <map>
 #include "Udl.h"
 #include "Apis.h"
@@ -258,6 +259,11 @@ public:
     void setSubViewOrientation(Qt::Orientation orientation);
     int subTabCount() const { return subTabs_ ? subTabs_->count() : 0; }
     ScintillaEditBase* subEditorAt(int index) const;
+    void sortTabs(int key, bool ascending);
+    void showWindowsDialog();
+    void createCharacterPanel();
+    void switchTabByUse(bool forward);
+    void noteUsed(ScintillaEditBase* editor);
     void toggleLineComment();  // comenta, ou descomenta se todas as linhas já estão comentadas
     void openFilesFromCommandLine(const QStringList& files, bool readOnly);
 private:
@@ -351,6 +357,11 @@ private:
     bool darkMode_ = false;
     struct PluginDock { QDockWidget* dock; QString title; QString module; };
     std::map<QWidget*, PluginDock> pluginDocks_;
+    class QDockWidget* charDock_ = nullptr;
+    std::vector<ScintillaEditBase*> mru_;  // documentos por ordem de uso
+    int mruCursor_ = 0;
+    bool mruSwitching_ = false;
+    QElapsedTimer mruTimer_;
     QTabWidget* subTabs_ = nullptr;   // a segunda vista
     class QSplitter* split_ = nullptr;
     bool activeSub_ = false;          // o foco está na segunda vista
