@@ -15,6 +15,7 @@ class ScintillaEditBase;
 class QTabWidget;
 class QLabel;
 class QCloseEvent;
+class QMenu;
 
 // Estado de cada aba que não fica dentro do editor.
 struct Document {
@@ -47,6 +48,7 @@ protected:
 
 private:
     void createMenus();
+    void createEditSubmenus(QMenu* edit);
     void connectEditor(ScintillaEditBase* editor);
     void updateTab(ScintillaEditBase* editor);
     void updateStatus();

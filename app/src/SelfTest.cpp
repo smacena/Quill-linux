@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <string>
 
+#include "EditOps.h"
 #include "FileIO.h"
 #include "MainWindow.h"
 #include "ScintillaEditBase.h"
@@ -105,6 +106,40 @@ int runSelfTest() {
 
     w.closeAll();
     check(w.tabCount() == 1, "fechar todas deixa um documento vazio");
+
+    // Menu Editar: operações de texto (funções puras).
+    using V = std::vector<std::string>;
+    check(trimTrailing(V{"a  ", "b\t"}) == V({"a", "b"}), "remover espaços no fim das linhas");
+    check(trimLeading(V{"  a", "\tb"}) == V({"a", "b"}), "remover espaços no início das linhas");
+    check(trimBoth(V{" a ", "\tb\t"}) == V({"a", "b"}), "remover espaços nas duas pontas");
+    check(removeEmptyLines(V{"a", "", "  ", "b"}, false) == V({"a", "  ", "b"}), "remover linhas vazias");
+    check(removeEmptyLines(V{"a", "", "  ", "b"}, true) == V({"a", "b"}), "remover linhas vazias ou só com espaços");
+    check(removeDuplicateLines(V{"a", "b", "a"}, false) == V({"a", "b"}), "remover linhas duplicadas");
+    check(removeDuplicateLines(V{"a", "a", "b", "a"}, true) == V({"a", "b", "a"}),
+          "remover linhas duplicadas consecutivas");
+    check(sortLines(V{"b", "a", "c"}, SortMode::Lexicographic, true) == V({"a", "b", "c"}), "ordenar A a Z");
+    check(sortLines(V{"b", "a", "c"}, SortMode::Lexicographic, false) == V({"c", "b", "a"}), "ordenar Z a A");
+    check(sortLines(V{"b", "A", "c"}, SortMode::CaseInsensitive, true) == V({"A", "b", "c"}),
+          "ordenar sem diferenciar maiúsculas");
+    check(sortLines(V{"10", "9", "100"}, SortMode::Integer, true) == V({"9", "10", "100"}), "ordenar por número");
+    check(sortLines(V{"ccc", "a", "bb"}, SortMode::Length, true) == V({"a", "bb", "ccc"}), "ordenar por tamanho");
+    check(sortLines(V{"1", "2", "3"}, SortMode::Reverse, true) == V({"3", "2", "1"}), "inverter a ordem das linhas");
+    check(tabsToSpaces("a\tb", 4) == "a   b", "tabulação para espaços");
+    check(spacesToTabsLeading("        x", 4) == "\t\tx", "espaços do início para tabulação");
+    check(invertCase("aBc") == "AbC", "inverter maiúsculas e minúsculas");
+    check(properCase("hello world", true) == "Hello World", "primeira letra de cada palavra em maiúscula");
+    check(sentenceCase("hello. world", true) == "Hello. World", "primeira letra de cada frase em maiúscula");
+
+    // Menu Editar: operação no editor (ordenar as linhas do documento).
+    ScintillaEditBase* doc = w.newDocument();
+    doc->send(SCI_INSERTTEXT, 0, reinterpret_cast<intptr_t>("b\na\nc"));
+    EditOps::transformLines(doc, [](std::vector<std::string> l) {
+        return sortLines(std::move(l), SortMode::Lexicographic, true);
+    });
+    check(textOf(doc) == "a\nb\nc", "ordenar as linhas do documento pelo editor");
+    doc->send(SCI_SETSAVEPOINT, 0, 0);  // descarta a marca de alterado para fechar sem perguntar
+    QCoreApplication::processEvents();
+    w.closeTab(w.tabCount() - 1);
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;

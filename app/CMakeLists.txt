@@ -13,6 +13,8 @@ add_executable(quill
   src/MainWindow.h
   src/FileIO.cpp
   src/FileIO.h
+  src/EditOps.cpp
+  src/EditOps.h
   src/SelfTest.cpp
   src/SelfTest.h)
 target_compile_features(quill PRIVATE cxx_std_17)

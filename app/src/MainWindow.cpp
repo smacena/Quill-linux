@@ -15,7 +15,11 @@
 #include <QStatusBar>
 #include <QTabWidget>
 
+#include "EditOps.h"
 #include "ScintillaEditBase.h"
+
+#include <QClipboard>
+#include <QGuiApplication>
 
 namespace {
 
@@ -116,6 +120,135 @@ void MainWindow::createMenus() {
     add(edit, tr("&Paste"), QKeySequence::Paste, [editCommand]() { editCommand(SCI_PASTE); });
     edit->addSeparator();
     add(edit, tr("Select &All"), QKeySequence::SelectAll, [editCommand]() { editCommand(SCI_SELECTALL); });
+    edit->addSeparator();
+    createEditSubmenus(edit);
+}
+
+// Largura de tabulação usada pelas conversões de espaço e tabulação (definida antes de cada uso).
+static int g_tabWidth = 4;
+
+void MainWindow::createEditSubmenus(QMenu* edit) {
+    auto action = [](QMenu* menu, const QString& text, auto slot) {
+        QAction* a = new QAction(text, menu);
+        QObject::connect(a, &QAction::triggered, menu, slot);
+        menu->addAction(a);
+        return a;
+    };
+    auto onEditor = [this](auto fn) {
+        return [this, fn]() {
+            if (ScintillaEditBase* e = currentEditor()) fn(e);
+        };
+    };
+    auto lines = [this](std::vector<std::string> (*fn)(std::vector<std::string>)) {
+        return [this, fn]() {
+            if (ScintillaEditBase* e = currentEditor()) EditOps::transformLines(e, fn);
+        };
+    };
+    auto selection = [this](std::string (*fn)(const std::string&)) {
+        return [this, fn]() {
+            if (ScintillaEditBase* e = currentEditor()) EditOps::transformSelection(e, fn);
+        };
+    };
+    auto copyToClipboard = [this](auto text) {
+        return [this, text]() {
+            const Document* doc = currentEditor() ? documentFor(currentEditor()) : nullptr;
+            if (!doc || doc->path.empty()) return;
+            QGuiApplication::clipboard()->setText(text(QString::fromStdString(doc->path)));
+        };
+    };
+
+    // Operações de linha.
+    QMenu* lineOps = edit->addMenu(tr("Line Operations"));
+    action(lineOps, tr("Duplicate Current Line"), onEditor([](ScintillaEditBase* e) { e->send(SCI_LINEDUPLICATE, 0, 0); }));
+    action(lineOps, tr("Move Line Up"), onEditor([](ScintillaEditBase* e) { e->send(SCI_MOVESELECTEDLINESUP, 0, 0); }));
+    action(lineOps, tr("Move Line Down"), onEditor([](ScintillaEditBase* e) { e->send(SCI_MOVESELECTEDLINESDOWN, 0, 0); }));
+    action(lineOps, tr("Join Lines"), onEditor([](ScintillaEditBase* e) { e->send(SCI_LINESJOIN, 0, 0); }));
+    action(lineOps, tr("Delete"), onEditor([](ScintillaEditBase* e) { e->send(SCI_CLEAR, 0, 0); }));
+
+    // Espaços em branco.
+    QMenu* blank = edit->addMenu(tr("Blank Operations"));
+    action(blank, tr("Trim Trailing Space"), lines([](std::vector<std::string> l) { return trimTrailing(std::move(l)); }));
+    action(blank, tr("Trim Leading Space"), lines([](std::vector<std::string> l) { return trimLeading(std::move(l)); }));
+    action(blank, tr("Trim Both"), lines([](std::vector<std::string> l) { return trimBoth(std::move(l)); }));
+    action(blank, tr("Remove Empty Lines"), lines([](std::vector<std::string> l) { return removeEmptyLines(std::move(l), false); }));
+    action(blank, tr("Remove Empty Lines (Containing Blank)"), lines([](std::vector<std::string> l) { return removeEmptyLines(std::move(l), true); }));
+
+    // Duplicadas.
+    QMenu* dups = edit->addMenu(tr("Duplicate Lines"));
+    action(dups, tr("Remove Duplicate Lines"), lines([](std::vector<std::string> l) { return removeDuplicateLines(std::move(l), false); }));
+    action(dups, tr("Remove Consecutive Duplicate Lines"), lines([](std::vector<std::string> l) { return removeDuplicateLines(std::move(l), true); }));
+
+    // Ordenar.
+    QMenu* sort = edit->addMenu(tr("Sort Lines"));
+    action(sort, tr("Lexicographic Ascending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::Lexicographic, true); }));
+    action(sort, tr("Lexicographic Descending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::Lexicographic, false); }));
+    action(sort, tr("Case Insensitive Ascending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::CaseInsensitive, true); }));
+    action(sort, tr("Case Insensitive Descending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::CaseInsensitive, false); }));
+    action(sort, tr("Integer Ascending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::Integer, true); }));
+    action(sort, tr("Integer Descending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::Integer, false); }));
+    action(sort, tr("Length Ascending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::Length, true); }));
+    action(sort, tr("Length Descending"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::Length, false); }));
+    action(sort, tr("Reverse Order"), lines([](std::vector<std::string> l) { return sortLines(std::move(l), SortMode::Reverse, true); }));
+
+    // Maiúsculas e minúsculas.
+    QMenu* caseMenu = edit->addMenu(tr("Convert Case To"));
+    action(caseMenu, tr("UPPERCASE"), onEditor([](ScintillaEditBase* e) { e->send(SCI_UPPERCASE, 0, 0); }));
+    action(caseMenu, tr("lowercase"), onEditor([](ScintillaEditBase* e) { e->send(SCI_LOWERCASE, 0, 0); }));
+    action(caseMenu, tr("Invert Case"), selection([](const std::string& s) { return invertCase(s); }));
+    action(caseMenu, tr("Proper Case (force)"), selection([](const std::string& s) { return properCase(s, true); }));
+    action(caseMenu, tr("Proper Case (blend)"), selection([](const std::string& s) { return properCase(s, false); }));
+    action(caseMenu, tr("Sentence case (force)"), selection([](const std::string& s) { return sentenceCase(s, true); }));
+    action(caseMenu, tr("Sentence case (blend)"), selection([](const std::string& s) { return sentenceCase(s, false); }));
+    action(caseMenu, tr("Random Case"), selection([](const std::string& s) { return randomCase(s); }));
+
+    // Tabulação.
+    QMenu* indent = edit->addMenu(tr("Indent"));
+    action(indent, tr("Increase Indent"), onEditor([](ScintillaEditBase* e) { e->send(SCI_TAB, 0, 0); }));
+    action(indent, tr("Decrease Indent"), onEditor([](ScintillaEditBase* e) { e->send(SCI_BACKTAB, 0, 0); }));
+
+    QMenu* convert = edit->addMenu(tr("Line Ending and Tab Conversion"));
+    action(convert, tr("TAB to Space"), [this]() {
+        if (ScintillaEditBase* e = currentEditor()) {
+            g_tabWidth = static_cast<int>(e->send(SCI_GETTABWIDTH, 0, 0));
+            EditOps::transformLines(e, [](std::vector<std::string> l) {
+                for (auto& s : l) s = tabsToSpaces(s, g_tabWidth);
+                return l;
+            });
+        }
+    });
+    action(convert, tr("Leading Space to TAB"), [this]() {
+        if (ScintillaEditBase* e = currentEditor()) {
+            g_tabWidth = static_cast<int>(e->send(SCI_GETTABWIDTH, 0, 0));
+            EditOps::transformLines(e, [](std::vector<std::string> l) {
+                for (auto& s : l) s = spacesToTabsLeading(s, g_tabWidth);
+                return l;
+            });
+        }
+    });
+
+    // Data e hora.
+    QMenu* dateTime = edit->addMenu(tr("Insert Date Time"));
+    action(dateTime, tr("Short Format"), onEditor([](ScintillaEditBase* e) {
+        const std::string t = currentDateTime(false);
+        e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(t.c_str()));
+    }));
+    action(dateTime, tr("Long Format"), onEditor([](ScintillaEditBase* e) {
+        const std::string t = currentDateTime(true);
+        e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(t.c_str()));
+    }));
+
+    // Copiar para a área de transferência.
+    QMenu* copy = edit->addMenu(tr("Copy to Clipboard"));
+    action(copy, tr("Current Filename"), copyToClipboard([](QString p) { return QFileInfo(p).fileName(); }));
+    action(copy, tr("Current Full File Path"), copyToClipboard([](QString p) { return p; }));
+    action(copy, tr("Current Dir. Path"), copyToClipboard([](QString p) { return QFileInfo(p).absolutePath(); }));
+
+    edit->addSeparator();
+    QAction* readOnly = action(edit, tr("Read-Only"), onEditor([](ScintillaEditBase* e) {
+        const bool now = e->send(SCI_GETREADONLY, 0, 0) != 0;
+        e->send(SCI_SETREADONLY, now ? 0 : 1, 0);
+    }));
+    readOnly->setCheckable(true);
 }
 
 void MainWindow::connectEditor(ScintillaEditBase* editor) {
