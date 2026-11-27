@@ -39,7 +39,10 @@ jobs:
           mkdir -p ../dist
           cp quill-*.tar.gz quill-*.deb ../dist/
 
+      # Só guarda os pacotes por um dia, e uma falha de cota de armazenamento não derruba o CI.
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: quill-sdk
           path: dist/*
+          retention-days: 1
