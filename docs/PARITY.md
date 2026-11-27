@@ -1486,7 +1486,12 @@ Testado em ambiente real (montado na própria sessão, sem pedir nada ao dono):
 - Impressão: impressora CUPS de verdade (saída em arquivo PostScript), além do PDF.
 - Temas: os 23 renderizados no programa e conferidos contra o arquivo do tema (fundo, margem de números, dobras).
 - Idiomas: os 96 arquivos do Notepad++ carregados; cada um com os nomes dos menus principais do arquivo e os mesmos 674 itens de menu do inglês (`tools/check_languages.py`, no CI).
-- Instalação: o `.deb` construído e instalado num Ubuntu 22.04 limpo (Qt 6.2.4), com o programa abrindo a janela.
+- Instalação: o `.deb` construído e instalado num Ubuntu 22.04 limpo (Qt 6.2.4), com o programa abrindo a janela; atualizar 0.1.1 → 0.1.2, remover, reinstalar e purgar sem deixar arquivo para trás.
+- AppImage: gerado no Ubuntu 22.04 e executado num Ubuntu 22.04 **sem nenhum pacote do Qt instalado** (só as bibliotecas gráficas que todo desktop tem: libEGL, libGL, libOpenGL, libxkbcommon). Abre o arquivo e desenha a janela.
+- Gerenciador de arquivos: `quill.desktop` validado (`desktop-file-validate`, conferido no CI), associação de tipos (`xdg-mime`) e abertura do arquivo pela linha `Exec` do `.desktop`, como o gerenciador faz.
+- Tela de alta resolução: a janela e os ícones em escala 2x (`QT_SCALE_FACTOR=2`), sem corte nem borrão.
+- Queda do programa: `kill -9` com texto não salvo; o texto volta ao abrir, em uma só aba (`tools/test_crash_recovery.sh`). O backup é a cada 7 segundos, como o instantâneo do Notepad++.
+- Arquivos difíceis: 111 MB (abre em 9 s), binário de 5 MB (abre como ANSI), nome com acento, somente leitura, latin1 e UTF-16.
 
 Sem teste possível aqui:
 

@@ -5,7 +5,7 @@ Uso: python3 tools/depara.py [pasta do PowerEditor do Notepad++]
 Sem a pasta do Notepad++ (como no CI), roda só as conferências do repositório.
 Sai com código 1 se achar qualquer diferença.
 """
-import glob, os, re, sys
+import glob, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
@@ -33,6 +33,15 @@ for f in glob.glob("**/*.md", recursive=True) + glob.glob("sdk/tools/*.py") + gl
 par = read("docs/PARITY.md")
 if re.search(r"^- \[[ ~]\] ", par.split("## Lembrete final")[0], re.M):
     problems.append("PARITY tem item [ ] ou [~] antes do lembrete final")
+# 1b. Arquivo .desktop válido (é por ele que o gerenciador de arquivos abre o Quill).
+if shutil.which("desktop-file-validate"):
+    r = subprocess.run(["desktop-file-validate", "packaging/quill.desktop"], capture_output=True, text=True)
+    for line in (r.stdout + r.stderr).splitlines():
+        if "hint:" not in line:          # hints são só sugestões de catálogo, não erros
+            problems.append("quill.desktop: " + line.strip())
+else:
+    print("(desktop-file-validate não instalado: conferência do .desktop ignorada)")
+
 # 2. Versão igual em todos os lugares.
 ver = re.search(r'STRING "([\d.]+)"', read("sdk/include/QuillSdkVersion.h")).group(1)
 for f, pat in (("CMakeLists.txt", r'CPACK_PACKAGE_VERSION "([\d.]+)"'), ("sdk/CMakeLists.txt", r"VERSION ([\d.]+) LANGUAGES"),
