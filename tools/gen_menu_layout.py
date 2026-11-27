@@ -25,11 +25,38 @@ for l in rc[start + 1:]:
     if m and m.group(1).strip(): tree.append((depth, 'I', m.group(1), m.group(2)))
 
 quill = [l.split('\t')[0] for l in open(dump_path).read().split('\n') if l.strip() and '/' in l.split('\t')[0]]
-quill = [p for p in quill if not p.startswith('File/Recent Files/') and not p.startswith('Plugins/') and not p.startswith('Window/') and not p.startswith('Language/')]
+quill = [p for p in quill if not p.startswith('File/Recent Files/') and not p.startswith('Plugins/')]
 quill_set = set(quill)
 
 O = {}  # idm -> caminho no Quill
 def o(idm, path): O[idm] = path
+# IDM_ sem item no menu do rc (o Notepad++ os monta em código) ou com outro nome no Quill: só para NPPM_MENUCOMMAND
+EXTRA_IDM = {
+ 'IDM_VIEW_LINENUMBER':'View/Line Numbers','IDM_VIEW_SYMBOLMARGIN':'View/Symbol Margin','IDM_VIEW_FOLDERMARGIN':'View/Fold Margin',
+ 'IDM_VIEW_FOLDERMARGIN_SIMPLE':'View/Folder Margin: Simple','IDM_VIEW_FOLDERMARGIN_ARROW':'View/Folder Margin: Arrow',
+ 'IDM_VIEW_FOLDERMARGIN_CIRCLE':'View/Folder Margin: Circle','IDM_VIEW_FOLDERMARGIN_BOX':'View/Folder Margin: Box',
+ 'IDM_VIEW_CURLINE_HILITING':'View/Current Line Highlighting','IDM_VIEW_EDGENONE':'View/Edge Line: None','IDM_VIEW_FOLD':'View/Folding/Fold Current',
+ 'IDM_VIEW_UNFOLD':'View/Folding/Unfold Current','IDM_VIEW_DOCCHANGEMARGIN':'View/Document Change Margin','IDM_VIEW_LWDEF':'View/Default Wrapped Lines Indent',
+ 'IDM_VIEW_LWALIGN':'View/Align Wrapped Lines','IDM_VIEW_DRAWTABBAR_TOPBAR':'View/Tab Bar at Bottom','IDM_VIEW_DRAWTABBAR_CLOSEBOTTUN':'View/Tab Close Button',
+ 'IDM_VIEW_DRAWTABBAR_DBCLK2CLOSE':'View/Double-Click to Close Tab','IDM_VIEW_DRAWTABBAR_INACTIVETAB':'View/Dim Inactive Tabs',
+ 'IDM_VIEW_DRAWTABBAR_MULTILINE':'View/Multi-line Tab Bar','IDM_VIEW_DRAWTABBAR_VERTICAL':'View/Vertical Tab Bar','IDM_VIEW_REDUCETABBAR':'View/Reduce Tab Bar Width',
+ 'IDM_VIEW_LOCKTABBAR':'View/Lock Tab Bar','IDM_VIEW_REFRESHTABAR':'View/Refresh Tab Bar','IDM_VIEW_SWITCHTO_DOCLIST':'View/Switch to Document List',
+ 'IDM_VIEW_SWITCHTO_FILEBROWSER':'View/Switch to File Browser','IDM_VIEW_SWITCHTO_FUNC_LIST':'View/Switch to Function List',
+ 'IDM_VIEW_SWITCHTO_PROJECT_PANEL_1':'View/Switch to Project Panel 1','IDM_VIEW_SWITCHTO_PROJECT_PANEL_2':'View/Switch to Project Panel 2',
+ 'IDM_VIEW_SWITCHTO_PROJECT_PANEL_3':'View/Switch to Project Panel 3','IDM_VIEW_TOOLBAR_ENLARGE':'View/Enlarge Toolbar Icons',
+ 'IDM_VIEW_TOOLBAR_ENLARGE_SET2':'View/Enlarge Toolbar Icons (Set 2)','IDM_VIEW_TOOLBAR_REDUCE':'View/Reduce Toolbar Icons',
+ 'IDM_VIEW_TOOLBAR_STANDARD':'View/Standard Toolbar Icons','IDM_VIEW_TOOLBAR_HIDE':'View/Hide Toolbar',
+ 'IDM_WINDOW_COPY_NAME':'Window/Copy Current File Name','IDM_WINDOW_COPY_PATH':'Window/Copy Current File Path',
+ 'IDM_DOCLIST_COPYNAMES':'Window/Document List: Copy All Names','IDM_DOCLIST_COPYPATHS':'Window/Document List: Copy All Paths',
+ 'IDM_DOCLIST_FILESCLOSEOTHERS':'Window/Document List: Close Others','IDM_DOCLIST_FILESCLOSE':'File/Close',
+ 'IDM_EDIT_COPY_LINK':'Edit/Copy Link','IDM_EDIT_TRANSPOSE_LINE':'Edit/Transpose Line','IDM_FILE_RESTORELASTCLOSEDFILE':'File/Restore Last Closed File',
+ 'IDM_OPEN_ALL_RECENT_FILE':'File/Recent Files/Open All Recent Files','IDM_CLEAN_RECENT_FILE_LIST':'File/Recent Files/Clear Recent Files','IDM_PINTAB':'File/Pin Tab',
+ 'IDM_SEARCH_MARKEDTOCLIP':'Search/Copy All Styles Text to Clipboard','IDM_SETTING_PLUGINADM':'Settings/Plugins...',
+ 'IDM_SETTING_SHORTCUT_MAPPER_MACRO':'Settings/Shortcut Mapper (Macros)...','IDM_SETTING_SHORTCUT_MAPPER_RUN':'Settings/Shortcut Mapper (Run Commands)...',
+ 'IDM_SETTING_TRAYICON':'Settings/System Tray Icon','IDM_SETTING_REMEMBER_LAST_SESSION':'Settings/Remember Last Session',
+ 'IDM_ONLINESUPPORT':'Help/Online Support','IDM_WIKIFAQ':'Help/Wiki / FAQ','IDM_LANG_UDLCOLLECTION_PROJECT_SITE':'Language/User Defined Language Collection Site',
+ 'IDM_FORMAT_ISO_8859_10':'Format/Encode in/ISO 8859/ISO 8859-10','IDM_FORMAT_ISO_8859_11':'Format/Encode in/ISO 8859/ISO 8859-11','IDM_FORMAT_ISO_8859_16':'Format/Encode in/ISO 8859/ISO 8859-16',
+}
 # Arquivo
 o('IDM_FILE_OPEN_FOLDER', 'File/Open Containing Folder'); o('IDM_FILE_OPEN_CMD', 'File/Open Command Prompt Here')
 o('IDM_FILE_OPEN_POWERSHELL', 'File/Open PowerShell Here'); o('IDM_FILE_CONTAININGFOLDERASWORKSPACE', 'File/Containing Folder as Workspace')
@@ -178,7 +205,10 @@ for d, kind, text, idm in tree:
     elif kind == 'S':
         if not skip_top: lines.append((d, 'S', '', ''))
     else:
-        if skip_top: continue
+        if skip_top:  # menus de montagem própria: só para o mapa IDM_ -> ação
+            p = match(stack[:d - 1], text, idm)
+            if p: IDM_ACTIONS.append((idm, p))
+            continue
         p = match(stack[:d - 1], text, idm)
         if p is None: unmatched.append('/'.join(norm(x) for x in stack[:d - 1]) + ' | ' + text + ' [' + idm + ']'); continue
         used.add(p)
@@ -197,7 +227,9 @@ open(out_path + '.unmatched.txt', 'w').write('\n'.join(unmatched))
 # IDM_ -> caminho da ação, para NPPM_MENUCOMMAND (só os IDM que o menuCmdID.h do SDK define)
 import os
 header = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sdk', 'include', 'menuCmdID.h')
-defined = set(re.findall(r'#define\s+(IDM_\w+)', open(header).read())) if os.path.exists(header) else set()
+defined = set(re.findall(r'^\s*#define\s+(IDM_\w+)', open(header).read(), re.M)) if os.path.exists(header) else set()
+for idm, path in EXTRA_IDM.items():
+    if path in quill_set and idm in defined and idm not in dict(IDM_ACTIONS): IDM_ACTIONS.append((idm, path))
 with open(os.path.splitext(out_path)[0] + 'Commands.inc', 'w') as f:
     f.write('// Gerado por tools/gen_menu_layout.py: comando do Notepad++ (IDM_) -> caminho da ação no Quill.\n')
     seen = set()

@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
 #include "menuCmdID.h"
+#include "Languages.h"
 
 #include <cstdlib>
 #include <functional>
@@ -33,6 +34,9 @@ struct IdmRow {
     int idm;
     const char* quill;
 };
+const IdmRow kLangIdm[] = {
+#include "NppLangIdm.inc"
+};
 const IdmRow kIdm[] = {
 #include "NppMenuLayoutCommands.inc"
 };
@@ -45,6 +49,20 @@ QString plain(const QString& s) { return QString(s).remove('&'); }
 QString MainWindow::commandKey(const QAction* action) {
     const QVariant original = action->property("quillText");
     return original.isValid() ? original.toString() : action->text();
+}
+
+// NPPM_MENUCOMMAND com um IDM_LANG_*: define a linguagem do documento atual. Devolve false se o IDM não é de linguagem.
+bool MainWindow::runLanguageIdm(int idm) {
+    for (const IdmRow& r : kLangIdm) {
+        if (r.idm != idm) continue;
+        for (const LanguageDef& def : languageDefs()) {
+            if (std::string(def.idm) == r.quill) {
+                setLanguage(def.lexer, def.label);
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 void MainWindow::applyNppMenuLayout() {

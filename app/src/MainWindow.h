@@ -252,6 +252,7 @@ public:
     void writeConfigGuiSettings(QXmlStreamWriter& xml) const;
     void applySciKeys();
     static int sciCommandId(const QString& name);
+    bool runLanguageIdm(int idm);
     QAction* idmAction(int idm) const { return idmActions_.value(idm); }  // comando IDM_ do Notepad++
     void orderMenuBar();           // File Edit Search View Encoding Language Settings Tools Macro Run Plugins Window ?
     void applyNppMenuLayout();                       // menus na estrutura e nos nomes do Notepad++

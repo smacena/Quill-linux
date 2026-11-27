@@ -583,6 +583,7 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message,
                 }
                 default: break;
             }
+            if (w && w->runLanguageIdm(static_cast<int>(lParam))) return TRUE;
             QAction* action = w ? w->idmAction(static_cast<int>(lParam)) : nullptr;  // qualquer comando de menu do Notepad++
             if (!action && w) action = w->pluginCommandAction(static_cast<int>(lParam));
             if (!action || !action->isEnabled()) return FALSE;

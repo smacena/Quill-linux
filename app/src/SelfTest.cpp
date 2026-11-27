@@ -980,6 +980,8 @@ int runSelfTest() {
         mc->send(SCI_SETSEL, 0, 3);
         check(quill_host_send_message(nullptr, NPPM_MENUCOMMAND, 0, IDM_EDIT_UPPERCASE) == TRUE, "NPPM_MENUCOMMAND: IDM_EDIT_UPPERCASE");
         check(mc->send(SCI_GETCHARAT, 0, 0) == 'A', "NPPM_MENUCOMMAND executa o comando de menu");
+        check(quill_host_send_message(nullptr, NPPM_MENUCOMMAND, 0, IDM_LANG_PYTHON) == TRUE && [&]() { char lex[32] = {0}; mc->send(SCI_GETLEXERLANGUAGE, 0, reinterpret_cast<intptr_t>(lex)); return std::string(lex) == "python"; }(),
+              "NPPM_MENUCOMMAND: IDM_LANG_PYTHON troca a linguagem");
         check(quill_host_send_message(nullptr, NPPM_MENUCOMMAND, 0, IDM_EDIT_DUP_LINE) == TRUE && mc->send(SCI_GETLINECOUNT, 0, 0) == 2,
               "NPPM_MENUCOMMAND: IDM_EDIT_DUP_LINE duplica a linha");
         w.markAllSavedForTests();
