@@ -38,6 +38,8 @@
 #include <QHeaderView>
 #include <QScrollBar>
 #include "Accessibility.h"
+#include "ProjectPanel.h"
+#include <QTreeWidget>
 #include "menuCmdID.h"
 #include "Hashes.h"
 #include <QTabBar>
@@ -2174,6 +2176,42 @@ int runSelfTest() {
         w.triggerAction("Project Panel 1");
         check(panel && panel->isHidden(), "painel de projeto 1 fecha pelo menu");
         check(w.triggerAction("Switch to Project Panel 2"), "trocar para o painel de projeto 2 existe");
+        {   // Espaço de trabalho XML: pastas, arquivos, salvar e abrir, e Localizar em projetos.
+            QDir().mkpath(d + "/proj");
+            writeBytes(d + "/proj/p1.txt", std::string("alfa projeto\n"));
+            writeBytes(d + "/proj/p2.txt", std::string("beta outro\n"));
+            ProjectPanel* pp = w.projectPanelAt(0);
+            check(pp != nullptr, "painel de projeto: é um ProjectPanel");
+            pp->newWorkspace();
+            auto* folder = pp->addFolder(nullptr, "fontes");
+            pp->addFile(folder, d + "/proj/p1.txt");
+            pp->addFile(folder, d + "/proj/p2.txt");
+            check(pp->files().size() == 2, "painel de projeto: dois arquivos na pasta");
+            pp->moveItem(folder->child(1), -1);
+            check(folder->child(0)->text(0) == "p2.txt", "painel de projeto: mover para cima");
+            check(pp->saveWorkspaceAs(d + "/proj/ws.xml"), "painel de projeto: salvar o espaço de trabalho");
+            QFile wsf(d + "/proj/ws.xml");
+            wsf.open(QIODevice::ReadOnly);
+            const QByteArray wsx = wsf.readAll();
+            check(wsx.contains("<Project") && wsx.contains("<Folder name=\"fontes\"") && wsx.contains("name=\"p2.txt\""), "o XML do espaço de trabalho segue o formato do Notepad++");
+            check(w.openProjectWorkspace(1, d + "/proj/ws.xml") && w.projectPanelAt(1)->files().size() == 2, "painel de projeto: abrir o espaço de trabalho no painel 2");
+            pp->removeItem(folder->child(0));
+            check(pp->files().size() == 1, "painel de projeto: remover um arquivo");
+            // Localizar em projetos: só os arquivos do painel 2.
+            FindInFiles::ResultsPanel results;
+            FindInFiles::Runner runner(&results, &w);
+            FindInFiles::Options po;
+            po.text = "beta";
+            po.files = w.projectPanelAt(1)->files();
+            runner.start(po, false);
+            QElapsedTimer pwait;
+            pwait.start();
+            while (!results.plainText().contains("hits in") && pwait.elapsed() < 5000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            check(results.plainText().contains("p2.txt") && !results.plainText().contains("p1.txt"), "Localizar em projetos: só os arquivos do projeto");
+            while (runner.running() && pwait.elapsed() < 6000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            QSettings("Quill", "Quill").remove("projectPanel1");
+            QSettings("Quill", "Quill").remove("projectPanel2");
+        }
     }
 
     // Modo de busca: expressão regular (achado inteiro e grupos na substituição) e modo estendido (escapes).

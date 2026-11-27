@@ -35,6 +35,8 @@
 #include "Languages.h"
 #include "menuCmdID.h"
 #include "Preferences.h"
+#include "ProjectPanel.h"
+#include <QTreeWidget>
 #include "FunctionList.h"
 #include "LangKeywords.h"
 #include "QuillDocking.h"
@@ -1176,41 +1178,27 @@ void MainWindow::createProjectPanels() {
         const QString key = QStringLiteral("projectPanel%1").arg(i + 1);
         QDockWidget* dock = new QDockWidget(tr("Project Panel %1").arg(i + 1), this);
         dock->setObjectName(key);
-        QTreeView* tree = new QTreeView(dock);
-        QFileSystemModel* model = new QFileSystemModel(tree);
-        tree->setModel(model);
-        tree->setHeaderHidden(true);
-        for (int c = 1; c < 4; ++c) tree->hideColumn(c);
-        tree->setContextMenuPolicy(Qt::CustomContextMenu);
-        dock->setWidget(tree);
+        ProjectPanel* panel = new ProjectPanel(dock);
+        dock->setWidget(panel);
         addDockWidget(Qt::LeftDockWidgetArea, dock);
         dock->hide();
         projectDock_[i] = dock;
-        projectTree_[i] = tree;
-        projectModel_[i] = model;
-        connect(tree, &QTreeView::activated, this, [this, model](const QModelIndex& index) {
-            const QString path = model->filePath(index);
-            if (QFileInfo(path).isFile()) openFile(path);
-        });
-        connect(tree, &QWidget::customContextMenuRequested, this, [this, i, tree](const QPoint& pos) {
-            QMenu menu(tree);
-            QAction* choose = menu.addAction(tr("Choose Folder..."));
-            if (menu.exec(tree->mapToGlobal(pos)) != choose) return;
-            const QString dir = QFileDialog::getExistingDirectory(this, tr("Project Panel %1").arg(i + 1), QDir::homePath());
-            if (!dir.isEmpty()) setProjectRoot(i, dir);
+        projectTree_[i] = static_cast<QTreeView*>(static_cast<QAbstractItemView*>(panel->tree()));
+        projectPanel_[i] = panel;
+        connect(panel, &ProjectPanel::openRequested, this, [this](const QString& path) { openFile(path); });
+        connect(panel, &ProjectPanel::workspaceChanged, this, [i, panel, dock, key]() {
+            QSettings("Quill", "Quill").setValue(key, panel->workspacePath());
+            dock->setWindowTitle(QObject::tr("Project Panel %1").arg(i + 1) + (panel->workspacePath().isEmpty() ? QString() : ": " + QFileInfo(panel->workspacePath()).fileName()));
         });
         const QString saved = QSettings("Quill", "Quill").value(key).toString();
-        if (!saved.isEmpty()) setProjectRoot(i, saved);
+        if (!saved.isEmpty() && QFileInfo(saved).isFile()) panel->openWorkspace(saved);
     }
 }
 
-void MainWindow::setProjectRoot(int index, const QString& dir) {
-    if (index < 0 || index > 2 || !projectModel_[index]) return;
-    projectModel_[index]->setRootPath(dir);
-    projectTree_[index]->setRootIndex(projectModel_[index]->index(dir));
-    QSettings(QStringLiteral("Quill"), QStringLiteral("Quill"))
-        .setValue(QStringLiteral("projectPanel%1").arg(index + 1), dir);
-    projectDock_[index]->setWindowTitle(tr("Project Panel %1: %2").arg(index + 1).arg(QFileInfo(dir).fileName()));
+// Abre o espaço de trabalho (XML do Notepad++) num painel de projeto.
+bool MainWindow::openProjectWorkspace(int index, const QString& path) {
+    if (index < 0 || index > 2 || !projectPanel_[index]) return false;
+    return projectPanel_[index]->openWorkspace(path);
 }
 
 void MainWindow::showProjectPanel(int index, bool on) {

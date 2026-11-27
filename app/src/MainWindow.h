@@ -29,6 +29,7 @@ class QLabel;
 class QCloseEvent;
 class QMenu;
 class FindDialog;
+class ProjectPanel;
 class QXmlStreamWriter;
 class QSystemTrayIcon;
 class QDragEnterEvent;
@@ -251,6 +252,8 @@ public:
     void orderMenuBar();           // File Edit Search View Encoding Language Settings Tools Macro Run Plugins Window ?
     void applyNppMenuLayout();                       // menus na estrutura e nos nomes do Notepad++
     static QString commandKey(const QAction* action);  // texto original do comando (antes dos nomes do Notepad++)
+    ProjectPanel* projectPanelAt(int index) const { return index >= 0 && index < 3 ? projectPanel_[index] : nullptr; }
+    bool openProjectWorkspace(int index, const QString& path);
     QStringList associateExtensions(const QStringList& extensions, bool dryRun);  // xdg-mime default quill.desktop <tipo>
     void applyLanguageTabSettings(ScintillaEditBase* e, const QString& label);
     std::array<QColor, 12> darkModeColors() const;  // 12 cores do modo escuro (tom escolhido ou personalizado)
@@ -402,7 +405,6 @@ private:
     void applyDarkMode(bool on);
     void showIncrementalSearch();
     void createProjectPanels();
-    void setProjectRoot(int index, const QString& dir);
     void showProjectPanel(int index, bool on);
     void setChangeMargin(bool on);
     void configureChangeMargin(ScintillaEditBase* e, bool on);
@@ -481,7 +483,7 @@ private:
     QFileSystemModel* fileModel_ = nullptr;
     QDockWidget* projectDock_[3] = {};        // painéis de projeto 1 a 3 (cada um mostra uma pasta)
     QTreeView* projectTree_[3] = {};
-    QFileSystemModel* projectModel_[3] = {};
+    ProjectPanel* projectPanel_[3] = {};
     std::set<ScintillaEditBase*> pinned_;  // abas fixadas (Fixar aba)
     bool dblClickClose_ = false;           // duplo clique na aba fecha a aba
     bool eventFilter(QObject* watched, QEvent* event) override;

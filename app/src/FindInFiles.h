@@ -29,6 +29,7 @@ struct Options {
     bool regex = false;
     bool subfolders = true;
     bool hidden = false;
+    QStringList files;  // se não vazia, só estes arquivos (Localizar em projetos)
 };
 
 struct Hit {

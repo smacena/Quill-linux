@@ -14,6 +14,7 @@
 
 #include "FindDialog.h"
 #include "FindOps.h"
+#include "ProjectPanel.h"
 #include "Preferences.h"
 #include "Scintilla.h"
 #include "ScintillaEditBase.h"
@@ -124,15 +125,14 @@ void MainWindow::startFindInFiles(bool replace) {
 
 // Localizar em projetos: uma busca por painel de projeto marcado, uma depois da outra.
 void MainWindow::startFindInProjects(bool replace) {
-    QSettings settings("Quill", "Quill");
     projectQueue_.clear();
     for (int index : findDialog_->checkedProjects()) {
-        const QString dir = settings.value(QStringLiteral("projectPanel%1").arg(index + 1)).toString();
-        if (dir.isEmpty()) continue;
+        if (!projectPanel_[index] || projectPanel_[index]->files().isEmpty()) continue;
         FindInFiles::Options o;
         o.text = findDialog_->findText();
         o.replacement = findDialog_->replaceText();
-        o.directory = dir;
+        o.directory = QFileInfo(projectPanel_[index]->workspacePath()).absolutePath();
+        o.files = projectPanel_[index]->files();
         o.filters = findDialog_->filters();
         o.matchCase = findDialog_->matchCase();
         o.wholeWord = findDialog_->wholeWord();
@@ -289,8 +289,7 @@ void MainWindow::showFindDialog(int tab) {
         }
     }
     QList<bool> available;
-    QSettings settings("Quill", "Quill");
-    for (int i = 0; i < 3; ++i) available << !settings.value(QStringLiteral("projectPanel%1").arg(i + 1)).toString().isEmpty();
+    for (int i = 0; i < 3; ++i) available << (projectPanel_[i] && !projectPanel_[i]->files().isEmpty());
     findDialog_->setProjectsAvailable(available);
     findDialog_->showTab(static_cast<FindDialog::Tab>(tab));
 }

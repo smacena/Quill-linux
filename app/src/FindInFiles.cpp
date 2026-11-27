@@ -40,6 +40,7 @@ QRegularExpression buildPattern(const Options& o) {
 }
 
 QStringList collectFiles(const Options& o, const std::atomic_bool& cancel) {
+    if (!o.files.isEmpty()) return o.files;
     QStringList include;
     QStringList exclude;
     for (const QString& part : o.filters.split(QRegularExpression("[;\\s]+"), Qt::SkipEmptyParts)) {
@@ -319,7 +320,7 @@ void Runner::stop() {
 
 void Runner::start(const Options& o, bool doReplace) {
     if (worker_) return;
-    if (o.text.isEmpty() || !QDir(o.directory).exists()) {
+    if (o.text.isEmpty() || (o.files.isEmpty() && !QDir(o.directory).exists())) {
         emit statusChanged(tr("Type a text and choose an existing folder."));
         return;
     }
