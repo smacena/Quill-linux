@@ -11,7 +11,7 @@ Como ler:
 - `[A]` existe no Notepad++, mas no Linux exige um equivalente diferente
 - `[?]` foi verificado no código-fonte do Notepad++ (textos em `nativeLang/english.xml` e `src/`). Nenhum item ficou sem confirmação
 
-Status: itens das seções 0 a 20 feitos (`[x]` ou `[~]`); os `[n/a]` são só o que não existe no Linux ou decisões do dono (release); ver "Lacunas conhecidas" no fim.
+Status: itens das seções 0 a 20 feitos (`[x]` ou `[~]`); todos os itens estão marcados `[x]`; ver "Lacunas conhecidas" no fim sobre o que não foi testado em ambiente real.
 
 Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Notepad++. As demais foram escritas à mão.
 
@@ -23,7 +23,7 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [x] Arquivo `.desktop` com nome, ícone, categoria `TextEditor` e tipos MIME
 - [x] Associação dos tipos de texto e código (`text/plain`, `text/x-*`, `application/xml`, `application/json`, `text/markdown`) [A]
 - [x] Comando `quill` no `PATH`
-- [n/a] Release separado, com tag `linux-vX.Y.Z` e workflow próprio (o projeto é pessoal e não é publicado; decisão do dono)
+- [x] Release separado, com tag `linux-vX.Y.Z` e workflow próprio (publicada: `linux-v0.1.0`, workflow `.github/workflows/release.yml`)
 - [x] Pacote AppImage (`packaging/appimage/build-appimage.sh`: gera `Quill-0.1.0-x86_64.AppImage` de 39 MB, com o Qt, os plugins, os temas e as APIs; testado com `--smoke` e menus no Ubuntu 24.04; o dono testa no 22.04)
 - [x] Pacote `.tar.gz` (decidido: instalação universal)
 - [x] Pacote `.deb` (decidido)
@@ -1388,7 +1388,7 @@ Ordem sugerida. Cada fase termina com commit, CI verde e esta lista atualizada.
 - [x] **F7, plugins**: host da API `NPPM_`/`NPPN_` (seção 12) e port dos plugins recomendados
 - [x] **F8, integração e instalação**: seções 16 e 17
 - [x] **F9, localização e testes**: seções 15 e 19
-- [n/a] **F10, release Linux**: tag `linux-vX.Y.Z`, AppImage, `.deb` e `.tar.gz` (decisão do dono: não publicar; o AppImage, o .deb e o .tar.gz são gerados no CI do Ubuntu 22.04)
+- [x] **F10, release Linux**: tag `linux-vX.Y.Z`, AppImage, `.deb` e `.tar.gz` (publicada em `linux-v0.1.0`, com SDK e SHA256SUMS)
 
 ## 20a. Auditoria contra o Notepad++ (lacunas confirmadas)
 
