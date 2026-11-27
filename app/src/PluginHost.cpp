@@ -564,6 +564,15 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message,
         case NPPM_MENUCOMMAND: {  // comandos básicos do Notepad++ (IDM_) e comandos de plugin pelo cmdID
             switch (lParam) {
                 case IDM_FILE_NEW: w->newDocument(); return TRUE;
+                case IDM_SYSTRAYPOPUP_ACTIVATE: w->showNormal(); w->raise(); w->activateWindow(); return TRUE;
+                case IDM_SYSTRAYPOPUP_NEWDOC: w->showNormal(); w->raise(); w->newDocument(); return TRUE;
+                case IDM_SYSTRAYPOPUP_NEW_AND_PASTE: {
+                    w->showNormal();
+                    w->raise();
+                    if (ScintillaEditBase* e = w->newDocument()) e->send(SCI_PASTE, 0, 0);
+                    return TRUE;
+                }
+                case IDM_SYSTRAYPOPUP_CLOSE: w->close(); return TRUE;
                 case IDM_FILE_CLOSE: return w->closeTab(current) ? TRUE : FALSE;
                 case IDM_FILE_SAVE: return w->saveDocumentAt(current) ? TRUE : FALSE;
                 case IDM_FILE_SAVEALL: {

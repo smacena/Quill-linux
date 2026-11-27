@@ -25,7 +25,7 @@ for l in rc[start + 1:]:
     if m and m.group(1).strip(): tree.append((depth, 'I', m.group(1), m.group(2)))
 
 quill = [l.split('\t')[0] for l in open(dump_path).read().split('\n') if l.strip() and '/' in l.split('\t')[0]]
-quill = [p for p in quill if not p.startswith('File/Recent Files/') and not p.startswith('Plugins/')]
+quill = [p for p in quill if not p.startswith('File/Recent Files//') and not p.startswith('Plugins/')]
 quill_set = set(quill)
 
 O = {}  # idm -> caminho no Quill

@@ -478,6 +478,8 @@
 {IDM_EDIT_COPY_LINK, "Edit/Copy Link"},
 {IDM_EDIT_TRANSPOSE_LINE, "Edit/Transpose Line"},
 {IDM_FILE_RESTORELASTCLOSEDFILE, "File/Restore Last Closed File"},
+{IDM_OPEN_ALL_RECENT_FILE, "File/Recent Files/Open All Recent Files"},
+{IDM_CLEAN_RECENT_FILE_LIST, "File/Recent Files/Clear Recent Files"},
 {IDM_PINTAB, "File/Pin Tab"},
 {IDM_SEARCH_MARKEDTOCLIP, "Search/Copy All Styles Text to Clipboard"},
 {IDM_SETTING_PLUGINADM, "Settings/Plugins..."},

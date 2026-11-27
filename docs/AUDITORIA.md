@@ -69,3 +69,15 @@ Comportamentos:
 1. Preferências completas. 2. Restaurar não salvos ao abrir. 3. Fechar parênteses e aspas automaticamente.
 4. Lista de funções com as 48 regras do original. 5. Duas vistas reais. 6. Salvar a janela.
 7. Tag correspondente, painel de caracteres, janela Windows. 8. UDL completo. 9. Macros nomeados.
+
+## Segunda conferência com o Notepad++ (27/11/2026)
+
+Feita por script contra o código-fonte do Notepad++ (somente leitura):
+
+- **Comandos de menu**: dos 503 `IDM_` tratados em `NppCommands.cpp` e `NppBigSwitch.cpp`, só `IDM_LANG_USER` (base de numeração das linguagens do usuário) não é alcançável por `NPPM_MENUCOMMAND`; todos os outros rodam (menus, janela, linguagens, painéis, barras e bandeja).
+- **Atalhos padrão**: os 116 atalhos de `winKeyDefs` (`Parameters.cpp`) estavam diferentes em 85 comandos; agora valem os do Notepad++ (em recortar, copiar, colar, fechar, trocar de aba e completar o atalho antigo continua valendo ao lado). Gerados por `tools/gen_default_shortcuts.py`.
+- **Estrutura dos menus**: `tools/gen_menu_layout.py` lê o `Notepad_plus.rc`; 368 itens ligados.
+- **Preferências**: rótulos do `english.xml` comparados com os do Quill; os que faltavam entraram na tabela de `Preferences.cpp` (com efeito) e as duplicatas saíram.
+- **Linha de comando**: todas as opções do Notepad++ existem (`-nosession`, `-ro`, `-multiInst`, `-settingsDir`, `-quickPrint`, `-udl=`, `-pluginMessage=` e as demais).
+- **Linguagens**: as 95 do `langs.model.xml` têm rótulo no menu (menos `nfo` e `searchResult`, que são internas).
+- **API de plugins**: as 150 mensagens `NPPM_`/`NPPN_` são tratadas (lista gerada do código em `sdk/support/supported.txt`), com o manual em `sdk/docs/MANUAL.md`.
