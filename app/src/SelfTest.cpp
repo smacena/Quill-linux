@@ -1745,6 +1745,21 @@ int runSelfTest() {
             replaced.open(QIODevice::ReadOnly);
             const QByteArray after = replaced.readAll();
             check(after.contains("fee bar") && after.contains("Baz Fee"), "substituir em arquivo: o texto muda e o grupo vale");
+            {   // O mesmo motor do editor e do Notepad++ (Boost): \1 também vale como grupo, e a sintaxe do Boost é aceita
+                writeBytes(d + "/fif/boost.txt", std::string("alfa123 beta456\n"));
+                FindInFiles::Options b;
+                b.text = "([a-z]+)(\\d+)";
+                b.replacement = "\\2-$1";
+                b.regex = true;
+                b.directory = d + "/fif";
+                QString err2;
+                const int trocas = FindInFiles::replaceInFile(d + "/fif/boost.txt", b, err2);
+                QFile bf(d + "/fif/boost.txt");
+                bf.open(QIODevice::ReadOnly);
+                const QByteArray texto = bf.readAll();
+                check(trocas == 2 && texto == QByteArray("123-alfa 456-beta\n"),
+                      "substituir em arquivo: motor Boost do Notepad++, com $1 e \\1");
+            }
         }
         {   // Localizar em arquivos: a busca roda numa thread e os resultados chegam ao painel
             FindInFiles::ResultsPanel threaded;

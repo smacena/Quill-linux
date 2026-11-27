@@ -47,7 +47,7 @@ Comportamentos:
 
 - Plugins: são equivalentes feitos para o Quill, não os plugins originais (que são DLLs do Windows).
   FTP só foi testado com `file://`.
-- Regex: usa o mesmo motor do Notepad++ (Boost), mas a busca em arquivos usa o QRegularExpression
+- Regex: o mesmo motor do Notepad++ (Boost, sintaxe ECMAScript) no editor E na busca em arquivos (corrigido; antes a busca em arquivos usava o QRegularExpression
   (sintaxe quase igual, não idêntica).
 - Dobras, indentação automática e palavras-chave foram feitas no fim; falta ajuste fino por linguagem.
 - Muitas mensagens para plugins (`NPPM_`) respondem só ao básico.

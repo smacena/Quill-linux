@@ -10,6 +10,7 @@
 #include <QCheckBox>
 #include <QDialog>
 #include <QDir>
+#include <QRegularExpression>
 #include <QDirIterator>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -31,12 +32,30 @@ namespace FindInFiles {
 
 // ---------------------------------------------------------------- núcleo
 
-QRegularExpression buildPattern(const Options& o) {
-    QString pattern = o.regex ? o.text : QRegularExpression::escape(o.text);
+// Mesmo motor de expressões regulares do editor e do Notepad++ (Boost, sintaxe ECMAScript), para que a busca
+// em arquivos aceite exatamente o que a busca no documento aceita.
+namespace {
+std::string escapeLiteral(const std::string& text) {
+    static const std::string special = "\\^$.[]|()?*+{}-";
+    std::string out;
+    for (const char c : text) {
+        if (special.find(c) != std::string::npos) out.push_back('\\');
+        out.push_back(c);
+    }
+    return out;
+}
+}  // namespace
+
+boost::regex buildPattern(const Options& o) {
+    std::string pattern = o.regex ? o.text.toStdString() : escapeLiteral(o.text.toStdString());
     if (o.wholeWord) pattern = "\\b(?:" + pattern + ")\\b";
-    QRegularExpression::PatternOptions flags = QRegularExpression::NoPatternOption;
-    if (!o.matchCase) flags |= QRegularExpression::CaseInsensitiveOption;
-    return QRegularExpression(pattern, flags);
+    boost::regex_constants::syntax_option_type flags = boost::regex_constants::ECMAScript;
+    if (!o.matchCase) flags |= boost::regex_constants::icase;
+    try {
+        return boost::regex(pattern, flags);
+    } catch (const boost::regex_error&) {
+        return boost::regex();  // expressão inválida: nenhum achado, como no Notepad++
+    }
 }
 
 QStringList collectFiles(const Options& o, const std::atomic_bool& cancel) {
@@ -76,25 +95,28 @@ bool loadText(const QString& path, TextFile& file) {
 }
 }  // namespace
 
-bool searchFile(const QString& path, const QRegularExpression& pattern, FileHits& out) {
+bool searchFile(const QString& path, const boost::regex& pattern, FileHits& out) {
     TextFile file;
     if (!loadText(path, file)) return false;
     out.path = path;
     out.hits.clear();
-    const QString text = QString::fromUtf8(file.utf8.data(), static_cast<int>(file.utf8.size()));
+    const std::string& text = file.utf8;
     int lineNo = 0;
-    int pos = 0;
+    std::size_t pos = 0;
     while (pos <= text.size()) {
-        int end = text.indexOf('\n', pos);
-        if (end < 0) end = text.size();
+        std::size_t end = text.find('\n', pos);
+        if (end == std::string::npos) end = text.size();
         ++lineNo;
-        QString line = text.mid(pos, end - pos);
-        if (line.endsWith('\r')) line.chop(1);
-        QRegularExpressionMatchIterator it = pattern.globalMatch(line);
-        while (it.hasNext()) {
-            const QRegularExpressionMatch m = it.next();
-            if (m.capturedLength() == 0) continue;
-            out.hits.push_back({lineNo, line, static_cast<int>(m.capturedStart()), static_cast<int>(m.capturedLength())});
+        std::string line = text.substr(pos, end - pos);
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        const QString shown = QString::fromUtf8(line.data(), static_cast<int>(line.size()));
+        for (boost::sregex_iterator it(line.begin(), line.end(), pattern), done; it != done; ++it) {
+            const boost::smatch& m = *it;
+            if (m.length() == 0) continue;
+            // As posições do painel de resultados são em UTF-16; o Boost trabalha nos bytes UTF-8.
+            const int start = QString::fromUtf8(line.data(), static_cast<int>(m.position())).size();
+            const int length = QString::fromUtf8(line.data() + m.position(), static_cast<int>(m.length())).size();
+            out.hits.push_back({lineNo, shown, start, length});
         }
         pos = end + 1;
         if (end >= text.size()) break;
@@ -105,32 +127,23 @@ bool searchFile(const QString& path, const QRegularExpression& pattern, FileHits
 int replaceInFile(const QString& path, const Options& o, QString& error) {
     TextFile file;
     if (!loadText(path, file)) return 0;
-    QRegularExpression pattern = buildPattern(o);
-    QString text = QString::fromUtf8(file.utf8.data(), static_cast<int>(file.utf8.size()));
-    // $1 do Notepad++ vira \1 do Qt.
-    QString replacement = o.replacement;
-    replacement.replace(QRegularExpression("\\$(\\d)"), "\\\\1");
-    replacement.replace(QRegularExpression("\\\\\\\\(\\d)"), "\\\\1");
-    if (!o.regex) replacement.replace("\\", "\\\\");
+    const boost::regex pattern = buildPattern(o);
+    const std::string text = file.utf8;
+    const std::string format = o.replacement.toStdString();  // $1 e \1 valem, como no Notepad++
+    std::string result;
+    std::size_t last = 0;
     int count = 0;
-    QString result;
-    int last = 0;
-    QRegularExpressionMatchIterator it = pattern.globalMatch(text);
-    while (it.hasNext()) {
-        const QRegularExpressionMatch m = it.next();
-        if (m.capturedLength() == 0) continue;
-        result += text.mid(last, m.capturedStart() - last);
-        QString with = replacement;
-        if (o.regex) {
-            for (int g = 9; g >= 0; --g) with.replace("\\" + QString::number(g), m.captured(g));
-        }
-        result += with;
-        last = static_cast<int>(m.capturedEnd());
+    for (boost::sregex_iterator it(text.begin(), text.end(), pattern, boost::regex_constants::match_not_dot_newline), done; it != done; ++it) {
+        const boost::smatch& m = *it;
+        if (m.length() == 0) continue;
+        result.append(text, last, static_cast<std::size_t>(m.position()) - last);
+        result += o.regex ? m.format(format, boost::regex_constants::format_default) : format;
+        last = static_cast<std::size_t>(m.position() + m.length());
         ++count;
     }
     if (count == 0) return 0;
-    result += text.mid(last);
-    file.utf8 = result.toUtf8().toStdString();
+    result.append(text, last, std::string::npos);
+    file.utf8 = result;
     std::string err;
     if (!writeTextFile(path.toStdString(), file, err)) {
         error = QString::fromStdString(err);
@@ -142,7 +155,7 @@ int replaceInFile(const QString& path, const Options& o, QString& error) {
 void Worker::run() {
     int total = 0, withHits = 0, searched = 0;
     const QStringList files = collectFiles(options_, cancel_);
-    const QRegularExpression pattern = buildPattern(options_);
+    const boost::regex pattern = buildPattern(options_);
     for (const QString& path : files) {
         if (cancel_) break;
         ++searched;
@@ -324,7 +337,7 @@ void Runner::start(const Options& o, bool doReplace) {
         emit statusChanged(tr("Type a text and choose an existing folder."));
         return;
     }
-    if (!buildPattern(o).isValid()) {
+    if (buildPattern(o).empty()) {  // o Boost devolve uma expressão vazia quando a sintaxe é inválida
         emit statusChanged(tr("The regular expression is not valid."));
         return;
     }

@@ -6,7 +6,7 @@
 
 #include <QObject>
 #include <QPointer>
-#include <QRegularExpression>
+#include <boost/regex.hpp>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -45,13 +45,13 @@ struct FileHits {
 };
 
 // Padrão de busca das opções (vazio e inválido se o texto não é uma expressão válida).
-QRegularExpression buildPattern(const Options& options);
+boost::regex buildPattern(const Options& options);  // mesmo motor e mesmas opções do Notepad++ (Boost, ECMAScript)
 
 // Arquivos que as opções alcançam (filtros, subpastas e ocultos). Para quando `cancel` vira verdadeiro.
 QStringList collectFiles(const Options& options, const std::atomic_bool& cancel);
 
 // Procura em um arquivo de texto. Arquivos binários (com byte nulo) e maiores que 100 MB são pulados: devolve falso.
-bool searchFile(const QString& path, const QRegularExpression& pattern, FileHits& out);
+bool searchFile(const QString& path, const boost::regex& pattern, FileHits& out);
 
 // Substitui em um arquivo, mantendo codificação e fim de linha. Devolve quantas trocas fez; -1 em erro.
 int replaceInFile(const QString& path, const Options& options, QString& error);
