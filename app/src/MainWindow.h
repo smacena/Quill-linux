@@ -203,7 +203,7 @@ public:
     bool setUntitledName(int index, const std::string& name);            // nome de documento sem arquivo (-1: o atual)
     QAction* pluginCommandAction(int cmdId) const;
     bool pasteClipboardMarkup(bool html);          // cola o HTML (ou RTF) da área de transferência como texto
-    int redactSelection();                         // troca os caracteres selecionados por '*'; devolve quantos
+    int redactSelection(bool dots = false);                         // troca os caracteres selecionados por '*'; devolve quantos
     int tabColorId(int index);                     // 0 amarelo, 1 verde, 2 azul, 3 laranja, 4 rosa; -1 sem cor (-1: a atual)
     bool setTabColorId(int index, int colorId);    // fora de 0 a 4 tira a cor
     bool triggerTabBarContextMenu(int index);      // ativa a aba e abre o menu de contexto dela

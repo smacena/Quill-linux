@@ -35,6 +35,9 @@ const std::map<std::string, Classes>& database() {
             for (const pugi::xml_node lang : doc.child("NotepadPlus").child("Languages").children("Language")) {
                 Classes& classes = result[lang.attribute("name").as_string()];
                 for (const pugi::xml_node kw : lang.children("Keywords")) classes[kw.attribute("name").as_string()] = kw.text().as_string();
+                classes["@commentLine"] = lang.attribute("commentLine").as_string();
+                classes["@commentStart"] = lang.attribute("commentStart").as_string();
+                classes["@commentEnd"] = lang.attribute("commentEnd").as_string();
             }
         }
         return result;

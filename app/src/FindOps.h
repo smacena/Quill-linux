@@ -99,6 +99,8 @@ void clearMatchingTags(ScintillaEditBase* editor);
 
 void autoCompleteWords(ScintillaEditBase* editor, const Apis::Api* api = nullptr, bool words = true, bool ignoreNumbers = false, bool brief = false);  // api: acrescenta os nomes da linguagem
 // Insere o texto numa coluna de cada linha da seleção (editor de colunas).
+void insertTextsAtColumn(ScintillaEditBase* editor, const std::vector<std::string>& texts, int column);
+std::vector<std::string> numberSequence(long long initial, long long step, int repeat, int base, int leading, int lines);
 void insertTextAtColumn(ScintillaEditBase* editor, const std::string& text, int column);
 // Fecha a tag HTML/XML aberta antes do cursor: "<div>" vira "<div></div>". Tags que não se fecham ficam como estão.
 void autoCloseTag(ScintillaEditBase* editor);

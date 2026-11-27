@@ -937,6 +937,58 @@ void insertTextAtColumn(ScintillaEditBase* e, const std::string& text, int colum
     e->send(SCI_ENDUNDOACTION, 0, 0);
 }
 
+// Um texto por linha (o primeiro vai na primeira linha da seleção), na coluna dada.
+void insertTextsAtColumn(ScintillaEditBase* e, const std::vector<std::string>& texts, int column) {
+    const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
+    const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
+    const intptr_t first = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(s), 0);
+    const intptr_t last = s == t ? first : e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(t), 0);
+    e->send(SCI_BEGINUNDOACTION, 0, 0);
+    for (intptr_t line = last; line >= first; --line) {
+        const size_t index = static_cast<size_t>(line - first);
+        if (index >= texts.size()) continue;
+        const intptr_t start = e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line), 0);
+        const intptr_t end = e->send(SCI_GETLINEENDPOSITION, static_cast<uintptr_t>(line), 0);
+        const intptr_t length = end - start;
+        if (length < column) {
+            const std::string pad(static_cast<size_t>(column - length), ' ');
+            e->send(SCI_INSERTTEXT, static_cast<uintptr_t>(end), reinterpret_cast<intptr_t>(pad.c_str()));
+        }
+        e->send(SCI_INSERTTEXT, static_cast<uintptr_t>(start + column), reinterpret_cast<intptr_t>(texts[index].c_str()));
+    }
+    e->send(SCI_ENDUNDOACTION, 0, 0);
+}
+
+// Números em sequência: inicial, passo, repetições de cada número, formato (10, 8, 16 ou 2) e preenchimento à esquerda
+// (0 nenhum, 1 zeros, 2 espaços) até a largura do maior número.
+std::vector<std::string> numberSequence(long long initial, long long step, int repeat, int base, int leading, int lines) {
+    std::vector<long long> values;
+    for (int i = 0; i < lines; ++i) values.push_back(initial + step * (i / std::max(1, repeat)));
+    auto format = [base](long long v) {
+        const bool neg = v < 0 && base == 10;
+        unsigned long long u = neg ? static_cast<unsigned long long>(-v) : static_cast<unsigned long long>(v);
+        std::string digits;
+        do {
+            const int d = static_cast<int>(u % static_cast<unsigned>(base));
+            digits.insert(digits.begin(), static_cast<char>(d < 10 ? '0' + d : 'A' + d - 10));
+            u /= static_cast<unsigned>(base);
+        } while (u);
+        return neg ? "-" + digits : digits;
+    };
+    std::vector<std::string> out;
+    size_t width = 0;
+    for (long long v : values) {
+        out.push_back(format(v));
+        width = std::max(width, out.back().size());
+    }
+    if (leading != 0) {
+        for (std::string& s : out) {
+            if (s.size() < width) s.insert(0, width - s.size(), leading == 1 ? '0' : ' ');
+        }
+    }
+    return out;
+}
+
 void autoCloseTag(ScintillaEditBase* e) {
     const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
     const intptr_t from = std::max<intptr_t>(0, caret - 256);

@@ -536,7 +536,7 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     QAction* pasteRtf = edit->addAction(tr("Paste RTF Content"));
     connect(pasteRtf, &QAction::triggered, this, [this]() { pasteClipboardMarkup(false); });
     QAction* redact = edit->addAction(tr("Redact Selection"));
-    connect(redact, &QAction::triggered, this, [this]() { redactSelection(); });
+    connect(redact, &QAction::triggered, this, [this]() { redactSelection(QGuiApplication::keyboardModifiers().testFlag(Qt::ShiftModifier)); });
 
     // Comentários pelo marcador da linguagem (linhas e blocos).
     QAction* toggleComment = edit->addAction(tr("Toggle Single Line Comment"));

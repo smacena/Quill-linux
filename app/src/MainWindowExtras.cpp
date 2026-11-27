@@ -78,7 +78,10 @@ QString searchEngineTemplate() {
 #include <QColorDialog>
 #include <QSet>
 #include "Languages.h"
+#include <array>
+#include <map>
 #include "EditOps.h"
+#include "LangKeywords.h"
 #include "FileIO.h"
 #include "MainWindow.h"
 #include "WrapTabBar.h"
@@ -193,7 +196,7 @@ bool MainWindow::pasteClipboardMarkup(bool html) {
 }
 
 // Troca cada caractere selecionado por '*' (quebras de linha ficam). Devolve quantos caracteres foram trocados.
-int MainWindow::redactSelection() {
+int MainWindow::redactSelection(bool dots) {
     ScintillaEditBase* e = currentEditor();
     if (!e) return 0;
     const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
@@ -205,7 +208,7 @@ int MainWindow::redactSelection() {
     int count = 0;
     for (QChar& c : text) {
         if (c != QLatin1Char('\n') && c != QLatin1Char('\r')) {
-            c = QLatin1Char('*');
+            c = dots ? QChar(0x25CF) : QChar(0x2588);  // █ (com Shift: ●), como o Notepad++
             ++count;
         }
     }
@@ -352,17 +355,61 @@ void MainWindow::gotoChange(bool next) {
     e->send(SCI_GOTOLINE, static_cast<uintptr_t>(target), 0);
 }
 
-// Editor de colunas: insere um texto numa coluna das linhas selecionadas.
+// Editor de colunas (IDD_COLUMNEDIT): texto fixo ou números em sequência, na coluna do cursor, nas linhas da seleção.
 void MainWindow::showColumnEditor() {
     ScintillaEditBase* e = currentEditor();
     if (!e) return;
-    bool ok = false;
-    const QString text = QInputDialog::getText(this, tr("Column Editor"), tr("Text to insert:"), QLineEdit::Normal,
-                                               QString(), &ok);
-    if (!ok || text.isEmpty()) return;
-    const int column = QInputDialog::getInt(this, tr("Column Editor"), tr("Column (from 0):"), 0, 0, 10000, 1, &ok);
-    if (!ok) return;
-    FindOps::insertTextAtColumn(e, text.toUtf8().toStdString(), column);
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Column Editor"));
+    QRadioButton* textMode = new QRadioButton(tr("Text to Insert"), &dialog);
+    QRadioButton* numberMode = new QRadioButton(tr("Number to Insert"), &dialog);
+    textMode->setChecked(true);
+    QLineEdit* text = new QLineEdit(&dialog);
+    QLineEdit* initial = new QLineEdit("0", &dialog);
+    QLineEdit* step = new QLineEdit("1", &dialog);
+    QSpinBox* repeat = new QSpinBox(&dialog);
+    repeat->setRange(1, 1000000);
+    QComboBox* leading = new QComboBox(&dialog);
+    leading->addItems({tr("None"), tr("Zeros"), tr("Spaces")});
+    QRadioButton* dec = new QRadioButton(tr("Dec"), &dialog);
+    QRadioButton* oct = new QRadioButton(tr("Oct"), &dialog);
+    QRadioButton* hex = new QRadioButton(tr("Hex"), &dialog);
+    QRadioButton* bin = new QRadioButton(tr("Bin"), &dialog);
+    dec->setChecked(true);
+    QWidget* numbers = new QWidget(&dialog);
+    QFormLayout* nf = new QFormLayout(numbers);
+    nf->addRow(tr("Initial number:"), initial);
+    nf->addRow(tr("Increase by:"), step);
+    nf->addRow(tr("Repeat:"), repeat);
+    nf->addRow(tr("Leading:"), leading);
+    QHBoxLayout* fmt = new QHBoxLayout;
+    for (QRadioButton* r : {dec, oct, hex, bin}) fmt->addWidget(r);
+    nf->addRow(tr("Format:"), fmt);
+    numbers->setEnabled(false);
+    connect(numberMode, &QRadioButton::toggled, numbers, &QWidget::setEnabled);
+    connect(numberMode, &QRadioButton::toggled, text, [text](bool on) { text->setEnabled(!on); });
+    QDialogButtonBox* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    connect(box, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(box, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QVBoxLayout* root = new QVBoxLayout(&dialog);
+    root->addWidget(textMode);
+    root->addWidget(text);
+    root->addWidget(numberMode);
+    root->addWidget(numbers);
+    root->addWidget(box);
+    if (dialog.exec() != QDialog::Accepted) return;
+    const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
+    const int column = static_cast<int>(e->send(SCI_GETCOLUMN, static_cast<uintptr_t>(caret), 0));
+    if (textMode->isChecked()) {
+        if (!text->text().isEmpty()) FindOps::insertTextAtColumn(e, text->text().toUtf8().toStdString(), column);
+    } else {
+        const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
+        const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
+        const int lines = static_cast<int>(e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(t), 0) - e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(s), 0)) + 1;
+        const int base = oct->isChecked() ? 8 : hex->isChecked() ? 16 : bin->isChecked() ? 2 : 10;
+        FindOps::insertTextsAtColumn(e, FindOps::numberSequence(initial->text().toLongLong(nullptr, base), step->text().toLongLong(nullptr, base),
+                                                                 repeat->value(), base, leading->currentIndex(), lines), column);
+    }
     updateStatus();
 }
 
@@ -1233,7 +1280,21 @@ struct CommentTokens {
     const char* close;  // comentário de bloco: fechamento
 };
 
-CommentTokens commentTokensFor(const std::string& lexer) {
+// Comentários da linguagem pelo langs.model.xml (commentLine, commentStart, commentEnd); a tabela abaixo cobre o resto.
+CommentTokens commentTokensFor(const std::string& lexer, const std::string& label = std::string()) {
+    static std::map<std::string, std::array<std::string, 3>> cache;
+    for (const std::string& key : {LangKeywords::nameForLabel(label), lexer}) {
+        if (key.empty()) continue;
+        auto it = cache.find(key);
+        if (it == cache.end()) {
+            std::array<std::string, 3> t = {LangKeywords::words(key, "@commentLine"), LangKeywords::words(key, "@commentStart"), LangKeywords::words(key, "@commentEnd")};
+            if (!t[0].empty()) t[0] += ' ';
+            if (!t[1].empty()) t[1] += ' ';
+            if (!t[2].empty()) t[2] = " " + t[2];
+            it = cache.emplace(key, t).first;
+        }
+        if (!it->second[0].empty() || !it->second[1].empty()) return {it->second[0].c_str(), it->second[1].c_str(), it->second[2].c_str()};
+    }
     if (lexer == "cpp" || lexer == "cppnocase") return {"// ", "/* ", " */"};
     if (lexer == "css") return {"", "/* ", " */"};
     if (lexer == "hypertext" || lexer == "xml") return {"", "<!-- ", " -->"};
@@ -1261,7 +1322,7 @@ std::string lexerNameOf(ScintillaEditBase* e) {
 void MainWindow::toggleLineComment() {
     ScintillaEditBase* e = currentEditor();
     if (!e) return;
-    const CommentTokens t = commentTokensFor(lexerNameOf(e));
+    const CommentTokens t = commentTokensFor(lexerNameOf(e), docs_.count(e) ? docs_[e].language : std::string());
     if (t.line[0] == '\0') return;
     const std::string bare = std::string(t.line).substr(0, std::string(t.line).size() - 1);
     const intptr_t first = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETSELECTIONSTART, 0, 0)), 0);
@@ -1283,7 +1344,7 @@ void MainWindow::toggleLineComment() {
 void MainWindow::commentLines(bool comment) {
     ScintillaEditBase* e = currentEditor();
     if (!e) return;
-    const CommentTokens t = commentTokensFor(lexerNameOf(e));
+    const CommentTokens t = commentTokensFor(lexerNameOf(e), docs_.count(e) ? docs_[e].language : std::string());
     if (t.line[0] == '\0') return;
     const std::string token = t.line;                             // "// "
     const std::string bare = token.substr(0, token.size() - 1);  // "//"
@@ -1318,7 +1379,7 @@ void MainWindow::setBlockComment() {
     ScintillaEditBase* e = currentEditor();
     if (!e) return;
     const std::string lexer = lexerNameOf(e);
-    const CommentTokens current = commentTokensFor(lexer);
+    const CommentTokens current = commentTokensFor(lexer, docs_.count(e) ? docs_[e].language : std::string());
     bool ok = false;
     const QString open = QInputDialog::getText(this, tr("Block Comment"), tr("Block comment start:"),
                                                QLineEdit::Normal, QString::fromUtf8(current.open), &ok);
@@ -1333,7 +1394,7 @@ void MainWindow::commentStream(bool comment) {
     ScintillaEditBase* e = currentEditor();
     if (!e) return;
     const std::string lexer = lexerNameOf(e);
-    CommentTokens t = commentTokensFor(lexer);
+    CommentTokens t = commentTokensFor(lexer, docs_.count(e) ? docs_[e].language : std::string());
     // Comentário de bloco definido pelo usuário: "abertura\nfechamento".
     std::string custom[2];
     if (const auto found = customComment_.find(lexer); found != customComment_.end()) {

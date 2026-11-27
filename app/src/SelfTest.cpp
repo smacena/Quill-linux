@@ -904,6 +904,35 @@ int runSelfTest() {
         w.markAllSavedForTests();
         w.closeTab(w.tabCount() - 1);
     }
+    {   // Comentários vêm do langs.model.xml: linguagens fora da tabela antiga também comentam.
+        ScintillaEditBase* ce = w.newDocument();
+        w.setLexerAt(-1, "erlang", "Erlang");
+        ce->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("ok"));
+        ce->send(SCI_SELECTALL, 0, 0);
+        w.triggerAction("Single Line Comment");
+        const intptr_t n = ce->send(SCI_GETLENGTH, 0, 0);
+        std::vector<char> b(static_cast<size_t>(n) + 1, '\0');
+        ce->send(SCI_GETTEXT, static_cast<uintptr_t>(n) + 1, reinterpret_cast<intptr_t>(b.data()));
+        check(std::string(b.data()) == "% ok", "comentar linha em Erlang (langs.model.xml)");
+        w.markAllSavedForTests();
+        w.closeTab(w.tabCount() - 1);
+    }
+    {   // Editor de colunas: sequência numérica.
+        const auto seq = FindOps::numberSequence(8, 2, 2, 10, 1, 6);
+        check(seq == std::vector<std::string>({"08", "08", "10", "10", "12", "12"}), "editor de colunas: decimais com zeros e repetição");
+        check(FindOps::numberSequence(250, 3, 1, 16, 2, 3) == std::vector<std::string>({" FA", " FD", "100"}), "editor de colunas: hexadecimal com espaços");
+        check(FindOps::numberSequence(1, 1, 1, 2, 1, 3) == std::vector<std::string>({"01", "10", "11"}), "editor de colunas: binário");
+        ScintillaEditBase* cc = w.newDocument();
+        cc->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc"));
+        cc->send(SCI_SETSEL, 0, 5);
+        FindOps::insertTextsAtColumn(cc, FindOps::numberSequence(1, 1, 1, 10, 0, 3), 1);
+        const intptr_t n = cc->send(SCI_GETLENGTH, 0, 0);
+        std::vector<char> b(static_cast<size_t>(n) + 1, '\0');
+        cc->send(SCI_GETTEXT, static_cast<uintptr_t>(n) + 1, reinterpret_cast<intptr_t>(b.data()));
+        check(std::string(b.data()) == "a1\nb2\nc3", "editor de colunas: números inseridos nas linhas");
+        w.markAllSavedForTests();
+        w.closeTab(w.tabCount() - 1);
+    }
     // Menu Executar: variáveis e comandos salvos.
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra outra"));
     m->send(SCI_GOTOPOS, 2, 0);
@@ -2395,8 +2424,8 @@ int runSelfTest() {
         check(w.pasteClipboardMarkup(false) && mk->send(SCI_GETLENGTH, 0, 0) == 13, "colar conteúdo RTF");
         mk->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("segredo\nlinha"));
         mk->send(SCI_SETSEL, 0, 7);
-        check(w.redactSelection() == 7 && mk->send(SCI_GETCHARAT, 0, 0) == '*' && mk->send(SCI_GETCHARAT, 7, 0) == '\n',
-              "ocultar a seleção troca por asteriscos e mantém a quebra de linha");
+        check(w.redactSelection() == 7 && (mk->send(SCI_GETCHARAT, 0, 0) & 0xFF) == 0xE2 && mk->send(SCI_GETCHARAT, 21, 0) == '\n',
+              "ocultar a seleção troca por blocos e mantém a quebra de linha");
         check(w.setTabColorId(-1, 2) && w.tabColorId(-1) == 2, "cor da aba é guardada");
         check(w.setTabColorId(-1, -1) && w.tabColorId(-1) == -1, "cor da aba pode ser tirada");
 
