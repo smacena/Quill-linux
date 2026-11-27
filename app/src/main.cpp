@@ -21,9 +21,25 @@ int main(int argc, char* argv[]) {
 
     MainWindow window;
     window.show();
+
+    // Opções: -nosession (não restaura a sessão) e -ro (arquivos seguintes somente leitura).
+    bool noSession = false;
+    bool readOnly = false;
+    QStringList files;
     for (int i = 1; i < argc; ++i) {
-        if (argv[i][0] != '-') window.openFile(QString::fromLocal8Bit(argv[i]));
+        if (std::strcmp(argv[i], "-nosession") == 0) {
+            noSession = true;
+        } else if (std::strcmp(argv[i], "-ro") == 0) {
+            readOnly = true;
+        } else if (argv[i][0] != '-') {
+            files << QString::fromLocal8Bit(argv[i]);
+        }
     }
+    window.setSessionEnabled(!noSession);
+    if (files.isEmpty() && !noSession) {
+        window.restoreLastSession();
+    }
+    window.openFilesFromCommandLine(files, readOnly);
     if (smoke) {
         QTimer::singleShot(0, &app, &QCoreApplication::quit);
     }

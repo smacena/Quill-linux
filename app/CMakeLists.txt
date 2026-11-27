@@ -1,5 +1,5 @@
 # Aplicativo Quill para Linux. Por enquanto: uma janela com o editor.
-find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets PrintSupport)
 find_package(Boost 1.74 REQUIRED COMPONENTS regex)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(UCHARDET REQUIRED IMPORTED_TARGET uchardet)
@@ -17,6 +17,8 @@ add_executable(quill
   src/EditOps.h
   src/FindOps.cpp
   src/Encodings.cpp
+  src/MainWindowExtras.cpp
+  src/MainWindowTools.cpp
   src/Encodings.h
   src/Languages.cpp
   src/Languages.h
@@ -30,6 +32,7 @@ target_link_libraries(quill PRIVATE
   scintilla_qt
   lexilla
   Qt6::Widgets
+  Qt6::PrintSupport
   Boost::regex
   PkgConfig::UCHARDET
   PkgConfig::PUGIXML)

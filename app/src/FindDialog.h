@@ -28,6 +28,7 @@ signals:
     void replaceRequested();
     void replaceAllRequested();
     void markAllRequested(int style);
+    void countRequested();
     void unmarkAllRequested(int style);
 
 private:

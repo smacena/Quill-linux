@@ -4,9 +4,11 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QFileSystemWatcher>
 #include <QString>
 
 #include <map>
+#include <vector>
 #include <string>
 
 #include "FileIO.h"
@@ -18,6 +20,9 @@ class QLabel;
 class QCloseEvent;
 class QMenu;
 class FindDialog;
+class QSystemTrayIcon;
+class QDragEnterEvent;
+class QDropEvent;
 struct EncodingChoice;
 
 // Estado de cada aba que não fica dentro do editor.
@@ -42,6 +47,8 @@ public:
     bool saveCurrentTo(const QString& path);
     bool closeTab(int index);
     bool closeAll();
+    // Marca todos os documentos como salvos, sem gravar nada. Usado pelo autoteste.
+    void markAllSavedForTests();
     // Dispara uma ação de menu pelo texto (sem &). Usado pelo autoteste.
     bool triggerAction(const QString& text);
 
@@ -59,6 +66,41 @@ private:
     void createViewMenu();
     void createFormatMenu();
     void createLanguageMenu();
+    void createExtraMenus();
+    void createToolsAndMacroMenus();
+    void createViewExtras();
+    void addRecent(const std::string& path);
+    void rebuildRecentMenu();
+    void saveSession();
+    void restoreSession();
+    void setReadOnlyCurrent(bool readOnly);
+    void watchPath(const std::string& path);
+    void onFileChanged(const QString& path);
+    struct MacroStep {
+        unsigned int message;
+        uintptr_t wParam;
+        intptr_t lParam;
+    };
+    std::vector<MacroStep> macro_;
+    bool recording_ = false;
+    std::vector<MacroStep> savedMacro_;
+    QMenu* recentMenu_ = nullptr;
+    QFileSystemWatcher* watcher_ = nullptr;
+    QSystemTrayIcon* tray_ = nullptr;
+    bool sessionEnabled_ = true;
+    void dragEnterEvent(QDragEnterEvent* event) override;
+    void dropEvent(QDropEvent* event) override;
+public:
+    void setSessionEnabled(bool enabled) { sessionEnabled_ = enabled; }
+    void restoreLastSession() { restoreSession(); }
+    void openFilesFromCommandLine(const QStringList& files, bool readOnly);
+private:
+    QMenu* findMenu(const QString& title) const;
+    bool reloadEditor(ScintillaEditBase* editor);
+    bool writeCopy(ScintillaEditBase* editor, const std::string& path);
+    std::string documentText(ScintillaEditBase* editor) const;
+    void copyDocumentNames(bool fullPaths);
+    std::vector<std::string> closedPaths_;
     void setLanguage(const std::string& lexer, const std::string& label);
     std::string languageForPath(const std::string& path, std::string& label);
     void setDocumentEncoding(const std::string& iconvName, bool bom);
@@ -67,6 +109,7 @@ private:
     void setTabColour(int colour);
     bool toggleTabBarOption(const char* which);
     FindOptions currentFindOptions();
+    void countMatchesFromDialog();
     void showFindDialog();
     void connectEditor(ScintillaEditBase* editor);
     void updateTab(ScintillaEditBase* editor);

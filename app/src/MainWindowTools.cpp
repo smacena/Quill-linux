@@ -1,0 +1,334 @@
+// Menus Ferramentas, Macro, Executar, Configurações, Exibir (extras), lista de recentes,
+// sessão, arrastar e soltar, monitoramento de arquivos e somente leitura.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include <QAction>
+#include <QClipboard>
+#include <QCryptographicHash>
+#include <QDesktopServices>
+#include <QDir>
+#include <QDragEnterEvent>
+#include <QDropEvent>
+#include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QInputDialog>
+#include <QMenu>
+#include <QMenuBar>
+#include <QMessageBox>
+#include <QMimeData>
+#include <QProcess>
+#include <QSettings>
+#include <QSystemTrayIcon>
+#include <QTabWidget>
+#include <QUrl>
+
+#include <string>
+#include <vector>
+
+#include "FindOps.h"
+#include "MainWindow.h"
+#include "ScintillaEditBase.h"
+
+namespace {
+
+const int kMaxRecent = 10;
+
+QString configDir() {
+    return QDir::homePath() + "/.config/quill";
+}
+
+// Scintilla usa ponteiro em algumas mensagens: essas não podem ser repetidas numa macro.
+bool replayable(unsigned int msg) {
+    switch (msg) {
+        case SCI_INSERTTEXT: case SCI_REPLACESEL: case SCI_SETTEXT: case SCI_ADDTEXT:
+        case SCI_APPENDTEXT: case SCI_REPLACETARGET: case SCI_SEARCHINTARGET:
+        case SCI_SEARCHNEXT: case SCI_SEARCHPREV: case SCI_GETTEXT: case SCI_GETSELTEXT:
+            return false;
+        default:
+            return true;
+    }
+}
+
+QByteArray hashBytes(QCryptographicHash::Algorithm alg, const QByteArray& data) {
+    return QCryptographicHash::hash(data, alg).toHex();
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------- busca: contar
+
+void MainWindow::countMatchesFromDialog() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e || !findDialog_) return;
+    const int n = FindOps::countMatches(e, currentFindOptions());
+    QMessageBox::information(this, tr("Quill"), tr("%1 occurrence(s) found.").arg(n));
+}
+
+// ---------------------------------------------------------------- arquivos recentes
+
+void MainWindow::addRecent(const std::string& path) {
+    QSettings settings("Quill", "Quill");
+    QStringList list = settings.value("recentFiles").toStringList();
+    const QString p = QString::fromStdString(path);
+    list.removeAll(p);
+    list.prepend(p);
+    while (list.size() > kMaxRecent) list.removeLast();
+    settings.setValue("recentFiles", list);
+    rebuildRecentMenu();
+}
+
+void MainWindow::rebuildRecentMenu() {
+    if (!recentMenu_) return;
+    recentMenu_->clear();
+    QSettings settings("Quill", "Quill");
+    const QStringList list = settings.value("recentFiles").toStringList();
+    for (const QString& p : list) {
+        QAction* a = new QAction(p, recentMenu_);
+        QObject::connect(a, &QAction::triggered, recentMenu_, [this, p]() { openFile(p); });
+        recentMenu_->addAction(a);
+    }
+    if (!list.isEmpty()) recentMenu_->addSeparator();
+    QAction* clear = new QAction(tr("Clear Recent Files"), recentMenu_);
+    QObject::connect(clear, &QAction::triggered, recentMenu_, [this]() {
+        QSettings s("Quill", "Quill");
+        s.remove("recentFiles");
+        rebuildRecentMenu();
+    });
+    recentMenu_->addAction(clear);
+}
+
+// ---------------------------------------------------------------- sessão
+
+void MainWindow::saveSession() {
+    QDir().mkpath(configDir());
+    QFile f(configDir() + "/session.txt");
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) return;
+    for (int i = 0; i < tabs_->count(); ++i) {
+        const Document* d = documentFor(qobject_cast<ScintillaEditBase*>(tabs_->widget(i)));
+        if (d && !d->path.empty()) f.write((QString::fromStdString(d->path) + "\n").toUtf8());
+    }
+}
+
+void MainWindow::restoreSession() {
+    QFile f(configDir() + "/session.txt");
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) return;
+    while (!f.atEnd()) {
+        const QString line = QString::fromUtf8(f.readLine()).trimmed();
+        if (!line.isEmpty() && QFileInfo::exists(line)) openFile(line);
+    }
+}
+
+void MainWindow::openFilesFromCommandLine(const QStringList& files, bool readOnly) {
+    for (const QString& f : files) {
+        if (openFile(f) && readOnly) setReadOnlyCurrent(true);
+    }
+}
+
+void MainWindow::setReadOnlyCurrent(bool readOnly) {
+    if (ScintillaEditBase* e = currentEditor()) e->send(SCI_SETREADONLY, readOnly ? 1 : 0, 0);
+    updateStatus();
+}
+
+// ---------------------------------------------------------------- monitoramento do arquivo
+
+void MainWindow::watchPath(const std::string& path) {
+    if (watcher_ && !path.empty()) watcher_->addPath(QString::fromStdString(path));
+}
+
+void MainWindow::onFileChanged(const QString& path) {
+    for (auto& [editor, doc] : docs_) {
+        if (QString::fromStdString(doc.path) == path) {
+            reloadEditor(editor);
+            if (QFileInfo::exists(path)) watcher_->addPath(path);
+            break;
+        }
+    }
+}
+
+// ---------------------------------------------------------------- arrastar e soltar
+
+void MainWindow::dragEnterEvent(QDragEnterEvent* event) {
+    if (event->mimeData()->hasUrls()) event->acceptProposedAction();
+}
+
+void MainWindow::dropEvent(QDropEvent* event) {
+    for (const QUrl& url : event->mimeData()->urls()) {
+        if (url.isLocalFile()) openFile(url.toLocalFile());
+    }
+    event->acceptProposedAction();
+}
+
+// ---------------------------------------------------------------- menus novos
+
+void MainWindow::createToolsAndMacroMenus() {
+    // Arquivo: lista de recentes, terminal.
+    if (QMenu* file = findMenu(tr("File"))) {
+        recentMenu_ = new QMenu(tr("Recent Files"), file);
+        file->addMenu(recentMenu_);
+        rebuildRecentMenu();
+        auto add = [file](const QString& text, auto slot) {
+            QAction* a = new QAction(text, file);
+            QObject::connect(a, &QAction::triggered, file, slot);
+            file->addAction(a);
+        };
+        auto openTerminal = [this]() {
+            const Document* d = documentFor(currentEditor());
+            const QString dir = (d && !d->path.empty()) ? QFileInfo(QString::fromStdString(d->path)).absolutePath()
+                                                         : QDir::homePath();
+            for (const char* term : {"x-terminal-emulator", "gnome-terminal", "konsole", "xterm"}) {
+                if (QProcess::startDetached(term, {}, dir)) return;
+            }
+            QMessageBox::warning(this, tr("Quill"), tr("No terminal emulator was found."));
+        };
+        add(tr("Open Command Prompt Here"), openTerminal);
+        add(tr("Open PowerShell Here"), openTerminal);
+    }
+
+    // Ferramentas: hash de texto, de arquivo e para a área de transferência.
+    QMenu* tools = menuBar()->addMenu(tr("&Tools"));
+    struct Alg { const char* name; QCryptographicHash::Algorithm alg; };
+    const Alg algs[] = {{"MD5", QCryptographicHash::Md5}, {"SHA-1", QCryptographicHash::Sha1},
+                        {"SHA-256", QCryptographicHash::Sha256}, {"SHA-512", QCryptographicHash::Sha512}};
+    auto selectedOrAll = [this]() -> QByteArray {
+        ScintillaEditBase* e = currentEditor();
+        if (!e) return {};
+        const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
+        const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
+        if (s == t) return QByteArray::fromStdString(documentText(e));
+        std::string buf(static_cast<size_t>(t - s) + 1, '\0');
+        e->send(SCI_GETSELTEXT, 0, reinterpret_cast<intptr_t>(buf.data()));
+        buf.resize(static_cast<size_t>(t - s));
+        return QByteArray::fromStdString(buf);
+    };
+    for (const Alg& a : algs) {
+        const QString n = QString::fromUtf8(a.name);
+        QAction* g = new QAction(tr("%1 Generate").arg(n), tools);
+        QObject::connect(g, &QAction::triggered, tools, [this, selectedOrAll, a, n]() {
+            QMessageBox::information(this, tr("Quill"),
+                QString("%1: %2").arg(n, QString::fromLatin1(hashBytes(a.alg, selectedOrAll()))));
+        });
+        tools->addAction(g);
+        QAction* f = new QAction(tr("%1 Generate from File").arg(n), tools);
+        QObject::connect(f, &QAction::triggered, tools, [this, a, n]() {
+            const QString path = QFileDialog::getOpenFileName(this, tr("Open"));
+            if (path.isEmpty()) return;
+            QFile file(path);
+            if (!file.open(QIODevice::ReadOnly)) return;
+            QMessageBox::information(this, tr("Quill"),
+                QString("%1: %2").arg(n, QString::fromLatin1(hashBytes(a.alg, file.readAll()))));
+        });
+        tools->addAction(f);
+        QAction* c = new QAction(tr("%1 Generate into Clipboard").arg(n), tools);
+        QObject::connect(c, &QAction::triggered, tools, [selectedOrAll, a]() {
+            QGuiApplication::clipboard()->setText(QString::fromLatin1(hashBytes(a.alg, selectedOrAll())));
+        });
+        tools->addAction(c);
+        if (&a != &algs[3]) tools->addSeparator();
+    }
+
+    // Macro: gravar, parar, reproduzir.
+    QMenu* macro = menuBar()->addMenu(tr("&Macro"));
+    auto act = [macro](const QString& text, auto slot) {
+        QAction* a = new QAction(text, macro);
+        QObject::connect(a, &QAction::triggered, macro, slot);
+        macro->addAction(a);
+    };
+    auto play = [this](int times) {
+        ScintillaEditBase* e = currentEditor();
+        if (!e) return;
+        for (int t = 0; t < times; ++t) {
+            for (const MacroStep& step : savedMacro_) {
+                if (replayable(step.message)) e->send(step.message, step.wParam, step.lParam);
+            }
+        }
+    };
+    act(tr("Start Recording"), [this]() {
+        ScintillaEditBase* e = currentEditor();
+        if (!e) return;
+        macro_.clear();
+        recording_ = true;
+        e->send(SCI_STARTRECORD, 0, 0);
+    });
+    act(tr("Stop Recording"), [this]() {
+        ScintillaEditBase* e = currentEditor();
+        if (!e) return;
+        e->send(SCI_STOPRECORD, 0, 0);
+        recording_ = false;
+        savedMacro_ = macro_;
+    });
+    act(tr("Playback Recorded Macro"), [play]() { play(1); });
+    act(tr("Run Macro Multiple Times..."), [this, play]() {
+        bool ok = false;
+        const int n = QInputDialog::getInt(this, tr("Run Macro"), tr("Times:"), 1, 1, 100000, 1, &ok);
+        if (ok) play(n);
+    });
+    act(tr("Save Current Macro"), [this]() {
+        // Por enquanto a macro fica só nesta sessão do aplicativo (gravação em arquivo pendente).
+        savedMacro_ = macro_;
+    });
+
+    // Executar: comando do sistema com a saída numa caixa.
+    QMenu* run = menuBar()->addMenu(tr("&Run"));
+    QAction* runCmd = new QAction(tr("Run..."), run);
+    QObject::connect(runCmd, &QAction::triggered, run, [this]() {
+        bool ok = false;
+        const QString cmd = QInputDialog::getText(this, tr("Run"), tr("Command:"), QLineEdit::Normal, QString(), &ok);
+        if (!ok || cmd.isEmpty()) return;
+        QProcess p;
+        p.start("/bin/sh", {"-c", cmd});
+        p.waitForFinished(60000);
+        const QString out = QString::fromLocal8Bit(p.readAllStandardOutput() + p.readAllStandardError());
+        QMessageBox::information(this, tr("Run"), out.isEmpty() ? tr("(no output)") : out);
+    });
+    run->addAction(runCmd);
+
+    // Configurações: ícone na bandeja.
+    QMenu* settings = menuBar()->addMenu(tr("&Settings"));
+    QAction* tray = new QAction(tr("System Tray Icon"), settings);
+    tray->setCheckable(true);
+    QObject::connect(tray, &QAction::toggled, settings, [this](bool on) {
+        if (on) {
+            if (!tray_) {
+                tray_ = new QSystemTrayIcon(windowIcon(), this);
+            }
+            tray_->show();
+        } else if (tray_) {
+            tray_->hide();
+        }
+    });
+    settings->addAction(tray);
+}
+
+void MainWindow::createViewExtras() {
+    QMenu* view = findMenu(tr("View"));
+    if (!view) return;
+    auto act = [view](const QString& text, auto slot, bool checkable = false) {
+        QAction* a = new QAction(text, view);
+        a->setCheckable(checkable);
+        QObject::connect(a, &QAction::triggered, view, slot);
+        view->addAction(a);
+    };
+    act(tr("Show Non-Printing Characters"), [this]() {
+        if (ScintillaEditBase* e = currentEditor()) {
+            const bool on = e->send(SCI_GETCONTROLCHARSYMBOL, 0, 0) != 0;
+            e->send(SCI_SETCONTROLCHARSYMBOL, on ? 0 : 0xB7, 0);
+        }
+    }, true);
+    act(tr("Lock Tab Bar"), [this]() { tabs_->setMovable(!tabs_->isMovable()); }, true);
+    // Marcadores de dobra (estilo da margem de dobra).
+    struct FoldStyle { const char* name; int open; int closed; };
+    const FoldStyle styles[] = {{"Simple", SC_MARK_MINUS, SC_MARK_PLUS},
+                                {"Arrow", SC_MARK_ARROWDOWN, SC_MARK_ARROW},
+                                {"Box", SC_MARK_BOXMINUS, SC_MARK_BOXPLUS},
+                                {"Circle", SC_MARK_CIRCLEMINUS, SC_MARK_CIRCLEPLUS}};
+    for (const FoldStyle& fs : styles) {
+        act(tr("Folder Margin: %1").arg(tr(fs.name)), [this, fs]() {
+            ScintillaEditBase* e = currentEditor();
+            if (!e) return;
+            e->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDER, fs.closed);
+            e->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDEROPEN, fs.open);
+        });
+    }
+}

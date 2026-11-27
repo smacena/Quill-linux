@@ -136,6 +136,12 @@ void MainWindow::createMenus() {
     createViewMenu();
     createFormatMenu();
     createLanguageMenu();
+    createExtraMenus();
+    createToolsAndMacroMenus();
+    createViewExtras();
+    setAcceptDrops(true);
+    watcher_ = new QFileSystemWatcher(this);
+    connect(watcher_, &QFileSystemWatcher::fileChanged, this, &MainWindow::onFileChanged);
 }
 
 void MainWindow::showFindDialog() {
@@ -152,6 +158,7 @@ void MainWindow::showFindDialog() {
         connect(findDialog_, &FindDialog::markAllRequested, this, [this](int style) {
             FindOps::markAll(currentEditor(), currentFindOptions(), style);
         });
+        connect(findDialog_, &FindDialog::countRequested, this, [this]() { countMatchesFromDialog(); });
         connect(findDialog_, &FindDialog::unmarkAllRequested, this, [this](int style) {
             FindOps::unmarkAll(currentEditor(), style);
         });
@@ -405,6 +412,9 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         updateStatus();
     });
     connect(editor, &ScintillaEditBase::updateUi, this, [this](Scintilla::Update) { updateStatus(); });
+    connect(editor, &ScintillaEditBase::macroRecord, this, [this](Scintilla::Message m, Scintilla::uptr_t w, Scintilla::sptr_t l) {
+        if (recording_) macro_.push_back({static_cast<unsigned int>(m), static_cast<uintptr_t>(w), static_cast<intptr_t>(l)});
+    });
     FindOps::setupBookmarks(editor);
     FindOps::setupMarkIndicators(editor);
 
@@ -482,6 +492,8 @@ bool MainWindow::openFile(const QString& path) {
     tabs_->setCurrentWidget(editor);
     updateTab(editor);
     updateStatus();
+    addRecent(utf8Path);
+    watchPath(utf8Path);
     return true;
 }
 
@@ -560,6 +572,7 @@ bool MainWindow::closeTab(int index) {
     if (!editor) return false;
     if (!promptSaveIfDirty(editor)) return false;
 
+    if (!docs_.at(editor).path.empty()) closedPaths_.push_back(docs_.at(editor).path);
     tabs_->removeTab(index);
     docs_.erase(editor);
     editor->deleteLater();
@@ -576,6 +589,7 @@ bool MainWindow::closeAll() {
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
+    if (sessionEnabled_) saveSession();
     if (closeAll()) {
         event->accept();
     } else {
@@ -943,6 +957,17 @@ void MainWindow::createLanguageMenu() {
         const std::string label = def.label;
         QObject::connect(a, &QAction::triggered, lang, [this, lexer, label]() { setLanguage(lexer, label); });
         lang->addAction(a);
+    }
+}
+
+void MainWindow::markAllSavedForTests() {
+    for (int i = 0; i < tabs_->count(); ++i) {
+        if (auto* e = qobject_cast<ScintillaEditBase*>(tabs_->widget(i))) {
+            e->send(SCI_SETSAVEPOINT, 0, 0);
+            auto it = docs_.find(e);
+            if (it != docs_.end()) it->second.dirty = false;
+            updateTab(e);
+        }
     }
 }
 

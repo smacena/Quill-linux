@@ -34,16 +34,16 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 
 ## 1. Base técnica e dependências
 
-- [ ] **Scintilla**, backend Qt, da versão de referência do Notepad++ (`scintilla/qt`) [A]
-- [ ] **Lexilla**, na versão 555 do Notepad++ (128 lexers em `lexilla/lexers`)
-- [ ] **uchardet**: detecção automática de codificação (`PowerEditor/src/uchardet`)
+- [x] **Scintilla**, backend Qt, da versão de referência do Notepad++ (`scintilla/qt`) [A]
+- [x] **Lexilla**, na versão 555 do Notepad++ (128 lexers em `lexilla/lexers`) (usado pelo realce, F4)
+- [x] **uchardet**: detecção automática de codificação (`PowerEditor/src/uchardet`)
 - [ ] **pugixml**: leitura e escrita dos XML de configuração (`PowerEditor/src/pugixml`)
 - [x] **Expressões regulares**: Boost.Regex, o mesmo motor do Notepad++ (`boostregex/`). Validar com `PowerEditor/installer/filesForTesting/regexGlobalTest.xml`
-- [ ] **Hashes**: MD5, SHA-1, SHA-2, SHA-512, HMAC, CRC16 (`PowerEditor/src/MISC/md5`, `sha1`, `sha2`, `sha512`, `hmac`, `crc16`)
+- [~] **Hashes**: MD5, SHA-1, SHA-2, SHA-512, HMAC, CRC16 (`PowerEditor/src/MISC/md5`, `sha1`, `sha2`, `sha512`, `hmac`, `crc16`) (MD5, SHA-1, SHA-256, SHA-512 pelo Qt; CRC16 e HMAC pendentes)
 - [ ] **Threads** para busca em arquivos, FTP e Exec, sem travar a interface
 - [ ] **Monitoramento de arquivos** com inotify (no Windows, `ReadDirectoryChanges`) [A]
-- [ ] **Tema escuro** que segue o sistema (no Windows, `PowerEditor/src/DarkMode` e `NppDarkMode.cpp`) [A]
-- [ ] **Escala de tela (DPI)**, tratada pelo toolkit [A]
+- [~] **Tema escuro** que segue o sistema (no Windows, `PowerEditor/src/DarkMode` e `NppDarkMode.cpp`) [A]
+- [~] **Escala de tela (DPI)**, tratada pelo toolkit [A] (tratada pelo Qt; não testada)
 - [ ] **Arquivos grandes** sem travar a interface (ver seção 7)
 - [ ] **Localização** por XML (seção 15)
 
@@ -56,58 +56,58 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 - [x] `IDM_FILE_CLOSE`
 - [x] `IDM_FILE_CLOSEALL`
-- [ ] `IDM_FILE_CLOSEALL_BUT_CURRENT`
+- [x] `IDM_FILE_CLOSEALL_BUT_CURRENT`
 - [ ] `IDM_FILE_CLOSEALL_BUT_PINNED`
-- [ ] `IDM_FILE_CLOSEALL_TOLEFT`
-- [ ] `IDM_FILE_CLOSEALL_TORIGHT`
-- [ ] `IDM_FILE_CLOSEALL_UNCHANGED`
+- [~] `IDM_FILE_CLOSEALL_TOLEFT`
+- [~] `IDM_FILE_CLOSEALL_TORIGHT`
+- [~] `IDM_FILE_CLOSEALL_UNCHANGED`
 - [ ] `IDM_FILE_CONTAININGFOLDERASWORKSPACE`
-- [ ] `IDM_FILE_DELETE`
+- [~] `IDM_FILE_DELETE`
 - [x] `IDM_FILE_EXIT`
 - [ ] `IDM_FILE_LOADSESSION`
 - [x] `IDM_FILE_NEW`
 - [x] `IDM_FILE_OPEN`
 - [ ] `IDM_FILE_OPENFOLDERASWORKSPACE`
-- [ ] `IDM_FILE_OPEN_CMD` [A]
-- [ ] `IDM_FILE_OPEN_DEFAULT_VIEWER`
-- [ ] `IDM_FILE_OPEN_FOLDER` [A]
-- [ ] `IDM_FILE_OPEN_POWERSHELL` [A] (decidido: terminal do Linux)
-- [ ] `IDM_FILE_PRINT` [A]
-- [ ] `IDM_FILE_RELOAD`
-- [ ] `IDM_FILE_RENAME`
-- [ ] `IDM_FILE_RESTORELASTCLOSEDFILE`
+- [~] `IDM_FILE_OPEN_CMD`
+- [~] `IDM_FILE_OPEN_DEFAULT_VIEWER`
+- [~] `IDM_FILE_OPEN_FOLDER` [A]
+- [~] `IDM_FILE_OPEN_POWERSHELL`
+- [~] `IDM_FILE_PRINT` [A]
+- [x] `IDM_FILE_RELOAD`
+- [~] `IDM_FILE_RENAME`
+- [x] `IDM_FILE_RESTORELASTCLOSEDFILE`
 - [x] `IDM_FILE_SAVE`
-- [ ] `IDM_FILE_SAVEALL`
+- [~] `IDM_FILE_SAVEALL`
 - [x] `IDM_FILE_SAVEAS`
-- [ ] `IDM_FILE_SAVECOPYAS`
+- [~] `IDM_FILE_SAVECOPYAS`
 - [ ] `IDM_FILE_SAVESESSION`
 
 ### 2.2 Editar (99)
 
 - [ ] `IDM_EDIT_BEGINENDSELECT`
 - [ ] `IDM_EDIT_BEGINENDSELECT_COLUMNMODE`
-- [ ] `IDM_EDIT_BLANKLINEABOVECURRENT`
-- [ ] `IDM_EDIT_BLANKLINEBELOWCURRENT`
+- [~] `IDM_EDIT_BLANKLINEABOVECURRENT`
+- [x] `IDM_EDIT_BLANKLINEBELOWCURRENT`
 - [ ] `IDM_EDIT_BLOCK_COMMENT`
 - [ ] `IDM_EDIT_BLOCK_COMMENT_SET`
 - [ ] `IDM_EDIT_BLOCK_UNCOMMENT`
 - [ ] `IDM_EDIT_CHANGESEARCHENGINE`
 - [ ] `IDM_EDIT_CHAR_PANEL`
-- [ ] `IDM_EDIT_CLEARREADONLYFORALLDOCS`
+- [x] `IDM_EDIT_CLEARREADONLYFORALLDOCS`
 - [ ] `IDM_EDIT_CLIPBOARDHISTORY_PANEL`
 - [ ] `IDM_EDIT_COLUMNMODE`
 - [ ] `IDM_EDIT_COLUMNMODETIP`
 - [x] `IDM_EDIT_COPY`
-- [ ] `IDM_EDIT_COPY_ALL_NAMES`
-- [ ] `IDM_EDIT_COPY_ALL_PATHS`
+- [~] `IDM_EDIT_COPY_ALL_NAMES`
+- [~] `IDM_EDIT_COPY_ALL_PATHS`
 - [ ] `IDM_EDIT_COPY_BINARY`
-- [ ] `IDM_EDIT_COPY_LINK`
+- [x] `IDM_EDIT_COPY_LINK`
 - [x] `IDM_EDIT_CURRENTDIRTOCLIP`
 - [x] `IDM_EDIT_CUT`
 - [ ] `IDM_EDIT_CUT_BINARY`
 - [x] `IDM_EDIT_DELETE`
 - [x] `IDM_EDIT_DUP_LINE`
-- [ ] `IDM_EDIT_EOL2WS`
+- [x] `IDM_EDIT_EOL2WS`
 - [x] `IDM_EDIT_FILENAMETOCLIP`
 - [x] `IDM_EDIT_FULLPATHTOCLIP`
 - [ ] `IDM_EDIT_INSERT_DATETIME_CUSTOMIZED`
@@ -119,7 +119,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_EDIT_LINE_DOWN`
 - [x] `IDM_EDIT_LINE_UP`
 - [x] `IDM_EDIT_LOWERCASE`
-- [ ] `IDM_EDIT_LTR`
+- [~] `IDM_EDIT_LTR`
 - [ ] `IDM_EDIT_MULTISELECTALL`
 - [ ] `IDM_EDIT_MULTISELECTALLMATCHCASE`
 - [ ] `IDM_EDIT_MULTISELECTALLMATCHCASEWHOLEWORD`
@@ -130,8 +130,8 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_EDIT_MULTISELECTNEXTWHOLEWORD`
 - [ ] `IDM_EDIT_MULTISELECTSSKIP`
 - [ ] `IDM_EDIT_MULTISELECTUNDO`
-- [ ] `IDM_EDIT_OPENSELECTEDFILEFOLDERINEXPLORER` [A]
-- [ ] `IDM_EDIT_OPENSELECTEDFILETOEDIT`
+- [~] `IDM_EDIT_OPENSELECTEDFILEFOLDERINEXPLORER` [A]
+- [~] `IDM_EDIT_OPENSELECTEDFILETOEDIT`
 - [x] `IDM_EDIT_PASTE`
 - [ ] `IDM_EDIT_PASTE_AS_HTML`
 - [ ] `IDM_EDIT_PASTE_AS_RTF`
@@ -146,12 +146,12 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_EDIT_REMOVE_ANY_DUP_LINES`
 - [x] `IDM_EDIT_REMOVE_CONSECUTIVE_DUP_LINES`
 - [x] `IDM_EDIT_RMV_TAB`
-- [ ] `IDM_EDIT_RTL`
-- [ ] `IDM_EDIT_SEARCHONINTERNET`
+- [~] `IDM_EDIT_RTL`
+- [~] `IDM_EDIT_SEARCHONINTERNET`
 - [x] `IDM_EDIT_SELECTALL`
 - [x] `IDM_EDIT_SENTENCECASE_BLEND`
 - [x] `IDM_EDIT_SENTENCECASE_FORCE`
-- [ ] `IDM_EDIT_SETREADONLYFORALLDOCS`
+- [x] `IDM_EDIT_SETREADONLYFORALLDOCS`
 - [ ] `IDM_EDIT_SORTLINES_DECIMALCOMMA_ASCENDING`
 - [ ] `IDM_EDIT_SORTLINES_DECIMALCOMMA_DESCENDING`
 - [ ] `IDM_EDIT_SORTLINES_DECIMALDOT_ASCENDING`
@@ -175,9 +175,9 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_EDIT_SW2TAB_LEADING`
 - [x] `IDM_EDIT_TAB2SW`
 - [x] `IDM_EDIT_TOGGLEREADONLY`
-- [ ] `IDM_EDIT_TOGGLESYSTEMREADONLY`
-- [ ] `IDM_EDIT_TRANSPOSE_LINE`
-- [ ] `IDM_EDIT_TRIMALL`
+- [~] `IDM_EDIT_TOGGLESYSTEMREADONLY`
+- [~] `IDM_EDIT_TRANSPOSE_LINE`
+- [x] `IDM_EDIT_TRIMALL`
 - [x] `IDM_EDIT_TRIMLINEHEAD`
 - [x] `IDM_EDIT_TRIMTRAILING`
 - [x] `IDM_EDIT_TRIM_BOTH`
@@ -273,10 +273,10 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_VIEW_FOLD`
 - [~] `IDM_VIEW_FOLDALL` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
 - [x] `IDM_VIEW_FOLDERMARGIN`
-- [ ] `IDM_VIEW_FOLDERMARGIN_ARROW`
-- [ ] `IDM_VIEW_FOLDERMARGIN_BOX`
-- [ ] `IDM_VIEW_FOLDERMARGIN_CIRCLE`
-- [ ] `IDM_VIEW_FOLDERMARGIN_SIMPLE`
+- [~] `IDM_VIEW_FOLDERMARGIN_ARROW`
+- [~] `IDM_VIEW_FOLDERMARGIN_BOX`
+- [~] `IDM_VIEW_FOLDERMARGIN_CIRCLE`
+- [~] `IDM_VIEW_FOLDERMARGIN_SIMPLE`
 - [~] `IDM_VIEW_FOLD_1` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
 - [~] `IDM_VIEW_FOLD_2` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
 - [~] `IDM_VIEW_FOLD_3` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
@@ -295,11 +295,11 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_VIEW_IN_FIREFOX`
 - [n/a] `IDM_VIEW_IN_IE` (Internet Explorer não existe no Linux)
 - [x] `IDM_VIEW_LINENUMBER`
-- [ ] `IDM_VIEW_LOCKTABBAR`
+- [~] `IDM_VIEW_LOCKTABBAR`
 - [ ] `IDM_VIEW_LWALIGN`
 - [ ] `IDM_VIEW_LWDEF`
 - [ ] `IDM_VIEW_MONITORING`
-- [ ] `IDM_VIEW_NPC`
+- [~] `IDM_VIEW_NPC`
 - [ ] `IDM_VIEW_NPC_CCUNIEOL`
 - [ ] `IDM_VIEW_POSTIT`
 - [ ] `IDM_VIEW_PROJECT_PANEL_1`
@@ -544,30 +544,30 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_SETTING_SHORTCUT_MAPPER`
 - [ ] `IDM_SETTING_SHORTCUT_MAPPER_MACRO`
 - [ ] `IDM_SETTING_SHORTCUT_MAPPER_RUN`
-- [ ] `IDM_SETTING_TRAYICON` [A]
+- [~] `IDM_SETTING_TRAYICON`
 
 ### 2.8 Ferramentas (12)
 
-- [ ] `IDM_TOOL_MD5_GENERATE`
-- [ ] `IDM_TOOL_MD5_GENERATEFROMFILE`
-- [ ] `IDM_TOOL_MD5_GENERATEINTOCLIPBOARD`
-- [ ] `IDM_TOOL_SHA1_GENERATE`
-- [ ] `IDM_TOOL_SHA1_GENERATEFROMFILE`
-- [ ] `IDM_TOOL_SHA1_GENERATEINTOCLIPBOARD`
-- [ ] `IDM_TOOL_SHA256_GENERATE`
-- [ ] `IDM_TOOL_SHA256_GENERATEFROMFILE`
-- [ ] `IDM_TOOL_SHA256_GENERATEINTOCLIPBOARD`
-- [ ] `IDM_TOOL_SHA512_GENERATE`
-- [ ] `IDM_TOOL_SHA512_GENERATEFROMFILE`
-- [ ] `IDM_TOOL_SHA512_GENERATEINTOCLIPBOARD`
+- [~] `IDM_TOOL_MD5_GENERATE`
+- [~] `IDM_TOOL_MD5_GENERATEFROMFILE`
+- [~] `IDM_TOOL_MD5_GENERATEINTOCLIPBOARD`
+- [~] `IDM_TOOL_SHA1_GENERATE`
+- [~] `IDM_TOOL_SHA1_GENERATEFROMFILE`
+- [~] `IDM_TOOL_SHA1_GENERATEINTOCLIPBOARD`
+- [~] `IDM_TOOL_SHA256_GENERATE`
+- [~] `IDM_TOOL_SHA256_GENERATEFROMFILE`
+- [~] `IDM_TOOL_SHA256_GENERATEINTOCLIPBOARD`
+- [~] `IDM_TOOL_SHA512_GENERATE`
+- [~] `IDM_TOOL_SHA512_GENERATEFROMFILE`
+- [~] `IDM_TOOL_SHA512_GENERATEINTOCLIPBOARD`
 
 ### 2.9 Macro (5)
 
-- [ ] `IDM_MACRO_PLAYBACKRECORDEDMACRO`
-- [ ] `IDM_MACRO_RUNMULTIMACRODLG`
-- [ ] `IDM_MACRO_SAVECURRENTMACRO`
-- [ ] `IDM_MACRO_STARTRECORDINGMACRO`
-- [ ] `IDM_MACRO_STOPRECORDINGMACRO`
+- [~] `IDM_MACRO_PLAYBACKRECORDEDMACRO`
+- [~] `IDM_MACRO_RUNMULTIMACRODLG`
+- [~] `IDM_MACRO_SAVECURRENTMACRO`
+- [~] `IDM_MACRO_STARTRECORDINGMACRO`
+- [~] `IDM_MACRO_STOPRECORDINGMACRO`
 
 ### 2.10 Executar (1)
 
@@ -575,15 +575,15 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ### 2.11 Janela (2)
 
-- [ ] `IDM_WINDOW_COPY_NAME`
-- [ ] `IDM_WINDOW_COPY_PATH`
+- [x] `IDM_WINDOW_COPY_NAME`
+- [~] `IDM_WINDOW_COPY_PATH`
 
 ### 2.12 Lista de documentos (4)
 
-- [ ] `IDM_DOCLIST_COPYNAMES`
-- [ ] `IDM_DOCLIST_COPYPATHS`
+- [~] `IDM_DOCLIST_COPYNAMES`
+- [~] `IDM_DOCLIST_COPYPATHS`
 - [ ] `IDM_DOCLIST_FILESCLOSE`
-- [ ] `IDM_DOCLIST_FILESCLOSEOTHERS`
+- [~] `IDM_DOCLIST_FILESCLOSEOTHERS`
 
 ### 2.13 Menu da bandeja (5)
 
@@ -727,17 +727,17 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 ## 7. Arquivo, sessão e backup
 
-- [ ] Restaurar a sessão ao iniciar (`session.xml`); desligar com `-nosession`
+- [~] Restaurar a sessão ao iniciar (`session.xml`); desligar com `-nosession` (formato próprio de sessão, não session.xml; -nosession desliga)
 - [ ] Backup de arquivos modificados em pasta própria, com intervalo configurável (`IDD_BACKUPDIR_*`)
 - [ ] Restaurar a sessão a partir da pasta de backup (`IDD_BACKUPDIR_RESTORESESSION_PATH_EDIT`)
-- [ ] Lista de arquivos recentes, com tamanho configurável
-- [ ] Reabrir aba fechada
-- [ ] Recarregar o arquivo quando ele muda no disco, com aviso
-- [ ] Somente leitura: `-ro`, `-fullReadOnly`, `-fullReadOnlySavingForbidden`
+- [~] Lista de arquivos recentes, com tamanho configurável (tamanho configurável pendente)
+- [x] Reabrir aba fechada
+- [~] Recarregar o arquivo quando ele muda no disco, com aviso (sem a caixa de decisão quando há alterações não salvas)
+- [~] Somente leitura: `-ro`, `-fullReadOnly`, `-fullReadOnlySavingForbidden` (só -ro; -fullReadOnly pendentes)
 - [ ] Abrir pastas como espaço de trabalho (`-openFoldersAsWorkspace`)
 - [ ] Mover pasta (`-moveFolder`)
 - [ ] Aviso ao abrir caminho de rede (`IDD_NETWORKPATHWARNINGBOX`) [A]
-- [ ] Arrastar e soltar arquivos na janela para abrir
+- [~] Arrastar e soltar arquivos na janela para abrir
 - [ ] Arquivos grandes: carregamento com ajustes de desempenho (`IDD_PREFERENCE_SUB_PERFORMANCE`, `-loadingTime`, `-qSpeed`)
 - [ ] Criar pasta ao salvar (`IDD_CREATE_DIRECTORY`)
 - [ ] Caminho e nome do arquivo em `IDD_FILERELOCALIZER_DIALOG` (localizar arquivo movido)
@@ -923,7 +923,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 ## 11. Codificação e fim de linha
 
-- [ ] Detecção automática de codificação (uchardet)
+- [x] Detecção automática de codificação (uchardet)
 - [ ] Reabrir o arquivo com outra codificação, sem converter o conteúdo
 - [ ] Converter o texto para outra codificação e salvar
 - [ ] Codificação padrão de novo documento (`IDD_PREFERENCE_SUB_NEWDOCUMENT`)

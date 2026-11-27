@@ -38,6 +38,7 @@ FindDialog::FindDialog(QWidget* parent) : QDialog(parent) {
     buttons->addWidget(button(tr("Find Previous"), [this]() { emit findPrevRequested(); }));
     buttons->addWidget(button(tr("Replace"), [this]() { emit replaceRequested(); }));
     buttons->addWidget(button(tr("Replace All"), [this]() { emit replaceAllRequested(); }));
+    buttons->addWidget(button(tr("Count"), [this]() { emit countRequested(); }));
     buttons->addWidget(button(tr("Close"), [this]() { hide(); }));
     buttons->addStretch();
 

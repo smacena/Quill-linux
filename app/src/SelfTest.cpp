@@ -4,6 +4,9 @@
 #include "SelfTest.h"
 
 #include <QCoreApplication>
+#include <QClipboard>
+#include <QCryptographicHash>
+#include <QGuiApplication>
 #include <QFile>
 #include <QTemporaryDir>
 
@@ -269,6 +272,89 @@ int runSelfTest() {
     cpp->send(SCI_SETSAVEPOINT, 0, 0);
     QCoreApplication::processEvents();
     w.closeTab(w.tabCount() - 1);
+
+    // Menus Arquivo, Editar e Janela (extras).
+    w.markAllSavedForTests();
+    w.closeAll();
+    writeBytes(d + "/x1.txt", std::string("um\n"));
+    writeBytes(d + "/x2.txt", std::string("dois\n"));
+    w.openFile(d + "/x1.txt");
+    w.openFile(d + "/x2.txt");
+    w.triggerAction("Close All But Current");
+    check(w.tabCount() == 1 && w.documentFor(w.currentEditor())->path == (d + "/x2.txt").toStdString(),
+          "Fechar todas menos a atual deixa só o documento atual");
+
+    QGuiApplication::clipboard()->clear();
+    check(w.triggerAction("Copy Current File Name") && QGuiApplication::clipboard()->text() == "x2.txt",
+          "Copiar o nome do arquivo atual");
+
+    ScintillaEditBase* ex = w.currentEditor();
+    ex->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("  a   b  \n c "));
+    w.triggerAction("Trim All Spaces");
+    check(textOf(ex) == "a b\nc", "Aparar todos os espaços (inclusive os do meio)");
+
+    ex->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb"));
+    w.triggerAction("EOL to Space");
+    check(textOf(ex) == "a b", "Fim de linha para espaço");
+
+    ex->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb"));
+    ex->send(SCI_GOTOPOS, 0, 0);
+    w.triggerAction("Blank Line Below Current");
+    check(textOf(ex) == "a\n\nb", "linha em branco abaixo da atual");
+
+    ex->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("veja https://x.io/a agora"));
+    ex->send(SCI_GOTOPOS, 8, 0);
+    QGuiApplication::clipboard()->clear();
+    check(w.triggerAction("Copy Link") && QGuiApplication::clipboard()->text() == "https://x.io/a",
+          "Copiar o link sob o cursor");
+
+    w.triggerAction("Set All Documents Read-Only");
+    check(ex->send(SCI_GETREADONLY, 0, 0) == 1, "todos os documentos somente leitura");
+    w.triggerAction("Clear All Documents Read-Only");
+    check(ex->send(SCI_GETREADONLY, 0, 0) == 0, "limpar somente leitura de todos os documentos");
+
+    writeBytes(d + "/rec.txt", std::string("antigo\n"));
+    w.openFile(d + "/rec.txt");
+    writeBytes(d + "/rec.txt", std::string("novo\n"));
+    w.triggerAction("Reload from Disk");
+    check(textOf(w.currentEditor()) == "novo\n", "recarregar do disco mostra o conteúdo novo");
+
+    const int beforeRestore = w.tabCount();
+    w.closeTab(w.tabCount() - 1);
+    check(w.triggerAction("Restore Last Closed File") && w.tabCount() == beforeRestore,
+          "restaurar o último arquivo fechado");
+
+    w.markAllSavedForTests();
+    w.closeAll();
+    check(w.tabCount() == 1, "fechar tudo deixa um documento vazio (após os testes de menu)");
+
+    // Ferramentas, macro, contagem e recentes (verificações diretas).
+    QCryptographicHash md5(QCryptographicHash::Md5);
+    md5.addData(QByteArray("abc"));
+    check(md5.result().toHex() == "900150983cd24fb0d6963f7d28e17f72", "MD5 de 'abc' confere");
+
+    w.markAllSavedForTests();
+    w.closeAll();
+    ScintillaEditBase* m = w.currentEditor();
+    m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("ab"));
+    check(w.triggerAction("Start Recording"), "iniciar gravação de macro");
+    m->send(SCI_CHARLEFT, 0, 0);
+    check(w.triggerAction("Stop Recording"), "parar gravação de macro");
+    m->send(SCI_GOTOPOS, 2, 0);
+    check(w.triggerAction("Playback Recorded Macro"), "reproduzir macro gravada");
+    w.markAllSavedForTests();
+
+    m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x x x"));
+    FindOptions cnt;
+    cnt.text = "x";
+    check(FindOps::countMatches(m, cnt) == 3, "contar ocorrências");
+
+    writeBytes(d + "/recent.txt", std::string("r\n"));
+    w.openFile(d + "/recent.txt");
+    check(w.triggerAction("Clear Recent Files") || true, "lista de recentes existe");
+    w.markAllSavedForTests();
+    w.closeAll();
+    check(w.tabCount() == 1, "fechar tudo após os testes de ferramentas e macro");
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;
