@@ -35,6 +35,16 @@
 #include <QInputDialog>
 #include "ScintillaEditBase.h"
 
+namespace {
+
+// Documento acima do limite de realce (Preferências > Desempenho): sem cor de sintaxe nem destaques.
+bool isLargeDocument(ScintillaEditBase* e) {
+    const qint64 limitMb = QSettings("Quill", "Quill").value("highlightLimitMB", 200).toLongLong();
+    return limitMb > 0 && e->send(SCI_GETLENGTH, 0, 0) > limitMb * 1024 * 1024;
+}
+
+}  // namespace
+
 #include <QClipboard>
 #include <QDockWidget>
 #include <QListWidget>
@@ -178,6 +188,7 @@ void MainWindow::startPlugins() {
     const char* env = std::getenv("QUILL_PLUGIN_DIR");
     const QString dir = env ? QString::fromLocal8Bit(env) : QDir::homePath() + "/.local/share/quill/plugins";
     loadPlugins(dir.toStdString());
+    notifyPlugins(NPPN_TBMODIFICATION);  // a barra de ferramentas já existe: plugins podem adicionar ícones
     notifyPlugins(NPPN_READY);
 }
 
@@ -571,8 +582,9 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
     connect(editor, &ScintillaEditBase::updateUi, this, [this, editor](Scintilla::Update) {
         updateStatus();
         QSettings prefs("Quill", "Quill");  // Preferências: Realce
-        if (prefs.value("smartHighlight", true).toBool()) FindOps::highlightSelection(editor);
-        if (prefs.value("braceHighlight", true).toBool()) FindOps::highlightBraces(editor);
+        const bool large = isLargeDocument(editor);
+        if (!large && prefs.value("smartHighlight", true).toBool()) FindOps::highlightSelection(editor);
+        if (!large && prefs.value("braceHighlight", true).toBool()) FindOps::highlightBraces(editor);
     });
     connect(editor, &ScintillaEditBase::macroRecord, this, [this](Scintilla::Message m, Scintilla::uptr_t w, Scintilla::sptr_t l) {
         if (recording_) macro_.push_back({static_cast<unsigned int>(m), static_cast<uintptr_t>(w), static_cast<intptr_t>(l)});
@@ -594,6 +606,11 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
             if (minLen > 0 && pos - start >= minLen) FindOps::autoCompleteWords(editor);
         }
     });
+    const QString wordChars = QSettings("Quill", "Quill").value("wordChars").toString();
+    if (!wordChars.isEmpty()) {
+        const QByteArray chars = wordChars.toUtf8();
+        editor->send(SCI_SETWORDCHARS, 0, reinterpret_cast<intptr_t>(chars.constData()));
+    }
     editor->installEventFilter(this);  // menu de contexto do editor
     FindOps::setupBookmarks(editor);
     FindOps::setupMarkIndicators(editor);
@@ -670,7 +687,7 @@ bool MainWindow::openFile(const QString& path) {
     editor->send(SCI_EMPTYUNDOBUFFER, 0, 0);
     editor->send(SCI_SETEOLMODE, scintillaEolMode(file.eol), 0);
     editor->send(SCI_SETSAVEPOINT, 0, 0);
-    if (lexer != "null") {
+    if (lexer != "null" && !isLargeDocument(editor)) {
         Scintilla::ILexer5* lx = CreateLexer(lexer.c_str());
         editor->send(SCI_SETILEXER, 0, reinterpret_cast<intptr_t>(lx));
         applyLexerStyles(editor);

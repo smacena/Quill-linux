@@ -54,17 +54,31 @@ std::string directory() {
     return QStringLiteral(QUILL_THEMES_DIR).toStdString();
 }
 
+namespace {
+// Pasta de temas do usuário: temas importados ficam aqui e têm prioridade sobre os do sistema.
+QString userFolder() {
+    return QDir::homePath() + QStringLiteral("/.local/share/quill/themes");
+}
+}  // namespace
+
 std::vector<std::string> names() {
-    std::vector<std::string> out;
-    const QDir dir(QString::fromStdString(directory()));
-    for (const QString& file : dir.entryList({QStringLiteral("*.xml")}, QDir::Files, QDir::Name)) {
-        out.push_back(QFileInfo(file).completeBaseName().toStdString());
+    QStringList found;
+    for (const QString& folder : {QString::fromStdString(directory()), userFolder()}) {
+        for (const QString& file : QDir(folder).entryList({QStringLiteral("*.xml")}, QDir::Files, QDir::Name)) {
+            const QString name = QFileInfo(file).completeBaseName();
+            if (!found.contains(name)) found.append(name);
+        }
     }
+    std::vector<std::string> out;
+    for (const QString& name : found) out.push_back(name.toStdString());
     return out;
 }
 
 std::string pathFor(const std::string& name) {
-    return QDir(QString::fromStdString(directory())).filePath(QString::fromStdString(name) + QStringLiteral(".xml")).toStdString();
+    const QString file = QString::fromStdString(name) + QStringLiteral(".xml");
+    const QString user = QDir(userFolder()).filePath(file);
+    if (QFileInfo::exists(user)) return user.toStdString();
+    return QDir(QString::fromStdString(directory())).filePath(file).toStdString();
 }
 
 bool apply(ScintillaEditBase* e, const std::string& xmlPath) {

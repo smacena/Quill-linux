@@ -373,6 +373,7 @@ void MainWindow::applyTheme(const std::string& path) {
             applyLexerStyles(e);
         }
     }
+    notifyPlugins(NPPN_WORDSTYLESUPDATED);
 }
 
 // Estilos da linguagem do documento, vindos do tema escolhido (se o tema tem essa linguagem).
@@ -511,6 +512,11 @@ void MainWindow::createHelpMenu() {
     connect(updates, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo + "/releases")); });
     QAction* helpPage = help->addAction(tr("Help"));
     connect(helpPage, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo + "#readme")); });
+    QAction* support = help->addAction(tr("Online Support"));
+    connect(support, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo + "/issues")); });
+    QAction* pluginsHome = help->addAction(tr("Plugins Home"));
+    connect(pluginsHome, &QAction::triggered, this,
+            [repo]() { QDesktopServices::openUrl(QUrl(repo + "/tree/main/sdk/docs")); });
     help->addSeparator();
     QAction* args = help->addAction(tr("Command Line Arguments"));
     connect(args, &QAction::triggered, this, [this]() {
@@ -527,6 +533,41 @@ void MainWindow::createHelpMenu() {
                 .arg(QString::fromLatin1(qVersion()))
                 .arg(pluginCount()));
     });
+}
+
+// ---------------------------------------------------------------- temas de estilo
+
+// Refaz o submenu de temas: um item por tema (do sistema e do usuário), um marcado por vez.
+void MainWindow::rebuildThemesMenu() {
+    if (!themesMenu_) return;
+    for (QAction* action : themesMenu_->actions()) delete action;
+    themesMenu_->clear();
+    for (QActionGroup* old : themesMenu_->findChildren<QActionGroup*>(QString(), Qt::FindDirectChildrenOnly)) delete old;
+    QActionGroup* group = new QActionGroup(themesMenu_);
+    group->setExclusive(true);
+    for (const std::string& theme : Themes::names()) {
+        QAction* item = themesMenu_->addAction(QString::fromStdString(theme));
+        item->setCheckable(true);
+        group->addAction(item);
+        const std::string path = Themes::pathFor(theme);
+        connect(item, &QAction::triggered, themesMenu_, [this, path]() { applyTheme(path); });
+    }
+}
+
+// Copia tema(s) XML escolhido(s) para ~/.local/share/quill/themes e atualiza o menu.
+void MainWindow::importStyleThemes() {
+    const QStringList files = QFileDialog::getOpenFileNames(this, tr("Import Style Theme"), QDir::homePath(),
+                                                            tr("Style themes (*.xml)"));
+    if (files.isEmpty()) return;
+    const QString folder = QDir::homePath() + QStringLiteral("/.local/share/quill/themes");
+    QDir().mkpath(folder);
+    for (const QString& file : files) {
+        const QString target = QDir(folder).filePath(QFileInfo(file).fileName());
+        if (QFileInfo(file).absoluteFilePath() == QFileInfo(target).absoluteFilePath()) continue;
+        QFile::remove(target);  // substitui o tema anterior de mesmo nome
+        QFile::copy(file, target);
+    }
+    rebuildThemesMenu();
 }
 
 // ---------------------------------------------------------------- atalhos e navegadores
@@ -828,17 +869,11 @@ void MainWindow::createToolsAndMacroMenus() {
     QAction* pluginsAdmin = settings->addAction(tr("Plugins..."));
     connect(pluginsAdmin, &QAction::triggered, this, [this]() { showPluginsList(); });
 
-    // Temas de estilo do Notepad++ (cores globais). Um por vez.
-    QMenu* themesMenu = settings->addMenu(tr("Themes"));
-    QActionGroup* themeGroup = new QActionGroup(themesMenu);
-    themeGroup->setExclusive(true);
-    for (const std::string& theme : Themes::names()) {
-        QAction* t = themesMenu->addAction(QString::fromStdString(theme));
-        t->setCheckable(true);
-        themeGroup->addAction(t);
-        const std::string path = Themes::pathFor(theme);
-        QObject::connect(t, &QAction::triggered, themesMenu, [this, path]() { applyTheme(path); });
-    }
+    // Temas de estilo (cores globais). Um por vez; os importados ficam na pasta do usuário.
+    themesMenu_ = settings->addMenu(tr("Themes"));
+    rebuildThemesMenu();
+    QAction* importTheme = settings->addAction(tr("Import Style Theme..."));
+    connect(importTheme, &QAction::triggered, this, [this]() { importStyleThemes(); });
     QAction* remember = new QAction(tr("Remember Last Session"), settings);
     remember->setCheckable(true);
     remember->setChecked(sessionEnabled_);

@@ -29,7 +29,7 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [x] Pacote `.deb` (decidido)
 - [ ] Dados do usuário em `~/.config/quill` e `~/.local/share/quill` (XDG) [A]
 - [ ] Verificação de nova versão nas GitHub Releases (equivale a `IDM_UPDATE`) [A]
-- [ ] Desinstalação sem deixar resíduos
+- [~] Desinstalação sem deixar resíduos (`cmake --build <build> --target uninstall` remove os arquivos instalados; dados do usuário ficam)
 
 
 ## 1. Base técnica e dependências
@@ -37,7 +37,7 @@ Seções 2, 4, 10, 10a, 11, 12, 13 e 15 são geradas a partir do código do Note
 - [x] **Scintilla**, backend Qt, da versão de referência do Notepad++ (`scintilla/qt`) [A]
 - [x] **Lexilla**, na versão 555 do Notepad++ (128 lexers em `lexilla/lexers`) (usado pelo realce, F4)
 - [x] **uchardet**: detecção automática de codificação (`PowerEditor/src/uchardet`)
-- [ ] **pugixml**: leitura e escrita dos XML de configuração (`PowerEditor/src/pugixml`)
+- [~] **pugixml**: leitura dos XML de tema (escrita dos XML de configuração pendente) (`PowerEditor/src/pugixml`)
 - [x] **Expressões regulares**: Boost.Regex, o mesmo motor do Notepad++ (`boostregex/`). Validar com `PowerEditor/installer/filesForTesting/regexGlobalTest.xml`
 - [~] **Hashes**: MD5, SHA-1, SHA-2, SHA-512, HMAC, CRC16 (`PowerEditor/src/MISC/md5`, `sha1`, `sha2`, `sha512`, `hmac`, `crc16`) (MD5, SHA-1, SHA-256, SHA-512 pelo Qt; CRC16 e HMAC pendentes)
 - [ ] **Threads** para busca em arquivos, FTP e Exec, sem travar a interface
@@ -95,7 +95,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_EDIT_CHAR_PANEL`
 - [x] `IDM_EDIT_CLEARREADONLYFORALLDOCS`
 - [~] `IDM_EDIT_CLIPBOARDHISTORY_PANEL`
-- [ ] `IDM_EDIT_COLUMNMODE`
+- [x] `IDM_EDIT_COLUMNMODE` (Editar > Editor de colunas)
 - [ ] `IDM_EDIT_COLUMNMODETIP`
 - [x] `IDM_EDIT_COPY`
 - [~] `IDM_EDIT_COPY_ALL_NAMES`
@@ -225,7 +225,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_SEARCH_MARKALLEXT3`
 - [x] `IDM_SEARCH_MARKALLEXT4`
 - [x] `IDM_SEARCH_MARKALLEXT5`
-- [ ] `IDM_SEARCH_MARKEDTOCLIP`
+- [x] `IDM_SEARCH_MARKEDTOCLIP` (Copiar o texto dos estilos para a área de transferência)
 - [x] `IDM_SEARCH_MARKONEEXT1` (marca a palavra sob o cursor ou a seleção)
 - [x] `IDM_SEARCH_MARKONEEXT2` (marca a palavra sob o cursor ou a seleção)
 - [x] `IDM_SEARCH_MARKONEEXT3` (marca a palavra sob o cursor ou a seleção)
@@ -536,12 +536,12 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 - [ ] `IDM_SETTING_EDITCONTEXTMENU`
 - [~] `IDM_SETTING_IMPORTPLUGIN` [A]
-- [ ] `IDM_SETTING_IMPORTSTYLETHEMES`
+- [x] `IDM_SETTING_IMPORTSTYLETHEMES`
 - [~] `IDM_SETTING_OPENPLUGINSDIR` [A] (abre a pasta de plugins no gerenciador de arquivos)
 - [~] `IDM_SETTING_PLUGINADM` [A]
 - [~] `IDM_SETTING_PREFERENCE`
 - [x] `IDM_SETTING_REMEMBER_LAST_SESSION`
-- [ ] `IDM_SETTING_SHORTCUT_MAPPER`
+- [x] `IDM_SETTING_SHORTCUT_MAPPER` (Configurações > Mapeador de atalhos)
 - [ ] `IDM_SETTING_SHORTCUT_MAPPER_MACRO`
 - [ ] `IDM_SETTING_SHORTCUT_MAPPER_RUN`
 - [~] `IDM_SETTING_TRAYICON`
@@ -600,10 +600,10 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_DEBUGINFO` (caixa com versões)
 - [ ] `IDM_FORUM`
 - [~] `IDM_HELP` (abre o README)
-- [ ] `IDM_HOMESWEETHOME`
-- [ ] `IDM_ONLINEDOCUMENT`
-- [ ] `IDM_ONLINESUPPORT`
-- [ ] `IDM_PLUGINSHOME`
+- [x] `IDM_HOMESWEETHOME` (Ajuda > Quill Project Page)
+- [x] `IDM_ONLINEDOCUMENT` (Ajuda > Help)
+- [x] `IDM_ONLINESUPPORT` (Ajuda > Online Support)
+- [x] `IDM_PLUGINSHOME` (Ajuda > Plugins Home)
 - [~] `IDM_PROJECTPAGE` (abre o repositório)
 - [~] `IDM_UPDATE_NPP` [A] (decidido: verificar release no GitHub, sem instalar sozinho) (só abre a página de releases; não verifica nem instala)
 - [ ] `IDM_WIKIFAQ`
@@ -694,14 +694,14 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] **Diversos**: `IDD_PREFERENCE_SUB_MISC`
 - [ ] **Multi-instância**: `IDD_PREFERENCE_SUB_MULTIINSTANCE`
 - [~] **Novo documento**: `IDD_PREFERENCE_SUB_NEWDOCUMENT` (codificação, fim de linha, linguagem)
-- [ ] **Desempenho**: `IDD_PREFERENCE_SUB_PERFORMANCE`
+- [~] **Desempenho**: `IDD_PREFERENCE_SUB_PERFORMANCE` (limite de realce em MB: acima dele, sem cor de sintaxe nem destaques; sem ajustes de carregamento)
 - [ ] **Impressão**: `IDD_PREFERENCE_SUB_PRINT`
 - [~] **Histórico de arquivos recentes**: `IDD_PREFERENCE_SUB_RECENTFILESHISTORY`
 - [~] **Mecanismo de busca na web**: `IDD_PREFERENCE_SUB_SEARCHENGINE`
 - [ ] **Pesquisa**: `IDD_PREFERENCE_SUB_SEARCHING`
 - [~] **Barra de abas**: `IDD_PREFERENCE_SUB_TABBAR`
 - [~] **Barra de ferramentas**: `IDD_PREFERENCE_SUB_TOOLBAR`
-- [ ] **Autocompletar**: `IDD_PREFERENCE_SUB_AUTOCOMPLETION`. Ativar; por palavra, por função ou ambos; aceitar com Tab ou Enter; número mínimo de caracteres; ignorar números; fechar automaticamente colchetes, chaves, parênteses, aspas e tags
+- [~] **Autocompletar**: `IDD_PREFERENCE_SUB_AUTOCOMPLETION` (número mínimo de caracteres; só palavras do documento). Ativar; por palavra, por função ou ambos; aceitar com Tab ou Enter; número mínimo de caracteres; ignorar números; fechar automaticamente colchetes, chaves, parênteses, aspas e tags
 - [~] **Backup**: `IDD_PREFERENCE_SUB_BACKUP` (ver seção 7)
 - [ ] **Vinculação na nuvem**: `IDD_PREFERENCE_SUB_CLOUD_LINK` (pasta sincronizada para as configurações) [A]
 - [ ] **Modo escuro**: `IDD_PREFERENCE_SUB_DARKMODE`
@@ -759,7 +759,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [ ] Zoom com Ctrl + roda do mouse (confirmado: `Ctrl+Mouse Wheel`)
 - [~] Quebra de linha com símbolo
 - [~] Régua e borda de largura (`IDD_PREFERENCE_SUB_MARGING_BORDER_EDGE`)
-- [ ] Caracteres de palavra e delimitadores de seleção (`IDD_PREFERENCE_SUB_DELIMITER`, aviso `IDD_STATIC_WORDCHAR_WARNING`)
+- [~] Caracteres de palavra e delimitadores de seleção (`IDD_PREFERENCE_SUB_DELIMITER`; aplicados a todos os documentos; sem o aviso `IDD_STATIC_WORDCHAR_WARNING`)
 - [~] Autocompletar: palavras, funções pela lista de APIs (`installer/APIs`, 34 arquivos), caminhos e dica de parâmetros
 - [~] Inserir data e hora em formatos curto, longo e personalizado (`IDD_DATETIMEFORMAT_*`)
 - [~] Remover e converter fim de linha
@@ -928,7 +928,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [ ] Converter o texto para outra codificação e salvar
 - [ ] Codificação padrão de novo documento (`IDD_PREFERENCE_SUB_NEWDOCUMENT`)
 - [ ] Fim de linha: Windows (CRLF), Unix (LF) e Mac (CR), com conversão
-- [ ] Mostrar a codificação e o fim de linha na barra de status
+- [x] Mostrar a codificação e o fim de linha na barra de status
 - [ ] Lista completa de codificações: seção 11a
 
 
@@ -1155,7 +1155,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPN_FILERENAMECANCEL` (sem teste automático: depende de diálogo ou do sistema de arquivos)
 - [~] `NPPN_FILERENAMED` (sem teste automático: depende de diálogo ou do sistema de arquivos)
 - [~] `NPPN_FILESAVED`
-- [ ] `NPPN_FIRST`
+- [x] `NPPN_FIRST` (marcador do enum; não é enviado)
 - [~] `NPPN_GLOBALMODIFIED` (sem teste automático: depende de diálogo ou do sistema de arquivos)
 - [~] `NPPN_LANGCHANGED` (ID do buffer = índice da aba)
 - [ ] `NPPN_NATIVELANGCHANGED`
@@ -1164,9 +1164,9 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPN_SHORTCUTREMAPPED`
 - [~] `NPPN_SHUTDOWN`
 - [ ] `NPPN_SNAPSHOTDIRTYFILELOADED`
-- [ ] `NPPN_TBMODIFICATION`
+- [x] `NPPN_TBMODIFICATION` (enviado no início, depois da barra de ferramentas)
 - [ ] `NPPN_TOOLBARICONSETCHANGED`
-- [ ] `NPPN_WORDSTYLESUPDATED`
+- [x] `NPPN_WORDSTYLESUPDATED` (enviado ao aplicar um tema)
 
 
 ## 13. Linha de comando
@@ -1224,7 +1224,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [ ] Importar as configurações do Notepad++ (XML) para o Quill
 - [ ] Exportar as configurações do Quill em XML
 - [~] Modo portátil: configurações na pasta do programa (`-settingsDir`)
-- [ ] Pastas de temas, APIs, listas de funções e idiomas, do sistema e do usuário
+- [~] Pastas de temas, APIs, listas de funções e idiomas, do sistema e do usuário (só os temas têm pasta do usuário)
 
 
 ## 15. Idiomas da interface (96, de `installer/nativeLang`)

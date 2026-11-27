@@ -1011,6 +1011,23 @@ int runSelfTest() {
         check(!w.docListShown(), "NPPM_SHOWDOCLIST esconde a lista de documentos");
     }
 
+    // Desempenho: acima do limite de realce o arquivo abre sem lexer; abaixo, mantém a cor de sintaxe.
+    {
+        QSettings settings(QStringLiteral("Quill"), QStringLiteral("Quill"));
+        writeBytes(d + "/pequeno.c", "int a;\n");
+        check(w.openFile(d + "/pequeno.c") && w.currentEditor()->send(SCI_GETLEXER, 0, 0) != 0,
+              "arquivo pequeno mantém a cor de sintaxe");
+        w.closeTab(w.tabCount() - 1);
+        settings.setValue("highlightLimitMB", 1);
+        std::string big;
+        while (big.size() < 2u * 1024u * 1024u) big += "int a;\n";
+        writeBytes(d + "/pesado.c", big);
+        check(w.openFile(d + "/pesado.c") && w.currentEditor()->send(SCI_GETLEXER, 0, 0) == 0,
+              "arquivo acima do limite de realce abre sem cor de sintaxe");
+        w.closeTab(w.tabCount() - 1);
+        settings.remove("highlightLimitMB");
+    }
+
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;
 }

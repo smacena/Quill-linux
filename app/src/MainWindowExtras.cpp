@@ -442,6 +442,27 @@ void MainWindow::showPreferences() {
     highlightingLayout->addRow(braces);
     addPage(tr("Highlighting"), highlighting);
 
+    // Desempenho: acima deste tamanho, o documento abre sem cor de sintaxe e sem destaques (0: nunca).
+    QSpinBox* highlightLimit = new QSpinBox;
+    highlightLimit->setRange(0, 4096);
+    highlightLimit->setSuffix(tr(" MB"));
+    highlightLimit->setSpecialValueText(tr("Never"));
+    highlightLimit->setValue(settings.value("highlightLimitMB", 200).toInt());
+    QWidget* performance = new QWidget;
+    QFormLayout* performanceLayout = new QFormLayout(performance);
+    performanceLayout->addRow(tr("Disable highlighting for files larger than:"), highlightLimit);
+    addPage(tr("Performance"), performance);
+
+    // Autocompletar: palavras do documento a partir de um número mínimo de letras (0: desligado).
+    QSpinBox* autoMin = new QSpinBox;
+    autoMin->setRange(0, 20);
+    autoMin->setSpecialValueText(tr("Off"));
+    autoMin->setValue(settings.value("autoCompleteMin", 0).toInt());
+    QWidget* completion = new QWidget;
+    QFormLayout* completionLayout = new QFormLayout(completion);
+    completionLayout->addRow(tr("Minimum characters before suggesting:"), autoMin);
+    addPage(tr("Autocompletion"), completion);
+
     QCheckBox* toolbarOn = new QCheckBox(tr("Show the toolbar"));
     toolbarOn->setChecked(settings.value("toolbarVisible", true).toBool());
     QSpinBox* iconSize = new QSpinBox;
@@ -503,6 +524,8 @@ void MainWindow::showPreferences() {
     settings.setValue("searchEngine", engine->currentIndex());
     settings.setValue("smartHighlight", smart->isChecked());
     settings.setValue("braceHighlight", braces->isChecked());
+    settings.setValue("highlightLimitMB", highlightLimit->value());
+    settings.setValue("autoCompleteMin", autoMin->value());
     settings.setValue("toolbarVisible", toolbarOn->isChecked());
     settings.setValue("toolbarIconSize", iconSize->value());
     setToolBarIconSize(iconSize->value());

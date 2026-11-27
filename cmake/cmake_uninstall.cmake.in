@@ -1,0 +1,18 @@
+# Remove os arquivos listados em install_manifest.txt (gerado pela última instalação).
+# Gerado a partir de cmake_uninstall.cmake.in; use: cmake --build <pasta-de-build> --target uninstall
+
+if(NOT EXISTS "@CMAKE_BINARY_DIR@/install_manifest.txt")
+  message(FATAL_ERROR "Manifesto da instalação não encontrado: @CMAKE_BINARY_DIR@/install_manifest.txt. Instale antes com cmake --install.")
+endif()
+
+file(STRINGS "@CMAKE_BINARY_DIR@/install_manifest.txt" installed_files)
+foreach(installed IN LISTS installed_files)
+  if(EXISTS "$ENV{DESTDIR}${installed}")
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E remove "$ENV{DESTDIR}${installed}"
+                    RESULT_VARIABLE remove_result)
+    if(NOT remove_result EQUAL 0)
+      message(FATAL_ERROR "Não foi possível remover $ENV{DESTDIR}${installed}")
+    endif()
+    message(STATUS "Removido: $ENV{DESTDIR}${installed}")
+  endif()
+endforeach()

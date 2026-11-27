@@ -191,6 +191,9 @@ private:
     void createToolBar();
     void createDockPanels();
     void applyTheme(const std::string& path);
+    void rebuildThemesMenu();
+    void importStyleThemes();
+    QMenu* themesMenu_ = nullptr;  // submenu Configurações > Themes
     void applyLexerStyles(ScintillaEditBase* e);
 public:
     void gotoChange(bool next);
