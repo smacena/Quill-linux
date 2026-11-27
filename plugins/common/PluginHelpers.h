@@ -78,8 +78,9 @@ inline void setItem(FuncItem& item, const wchar_t* name, PFUNCPLUGINCMD func) {
 }  // namespace qp
 
 // Exports comuns: coloque no fim do arquivo do plugin. g_nppData é o NppData do plugin;
-// INIT é a função (sem argumentos) que preenche e devolve o vetor de FuncItem.
-#define QUILL_PLUGIN_BASE_EXPORTS(NAME, COUNT, INIT)                                                      \
+// INIT é a função (sem argumentos) que preenche e devolve o vetor de FuncItem;
+// NOTIFY é a função void(SCNotification*) que recebe as notificações do host.
+#define QUILL_PLUGIN_EXPORTS_NOTIFY(NAME, COUNT, INIT, NOTIFY)                                            \
     QUILL_DECLARE_API_VERSION()                                                                           \
     extern "C" QUILL_EXPORT void setInfo(NppData data) { g_nppData = data; }                              \
     extern "C" QUILL_EXPORT const wchar_t* getName() { return NAME; }                                     \
@@ -87,6 +88,10 @@ inline void setItem(FuncItem& item, const wchar_t* name, PFUNCPLUGINCMD func) {
         *count = COUNT;                                                                                   \
         return INIT();                                                                                    \
     }                                                                                                     \
-    extern "C" QUILL_EXPORT void beNotified(SCNotification*) {}                                           \
+    extern "C" QUILL_EXPORT void beNotified(SCNotification* n) { NOTIFY(n); }                             \
     extern "C" QUILL_EXPORT LRESULT messageProc(UINT, WPARAM, LPARAM) { return TRUE; }                    \
     extern "C" QUILL_EXPORT BOOL isUnicode() { return TRUE; }
+
+namespace qp { inline void ignoreNotification(SCNotification*) {} }
+
+#define QUILL_PLUGIN_BASE_EXPORTS(NAME, COUNT, INIT) QUILL_PLUGIN_EXPORTS_NOTIFY(NAME, COUNT, INIT, qp::ignoreNotification)

@@ -996,12 +996,15 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] Plugin **NppExport**: equivalente (`plugins/nppexport`): HTML e RTF, em arquivo e na área de transferência; sem as opções do arquivo de configuração
 - [x] Plugin **Converter**: port do código do Notepad++ (`plugins/converter`): ASCII/HEX e painel de conversão
 - [x] Plugin **mimeTools**: port do código do Notepad++ (`plugins/mimetools`): Base64, Quoted-printable, URL e SAML
-- [ ] Plugin **Hex Editor** (referenciado em `PowerEditor/src`): port ou equivalente [A]
-- [ ] Plugin **DSpellCheck** (referenciado em `PowerEditor/src`): port ou equivalente [A]
-- [ ] Plugin **Compare** (referenciado em `PowerEditor/src`): port ou equivalente [A]
-- [ ] Plugin **XML Tools** (referenciado em `PowerEditor/src`): port ou equivalente [A]
-- [ ] Plugin **NppExec** (referenciado em `PowerEditor/src`): port ou equivalente [A]
-- [ ] Plugin **Explorer** (referenciado em `PowerEditor/src`): port ou equivalente [A]
+- [~] Plugin **Hex Editor**: equivalente (`plugins/hexeditor`): despejo hexadecimal em documento novo e conversão de volta; sem edição direta dos bytes do arquivo
+- [~] Plugin **DSpellCheck**: equivalente (`plugins/spellcheck`) com o programa Hunspell do sistema: marcas, próximo e anterior, sugestões e escolha de dicionário
+- [~] Plugin **Compare**: equivalente (`plugins/compare`): diferenças por linha entre dois documentos ou contra o arquivo salvo; sem comparação dentro da linha nem visão lado a lado sincronizada
+- [~] Plugin **XML Tools**: equivalente (`plugins/xmltools`): formatar, compactar, verificar a sintaxe, XPath e caminho atual; sem XSLT nem validação por esquema
+- [~] Plugin **NppExec**: equivalente (`plugins/exec`): console, roteiros do shell com variáveis, `cd`, `echo`, `npp_save` e `npp_open`
+- [~] Plugin **Explorer**: equivalente do Light Explorer, reescrito (`plugins/explorer`): árvore de arquivos com filtro e duplo clique para abrir
+- [x] Plugin **JSON Viewer** (do Quill para Mac, refeito para Linux em Qt: `plugins/jsonviewer`): formatar, compactar, validar, árvore e caminho, com a ordem das chaves
+- [x] Plugin **Markdown Viewer** (do Quill para Mac, refeito: `plugins/markdown`): visualização que se atualiza ao digitar e exportação para HTML
+- [~] Plugin **FTP** (do Quill para Mac, refeito: `plugins/ftp`): abrir, navegar e enviar de volta ao salvar por FTP, FTPS e SFTP, com o curl
 
 
 ## 12a. Mensagens da API de plugins (`NPPM_`, 123)

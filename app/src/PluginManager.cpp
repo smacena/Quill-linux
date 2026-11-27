@@ -114,8 +114,6 @@ void PluginManager::notifyScintilla(const void* notification, void* hwndFrom) {
     }
 }
 
-PluginManager::~PluginManager() {
-    for (auto& pe : plugins_) {
-        if (pe.library) dlclose(pe.library);
-    }
-}
+// As bibliotecas dos plugins ficam carregadas até o fim do processo: janelas e temporizadores que um plugin criou
+// (Qt) ainda apontam para o código dele, e descarregá-lo antes deles deixa ponteiros soltos.
+PluginManager::~PluginManager() = default;

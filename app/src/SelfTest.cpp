@@ -985,6 +985,62 @@ int runSelfTest() {
             pw.closeTab(pw.tabCount() - 1);
             pw.markAllSavedForTests();
         }
+        if (QFile::exists("/usr/bin/hunspell") && QFile::exists("/usr/share/hunspell/en_US.dic")) {  // Spell Check, se o Hunspell estiver instalado
+            QSettings spell("Quill", "Quill");
+            spell.setValue("spellcheck/dictionaries", "en_US");
+            pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("good wrold here"));
+            pe->send(SCI_GOTOPOS, 0, 0);
+            check(pw.triggerAction("Check document"), "Spell Check: verifica o documento");
+            check(pw.triggerAction("Next misspelled word") && pe->send(SCI_GETCURRENTPOS, 0, 0) == 5, "Spell Check: vai à palavra errada");
+            pe->send(SCI_GOTOPOS, 15, 0);
+            check(pw.triggerAction("Previous misspelled word") && pe->send(SCI_GETCURRENTPOS, 0, 0) == 5, "Spell Check: volta à palavra errada");
+            spell.remove("spellcheck/dictionaries");
+        }
+        {   // Exec: roda o texto selecionado e põe o resultado num documento novo
+            pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("printf abc\necho def"));
+            pe->send(SCI_SELECTALL, 0, 0);
+            const int before = pw.tabCount();
+            check(pw.triggerAction("Run selection, output to a new document") && pw.tabCount() == before + 1, "Exec: o resultado abre num documento novo");
+            ScintillaEditBase* result = pw.currentEditor();
+            std::vector<char> rb(static_cast<size_t>(result->send(SCI_GETLENGTH, 0, 0)) + 1, '\0');
+            result->send(SCI_GETTEXT, rb.size(), reinterpret_cast<intptr_t>(rb.data()));
+            check(std::string(rb.data()) == "abc\ndef\n", "Exec: a saída do comando e do echo");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+        }
+        {   // FTP (com file://): baixa, abre, e devolve o arquivo ao salvar
+            QDir().mkpath(d + "/remote");
+            writeBytes(d + "/remote/r.txt", std::string("remote\n"));
+            const std::string url = ("file://" + d + "/remote/r.txt").toStdString();
+            pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(url.c_str()));
+            pe->send(SCI_SELECTALL, 0, 0);
+            const int before = pw.tabCount();
+            check(pw.triggerAction("Open remote file...") && pw.tabCount() == before + 1, "FTP: abre o arquivo remoto");
+            ScintillaEditBase* remote = pw.currentEditor();
+            std::vector<char> fb(static_cast<size_t>(remote->send(SCI_GETLENGTH, 0, 0)) + 1, '\0');
+            remote->send(SCI_GETTEXT, fb.size(), reinterpret_cast<intptr_t>(fb.data()));
+            check(std::string(fb.data()) == "remote\n", "FTP: o conteúdo baixado confere");
+            remote->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("changed\n"));
+            pw.saveDocumentAt(pw.activeIndex());
+            QFile after(d + "/remote/r.txt");
+            after.open(QIODevice::ReadOnly);
+            check(after.readAll() == "changed\n", "FTP: ao salvar, o arquivo volta ao servidor");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+        }
+        {   // Explorer e Markdown Viewer: abrem sem erro
+            pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("# Titulo\n\ntexto **forte**\n"));
+            check(pw.triggerAction("Show Explorer"), "Explorer: abre a janela");
+            check(pw.triggerAction("Show preview"), "Markdown Viewer: abre a visualização");
+            const int before = pw.tabCount();
+            check(pw.triggerAction("Export as HTML (new document)") && pw.tabCount() == before + 1, "Markdown Viewer: exporta para HTML");
+            ScintillaEditBase* html = pw.currentEditor();
+            std::vector<char> hb2(static_cast<size_t>(html->send(SCI_GETLENGTH, 0, 0)) + 1, '\0');
+            html->send(SCI_GETTEXT, hb2.size(), reinterpret_cast<intptr_t>(hb2.data()));
+            check(std::string(hb2.data()).find("Titulo") != std::string::npos, "Markdown Viewer: o HTML tem o título");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+        }
         {   // NppExport: exporta com o realce para HTML e RTF, ao lado do arquivo
             writeBytes(d + "/export.c", std::string("int a = 1; // x < y\n"));
             check(pw.openFile(d + "/export.c"), "abrir arquivo para exportar");

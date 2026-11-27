@@ -845,7 +845,7 @@ bool MainWindow::saveEditor(ScintillaEditBase* editor, const std::string& path) 
     updateStatus();
     if (tray_ && tray_->isVisible()) tray_->showMessage(tr("Quill"), tr("Saved: %1").arg(QString::fromStdString(path)));
     markSavedChanges(editor);  // as alterações salvas passam a verde e continuam no histórico
-    notifyPlugins(NPPN_FILESAVED);
+    notifyPlugins(NPPN_FILESAVED, static_cast<uintptr_t>(indexOf(editor)));  // o ID do buffer é o índice da aba
     return true;
 }
 
