@@ -259,7 +259,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_VIEW_CURLINE_HILITING`
 - [x] `IDM_VIEW_DISTRACTIONFREE`
 - [ ] `IDM_VIEW_DOCCHANGEMARGIN`
-- [ ] `IDM_VIEW_DOCLIST`
+- [x] `IDM_VIEW_DOCLIST`
 - [ ] `IDM_VIEW_DOC_MAP`
 - [x] `IDM_VIEW_DRAWTABBAR_CLOSEBOTTUN`
 - [~] `IDM_VIEW_DRAWTABBAR_DBCLK2CLOSE`
@@ -269,7 +269,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_VIEW_DRAWTABBAR_VERTICAL`
 - [x] `IDM_VIEW_EDGENONE`
 - [x] `IDM_VIEW_EOL`
-- [ ] `IDM_VIEW_FILEBROWSER`
+- [x] `IDM_VIEW_FILEBROWSER`
 - [ ] `IDM_VIEW_FOLD`
 - [~] `IDM_VIEW_FOLDALL` (implementado; a dobra depende de um lexer com níveis de dobra, F4)
 - [x] `IDM_VIEW_FOLDERMARGIN`
@@ -308,8 +308,8 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_VIEW_REDUCETABBAR`
 - [~] `IDM_VIEW_REFRESHTABAR` (redesenha a barra de abas)
 - [~] `IDM_VIEW_SUMMARY`
-- [ ] `IDM_VIEW_SWITCHTO_DOCLIST`
-- [ ] `IDM_VIEW_SWITCHTO_FILEBROWSER`
+- [~] `IDM_VIEW_SWITCHTO_DOCLIST`
+- [~] `IDM_VIEW_SWITCHTO_FILEBROWSER`
 - [ ] `IDM_VIEW_SWITCHTO_FUNC_LIST`
 - [ ] `IDM_VIEW_SWITCHTO_OTHER_VIEW`
 - [ ] `IDM_VIEW_SWITCHTO_PROJECT_PANEL_1`
@@ -626,7 +626,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] Barra de abas: arrastar para reordenar e botão fechar (faltam ícones, duplo clique e opções de layout, `IDD_PREFERENCE_SUB_TABBAR`)
 - [~] Barra de status: posição do cursor, tamanho, linhas, fim de linha, codificação e modo INS/SOBR (falta a linguagem)
 - [ ] Vistas divididas (duas vistas, horizontal e vertical), com `IDM_VIEW_*`
-- [ ] Painéis acoplados à esquerda, à direita e embaixo, com abas, fixar e ocultar (`DockingWnd`)
+- [~] Painéis acoplados à esquerda, à direita e embaixo, com abas, fixar e ocultar (`DockingWnd`)
 - [~] Margens do editor: números de linha, dobras, marcadores e símbolos
 - [ ] Menu de contexto do editor (`contextMenu.xml`)
 - [~] Menu de contexto das abas (`tabContextMenu_example.xml`)
@@ -641,38 +641,38 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ## 4. Diálogos e painéis (39 IDs em `resource.h`)
 
-- [ ] Sobre — `IDD_ABOUTBOX`
+- [~] Sobre — `IDD_ABOUTBOX`
 - [ ] Caracteres ANSI (painel) — `IDD_ANSIASCII_PANEL`
 - [ ] Caixa de botões — `IDD_BUTTON_DLG`
 - [ ] Histórico da área de transferência — `IDD_CLIPBOARDHISTORY_PANEL`
 - [ ] Seletor de cor — `IDD_COLOUR_POPUP`
 - [ ] Editor de colunas — `IDD_COLUMNEDIT`
-- [ ] Argumentos de linha de comando — `IDD_COMMANDLINEARGSBOX`
-- [ ] Criar pasta — `IDD_CREATE_DIRECTORY`
-- [ ] Informações de depuração — `IDD_DEBUGINFOBOX`
+- [~] Argumentos de linha de comando — `IDD_COMMANDLINEARGSBOX`
+- [~] Criar pasta — `IDD_CREATE_DIRECTORY`
+- [~] Informações de depuração — `IDD_DEBUGINFOBOX`
 - [ ] Gerenciador de painéis acoplados — `IDD_DOCKING_MNG`
-- [ ] Lista de documentos — `IDD_DOCLIST`
+- [x] Lista de documentos — `IDD_DOCLIST`
 - [ ] Instantâneo do documento — `IDD_DOCUMENSNAPSHOT`
 - [ ] Mapa do documento — `IDD_DOCUMENTMAP`
-- [ ] Salvar todos — `IDD_DOSAVEALLBOX`
-- [ ] Salvar ou não — `IDD_DOSAVEORNOTBOX`
-- [ ] Navegador de arquivos — `IDD_FILEBROWSER`
+- [~] Salvar todos — `IDD_DOSAVEALLBOX`
+- [~] Salvar ou não — `IDD_DOSAVEORNOTBOX`
+- [x] Navegador de arquivos — `IDD_FILEBROWSER`
 - [ ] Localizar arquivo movido — `IDD_FILERELOCALIZER_DIALOG`
 - [ ] Visualizar arquivo — `IDD_FILEVIEW_DIALOG`
 - [ ] Localizar caracteres em intervalo — `IDD_FINDCHARACTERS`
-- [ ] Localizar e substituir — `IDD_FIND_REPLACE_DLG`
+- [~] Localizar e substituir — `IDD_FIND_REPLACE_DLG`
 - [ ] Lista de funções — `IDD_FUNCLIST_PANEL`
 - [ ] Estilos globais — `IDD_GLOBAL_STYLER_DLG`
-- [ ] Ir para linha — `IDD_GOLINE`
+- [~] Ir para linha — `IDD_GOLINE`
 - [ ] Inserir texto — `IDD_INSERT_INPUT_TEXT`
-- [ ] MD5 de arquivos — `IDD_MD5FROMFILES_DLG`
-- [ ] MD5 de texto — `IDD_MD5FROMTEXT_DLG`
+- [~] MD5 de arquivos — `IDD_MD5FROMFILES_DLG`
+- [~] MD5 de texto — `IDD_MD5FROMTEXT_DLG`
 - [ ] Aviso de caminho de rede — `IDD_NETWORKPATHWARNINGBOX`
 - [ ] Gerenciador de plugins — `IDD_PLUGINSADMIN_DLG`
 - [ ] Preferências — `IDD_PREFERENCE_BOX`
 - [ ] Painel de projetos — `IDD_PROJECTPANEL`
 - [ ] Extensão do menu de contexto do sistema (ver seção 17) — `IDD_REGEXT`
-- [ ] Executar — `IDD_RUN_DLG`
+- [~] Executar — `IDD_RUN_DLG`
 - [ ] Configurações — `IDD_SETTING_DLG`
 - [ ] Mapeador de atalhos — `IDD_SHORTCUTMAPPER_DLG`
 - [ ] Edição de atalho — `IDD_SHORTCUT_DLG`
@@ -714,15 +714,15 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 - [ ] **Lista de funções**, com parser por linguagem (`PowerEditor/installer/functionList`, 48 arquivos) e ordenação
 - [ ] **Mapa do documento** (`WinControls/DocumentMap`)
-- [ ] **Lista de documentos** (`IDD_DOCLIST`)
+- [x] **Lista de documentos** (`IDD_DOCLIST`)
 - [ ] **Painel de projetos**, com três projetos (`IDD_PROJECTPANEL`, `PROJECT_PANEL_1..3`)
-- [ ] **Navegador de arquivos** da pasta, como espaço de trabalho (`WinControls/FileBrowser`) [A]
+- [x] **Navegador de arquivos** da pasta, como espaço de trabalho (`WinControls/FileBrowser`) [A]
 - [ ] **Histórico da área de transferência** (`WinControls/ClipboardHistory`)
 - [ ] **Painel de caracteres ANSI** (`WinControls/AnsiCharPanel`)
 - [ ] **Localizar caracteres em intervalo** (`WinControls/FindCharsInRange`)
 - [ ] **Lista de tarefas**, com marcadores como TODO e FIXME (`WinControls/TaskList`)
 - [ ] **Resultados de Localizar em arquivos**, em painel com navegação
-- [ ] **Monitorar arquivo** (equivale a `tail -f`, `-monitor`)
+- [~] **Monitorar arquivo** (equivale a `tail -f`, `-monitor`)
 
 
 ## 7. Arquivo, sessão e backup
@@ -1013,9 +1013,9 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_ADDTOOLBARICON`
 - [ ] `NPPM_ADDTOOLBARICON_DEPRECATED`
 - [ ] `NPPM_ADDTOOLBARICON_FORDARKMODE`
-- [ ] `NPPM_ALLOCATECMDID`
-- [ ] `NPPM_ALLOCATEINDICATOR`
-- [ ] `NPPM_ALLOCATEMARKER`
+- [~] `NPPM_ALLOCATECMDID`
+- [~] `NPPM_ALLOCATEINDICATOR`
+- [~] `NPPM_ALLOCATEMARKER`
 - [ ] `NPPM_ALLOCATESUPPORTED_DEPRECATED`
 - [ ] `NPPM_CREATELEXER`
 - [ ] `NPPM_CREATESCINTILLAHANDLE`
@@ -1047,7 +1047,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_GETCURRENTLANGTYPE` (sempre texto puro até o F4)
 - [x] `NPPM_GETCURRENTLINE`
 - [x] `NPPM_GETCURRENTLINESTR`
-- [ ] `NPPM_GETCURRENTMACROSTATUS`
+- [~] `NPPM_GETCURRENTMACROSTATUS`
 - [~] `NPPM_GETCURRENTNATIVELANGENCODING`
 - [x] `NPPM_GETCURRENTSCINTILLA` (suportada no host de teste do SDK)
 - [~] `NPPM_GETCURRENTVIEW` (só a visão principal)
@@ -1096,7 +1096,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [ ] `NPPM_HIDETOOLBAR`
 - [ ] `NPPM_ISAUTOINDENTON`
 - [x] `NPPM_ISDARKMODEENABLED`
-- [ ] `NPPM_ISDOCLISTSHOWN`
+- [x] `NPPM_ISDOCLISTSHOWN`
 - [~] `NPPM_ISMENUHIDDEN`
 - [x] `NPPM_ISSTATUSBARHIDDEN`
 - [x] `NPPM_ISTABBARHIDDEN`
@@ -1120,11 +1120,11 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_SETBUFFERFORMAT` (converte o texto; ID do buffer = índice da aba)
 - [ ] `NPPM_SETBUFFERLANGTYPE`
 - [ ] `NPPM_SETCURRENTLANGTYPE`
-- [ ] `NPPM_SETEDITORBORDEREDGE`
+- [~] `NPPM_SETEDITORBORDEREDGE`
 - [ ] `NPPM_SETEXTERNALLEXERAUTOINDENTMODE`
 - [ ] `NPPM_SETLINENUMBERWIDTHMODE`
 - [ ] `NPPM_SETMENUITEMCHECK`
-- [ ] `NPPM_SETSMOOTHFONT`
+- [~] `NPPM_SETSMOOTHFONT`
 - [~] `NPPM_SETSTATUSBAR` (texto na barra de status; não testado)
 - [ ] `NPPM_SETTABCOLORID`
 - [ ] `NPPM_SETUNTITLEDNAME`
@@ -1178,7 +1178,7 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 - [ ] `-export`
 - [~] `-fullReadOnly`
 - [ ] `-fullReadOnlySavingForbidden`
-- [ ] `-lLANG`
+- [~] `-lLANG`
 - [~] `-loadingTime` (sem tela de tempo; efeito descrito na Ajuda)
 - [~] `-monitor` (liga o monitoramento ao abrir)
 - [ ] `-monitoringMode`

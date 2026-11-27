@@ -95,6 +95,7 @@ MainWindow::MainWindow(QWidget* parent)
     connect(tabs_, &QTabWidget::tabCloseRequested, this, [this](int index) { closeTab(index); });
     connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
         updateStatus();
+        refreshDocList();
         if (index >= 0) notifyPlugins(NPPN_BUFFERACTIVATED, static_cast<uintptr_t>(index));
     });
     connect(tabs_->tabBar(), &QTabBar::tabMoved, this, [this](int, int) { notifyPlugins(NPPN_DOCORDERCHANGED); });
@@ -151,6 +152,7 @@ void MainWindow::createMenus() {
     createViewMenu();
     createFormatMenu();
     createLanguageMenu();
+    createDockPanels();
     createExtraMenus();
     createToolsAndMacroMenus();
     createHelpMenu();

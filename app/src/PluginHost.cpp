@@ -16,6 +16,20 @@
 
 namespace {
 
+// Próximos números livres para os plugins. Menus começam longe dos IDs do Quill; marcadores 0 e 1
+// e indicadores 8 a 14 são do editor, então os plugins recebem a partir de 2 e de 15.
+int g_nextCmdId = 40000;
+int g_nextMarker = 2;
+int g_nextIndicator = 15;
+
+// Reserva `n` números consecutivos a partir de `next`. Devolve FALSE se não couberem até `limit`.
+LRESULT allocateRange(LPARAM out, WPARAM n, int& next, int limit) {
+    if (out == 0 || n == 0 || next + static_cast<int>(n) > limit) return FALSE;
+    *reinterpret_cast<int*>(out) = next;
+    next += static_cast<int>(n);
+    return TRUE;
+}
+
 // Copia um texto UTF-8 para um buffer wchar_t do plugin, respeitando o tamanho informado.
 LRESULT copyToPlugin(const std::string& text, WPARAM capacity, LPARAM buffer) {
     if (buffer == 0) return 0;
@@ -229,6 +243,20 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
             return w->defaultColorAt(current, false);
         case NPPM_GETBOOKMARKID:
             return 1;  // marcador usado pelos marcadores (bookmarks) do Quill
+        case NPPM_ALLOCATECMDID:
+            return allocateRange(lParam, wParam, g_nextCmdId, 60000);
+        case NPPM_ALLOCATEMARKER:
+            return allocateRange(lParam, wParam, g_nextMarker, 32);
+        case NPPM_ALLOCATEINDICATOR:
+            return allocateRange(lParam, wParam, g_nextIndicator, 32);
+        case NPPM_GETCURRENTMACROSTATUS:
+            return w->macroRecording() ? 1 : 0;  // 1: gravando; o Quill ainda não reproduz por plugin
+        case NPPM_SETEDITORBORDEREDGE:
+            return w->setEditorBorderEdge(lParam != 0) ? TRUE : FALSE;
+        case NPPM_SETSMOOTHFONT:
+            return w->setSmoothFont(lParam != 0) ? TRUE : FALSE;
+        case NPPM_ISDOCLISTSHOWN:
+            return w->docListShown() ? TRUE : FALSE;
         default:
             return 0;  // mensagem ainda não tratada: devolve 0 (ver sdk/docs/UNSUPPORTED.md)
     }

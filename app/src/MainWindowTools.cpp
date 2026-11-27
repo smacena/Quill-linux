@@ -19,6 +19,10 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QToolBar>
+#include <QDockWidget>
+#include <QFileSystemModel>
+#include <QListWidget>
+#include <QTreeView>
 #include <QMimeData>
 #include <QProcess>
 #include <QSettings>
@@ -166,6 +170,56 @@ void MainWindow::onFileChanged(const QString& path) {
     }
 }
 
+// ---------------------------------------------------------------- painéis acoplados
+
+void MainWindow::createDockPanels() {
+    docList_ = new QDockWidget(tr("Document List"), this);
+    docList_->setObjectName(QStringLiteral("documentList"));
+    docListWidget_ = new QListWidget(docList_);
+    docList_->setWidget(docListWidget_);
+    addDockWidget(Qt::LeftDockWidgetArea, docList_);
+    docList_->hide();
+    connect(docListWidget_, &QListWidget::itemClicked, this,
+            [this](QListWidgetItem* item) { activateIndex(docListWidget_->row(item)); });
+
+    fileBrowser_ = new QDockWidget(tr("File Browser"), this);
+    fileBrowser_->setObjectName(QStringLiteral("fileBrowser"));
+    fileModel_ = new QFileSystemModel(fileBrowser_);
+    fileModel_->setRootPath(QDir::rootPath());
+    fileTree_ = new QTreeView(fileBrowser_);
+    fileTree_->setModel(fileModel_);
+    fileTree_->setRootIndex(fileModel_->index(QDir::homePath()));
+    fileTree_->setHeaderHidden(true);
+    for (int c = 1; c < 4; ++c) fileTree_->hideColumn(c);
+    connect(fileTree_, &QTreeView::activated, this, [this](const QModelIndex& index) {
+        const QString path = fileModel_->filePath(index);
+        if (QFileInfo(path).isFile()) openFile(path);  // pastas só são percorridas
+    });
+    fileBrowser_->setWidget(fileTree_);
+    addDockWidget(Qt::LeftDockWidgetArea, fileBrowser_);
+    fileBrowser_->hide();
+}
+
+bool MainWindow::docListShown() const {
+    return docList_ && !docList_->isHidden();
+}
+
+int MainWindow::docListRows() const {
+    return docListWidget_ ? docListWidget_->count() : 0;
+}
+
+bool MainWindow::fileBrowserShown() const {
+    return fileBrowser_ && !fileBrowser_->isHidden();
+}
+
+// Mantém a lista igual às abas. Só trabalha quando o painel está visível.
+void MainWindow::refreshDocList() {
+    if (!docListWidget_ || docList_->isHidden()) return;
+    docListWidget_->clear();
+    for (int i = 0; i < tabs_->count(); ++i) docListWidget_->addItem(tabs_->tabText(i));
+    if (activeIndex() >= 0) docListWidget_->setCurrentRow(activeIndex());
+}
+
 // ---------------------------------------------------------------- barra de ferramentas e eventos
 
 // Barra padrão com os comandos que já existem nos menus (sem personalização).
@@ -203,6 +257,13 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
 void MainWindow::createHelpMenu() {
     QMenu* help = menuBar()->addMenu(tr("&Help"));
     const QString repo = QStringLiteral("https://github.com/smacena/quill-linux");
+    QAction* about = help->addAction(tr("About Quill"));
+    connect(about, &QAction::triggered, this, [this]() {
+        QMessageBox::about(this, tr("About Quill"),
+            tr("Quill %1 (API de plugins %2)\nEditor de texto e código para Linux.\nLicença: GPL-3.0-or-later.")
+                .arg(QStringLiteral(QUILL_SDK_VERSION_STRING))
+                .arg(QUILL_SDK_API_VERSION));
+    });
     QAction* project = help->addAction(tr("Quill Project Page"));
     connect(project, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo)); });
     QAction* updates = help->addAction(tr("Check for Updates..."));  // só abre a página de releases
@@ -423,6 +484,21 @@ void MainWindow::createViewExtras() {
         if (ScintillaEditBase* e = currentEditor()) FindOps::hideSelectedLines(e, false);
     }, false);
     act(tr("Summary..."), [this]() { showSummary(); }, false);
+    act(tr("Document List"), [this](bool on) {
+        docList_->setVisible(on);
+        refreshDocList();
+    }, true);
+    act(tr("Switch to Document List"), [this]() {
+        docList_->show();
+        docList_->raise();
+        docListWidget_->setFocus();
+    }, false);
+    act(tr("File Browser"), [this](bool on) { fileBrowser_->setVisible(on); }, true);
+    act(tr("Switch to File Browser"), [this]() {
+        fileBrowser_->show();
+        fileBrowser_->raise();
+        fileTree_->setFocus();
+    }, false);
     act(tr("Lock Tab Bar"), [this]() { tabs_->setMovable(!tabs_->isMovable()); }, true);
     // Marcadores de dobra (estilo da margem de dobra).
     struct FoldStyle { const char* name; int open; int closed; };

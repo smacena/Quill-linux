@@ -27,6 +27,10 @@ class QSystemTrayIcon;
 class QDragEnterEvent;
 class QDropEvent;
 class PluginManager;
+class QDockWidget;
+class QListWidget;
+class QTreeView;
+class QFileSystemModel;
 struct EncodingChoice;
 
 // Estado de cada aba que não fica dentro do editor.
@@ -149,6 +153,12 @@ public:
     int cursorLineAt(int index) const;           // base 0; -1 se não existir
     int cursorColumnAt(int index) const;         // base 0; -1 se não existir
     bool isTabBarHidden() const;
+    bool macroRecording() const { return recording_; }
+    bool docListShown() const;      // painel Lista de documentos visível
+    int docListRows() const;        // itens na Lista de documentos
+    bool fileBrowserShown() const;  // painel Navegador de arquivos visível
+    bool setEditorBorderEdge(bool on);
+    bool setSmoothFont(bool on);
     bool tabBarIsVertical() const;   // a barra de abas está à esquerda
     bool tabBarExpanding() const;    // as abas ocupam a largura da barra
     // Salva o documento atual em outro caminho (Salvar como, ou Salvar uma cópia como).
@@ -175,6 +185,13 @@ private:
     void showTabMenu(const QPoint& pos);
     void showSummary();
     void createToolBar();
+    void createDockPanels();
+    void refreshDocList();
+    QDockWidget* docList_ = nullptr;
+    QListWidget* docListWidget_ = nullptr;
+    QDockWidget* fileBrowser_ = nullptr;
+    QTreeView* fileTree_ = nullptr;
+    QFileSystemModel* fileModel_ = nullptr;
     std::set<ScintillaEditBase*> pinned_;  // abas fixadas (Fixar aba)
     bool dblClickClose_ = false;           // duplo clique na aba fecha a aba
     bool eventFilter(QObject* watched, QEvent* event) override;

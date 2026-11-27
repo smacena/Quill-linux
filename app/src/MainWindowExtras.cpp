@@ -19,6 +19,7 @@
 #include <QTextDocument>
 #include <QUrl>
 
+#include <QFrame>
 #include <QTabBar>
 #include <cctype>
 #include <string>
@@ -66,6 +67,24 @@ bool MainWindow::writeCopy(ScintillaEditBase* e, const std::string& path) {
     if (!writeTextFile(path, out, error)) {
         QMessageBox::warning(this, tr("Quill"), QString::fromStdString(error));
         return false;
+    }
+    return true;
+}
+
+// Borda afundada em volta do editor (a opção do Notepad++ de borda extra).
+bool MainWindow::setEditorBorderEdge(bool on) {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return false;
+    e->setFrameShape(on ? QFrame::StyledPanel : QFrame::NoFrame);
+    return true;
+}
+
+// Fonte suavizada nos documentos abertos (SCI_SETFONTQUALITY).
+bool MainWindow::setSmoothFont(bool on) {
+    for (int i = 0; i < tabs_->count(); ++i) {
+        if (ScintillaEditBase* e = editorAt(i)) {
+            e->send(SCI_SETFONTQUALITY, on ? SC_EFF_QUALITY_LCD_OPTIMIZED : SC_EFF_QUALITY_DEFAULT, 0);
+        }
     }
     return true;
 }

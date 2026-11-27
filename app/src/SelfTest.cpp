@@ -554,6 +554,37 @@ int runSelfTest() {
         w.markAllSavedForTests();
     }
 
+    // Painéis (lista de documentos e navegador de arquivos), alocação de IDs e estados para plugins.
+    {
+        check(w.triggerAction("Document List") && w.docListShown(), "mostrar a lista de documentos");
+        w.newDocument();
+        check(w.docListRows() == w.tabCount(), "a lista de documentos mostra todas as abas");
+        check(quill_host_send_message(nullptr, NPPM_ISDOCLISTSHOWN, 0, 0) == TRUE, "NPPM_ISDOCLISTSHOWN: lista visível");
+        w.triggerAction("Document List");
+        check(!w.docListShown() && quill_host_send_message(nullptr, NPPM_ISDOCLISTSHOWN, 0, 0) == FALSE,
+              "esconder a lista de documentos");
+        check(w.triggerAction("File Browser") && w.fileBrowserShown(), "mostrar o navegador de arquivos");
+        w.triggerAction("File Browser");
+        check(!w.fileBrowserShown(), "esconder o navegador de arquivos");
+
+        int startCmd = -1;
+        check(quill_host_send_message(nullptr, NPPM_ALLOCATECMDID, 3, reinterpret_cast<LPARAM>(&startCmd)) == TRUE
+              && startCmd >= 40000, "NPPM_ALLOCATECMDID reserva IDs de menu");
+        int nextCmd = -1;
+        quill_host_send_message(nullptr, NPPM_ALLOCATECMDID, 2, reinterpret_cast<LPARAM>(&nextCmd));
+        check(nextCmd == startCmd + 3, "IDs reservados não se repetem");
+        int marker = -1;
+        check(quill_host_send_message(nullptr, NPPM_ALLOCATEMARKER, 1, reinterpret_cast<LPARAM>(&marker)) == TRUE && marker >= 2,
+              "NPPM_ALLOCATEMARKER reserva marcador fora dos do editor");
+        int indicator = -1;
+        check(quill_host_send_message(nullptr, NPPM_ALLOCATEINDICATOR, 1, reinterpret_cast<LPARAM>(&indicator)) == TRUE
+              && indicator >= 15, "NPPM_ALLOCATEINDICATOR reserva indicador fora dos do Quill");
+        check(quill_host_send_message(nullptr, NPPM_GETCURRENTMACROSTATUS, 0, 0) == 0, "macro parada");
+        check(quill_host_send_message(nullptr, NPPM_SETSMOOTHFONT, 0, TRUE) == TRUE, "fonte suavizada");
+        quill_host_send_message(nullptr, NPPM_SETSMOOTHFONT, 0, FALSE);
+        w.markAllSavedForTests();
+    }
+
     // Menus Arquivo, Editar e Janela (extras).
     w.markAllSavedForTests();
     w.closeAll();
