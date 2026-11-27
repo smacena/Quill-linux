@@ -428,6 +428,7 @@ void MainWindow::showPreferences(const QString& page) {
     QDialog dialog(this);
     dialog.setWindowTitle(tr("Preferences"));
     QListWidget* pages = new QListWidget;
+    pages->setMinimumWidth(190);  // cabe "Margin, Border and Edge" e "Recent Files History"
     QStackedWidget* stack = new QStackedWidget;
     auto addPage = [&](const QString& title, QWidget* page) {
         pages->addItem(title);
