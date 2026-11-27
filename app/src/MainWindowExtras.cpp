@@ -531,6 +531,14 @@ void MainWindow::showPreferences(const QString& page) {
     languageLayout->addWidget(assoc);
     addPage(tr("Language"), language);
 
+    QCheckBox* printNumbers = new QCheckBox(tr("Print line numbers"));
+    printNumbers->setChecked(settings.value("printLineNumbers", false).toBool());
+    QWidget* printing = new QWidget;
+    QVBoxLayout* printingLayout = new QVBoxLayout(printing);
+    printingLayout->addWidget(printNumbers);
+    printingLayout->addStretch();
+    addPage(tr("Print"), printing);
+
     if (!page.isEmpty()) {
         for (int i = 0; i < pages->count(); ++i) {
             if (pages->item(i)->text() == page) pages->setCurrentRow(i);
@@ -584,6 +592,7 @@ void MainWindow::showPreferences(const QString& page) {
     settings.setValue("autoCompleteMin", autoMin->value());
     settings.setValue("autoCloseTags", closeTags->isChecked());
     settings.setValue("fillFindWithSelection", fillFind->isChecked());
+    settings.setValue("printLineNumbers", printNumbers->isChecked());
     settings.remove(QStringLiteral("langAssoc"));
     for (const QString& line : assoc->toPlainText().split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
         const QStringList parts = line.simplified().split(QLatin1Char(' '));
@@ -728,6 +737,18 @@ bool MainWindow::saveSessionFile(const QString& path) {
         file.write("\n");
     }
     return true;
+}
+
+// Texto para imprimir: com números de linha alinhados à direita, quando pedido.
+QString MainWindow::printableText(const QString& text, bool lineNumbers) {
+    if (!lineNumbers) return text;
+    const QStringList lines = text.split(QLatin1Char('\n'));
+    const int width = QString::number(lines.size()).size();
+    QStringList numbered;
+    for (int i = 0; i < lines.size(); ++i) {
+        numbered << QStringLiteral("%1  %2").arg(i + 1, width).arg(lines.at(i));
+    }
+    return numbered.join(QLatin1Char('\n'));
 }
 
 // Sessão: o formato do Quill (um caminho por linha) ou a sessão XML do Notepad++ (elementos File).
@@ -1116,7 +1137,8 @@ void MainWindow::createExtraMenus() {
             QPrintDialog dialog(&printer, this);
             if (dialog.exec() != QDialog::Accepted) return;
             QTextDocument doc;
-            doc.setPlainText(QString::fromStdString(documentText(e)));
+            doc.setPlainText(printableText(QString::fromStdString(documentText(e)),
+                                           QSettings("Quill", "Quill").value("printLineNumbers", false).toBool()));
             doc.print(&printer);
         });
     }

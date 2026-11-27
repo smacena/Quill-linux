@@ -1287,6 +1287,28 @@ int runSelfTest() {
         while (w.tabCount() > before) w.closeTab(w.tabCount() - 1);
     }
 
+    // Histórico de recentes com config.xml do Notepad++ (ida e volta) e números de linha na impressão.
+    {
+        const QString npp = d + "/config-npp.xml";
+        writeBytes(npp, "<NotepadPlus><History nbMaxFile=\"7\"><File filename=\"/x/um.txt\"/>"
+                        "<File filename=\"/x/dois.txt\"/></History></NotepadPlus>");
+        check(w.importNotepadConfig(npp) == 2, "importa o histórico de recentes de um config.xml");
+        check(QSettings("Quill", "Quill").value("recentMax").toInt() == 7, "importa o tamanho do histórico");
+        const QString exported = d + "/exportado.xml";
+        check(w.exportNotepadConfig(exported), "exporta o histórico no formato do config.xml");
+        QFile out(exported);
+        out.open(QIODevice::ReadOnly);
+        const QByteArray content = out.readAll();
+        check(content.contains("filename=\"/x/dois.txt\"") && content.contains("nbMaxFile=\"7\""),
+              "o arquivo exportado tem os recentes e o tamanho");
+        check(w.importNotepadConfig(d + "/nao-existe.xml") == -1, "importar um arquivo inexistente é recusado");
+        QSettings("Quill", "Quill").remove("recentMax");
+        check(MainWindow::printableText(QStringLiteral("a\nb"), true) == QLatin1String("1  a\n2  b"),
+              "impressão com números de linha");
+        check(MainWindow::printableText(QStringLiteral("a\nb"), false) == QLatin1String("a\nb"),
+              "impressão sem números não muda o texto");
+    }
+
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;
 }

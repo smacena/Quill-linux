@@ -695,7 +695,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [ ] **Multi-instância**: `IDD_PREFERENCE_SUB_MULTIINSTANCE`
 - [~] **Novo documento**: `IDD_PREFERENCE_SUB_NEWDOCUMENT` (codificação, fim de linha, linguagem)
 - [~] **Desempenho**: `IDD_PREFERENCE_SUB_PERFORMANCE` (limite de realce em MB: acima dele, sem cor de sintaxe nem destaques; sem ajustes de carregamento)
-- [ ] **Impressão**: `IDD_PREFERENCE_SUB_PRINT`
+- [~] **Impressão**: `IDD_PREFERENCE_SUB_PRINT` (números de linha; sem cabeçalho e rodapé)
 - [~] **Histórico de arquivos recentes**: `IDD_PREFERENCE_SUB_RECENTFILESHISTORY`
 - [~] **Mecanismo de busca na web**: `IDD_PREFERENCE_SUB_SEARCHENGINE`
 - [~] **Pesquisa**: `IDD_PREFERENCE_SUB_SEARCHING` (preencher o campo de busca com a seleção; as demais opções pendentes)
@@ -1221,8 +1221,8 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [~] `session.xml` (sessão) (lê a sessão XML do Notepad++; grava no formato do Quill)
 - [ ] `userDefineLang.xml` (linguagens do usuário)
 - [ ] `disableNppAutoUpdate.xml` e `doLocalConf.xml` (`PowerEditor/installer/xml4Config`), para desativar a atualização e usar configuração local [A]
-- [ ] Importar as configurações do Notepad++ (XML) para o Quill
-- [ ] Exportar as configurações do Quill em XML
+- [~] Importar as configurações do Notepad++ (XML) para o Quill (histórico de arquivos recentes e seu tamanho)
+- [~] Exportar as configurações do Quill em XML (histórico de arquivos recentes, no formato do config.xml)
 - [~] Modo portátil: configurações na pasta do programa (`-settingsDir`)
 - [~] Pastas de temas, APIs, listas de funções e idiomas, do sistema e do usuário (só os temas têm pasta do usuário)
 

@@ -49,6 +49,8 @@
 #include <QSet>
 #include <QStandardPaths>
 #include <QStatusBar>
+#include <QXmlStreamReader>
+#include <QXmlStreamWriter>
 #include <QEvent>
 #include <QRegularExpression>
 #include <QApplication>
@@ -105,6 +107,55 @@ void MainWindow::countMatchesFromDialog() {
 }
 
 // ---------------------------------------------------------------- arquivos recentes
+
+// Histórico de arquivos recentes de um config.xml do Notepad++ (History/File e nbMaxFile). Devolve quantos entraram;
+// -1 se o arquivo não pôde ser lido como XML. O restante do config.xml não é lido.
+int MainWindow::importNotepadConfig(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return -1;
+    QXmlStreamReader xml(&file);
+    QStringList files;
+    int maxFiles = 0;
+    bool inHistory = false;
+    while (!xml.atEnd()) {
+        xml.readNext();
+        if (xml.isStartElement() && xml.name() == QLatin1String("History")) {
+            inHistory = true;
+            maxFiles = xml.attributes().value(QLatin1String("nbMaxFile")).toInt();
+        } else if (xml.isEndElement() && xml.name() == QLatin1String("History")) {
+            inHistory = false;
+        } else if (inHistory && xml.isStartElement() && xml.name() == QLatin1String("File")) {
+            files << xml.attributes().value(QLatin1String("filename")).toString();
+        }
+    }
+    if (xml.hasError()) return -1;
+    if (maxFiles > 0 && maxFiles <= 50) QSettings("Quill", "Quill").setValue("recentMax", maxFiles);
+    for (auto it = files.crbegin(); it != files.crend(); ++it) {  // addRecent põe na frente: do mais antigo ao recente
+        if (!it->isEmpty()) addRecent(it->toUtf8().toStdString());
+    }
+    return static_cast<int>(files.size());
+}
+
+// Grava o histórico de arquivos recentes num config.xml no formato do Notepad++ (History/File).
+bool MainWindow::exportNotepadConfig(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    QSettings settings("Quill", "Quill");
+    QXmlStreamWriter xml(&file);
+    xml.setAutoFormatting(true);
+    xml.writeStartDocument();
+    xml.writeStartElement(QStringLiteral("NotepadPlus"));
+    xml.writeStartElement(QStringLiteral("History"));
+    xml.writeAttribute(QStringLiteral("nbMaxFile"), QString::number(settings.value("recentMax", kMaxRecent).toInt()));
+    for (const QString& p : settings.value("recentFiles").toStringList()) {
+        xml.writeEmptyElement(QStringLiteral("File"));
+        xml.writeAttribute(QStringLiteral("filename"), p);
+    }
+    xml.writeEndElement();  // History
+    xml.writeEndElement();  // NotepadPlus
+    xml.writeEndDocument();
+    return true;
+}
 
 void MainWindow::addRecent(const std::string& path) {
     QSettings settings("Quill", "Quill");
@@ -1304,6 +1355,21 @@ void MainWindow::createToolsAndMacroMenus() {
     connect(prefs, &QAction::triggered, this, [this]() { showPreferences(); });
     QAction* shortcutMapper = settings->addAction(tr("Shortcut Mapper..."));
     connect(shortcutMapper, &QAction::triggered, this, [this]() { showShortcutMapper(); });
+    QAction* importNpp = settings->addAction(tr("Import Notepad++ Settings..."));
+    connect(importNpp, &QAction::triggered, this, [this]() {
+        const QString file = QFileDialog::getOpenFileName(this, tr("Import Notepad++ Settings"), QDir::homePath(),
+                                                          tr("Notepad++ settings (config.xml)"));
+        if (file.isEmpty()) return;
+        const int count = importNotepadConfig(file);
+        statusBar()->showMessage(count < 0 ? tr("The settings file could not be read.")
+                                           : tr("Recent files imported: %1").arg(count), 5000);
+    });
+    QAction* exportCfg = settings->addAction(tr("Export Settings as XML..."));
+    connect(exportCfg, &QAction::triggered, this, [this]() {
+        const QString file = QFileDialog::getSaveFileName(this, tr("Export Settings as XML"),
+                                                          QDir::homePath() + QStringLiteral("/config.xml"), tr("XML (*.xml)"));
+        if (!file.isEmpty()) exportNotepadConfig(file);
+    });
     QAction* importPluginAction = settings->addAction(tr("Import Plugin..."));
     connect(importPluginAction, &QAction::triggered, this, [this]() { importPlugin(); });
     QAction* pluginsAdmin = settings->addAction(tr("Plugins..."));
