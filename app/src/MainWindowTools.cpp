@@ -29,6 +29,7 @@
 
 #include "FindOps.h"
 #include "MainWindow.h"
+#include "PluginInterface.h"
 #include "ScintillaEditBase.h"
 
 namespace {
@@ -127,7 +128,11 @@ void MainWindow::openFilesFromCommandLine(const QStringList& files, bool readOnl
 }
 
 void MainWindow::setReadOnlyCurrent(bool readOnly) {
-    if (ScintillaEditBase* e = currentEditor()) e->send(SCI_SETREADONLY, readOnly ? 1 : 0, 0);
+    if (ScintillaEditBase* e = currentEditor()) {
+        e->send(SCI_SETREADONLY, readOnly ? 1 : 0, 0);
+        const int index = indexOf(e);
+        if (index >= 0) notifyPlugins(NPPN_READONLYCHANGED, static_cast<uintptr_t>(index));
+    }
     updateStatus();
 }
 

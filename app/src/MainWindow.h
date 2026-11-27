@@ -7,7 +7,9 @@
 #include <QFileSystemWatcher>
 #include <QString>
 
+#include <cstdint>
 #include <map>
+#include <utility>
 #include <vector>
 #include <string>
 
@@ -110,7 +112,13 @@ public:
     void setTitleSuffix(const QString& suffix);
     bool fullReadOnly_ = false;
     QString titleSuffix_;
-    void notifyPlugins(unsigned int code);
+    // Envia uma notificação NPPN_ a todos os plugins. idFrom é o ID do buffer (índice da aba), quando houver.
+    void notifyPlugins(unsigned int code, uintptr_t idFrom = 0);
+    // Autoteste: grava as notificações enviadas aos plugins, para conferir a ordem e o ID.
+    void setRecordNotifications(bool on) { recordNotifications_ = on; }
+    void clearRecordedNotifications() { recorded_.clear(); }
+    const std::vector<std::pair<unsigned int, uintptr_t>>& recordedNotifications() const { return recorded_; }
+    void moveTabForTests(int from, int to);
     void setPluginsEnabled(bool enabled) { pluginsEnabled_ = enabled; }
     bool pluginsEnabled_ = true;
     // Usado pelo host de plugins (quill_host_send_message).
@@ -128,6 +136,16 @@ public:
     std::string documentNameAt(int index) const;
     bool saveDocumentAt(int index);
     int languageIndexAt(int index) const;
+    // Operações por aba para o host de plugins. O ID do buffer é o índice da aba.
+    ScintillaEditBase* editorAt(int index) const;
+    const TextFile* formatAt(int index) const;
+    bool setEncodingAt(int index, const std::string& iconvName, bool bom);
+    int eolModeAt(int index) const;              // SC_EOL_CRLF, SC_EOL_CR ou SC_EOL_LF; -1 se não existir
+    bool setEolModeAt(int index, int eolMode);   // converte o texto do documento
+    bool makeDirtyAt(int index);
+    int cursorLineAt(int index) const;           // base 0; -1 se não existir
+    int cursorColumnAt(int index) const;         // base 0; -1 se não existir
+    bool isTabBarHidden() const;
     void restoreLastSession() { restoreSession(); }
     void openFilesFromCommandLine(const QStringList& files, bool readOnly);
 private:
@@ -166,4 +184,6 @@ private:
     FindDialog* findDialog_ = nullptr;
     bool distractionFree_ = false;
     FindOptions lastFind_;
+    bool recordNotifications_ = false;
+    std::vector<std::pair<unsigned int, uintptr_t>> recorded_;
 };

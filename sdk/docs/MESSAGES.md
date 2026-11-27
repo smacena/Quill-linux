@@ -24,7 +24,7 @@ return TRUE
 
 ### `NPPM_GETCURRENTLANGTYPE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_GETCURRENTLANGTYPE(0, int* langType)`
 
 Get the programming language type from the current used document.
@@ -52,7 +52,7 @@ return TRUE
 
 ### `NPPM_GETNBOPENFILES`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -191,7 +191,7 @@ Return TRUE
 
 ### `NPPM_GETNBUSERLANG`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETNBUSERLANG(0, int* udlID)`
 
 Get the number of user defined languages and, optionally, the starting menu id.
@@ -205,7 +205,7 @@ Return the number of user defined languages identified
 
 ### `NPPM_GETCURRENTDOCINDEX`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -214,7 +214,7 @@ Return the number of user defined languages identified
 
 ### `NPPM_SETSTATUSBAR`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -268,7 +268,7 @@ return old UniMode - see above
 
 ### `NPPM_ACTIVATEDOC`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_ACTIVATEDOC(int inView, int index2Activate)`
 
 Switch to the document by the given view and index.
@@ -382,7 +382,7 @@ Return TRUE
 
 ### `NPPM_RELOADFILE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_RELOADFILE(BOOL withAlert, wchar_t *filePathName2Reload)`
 
 Reload the document which matches with the given filePathName2Reload.
@@ -396,7 +396,7 @@ Return TRUE if reloading file succeeds, otherwise FALSE
 
 ### `NPPM_SWITCHTOFILE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_SWITCHTOFILE(0, wchar_t* filePathName2switch)`
 
 Switch to the document which matches with the given filePathName2switch.
@@ -410,7 +410,7 @@ Return TRUE
 
 ### `NPPM_SAVECURRENTFILE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_SAVECURRENTFILE(0, 0)`
 
 Save current activated document.
@@ -424,7 +424,7 @@ Return TRUE if file is saved, otherwise FALSE (the file doesn't need to be saved
 
 ### `NPPM_SAVEALLFILES`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_SAVEALLFILES(0, 0)`
 
 Save all opened document.
@@ -489,7 +489,7 @@ Return NULL if moduleName is NULL. If windowName is NULL, then the first found w
 
 ### `NPPM_MAKECURRENTBUFFERDIRTY`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_MAKECURRENTBUFFERDIRTY(0, 0)`
 
 Make the current document dirty, aka set the save state to unsaved.
@@ -517,7 +517,7 @@ Return a proc address or NULL
 
 ### `NPPM_GETPLUGINSCONFIGDIR`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETPLUGINSCONFIGDIR(int strLen, wchar_t *str)`
 
 Get user's plugin config directory path. It's useful if plugins want to save/load parameters for the current user
@@ -571,7 +571,7 @@ Return TRUE
 
 ### `NPPM_GETNPPVERSION`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETNPPVERSION(BOOL ADD_ZERO_PADDING, 0)`
 
 Get Notepad++ version.
@@ -603,7 +603,7 @@ version  | HIWORD | LOWORD
 
 ### `NPPM_HIDETABBAR`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_HIDETABBAR(0, BOOL hideOrNot)`
 
 Hide (or show) tab bar.
@@ -617,7 +617,7 @@ return value: the old status value
 
 ### `NPPM_ISTABBARHIDDEN`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_ISTABBARHIDDEN(0, 0)`
 
 Get tab bar status.
@@ -631,7 +631,7 @@ return value: TRUE if tool bar is hidden, otherwise FALSE
 
 ### `NPPM_GETPOSFROMBUFFERID`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETPOSFROMBUFFERID(UINT_PTR bufferID, int priorityView)`
 
 Get document position (VIEW and INDEX) from a buffer ID, according priorityView.
@@ -650,7 +650,7 @@ if priorityView set to SUB_VIEW, then SUB_VIEW will be search firstly
 
 ### `NPPM_GETFULLPATHFROMBUFFERID`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETFULLPATHFROMBUFFERID(UINT_PTR bufferID, wchar_t* fullFilePath)`
 
 Get full path file name from a bufferID (the pointer of buffer).
@@ -665,7 +665,7 @@ Return -1 if the bufferID non existing, otherwise the number of wchar_t copied/t
 
 ### `NPPM_GETBUFFERIDFROMPOS`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `UINT_PTR NPPM_GETBUFFERIDFROMPOS(int index, int iView)`
 
 Get the document bufferID from the given position (iView & index).
@@ -679,7 +679,7 @@ Returns NULL if invalid, otherwise bufferID
 
 ### `NPPM_GETCURRENTBUFFERID`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `UINT_PTR NPPM_GETCURRENTBUFFERID(0, 0)`
 
 Get active document BufferID.
@@ -735,7 +735,7 @@ Returns TRUE on success, FALSE otherwise
 
 ### `NPPM_GETBUFFERENCODING`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETBUFFERENCODING(UINT_PTR bufferID, 0)`
 
 Get encoding from the document with the given bufferID
@@ -757,7 +757,7 @@ returns -1 on error, otherwise UniMode, with the following value:
 
 ### `NPPM_SETBUFFERENCODING`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_SETBUFFERENCODING(UINT_PTR bufferID, int encoding)`
 
 Set encoding to the document with the given bufferID
@@ -772,7 +772,7 @@ Can only be done on new, unedited files
 
 ### `NPPM_GETBUFFERFORMAT`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETBUFFERFORMAT(UINT_PTR bufferID, 0)`
 
 Get the EOL format of the document with given bufferID.
@@ -790,7 +790,7 @@ Returned value is  -1 on error, otherwise EolType format:
 
 ### `NPPM_SETBUFFERFORMAT`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_SETBUFFERFORMAT(UINT_PTR bufferID, int format)`
 
 Set the EOL format to the document with given bufferID.
@@ -832,7 +832,7 @@ return value: TRUE if tool bar is hidden, otherwise FALSE
 
 ### `NPPM_HIDEMENU`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_HIDEMENU(0, BOOL hideOrNot)`
 
 Hide (or show) menu bar.
@@ -846,7 +846,7 @@ return value: the old status value
 
 ### `NPPM_ISMENUHIDDEN`
 
-- **Status:** Depende do toolkit
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_ISMENUHIDDEN(0, 0)`
 
 Get menu bar status.
@@ -860,7 +860,7 @@ return value: TRUE if menu bar is hidden, otherwise FALSE
 
 ### `NPPM_HIDESTATUSBAR`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_HIDESTATUSBAR(0, BOOL hideOrNot)`
 
 Hide (or show) status bar.
@@ -874,7 +874,7 @@ return value: the old status value
 
 ### `NPPM_ISSTATUSBARHIDDEN`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_ISSTATUSBARHIDDEN(0, 0)`
 
 Get status bar status.
@@ -932,7 +932,7 @@ The return value is TRUE if the operation is successful, otherwise FALSE
 
 ### `NPPM_GETCURRENTNATIVELANGENCODING`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETCURRENTNATIVELANGENCODING(0, 0)`
 
 Get the code page associated with the current localisation of Notepad++.
@@ -1076,7 +1076,7 @@ return value: TRUE if loading plugins from %APPDATA% is allowed, FALSE otherwise
 
 ### `NPPM_GETCURRENTVIEW`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETCURRENTVIEW(0, 0)`
 
 Get the current used view.
@@ -1579,7 +1579,7 @@ use NPPM_GETPLUGINSCONFIGDIR instead.
 
 ### `NPPM_GETFULLCURRENTPATH`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -1588,7 +1588,7 @@ use NPPM_GETPLUGINSCONFIGDIR instead.
 
 ### `NPPM_GETCURRENTDIRECTORY`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -1597,7 +1597,7 @@ use NPPM_GETPLUGINSCONFIGDIR instead.
 
 ### `NPPM_GETFILENAME`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -1633,7 +1633,7 @@ use NPPM_GETPLUGINSCONFIGDIR instead.
 
 ### `NPPM_GETNPPDIRECTORY`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `(sem descrição no header)`
 
 ```cpp
@@ -1674,7 +1674,7 @@ The return value is TRUE when get std::wstring operation success, otherwise FALS
 
 ### `NPPM_GETCURRENTLINE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETCURRENTLINE(0, 0)`
 
 Get current line number.
@@ -1688,7 +1688,7 @@ return the caret current position line
 
 ### `NPPM_GETCURRENTCOLUMN`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `int NPPM_GETCURRENTCOLUMN(0, 0)`
 
 Get current column number.
@@ -1704,7 +1704,7 @@ return the caret current position column
 
 ### `NPPN_READY`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_READY;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1720,7 +1720,7 @@ scnNotification->nmhdr.idFrom = 0;
 
 ### `NPPN_FILEBEFORECLOSE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_FILEBEFORECLOSE;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1728,7 +1728,7 @@ scnNotification->nmhdr.idFrom = BufferID;
 
 ### `NPPN_FILEOPENED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_FILEOPENED;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1736,7 +1736,7 @@ scnNotification->nmhdr.idFrom = BufferID;
 
 ### `NPPN_FILECLOSED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_FILECLOSED;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1744,7 +1744,7 @@ scnNotification->nmhdr.idFrom = BufferID;
 
 ### `NPPN_FILEBEFOREOPEN`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_FILEBEFOREOPEN;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1752,7 +1752,7 @@ scnNotification->nmhdr.idFrom = BufferID;
 
 ### `NPPN_FILEBEFORESAVE`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_FILEBEFORESAVE;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1760,7 +1760,7 @@ scnNotification->nmhdr.idFrom = BufferID;
 
 ### `NPPN_FILESAVED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_FILESAVED;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1768,7 +1768,7 @@ scnNotification->nmhdr.idFrom = BufferID;
 
 ### `NPPN_SHUTDOWN`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_SHUTDOWN;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1776,7 +1776,7 @@ scnNotification->nmhdr.idFrom = 0;
 
 ### `NPPN_BUFFERACTIVATED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_BUFFERACTIVATED;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1784,7 +1784,7 @@ scnNotification->nmhdr.idFrom = activatedBufferID;
 
 ### `NPPN_LANGCHANGED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_LANGCHANGED;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1815,7 +1815,7 @@ UCHAR _key;
 
 ### `NPPN_FILEBEFORELOAD`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_FILEBEFORELOAD;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;
@@ -1831,7 +1831,7 @@ scnNotification->nmhdr.idFrom = BufferID;
 
 ### `NPPN_READONLYCHANGED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_READONLYCHANGED;`
 
 scnNotification->nmhdr.hwndFrom = bufferID;
@@ -1841,7 +1841,7 @@ docStatus can be combined by DOCSTATUS_READONLY and DOCSTATUS_BUFFERDIRTY
 
 ### `NPPN_DOCORDERCHANGED`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_DOCORDERCHANGED;`
 
 scnNotification->nmhdr.hwndFrom = newIndex;
@@ -1857,7 +1857,7 @@ scnNotification->nmhdr.idFrom = BufferID;
 
 ### `NPPN_BEFORESHUTDOWN`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `scnNotification->nmhdr.code = NPPN_BEFORESHUTDOWN;`
 
 scnNotification->nmhdr.hwndFrom = hwndNpp;

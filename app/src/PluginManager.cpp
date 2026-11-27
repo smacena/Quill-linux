@@ -69,10 +69,11 @@ int PluginManager::loadFrom(const std::string& directory, void* nppHandle, void*
     return accepted;
 }
 
-void PluginManager::notify(unsigned int code) {
+void PluginManager::notify(unsigned int code, uintptr_t idFrom) {
     for (auto& pe : plugins_) {
         SCNotification n{};
         n.nmhdr.code = code;
+        n.nmhdr.idFrom = idFrom;  // ID do buffer (índice da aba), como no Notepad++
         if (pe.beNotified) pe.beNotified(&n);
         ++pe.messageCount;
     }

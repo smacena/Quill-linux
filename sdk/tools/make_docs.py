@@ -68,7 +68,7 @@ def classify(name, comment, supported):
 
 
 REASONS = {
-    "Suportada": "Tratada pelo host de teste. O host do Quill ainda não existe.",
+    "Suportada": "Tratada pelo host do Quill (app/src/PluginHost.cpp e PluginManager.cpp).",
     "Planejada": "Ainda não implementada. Entra na fase F7 do plano (plugins).",
     "Depende do toolkit": "Depende da escolha do toolkit de interface (Qt ou GTK). Decisão pendente.",
     "Somente Windows": "Usa conceito exclusivo do Windows (versão, plataforma). Sem equivalente no Linux.",

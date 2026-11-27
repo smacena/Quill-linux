@@ -69,6 +69,14 @@ std::string lexerName(ScintillaEditBase* e) {
     return buf;
 }
 
+// Verdadeiro se o Quill enviou a notificação `code` com o ID de buffer `id`.
+bool sawNotification(const MainWindow& w, unsigned int code, uintptr_t id) {
+    for (const auto& n : w.recordedNotifications()) {
+        if (n.first == code && n.second == id) return true;
+    }
+    return false;
+}
+
 }  // namespace
 
 int runSelfTest() {
@@ -390,6 +398,96 @@ int runSelfTest() {
     wchar_t dbuf[1024] = {0};
     check(quill_host_send_message(nullptr, NPPM_GETPLUGINSCONFIGDIR, 1024, reinterpret_cast<LPARAM>(dbuf)) > 0,
           "NPPM_GETPLUGINSCONFIGDIR devolve a pasta de plugins");
+    // Buffers: o ID do buffer é o índice da aba. Só a visão principal existe.
+    {
+        const int idx = w.activeIndex();
+        check(quill_host_send_message(nullptr, NPPM_GETBUFFERIDFROMPOS, idx, 0) == idx,
+              "NPPM_GETBUFFERIDFROMPOS devolve o ID da aba pelo índice");
+        check(quill_host_send_message(nullptr, NPPM_GETBUFFERIDFROMPOS, 999, 0) == -1,
+              "NPPM_GETBUFFERIDFROMPOS devolve -1 para índice inexistente");
+        check(quill_host_send_message(nullptr, NPPM_GETBUFFERIDFROMPOS, 0, 1) == -1,
+              "NPPM_GETBUFFERIDFROMPOS: a visão secundária não existe");
+        check(quill_host_send_message(nullptr, NPPM_GETPOSFROMBUFFERID, idx, 0) == idx,
+              "NPPM_GETPOSFROMBUFFERID devolve a visão principal e o índice");
+        const std::string hostPath = (d + "/host.txt").toStdString();
+        wchar_t fbuf[1024] = {0};
+        const LRESULT fLen = quill_host_send_message(nullptr, NPPM_GETFULLPATHFROMBUFFERID, idx,
+                                                     reinterpret_cast<LPARAM>(fbuf));
+        check(fLen == static_cast<LRESULT>(quill::utf8_to_wide(hostPath).size()) && quill::wide_to_utf8(fbuf) == hostPath,
+              "NPPM_GETFULLPATHFROMBUFFERID copia o caminho do buffer");
+        check(quill_host_send_message(nullptr, NPPM_GETFULLPATHFROMBUFFERID, 999, 0) == -1,
+              "NPPM_GETFULLPATHFROMBUFFERID: buffer inexistente devolve -1");
+        check(quill_host_send_message(nullptr, NPPM_GETBUFFERENCODING, idx, 0) == 4,
+              "NPPM_GETBUFFERENCODING: UTF-8 sem BOM é 4");
+        check(quill_host_send_message(nullptr, NPPM_GETBUFFERFORMAT, idx, 0) == SC_EOL_LF,
+              "NPPM_GETBUFFERFORMAT: arquivo com fim de linha LF");
+        check(quill_host_send_message(nullptr, NPPM_SETBUFFERFORMAT, idx, SC_EOL_CRLF) == TRUE
+              && quill_host_send_message(nullptr, NPPM_GETBUFFERFORMAT, idx, 0) == SC_EOL_CRLF
+              && textOf(w.currentEditor()) == "h\r\n",
+              "NPPM_SETBUFFERFORMAT muda o fim de linha e converte o texto");
+        quill_host_send_message(nullptr, NPPM_SETBUFFERFORMAT, idx, SC_EOL_LF);
+
+        // Cursor: linha e coluna são base 0.
+        w.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("ab\ncd"));
+        w.currentEditor()->send(SCI_GOTOPOS, 4, 0);
+        check(quill_host_send_message(nullptr, NPPM_GETCURRENTLINE, 0, 0) == 1
+              && quill_host_send_message(nullptr, NPPM_GETCURRENTCOLUMN, 0, 0) == 1,
+              "NPPM_GETCURRENTLINE e NPPM_GETCURRENTCOLUMN são base 0");
+
+        // Marcar como alterado.
+        w.markAllSavedForTests();
+        check(quill_host_send_message(nullptr, NPPM_MAKECURRENTBUFFERDIRTY, 0, 0) == TRUE
+              && w.documentFor(w.currentEditor())->dirty,
+              "NPPM_MAKECURRENTBUFFERDIRTY marca o documento atual como alterado");
+        w.markAllSavedForTests();
+
+        // Barra de abas e visão.
+        check(quill_host_send_message(nullptr, NPPM_HIDETABBAR, 0, 1) == FALSE
+              && quill_host_send_message(nullptr, NPPM_ISTABBARHIDDEN, 0, 0) == TRUE,
+              "NPPM_HIDETABBAR esconde a barra de abas e devolve o estado anterior");
+        check(quill_host_send_message(nullptr, NPPM_HIDETABBAR, 0, 0) == TRUE
+              && quill_host_send_message(nullptr, NPPM_ISTABBARHIDDEN, 0, 0) == FALSE,
+              "NPPM_HIDETABBAR mostra a barra de abas de novo");
+        check(quill_host_send_message(nullptr, NPPM_GETCURRENTVIEW, 0, 0) == 0, "NPPM_GETCURRENTVIEW é a visão principal");
+
+        // Notificações NPPN_: gravadas pela janela para conferir ordem e ID do buffer.
+        w.setRecordNotifications(true);
+        w.clearRecordedNotifications();
+        const QString n1Path = d + "/n1.txt";
+        writeBytes(n1Path, std::string("n\n"));
+        w.openFile(n1Path);
+        const int n1 = w.activeIndex();
+        check(sawNotification(w, NPPN_FILEBEFOREOPEN, 0), "NPPN_FILEBEFOREOPEN é enviado ao abrir um arquivo");
+        check(sawNotification(w, NPPN_BUFFERACTIVATED, static_cast<uintptr_t>(n1)),
+              "NPPN_BUFFERACTIVATED leva o ID do buffer ativado");
+        w.clearRecordedNotifications();
+        w.saveCurrent();
+        check(sawNotification(w, NPPN_FILEBEFORESAVE, static_cast<uintptr_t>(n1)), "NPPN_FILEBEFORESAVE é enviado antes de gravar");
+        w.clearRecordedNotifications();
+        w.triggerAction("Python");
+        check(sawNotification(w, NPPN_LANGCHANGED, static_cast<uintptr_t>(n1)), "NPPN_LANGCHANGED é enviado ao trocar a linguagem");
+        w.clearRecordedNotifications();
+        w.reloadPath(n1Path.toStdString());
+        check(sawNotification(w, NPPN_FILEBEFORELOAD, static_cast<uintptr_t>(n1)), "NPPN_FILEBEFORELOAD é enviado antes de recarregar");
+        w.clearRecordedNotifications();
+        w.markAllSavedForTests();
+        w.closeTab(n1);
+        check(sawNotification(w, NPPN_FILEBEFORECLOSE, static_cast<uintptr_t>(n1)), "NPPN_FILEBEFORECLOSE é enviado antes de fechar");
+        w.clearRecordedNotifications();
+        w.moveTabForTests(0, w.tabCount() - 1);
+        check(sawNotification(w, NPPN_DOCORDERCHANGED, 0), "NPPN_DOCORDERCHANGED é enviado ao mudar a ordem das abas");
+        w.setRecordNotifications(false);
+
+        // Codificação só muda em documento novo e sem alterações.
+        w.newDocument();
+        const int fresh = w.activeIndex();
+        check(quill_host_send_message(nullptr, NPPM_SETBUFFERENCODING, fresh, 1) == TRUE
+              && quill_host_send_message(nullptr, NPPM_GETBUFFERENCODING, fresh, 0) == 1,
+              "NPPM_SETBUFFERENCODING em documento novo: UTF-8 com BOM");
+        w.currentEditor()->send(SCI_INSERTTEXT, 0, reinterpret_cast<intptr_t>("x"));
+        check(quill_host_send_message(nullptr, NPPM_SETBUFFERENCODING, fresh, 4) == FALSE,
+              "NPPM_SETBUFFERENCODING recusa documento já editado");
+    }
     check(quill_host_send_message(nullptr, 0xFFFF, 0, 0) == 0, "mensagem não tratada devolve 0");
     w.markAllSavedForTests();
     w.closeAll();

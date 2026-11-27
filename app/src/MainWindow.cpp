@@ -93,7 +93,11 @@ MainWindow::MainWindow(QWidget* parent)
     tabs_->setDocumentMode(true);
     setCentralWidget(tabs_);
     connect(tabs_, &QTabWidget::tabCloseRequested, this, [this](int index) { closeTab(index); });
-    connect(tabs_, &QTabWidget::currentChanged, this, [this](int) { updateStatus(); });
+    connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
+        updateStatus();
+        if (index >= 0) notifyPlugins(NPPN_BUFFERACTIVATED, static_cast<uintptr_t>(index));
+    });
+    connect(tabs_->tabBar(), &QTabBar::tabMoved, this, [this](int, int) { notifyPlugins(NPPN_DOCORDERCHANGED); });
 
     languageLabel_ = new QLabel(this);
     for (QLabel* label : {posLabel_, lengthLabel_, eolLabel_, encodingLabel_, modeLabel_, languageLabel_}) {
@@ -481,6 +485,7 @@ bool MainWindow::openFile(const QString& path) {
         }
     }
 
+    notifyPlugins(NPPN_FILEBEFOREOPEN);
     TextFile file;
     std::string error;
     if (!readTextFile(utf8Path, file, error)) {
@@ -498,9 +503,6 @@ bool MainWindow::openFile(const QString& path) {
     const std::string lexer = languageForPath(utf8Path, label);
     doc.language = label;
     docs_[editor] = doc;
-    if (lexer != "null") {
-        setLanguage(lexer, label);  // ainda sem efeito: o editor é trocado logo abaixo
-    }
 
     editor->send(SCI_SETCODEPAGE, SC_CP_UTF8, 0);
     editor->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(file.utf8.c_str()));
@@ -536,6 +538,8 @@ bool MainWindow::saveEditor(ScintillaEditBase* editor, const std::string& path) 
     out.utf8 = text;
     out.eol = eolFromScintilla(static_cast<int>(editor->send(SCI_GETEOLMODE, 0, 0)));
 
+    const int index = indexOf(editor);
+    if (index >= 0) notifyPlugins(NPPN_FILEBEFORESAVE, static_cast<uintptr_t>(index));
     std::string error;
     if (!writeTextFile(path, out, error)) {
         QMessageBox::warning(this, tr("Quill"), QString::fromStdString(error));
@@ -599,6 +603,7 @@ bool MainWindow::closeTab(int index) {
     if (!promptSaveIfDirty(editor)) return false;
 
     if (!docs_.at(editor).path.empty()) closedPaths_.push_back(docs_.at(editor).path);
+    notifyPlugins(NPPN_FILEBEFORECLOSE, static_cast<uintptr_t>(index));
     tabs_->removeTab(index);
     docs_.erase(editor);
     editor->deleteLater();
@@ -616,6 +621,7 @@ bool MainWindow::closeAll() {
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
+    notifyPlugins(NPPN_BEFORESHUTDOWN);
     if (sessionEnabled_) saveSession();
     notifyPlugins(NPPN_SHUTDOWN);
     if (closeAll()) {
@@ -958,6 +964,8 @@ void MainWindow::setLanguage(const std::string& lexer, const std::string& label)
     auto it = docs_.find(e);
     if (it != docs_.end()) it->second.language = label;
     e->send(SCI_COLOURISE, 0, -1);
+    const int index = indexOf(e);
+    if (index >= 0) notifyPlugins(NPPN_LANGCHANGED, static_cast<uintptr_t>(index));
     updateStatus();
 }
 
@@ -1060,6 +1068,82 @@ int MainWindow::languageIndexAt(int index) const {
     return 0;  // L_TEXT: a correspondência com os tipos de linguagem do Notepad++ fica para o F4.
 }
 
+// Operações por aba para o host de plugins. O ID do buffer é o índice da aba.
+
+ScintillaEditBase* MainWindow::editorAt(int index) const {
+    if (index < 0 || index >= tabs_->count()) return nullptr;
+    return qobject_cast<ScintillaEditBase*>(tabs_->widget(index));
+}
+
+const TextFile* MainWindow::formatAt(int index) const {
+    ScintillaEditBase* e = editorAt(index);
+    if (!e) return nullptr;
+    auto it = docs_.find(e);
+    return it == docs_.end() ? nullptr : &it->second.format;
+}
+
+bool MainWindow::setEncodingAt(int index, const std::string& iconvName, bool bom) {
+    ScintillaEditBase* e = editorAt(index);
+    if (!e) return false;
+    auto it = docs_.find(e);
+    if (it == docs_.end()) return false;
+    // Só documento novo e sem alterações: trocar a codificação de um texto já editado não é permitido.
+    if (it->second.dirty || e->send(SCI_GETLENGTH, 0, 0) != 0) return false;
+    it->second.format.encoding = iconvName;
+    it->second.format.bom = bom;
+    updateStatus();
+    return true;
+}
+
+int MainWindow::eolModeAt(int index) const {
+    ScintillaEditBase* e = editorAt(index);
+    return e ? static_cast<int>(e->send(SCI_GETEOLMODE, 0, 0)) : -1;
+}
+
+bool MainWindow::setEolModeAt(int index, int eolMode) {
+    ScintillaEditBase* e = editorAt(index);
+    if (!e || eolMode < SC_EOL_CRLF || eolMode > SC_EOL_LF) return false;
+    e->send(SCI_CONVERTEOLS, static_cast<uintptr_t>(eolMode), 0);
+    e->send(SCI_SETEOLMODE, static_cast<uintptr_t>(eolMode), 0);
+    auto it = docs_.find(e);
+    if (it != docs_.end()) it->second.format.eol = eolFromScintilla(eolMode);
+    updateStatus();
+    return true;
+}
+
+bool MainWindow::makeDirtyAt(int index) {
+    ScintillaEditBase* e = editorAt(index);
+    if (!e) return false;
+    auto it = docs_.find(e);
+    if (it == docs_.end()) return false;
+    it->second.dirty = true;
+    updateTab(e);
+    updateStatus();
+    return true;
+}
+
+int MainWindow::cursorLineAt(int index) const {
+    ScintillaEditBase* e = editorAt(index);
+    if (!e) return -1;
+    const auto pos = e->send(SCI_GETCURRENTPOS, 0, 0);
+    return static_cast<int>(e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(pos), 0));
+}
+
+int MainWindow::cursorColumnAt(int index) const {
+    ScintillaEditBase* e = editorAt(index);
+    if (!e) return -1;
+    const auto pos = e->send(SCI_GETCURRENTPOS, 0, 0);
+    return static_cast<int>(e->send(SCI_GETCOLUMN, static_cast<uintptr_t>(pos), 0));
+}
+
+bool MainWindow::isTabBarHidden() const {
+    return tabs_->tabBar()->isHidden();
+}
+
+void MainWindow::moveTabForTests(int from, int to) {
+    tabs_->tabBar()->moveTab(from, to);
+}
+
 // ---------------------------------------------------------------- plugins
 
 void MainWindow::loadPlugins(const std::string& directory) {
@@ -1088,8 +1172,9 @@ void MainWindow::addPluginMenuItems() {
     }
 }
 
-void MainWindow::notifyPlugins(unsigned int code) {
-    if (plugins_) plugins_->notify(code);
+void MainWindow::notifyPlugins(unsigned int code, uintptr_t idFrom) {
+    if (recordNotifications_) recorded_.emplace_back(code, idFrom);
+    if (plugins_) plugins_->notify(code, idFrom);
 }
 
 int MainWindow::pluginCount() const {

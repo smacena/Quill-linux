@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -21,7 +22,7 @@ class PluginManager {
 public:
     // Carrega todos os .so de uma pasta. Devolve quantos foram aceitos.
     int loadFrom(const std::string& directory, void* nppHandle, void* mainView, void* secondView);
-    void notify(unsigned int code);
+    void notify(unsigned int code, uintptr_t idFrom = 0);
     const std::vector<PluginEntry>& plugins() const { return plugins_; }
     ~PluginManager();
 

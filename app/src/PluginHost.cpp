@@ -24,6 +24,34 @@ LRESULT copyToPlugin(const std::string& text, WPARAM capacity, LPARAM buffer) {
     return static_cast<LRESULT>(quill::copy_wide(dst, cap, wide));
 }
 
+// ID do buffer no Quill é o índice da aba. Devolve -1 se o buffer não existir.
+int bufferIndex(MainWindow* w, WPARAM bufferId) {
+    return bufferId < static_cast<WPARAM>(w->documentCount()) ? static_cast<int>(bufferId) : -1;
+}
+
+// UniMode de NPPM_GETBUFFERENCODING: 0 ANSI, 1 UTF-8 com BOM, 2 UTF-16BE com BOM, 3 UTF-16LE com BOM,
+// 4 UTF-8 sem BOM, 6 UTF-16BE sem BOM, 7 UTF-16LE sem BOM.
+int unimodeFor(const TextFile& f) {
+    if (f.encoding == "UTF-8") return f.bom ? 1 : 4;
+    if (f.encoding == "UTF-16BE") return f.bom ? 2 : 6;
+    if (f.encoding == "UTF-16LE") return f.bom ? 3 : 7;
+    return 0;  // ANSI: qualquer codificação de byte único do menu Formatar
+}
+
+// Inverso de unimodeFor. UniMode 5 (uni7Bit) não é gravado pelo Quill.
+bool encodingFromUnimode(int mode, std::string& iconvName, bool& bom) {
+    switch (mode) {
+        case 0: iconvName = "WINDOWS-1252"; bom = false; return true;
+        case 1: iconvName = "UTF-8"; bom = true; return true;
+        case 2: iconvName = "UTF-16BE"; bom = true; return true;
+        case 3: iconvName = "UTF-16LE"; bom = true; return true;
+        case 4: iconvName = "UTF-8"; bom = false; return true;
+        case 6: iconvName = "UTF-16BE"; bom = false; return true;
+        case 7: iconvName = "UTF-16LE"; bom = false; return true;
+        default: return false;
+    }
+}
+
 }  // namespace
 
 extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPARAM wParam, LPARAM lParam) {
@@ -87,6 +115,58 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
             return copyToPlugin(QDir::homePath().append("/.config/quill").toStdString(), wParam, lParam);
         case NPPM_GETPLUGINSCONFIGDIR:
             return copyToPlugin(QDir::homePath().append("/.local/share/quill/plugins").toStdString(), wParam, lParam);
+        case NPPM_GETCURRENTLINE:
+            return w->cursorLineAt(current);  // base 0, como o Scintilla
+        case NPPM_GETCURRENTCOLUMN:
+            return w->cursorColumnAt(current);  // base 0, como o Scintilla
+        case NPPM_GETCURRENTVIEW:
+            return 0;  // só a visão principal existe no Quill (0 = principal)
+        case NPPM_MAKECURRENTBUFFERDIRTY:
+            return w->makeDirtyAt(current) ? TRUE : FALSE;
+        case NPPM_ISTABBARHIDDEN:
+            return w->isTabBarHidden() ? TRUE : FALSE;
+        case NPPM_HIDETABBAR: {
+            const bool wasHidden = w->isTabBarHidden();
+            w->setTabBarHidden(lParam != 0);
+            return wasHidden ? TRUE : FALSE;  // devolve o estado anterior, como no Notepad++
+        }
+        case NPPM_GETBUFFERIDFROMPOS: {
+            // wParam: índice da aba; lParam: visão (0 = principal). Só a visão principal existe.
+            if (lParam != 0) return -1;
+            const int index = static_cast<int>(wParam);
+            return index >= 0 && index < w->documentCount() ? index : -1;
+        }
+        case NPPM_GETPOSFROMBUFFERID: {
+            const int index = bufferIndex(w, wParam);
+            constexpr int kMainView = 0;  // visão nos 2 bits altos; índice nos 30 bits baixos
+            return index < 0 ? -1 : (kMainView << 30) | index;
+        }
+        case NPPM_GETFULLPATHFROMBUFFERID: {
+            const int index = bufferIndex(w, wParam);
+            if (index < 0) return -1;
+            const std::string path = w->documentPathAt(index);
+            if (lParam == 0) return static_cast<LRESULT>(quill::utf8_to_wide(path).size());
+            return copyToPlugin(path, 0, lParam);
+        }
+        case NPPM_GETBUFFERENCODING: {
+            const int index = bufferIndex(w, wParam);
+            const TextFile* f = index < 0 ? nullptr : w->formatAt(index);
+            return f ? unimodeFor(*f) : -1;
+        }
+        case NPPM_SETBUFFERENCODING: {
+            const int index = bufferIndex(w, wParam);
+            std::string iconvName;
+            bool bom = false;
+            if (index < 0 || !encodingFromUnimode(static_cast<int>(lParam), iconvName, bom)) return FALSE;
+            return w->setEncodingAt(index, iconvName, bom) ? TRUE : FALSE;
+        }
+        case NPPM_GETBUFFERFORMAT:
+            // Valores de SC_EOL_* batem com EolType do Notepad++: 0 CRLF, 1 CR, 2 LF.
+            return w->eolModeAt(bufferIndex(w, wParam));
+        case NPPM_SETBUFFERFORMAT: {
+            const int index = bufferIndex(w, wParam);
+            return (index >= 0 && w->setEolModeAt(index, static_cast<int>(lParam))) ? TRUE : FALSE;
+        }
         default:
             return 0;  // mensagem ainda não tratada: devolve 0 (ver sdk/docs/UNSUPPORTED.md)
     }

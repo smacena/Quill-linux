@@ -26,6 +26,7 @@
 #include "EditOps.h"
 #include "FileIO.h"
 #include "MainWindow.h"
+#include "PluginInterface.h"
 #include "ScintillaEditBase.h"
 
 namespace {
@@ -76,6 +77,8 @@ bool MainWindow::reloadEditor(ScintillaEditBase* e) {
             tr("The file has unsaved changes. Discard them and reload?"));
         if (answer != QMessageBox::Yes) return false;
     }
+    const int index = indexOf(e);
+    if (index >= 0) notifyPlugins(NPPN_FILEBEFORELOAD, static_cast<uintptr_t>(index));
     TextFile file;
     std::string error;
     if (!readTextFile(it->second.path, file, error)) {
