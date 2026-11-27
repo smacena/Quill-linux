@@ -150,6 +150,7 @@ void MainWindow::defineUserLanguage() {
     form.ignoreCase = new QCheckBox(tr("Ignore case"), &dialog);
     form.foldComments = new QCheckBox(tr("Allow folding of comments"), &dialog);
     QTabWidget* tabs = new QTabWidget(&dialog);
+    tabs->tabBar()->setAccessibleName(tr("User language sections"));
     root->addWidget(tabs, 1);
 
     // Pasta/Extensão

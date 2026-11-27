@@ -225,6 +225,7 @@ void MainWindow::createMenus() {
     g_hostInstance = this;
     createViewExtras();
     applyNppMenuLayout();
+    applyAccessibleNames();
     applySavedShortcuts();  // depois dos menus: os atalhos guardados substituem os padrões
     {   // tema guardado; sem escolha, o padrão (claro) ou o do modo escuro
         const QString saved = QSettings("Quill", "Quill").value("theme").toString();

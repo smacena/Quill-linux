@@ -22,6 +22,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTabWidget>
+#include <QTabBar>
 #include <QTableWidget>
 #include <QVBoxLayout>
 
@@ -84,6 +85,7 @@ void showDialog(QWidget* parent, const QStringList& loaded) {
     dialog->resize(760, 520);
     QVBoxLayout* root = new QVBoxLayout(dialog);
     QTabWidget* tabs = new QTabWidget(dialog);
+    tabs->tabBar()->setAccessibleName(QObject::tr("Plugin lists"));
     root->addWidget(tabs);
 
     // ----- Instalados

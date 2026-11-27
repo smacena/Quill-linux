@@ -16,6 +16,9 @@
 #include <QMap>
 #include <QPointer>
 #include <QProcess>
+#include <QProgressDialog>
+#include <QEventLoop>
+#include <QTimer>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
@@ -52,6 +55,7 @@ bool curl(const QUrl& url, const QStringList& config, QByteArray& output, QStrin
         return false;
     }
     QString login;
+    if (url.scheme() != "file" && !url.userInfo().isEmpty()) g_credentials[url.host()] = url.userName() + ":" + url.password();  // só na memória
     if (needsLogin(url)) {
         const QString host = url.host();
         if (!g_credentials.contains(host)) {
@@ -67,12 +71,28 @@ bool curl(const QUrl& url, const QStringList& config, QByteArray& output, QStrin
     QString cfg = "url = " + quoted(url.toString(QUrl::FullyEncoded)) + "\n";
     if (!login.isEmpty()) cfg += "user = " + quoted(login) + "\n";
     cfg += config.join('\n') + "\n";
+    // A transferência roda no processo do curl e a interface continua respondendo; "Cancelar" interrompe.
     QProcess process;
     process.start(program, {"-sS", "--connect-timeout", "15", "-m", "300", "-K", "-"});
     if (!process.waitForStarted(5000)) { error = "Could not start curl."; return false; }
     process.write(cfg.toUtf8());
     process.closeWriteChannel();
-    if (!process.waitForFinished(310000)) { process.kill(); error = "Timed out."; return false; }
+    QProgressDialog progress("Transferring " + url.toString(QUrl::RemoveUserInfo) + " ...", "Cancel", 0, 0, nullptr);
+    progress.setWindowTitle("FTP");
+    progress.setMinimumDuration(400);
+    QEventLoop loop;
+    bool cancelled = false;
+    QObject::connect(&process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), &loop, &QEventLoop::quit);
+    QObject::connect(&process, &QProcess::errorOccurred, &loop, &QEventLoop::quit);
+    QObject::connect(&progress, &QProgressDialog::canceled, &loop, [&]() { cancelled = true; process.kill(); loop.quit(); });
+    QTimer limit;
+    limit.setSingleShot(true);
+    QObject::connect(&limit, &QTimer::timeout, &loop, [&]() { process.kill(); loop.quit(); });
+    limit.start(310000);
+    if (process.state() != QProcess::NotRunning) loop.exec();
+    process.waitForFinished(2000);
+    if (cancelled) { error = "Cancelled."; return false; }
+    if (process.state() != QProcess::NotRunning) { process.kill(); error = "Timed out."; return false; }
     output = process.readAllStandardOutput();
     if (process.exitCode() != 0) {
         error = QString::fromUtf8(process.readAllStandardError()).trimmed();

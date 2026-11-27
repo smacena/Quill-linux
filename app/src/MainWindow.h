@@ -238,6 +238,7 @@ public:
     void functionHint(int step);   // dica de parâmetros: 0 mostra, +1/-1 troca a sobrecarga
     void pathCompletion();         // completa caminhos de arquivo
     void printNow();               // imprime na impressora padrão, sem janela
+    void applyAccessibleNames();   // nomes para leitores de tela nos painéis e barras
     void orderMenuBar();           // File Edit Search View Encoding Language Settings Tools Macro Run Plugins Window ?
     void applyNppMenuLayout();                       // menus na estrutura e nos nomes do Notepad++
     static QString commandKey(const QAction* action);  // texto original do comando (antes dos nomes do Notepad++)

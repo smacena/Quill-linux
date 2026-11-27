@@ -16,6 +16,7 @@
 #include "MainWindow.h"
 #include "SelfTest.h"
 #include "Translations.h"
+#include "Accessibility.h"
 #include "QuillSdkVersion.h"
 #include "SingleInstance.h"
 #include "ScintillaEditBase.h"
@@ -86,6 +87,7 @@ int main(int argc, char* argv[]) {
         }
     }
     QApplication app(argc, argv);
+    QuillAccessibility::install();
 
     // doLocalConf.xml ao lado do executável: modo portátil, com as configurações numa pasta ao lado dele.
     if (QFileInfo::exists(QCoreApplication::applicationDirPath() + QStringLiteral("/doLocalConf.xml"))) {

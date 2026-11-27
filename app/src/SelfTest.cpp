@@ -35,6 +35,16 @@
 #include "LangKeywords.h"
 #include <QTranslator>
 #include <QLineEdit>
+#include <QHeaderView>
+#include <QScrollBar>
+#include "Accessibility.h"
+#include <QTabBar>
+#include <QSpinBox>
+#include <QAbstractItemView>
+#include <QAbstractSlider>
+#include <QAccessible>
+#include <QTcpSocket>
+#include <QProcess>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QToolBar>
@@ -847,6 +857,53 @@ int runSelfTest() {
               "comandos novos do menu existem");
         w.markAllSavedForTests();
     }
+    {   // Acessibilidade (AT-SPI): o editor expõe texto e cursor; os controles têm nome acessível.
+        QuillAccessibility::install();
+        QAccessible::setActive(true);
+        ScintillaEditBase* ae = w.newDocument();
+        ae->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("ação um\nlinha dois"));
+        QAccessibleInterface* ai = QAccessible::queryAccessibleInterface(ae);
+        auto* ti = ai ? ai->textInterface() : nullptr;
+        check(ti != nullptr && ai->role() == QAccessible::EditableText, "acessibilidade: o editor é um campo de texto editável");
+        if (ti) {
+            check(ti->characterCount() == 18 && ti->text(0, 4) == QStringLiteral("ação"), "acessibilidade: o texto lido tem caracteres (não bytes)");
+            ti->setCursorPosition(5);
+            check(ae->send(SCI_GETCURRENTPOS, 0, 0) == 7 && ti->cursorPosition() == 5, "acessibilidade: posição do cursor em caracteres");
+            int s0 = 0, e0 = 0;
+            check(ti->textAtOffset(9, QAccessible::LineBoundary, &s0, &e0).startsWith("linha") && s0 == 8, "acessibilidade: texto da linha sob o cursor");
+            ti->setSelection(0, 0, 4);
+            int ss = -1, se = -1;
+            ti->selection(0, &ss, &se);
+            check(ti->selectionCount() == 1 && ss == 0 && se == 4, "acessibilidade: seleção");
+            auto* ei = ai->editableTextInterface();
+            check(ei != nullptr, "acessibilidade: edição pelo leitor de tela");
+            if (ei) {
+                ei->replaceText(0, 4, "X");
+                check(ti->text(0, 5) == QStringLiteral("X um\n"), "acessibilidade: substituir texto");
+            }
+        }
+        // Todo controle interativo tem nome: botões, campos, caixas, abas e listas.
+        QStringList unnamed;
+        QList<QWidget*> roots{&w};
+        for (QDialog* dlg : w.findChildren<QDialog*>()) roots << dlg;
+        for (QWidget* root : roots) {
+            for (QWidget* child : root->findChildren<QWidget*>()) {
+                const bool interactive = qobject_cast<QPushButton*>(child) || qobject_cast<QLineEdit*>(child) || qobject_cast<QComboBox*>(child) ||
+                                         qobject_cast<QCheckBox*>(child) || qobject_cast<QTabBar*>(child) || qobject_cast<QAbstractItemView*>(child) ||
+                                         qobject_cast<QAbstractSlider*>(child) || qobject_cast<QSpinBox*>(child);
+                if (!interactive || child->objectName().startsWith("qt_") || qobject_cast<QScrollBar*>(child) || qobject_cast<QHeaderView*>(child) ||
+                    (qobject_cast<QTabBar*>(child) && qobject_cast<QTabBar*>(child)->count() == 0)) continue;
+                if (qobject_cast<QLineEdit*>(child) && child->parentWidget() && qobject_cast<QComboBox*>(child->parentWidget())) continue;
+                QAccessibleInterface* i = QAccessible::queryAccessibleInterface(child);
+                if (!i || i->text(QAccessible::Name).trimmed().isEmpty()) unnamed << QString(child->metaObject()->className()) + ":" + child->objectName() + ":" + (child->parentWidget() ? child->parentWidget()->metaObject()->className() : "") + ":" + (qobject_cast<QTabBar*>(child) && qobject_cast<QTabBar*>(child)->count() ? qobject_cast<QTabBar*>(child)->tabText(0) : QString());
+            }
+        }
+        unnamed.removeDuplicates();
+        if (!unnamed.isEmpty()) std::printf("[acessibilidade] sem nome: %s\n", qPrintable(unnamed.mid(0, 12).join(" | ")));
+        check(unnamed.isEmpty(), "acessibilidade: todos os controles interativos têm nome");
+        w.markAllSavedForTests();
+        w.closeTab(w.tabCount() - 1);
+    }
     // Menu Executar: variáveis e comandos salvos.
     m->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("palavra outra"));
     m->send(SCI_GOTOPOS, 2, 0);
@@ -1019,6 +1076,54 @@ int runSelfTest() {
         check(copied > 0 && pw.pluginCount() == copied, "os plugins do Quill são aceitos");
         pw.makeHostInstance();
         ScintillaEditBase* pe = pw.newDocument();
+
+        {   // FTP de verdade: servidor local (pyftpdlib), abrir pelo plugin, salvar e conferir o envio de volta.
+            QProcess probe;
+            probe.start("python3", {"-c", "import pyftpdlib"});
+            probe.waitForFinished(5000);
+            if (probe.exitCode() != 0) {
+                std::printf("[PULADO] FTP: pyftpdlib não instalado\n");
+            } else {
+                const QString root = d + "/ftproot";
+                QDir().mkpath(root);
+                writeBytes(root + "/hello.txt", std::string("um\n"));
+                QProcess server;
+                server.start("python3", {"-m", "pyftpdlib", "-i", "127.0.0.1", "-p", "2199", "-w", "-d", root});
+                QElapsedTimer wait;
+                wait.start();
+                bool listening = false;
+                while (!listening && wait.elapsed() < 8000) {
+                    QTcpSocket probeSocket;
+                    probeSocket.connectToHost("127.0.0.1", 2199);
+                    listening = probeSocket.waitForConnected(300);
+                    if (!listening) QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
+                }
+                check(listening, "FTP: servidor de teste no ar");
+                if (listening) {
+                    ScintillaEditBase* addr = pw.newDocument();
+                    addr->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("ftp://anonymous:x@127.0.0.1:2199/hello.txt"));
+                    addr->send(SCI_SELECTALL, 0, 0);
+                    check(pw.triggerAction("Open remote file..."), "FTP: comando Abrir arquivo remoto existe");
+                    ScintillaEditBase* remote = pw.currentEditor();
+                    const intptr_t n = remote->send(SCI_GETLENGTH, 0, 0);
+                    std::vector<char> buf(static_cast<size_t>(n) + 1, '\0');
+                    remote->send(SCI_GETTEXT, static_cast<uintptr_t>(n) + 1, reinterpret_cast<intptr_t>(buf.data()));
+                    check(remote != addr && std::string(buf.data()) == "um\n", "FTP: o arquivo remoto abre com o conteúdo do servidor");
+                    remote->send(SCI_APPENDTEXT, 5, reinterpret_cast<intptr_t>("dois\n"));
+                    pw.triggerAction("Save");
+                    QFile onServer(root + "/hello.txt");
+                    onServer.open(QIODevice::ReadOnly);
+                    check(onServer.readAll() == QByteArray("um\ndois\n"), "FTP: salvar envia o arquivo de volta ao servidor");
+                    pw.markAllSavedForTests();
+                    pw.closeTab(pw.tabCount() - 1);
+                    pw.markAllSavedForTests();
+                    pw.closeTab(pw.tabCount() - 1);
+                }
+                server.kill();
+                server.waitForFinished(2000);
+            }
+        }
+
         auto run = [&](const char* item, const char* input, const char* expected, const char* label) {
             pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(input));
             pe->send(SCI_SELECTALL, 0, 0);
