@@ -1034,7 +1034,7 @@ by passing allocated buffer as argument langDesc
 
 ### `NPPM_SHOWDOCLIST`
 
-- **Status:** Planejada
+- **Status:** Suportada
 - **Assinatura:** `BOOL NPPM_SHOWDOCLIST(0, BOOL toShowOrNot)`
 
 Show or hide the Document List panel.

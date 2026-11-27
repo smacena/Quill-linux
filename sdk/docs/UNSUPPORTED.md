@@ -9,8 +9,8 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 
 | Status | Quantidade |
 |---|---|
-| Suportada | 90 |
-| Planejada | 34 |
+| Suportada | 91 |
+| Planejada | 33 |
 | Depende do toolkit | 18 |
 | Somente Windows | 1 |
 | Obsoleta | 7 |
@@ -54,7 +54,6 @@ O plugin não recebe erro silencioso: o aviso aparece no log do Quill.
 | `NPPM_ALLOCATESUPPORTED_DEPRECATED` | Obsoleta | Marcada como obsoleta no Notepad++. Não será implementada no Quill. |
 | `NPPM_GETLANGUAGENAME` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_GETLANGUAGEDESC` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
-| `NPPM_SHOWDOCLIST` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_DOCLISTDISABLEEXTCOLUMN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_DOCLISTDISABLEPATHCOLUMN` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |
 | `NPPM_REMOVESHORTCUTBYCMDID` | Planejada | Ainda não implementada. Entra na fase F7 do plano (plugins). |

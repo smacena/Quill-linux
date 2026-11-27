@@ -187,11 +187,11 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 ### 2.3 Pesquisar (65)
 
 - [x] `IDM_SEARCH_ALLSTYLESTOCLIP` (texto de todos os estilos, uma faixa por linha)
-- [ ] `IDM_SEARCH_CHANGED_NEXT`
-- [ ] `IDM_SEARCH_CHANGED_PREV`
+- [x] `IDM_SEARCH_CHANGED_NEXT` (Pesquisar > Histórico de alterações)
+- [x] `IDM_SEARCH_CHANGED_PREV` (Pesquisar > Histórico de alterações)
 - [x] `IDM_SEARCH_CLEARALLMARKS`
 - [x] `IDM_SEARCH_CLEAR_BOOKMARKS`
-- [ ] `IDM_SEARCH_CLEAR_CHANGE_HISTORY`
+- [x] `IDM_SEARCH_CLEAR_CHANGE_HISTORY` (Pesquisar > Histórico de alterações)
 - [x] `IDM_SEARCH_COPYMARKEDLINES`
 - [x] `IDM_SEARCH_CUTMARKEDLINES`
 - [x] `IDM_SEARCH_DELETEMARKEDLINES`
@@ -219,7 +219,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_SEARCH_GOTONEXTFOUND`
 - [~] `IDM_SEARCH_GOTOPREVFOUND`
 - [x] `IDM_SEARCH_INVERSEMARKS`
-- [ ] `IDM_SEARCH_MARK`
+- [~] `IDM_SEARCH_MARK` (texto e estilo; sem as opções de caixa, palavra inteira e marcar linha)
 - [x] `IDM_SEARCH_MARKALLEXT1`
 - [x] `IDM_SEARCH_MARKALLEXT2`
 - [x] `IDM_SEARCH_MARKALLEXT3`
@@ -290,9 +290,9 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_VIEW_FUNC_LIST`
 - [~] `IDM_VIEW_HIDELINES`
 - [x] `IDM_VIEW_INDENT_GUIDE`
-- [ ] `IDM_VIEW_IN_CHROME`
-- [ ] `IDM_VIEW_IN_EDGE`
-- [ ] `IDM_VIEW_IN_FIREFOX`
+- [x] `IDM_VIEW_IN_CHROME` (Arquivo > Ver arquivo atual em)
+- [x] `IDM_VIEW_IN_EDGE` (Arquivo > Ver arquivo atual em)
+- [x] `IDM_VIEW_IN_FIREFOX` (Arquivo > Ver arquivo atual em)
 - [n/a] `IDM_VIEW_IN_IE` (Internet Explorer não existe no Linux)
 - [x] `IDM_VIEW_LINENUMBER`
 - [~] `IDM_VIEW_LOCKTABBAR`
@@ -612,7 +612,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 - [x] `IDM_CLEAN_RECENT_FILE_LIST`
 - [ ] `IDM_EXPORT_FUNC_LIST_AND_QUIT`
-- [ ] `IDM_FOCUS_ON_FOUND_RESULTS`
+- [x] `IDM_FOCUS_ON_FOUND_RESULTS`
 - [ ] `IDM_LANGSTYLE_CONFIG_DLG`
 - [x] `IDM_OPEN_ALL_RECENT_FILE`
 - [x] `IDM_PINTAB`
@@ -646,7 +646,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] Caixa de botões — `IDD_BUTTON_DLG`
 - [~] Histórico da área de transferência — `IDD_CLIPBOARDHISTORY_PANEL`
 - [ ] Seletor de cor — `IDD_COLOUR_POPUP`
-- [ ] Editor de colunas — `IDD_COLUMNEDIT`
+- [~] Editor de colunas — `IDD_COLUMNEDIT` (insere texto em uma coluna; sem sequência numérica)
 - [~] Argumentos de linha de comando — `IDD_COMMANDLINEARGSBOX`
 - [~] Criar pasta — `IDD_CREATE_DIRECTORY`
 - [~] Informações de depuração — `IDD_DEBUGINFOBOX`
@@ -674,8 +674,8 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] Extensão do menu de contexto do sistema (ver seção 17) — `IDD_REGEXT`
 - [~] Executar — `IDD_RUN_DLG`
 - [ ] Configurações — `IDD_SETTING_DLG`
-- [ ] Mapeador de atalhos — `IDD_SHORTCUTMAPPER_DLG`
-- [ ] Edição de atalho — `IDD_SHORTCUT_DLG`
+- [~] Mapeador de atalhos — `IDD_SHORTCUTMAPPER_DLG` (comandos de menu; sem as abas de macro e execução)
+- [~] Edição de atalho — `IDD_SHORTCUT_DLG` (campo de tecla com aviso de conflito)
 - [~] Configurador de estilo — `IDD_STYLER_DLG`
 - [~] Lista de tarefas — `IDD_TASKLIST_DLG`
 - [ ] Linguagem definida pelo usuário — `IDD_USER_DEFINE_BOX`
@@ -729,7 +729,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 - [~] Restaurar a sessão ao iniciar (`session.xml`); desligar com `-nosession` (formato próprio de sessão, não session.xml; -nosession desliga)
 - [~] Backup de arquivos modificados em pasta própria, com intervalo configurável (`IDD_BACKUPDIR_*`)
-- [ ] Restaurar a sessão a partir da pasta de backup (`IDD_BACKUPDIR_RESTORESESSION_PATH_EDIT`)
+- [~] Restaurar a sessão a partir da pasta de backup (`IDD_BACKUPDIR_RESTORESESSION_PATH_EDIT`) (usa a pasta padrão, sem escolher outra)
 - [~] Lista de arquivos recentes, com tamanho configurável (tamanho configurável pendente)
 - [x] Reabrir aba fechada
 - [~] Recarregar o arquivo quando ele muda no disco, com aviso (sem a caixa de decisão quando há alterações não salvas)
@@ -1128,7 +1128,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [~] `NPPM_SETSTATUSBAR` (texto na barra de status; não testado)
 - [ ] `NPPM_SETTABCOLORID`
 - [ ] `NPPM_SETUNTITLEDNAME`
-- [ ] `NPPM_SHOWDOCLIST`
+- [x] `NPPM_SHOWDOCLIST`
 - [x] `NPPM_SWITCHTOFILE`
 - [ ] `NPPM_TRIGGERTABBARCONTEXTMENU`
 

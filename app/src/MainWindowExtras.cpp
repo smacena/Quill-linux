@@ -39,6 +39,9 @@
 #include <vector>
 
 #include <QComboBox>
+#include <QDir>
+#include <iterator>
+#include <set>
 #include <QLineEdit>
 #include <QSettings>
 #include <QTimer>
@@ -181,6 +184,77 @@ void MainWindow::showSummary() {
             .arg(words)
             .arg(e->send(SCI_GETLINECOUNT, 0, 0))
             .arg(static_cast<qlonglong>(text.size())));
+}
+
+// Histórico de alterações: linhas alteradas desde a última limpeza, por documento.
+int MainWindow::changeCount() const {
+    ScintillaEditBase* e = currentEditor();
+    const auto it = e ? changeLines_.find(e) : changeLines_.end();
+    return it == changeLines_.end() ? 0 : static_cast<int>(it->second.size());
+}
+
+void MainWindow::clearChanges() {
+    if (ScintillaEditBase* e = currentEditor()) changeLines_.erase(e);
+}
+
+void MainWindow::gotoChange(bool next) {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const auto it = changeLines_.find(e);
+    if (it == changeLines_.end() || it->second.empty()) return;
+    const std::set<intptr_t>& lines = it->second;
+    const intptr_t caret = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0);
+    intptr_t target = 0;
+    if (next) {
+        const auto found = lines.upper_bound(caret);
+        target = found == lines.end() ? *lines.begin() : *found;
+    } else {
+        const auto found = lines.lower_bound(caret);
+        target = found == lines.begin() ? *lines.rbegin() : *std::prev(found);
+    }
+    e->send(SCI_GOTOLINE, static_cast<uintptr_t>(target), 0);
+}
+
+// Editor de colunas: insere um texto numa coluna das linhas selecionadas.
+void MainWindow::showColumnEditor() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    bool ok = false;
+    const QString text = QInputDialog::getText(this, tr("Column Editor"), tr("Text to insert:"), QLineEdit::Normal,
+                                               QString(), &ok);
+    if (!ok || text.isEmpty()) return;
+    const int column = QInputDialog::getInt(this, tr("Column Editor"), tr("Column (from 0):"), 0, 0, 10000, 1, &ok);
+    if (!ok) return;
+    FindOps::insertTextAtColumn(e, text.toUtf8().toStdString(), column);
+    updateStatus();
+}
+
+// Restaurar a sessão a partir da pasta de backup: cada cópia vira um documento novo, com alterações.
+void MainWindow::restoreBackups(const QString& folder) {
+    const QDir dir(folder.isEmpty() ? QDir::homePath() + QStringLiteral("/.local/share/quill/backup") : folder);
+    for (const QString& name : dir.entryList({QStringLiteral("*.bak")}, QDir::Files, QDir::Name)) {
+        QFile file(dir.filePath(name));
+        if (!file.open(QIODevice::ReadOnly)) continue;
+        const QByteArray bytes = file.readAll();
+        ScintillaEditBase* e = newDocument();
+        e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(bytes.constData()));
+    }
+    updateStatus();
+}
+
+// Marcar (Procurar > Marcar...): o texto pedido, com um dos cinco estilos de marca.
+void MainWindow::markWithDialog() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    bool ok = false;
+    const QString text = QInputDialog::getText(this, tr("Mark"), tr("Find:"), QLineEdit::Normal, QString(), &ok);
+    if (!ok || text.isEmpty()) return;
+    const QStringList styles = {tr("Style 1"), tr("Style 2"), tr("Style 3"), tr("Style 4"), tr("Style 5")};
+    const QString choice = QInputDialog::getItem(this, tr("Mark"), tr("Style:"), styles, 0, false, &ok);
+    if (!ok) return;
+    FindOptions opts = currentFindOptions();
+    opts.text = text.toUtf8().toStdString();
+    FindOps::markAll(e, opts, styles.indexOf(choice) + 1);
 }
 
 // Copiar ou recortar sem converter os fins de linha (fica numa área interna, não no sistema).
@@ -879,6 +953,19 @@ void MainWindow::createExtraMenus() {
             const std::string path = closedPaths_.back();
             closedPaths_.pop_back();
             openFile(QString::fromStdString(path));
+        });
+        add(tr("Restore Session from Backup"), [this]() { restoreBackups(); });
+        QMenu* viewIn = file->addMenu(tr("View Current File in"));
+        QAction* firefox = viewIn->addAction(tr("Firefox"));
+        connect(firefox, &QAction::triggered, this, [this]() { openInBrowser({QStringLiteral("firefox")}); });
+        QAction* chrome = viewIn->addAction(tr("Chrome"));
+        connect(chrome, &QAction::triggered, this, [this]() {
+            openInBrowser({QStringLiteral("google-chrome"), QStringLiteral("google-chrome-stable"),
+                           QStringLiteral("chromium"), QStringLiteral("chromium-browser")});
+        });
+        QAction* edge = viewIn->addAction(tr("Edge"));
+        connect(edge, &QAction::triggered, this, [this]() {
+            openInBrowser({QStringLiteral("microsoft-edge"), QStringLiteral("microsoft-edge-stable")});
         });
         file->addSeparator();
         add(tr("Open in Default Viewer"), [this]() {

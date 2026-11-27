@@ -63,6 +63,8 @@ void highlightSelection(ScintillaEditBase* editor);
 void highlightBraces(ScintillaEditBase* editor);
 // Autocompletar: palavras do documento que começam como a palavra antes do cursor.
 void autoCompleteWords(ScintillaEditBase* editor);
+// Insere o texto numa coluna de cada linha da seleção (editor de colunas).
+void insertTextAtColumn(ScintillaEditBase* editor, const std::string& text, int column);
 // Oculta as linhas da seleção, ou mostra todas de novo.
 void hideSelectedLines(ScintillaEditBase* editor, bool hide);
 // Vai à próxima (ou à anterior) faixa marcada com o estilo; com ele, dá a volta no documento.

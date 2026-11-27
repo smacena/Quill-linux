@@ -257,6 +257,9 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND, UINT message, WPAR
             return w->setSmoothFont(lParam != 0) ? TRUE : FALSE;
         case NPPM_ISDOCLISTSHOWN:
             return w->docListShown() ? TRUE : FALSE;
+        case NPPM_SHOWDOCLIST:
+            w->setDocListVisible(lParam != 0);
+            return TRUE;
         case NPPM_SETLINENUMBERWIDTHMODE:
             w->setLineNumberWidthDynamic(lParam == LINENUMWIDTH_DYNAMIC);
             return TRUE;

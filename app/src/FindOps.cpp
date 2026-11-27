@@ -594,4 +594,24 @@ void hideSelectedLines(ScintillaEditBase* e, bool hide) {
     }
 }
 
+// Insere o texto na coluna (em bytes) de cada linha da seleção, ou da linha do cursor. Linhas curtas são completadas com espaços.
+void insertTextAtColumn(ScintillaEditBase* e, const std::string& text, int column) {
+    const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
+    const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
+    const intptr_t first = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(s), 0);
+    const intptr_t last = s == t ? first : e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(t), 0);
+    e->send(SCI_BEGINUNDOACTION, 0, 0);
+    for (intptr_t line = last; line >= first; --line) {
+        const intptr_t start = e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line), 0);
+        const intptr_t end = e->send(SCI_GETLINEENDPOSITION, static_cast<uintptr_t>(line), 0);
+        const intptr_t length = end - start;
+        if (length < column) {
+            const std::string pad(static_cast<size_t>(column - length), ' ');
+            e->send(SCI_INSERTTEXT, static_cast<uintptr_t>(end), reinterpret_cast<intptr_t>(pad.c_str()));
+        }
+        e->send(SCI_INSERTTEXT, static_cast<uintptr_t>(start + column), reinterpret_cast<intptr_t>(text.c_str()));
+    }
+    e->send(SCI_ENDUNDOACTION, 0, 0);
+}
+
 }  // namespace FindOps

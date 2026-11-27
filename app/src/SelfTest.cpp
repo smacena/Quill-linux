@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "SelfTest.h"
 
+#include <QAction>
 #include <QCoreApplication>
 #include <QDir>
 #include <QClipboard>
@@ -19,6 +20,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 #include "EditOps.h"
 #include "PluginManager.h"
@@ -936,6 +938,77 @@ int runSelfTest() {
         bigEd->send(SCI_SETSAVEPOINT, 0, 0);
         QCoreApplication::processEvents();
         w.closeTab(w.tabCount() - 1);
+    }
+
+    // Histórico de alterações, editor de colunas, atalhos, restauração de backup, navegadores e lista por plugin.
+    {
+        auto textOf = [](ScintillaEditBase* e) {
+            const size_t len = static_cast<size_t>(e->send(SCI_GETLENGTH, 0, 0));
+            std::vector<char> buf(len + 1, '\0');
+            e->send(SCI_GETTEXT, static_cast<uintptr_t>(len + 1), reinterpret_cast<intptr_t>(buf.data()));
+            return std::string(buf.data(), len);
+        };
+
+        ScintillaEditBase* ed = w.newDocument();
+        ed->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("um\ndois\ntres\n"));
+        w.clearChanges();
+        check(w.changeCount() == 0, "limpar o histórico de alterações");
+        ed->send(SCI_INSERTTEXT, static_cast<uintptr_t>(ed->send(SCI_POSITIONFROMLINE, 2, 0)),
+                 reinterpret_cast<intptr_t>("x"));
+        check(w.changeCount() == 1, "uma alteração conta uma linha alterada");
+        w.gotoChange(true);
+        check(ed->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(ed->send(SCI_GETCURRENTPOS, 0, 0)), 0) == 2,
+              "Próxima alteração vai à linha alterada");
+        w.clearChanges();
+
+        // Editor de colunas (núcleo): insere na mesma coluna de cada linha da seleção.
+        ed->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("abc\nde\nfghij"));
+        ed->send(SCI_SETSEL, 0, ed->send(SCI_GETLENGTH, 0, 0));
+        FindOps::insertTextAtColumn(ed, "X", 2);
+        check(textOf(ed) == "abXc\ndeX\nfgXhij", "editor de colunas insere na mesma coluna de cada linha");
+
+        // Atalhos: a troca vale na hora, fica guardada e volta ao reaplicar.
+        QAction* zoomIn = nullptr;
+        for (QAction* a : w.findChildren<QAction*>()) {
+            if (QString(a->text()).remove('&') == QLatin1String("Zoom In")) zoomIn = a;
+        }
+        check(zoomIn != nullptr, "comando Zoom In existe");
+        if (zoomIn) {
+            const QKeySequence original = zoomIn->shortcut();
+            const QKeySequence custom(QStringLiteral("Ctrl+Alt+Shift+F12"));
+            check(w.setActionShortcut(QStringLiteral("Zoom In"), custom) && zoomIn->shortcut() == custom,
+                  "trocar o atalho de um comando");
+            zoomIn->setShortcut(original);
+            w.applySavedShortcuts();
+            check(zoomIn->shortcut() == custom, "atalho guardado volta ao reaplicar");
+            check(!w.setActionShortcut(QStringLiteral("Comando que não existe"), custom),
+                  "atalho de comando inexistente é recusado");
+            QSettings settings(QStringLiteral("Quill"), QStringLiteral("Quill"));
+            settings.remove(QStringLiteral("shortcuts/") + QString::fromLatin1(QByteArray("Zoom In").toHex()));
+            zoomIn->setShortcut(original);
+        }
+
+        // Restaurar sessão de backup: cada cópia vira um documento com o mesmo conteúdo.
+        QTemporaryDir backups;
+        writeBytes(backups.path() + "/nota.txt.0.bak", "restaurado");
+        w.restoreBackups(backups.path());
+        check(textOf(w.currentEditor()) == "restaurado", "restaurar sessão de backup abre o conteúdo");
+
+        // Ver no navegador: sem arquivo salvo, nada é aberto.
+        w.newDocument();
+        check(!w.openInBrowser(QStringList{QStringLiteral("quill-navegador-inexistente")}),
+              "ver no navegador exige arquivo salvo");
+
+        check(w.triggerAction("Focus on Found Results"), "foco nos resultados da busca existe");
+        check(w.triggerAction("Next Change") && w.triggerAction("Previous Change") &&
+                  w.triggerAction("Clear Change History"),
+              "menus de histórico de alterações existem");
+
+        // NPPM_SHOWDOCLIST: o plugin mostra e esconde a lista de documentos.
+        quill_host_send_message(nullptr, NPPM_SHOWDOCLIST, 0, TRUE);
+        check(w.docListShown(), "NPPM_SHOWDOCLIST mostra a lista de documentos");
+        quill_host_send_message(nullptr, NPPM_SHOWDOCLIST, 0, FALSE);
+        check(!w.docListShown(), "NPPM_SHOWDOCLIST esconde a lista de documentos");
     }
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);

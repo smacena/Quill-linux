@@ -40,6 +40,17 @@
 #include <QSystemTrayIcon>
 #include <QTabBar>
 #include <QTabWidget>
+#include <QAbstractItemView>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QHBoxLayout>
+#include <QKeySequenceEdit>
+#include <QPushButton>
+#include <QSet>
+#include <QStandardPaths>
+#include <QStatusBar>
+#include <QTableWidgetItem>
+#include <QVBoxLayout>
 #include <QUrl>
 
 #include <string>
@@ -406,6 +417,12 @@ bool MainWindow::docListShown() const {
     return docList_ && !docList_->isHidden();
 }
 
+void MainWindow::setDocListVisible(bool on) {
+    if (!docList_) return;
+    docList_->setVisible(on);
+    refreshDocList();
+}
+
 int MainWindow::docListRows() const {
     return docListWidget_ ? docListWidget_->count() : 0;
 }
@@ -510,6 +527,157 @@ void MainWindow::createHelpMenu() {
                 .arg(QString::fromLatin1(qVersion()))
                 .arg(pluginCount()));
     });
+}
+
+// ---------------------------------------------------------------- atalhos e navegadores
+
+namespace {
+
+// Comandos com nome (sem separadores, sem menus, um por nome).
+QList<QAction*> commandsUnder(QObject* root) {
+    QList<QAction*> out;
+    QSet<QString> seen;
+    for (QAction* action : root->findChildren<QAction*>()) {
+        const QString name = QString(action->text()).remove('&');
+        if (action->isSeparator() || action->menu() || name.isEmpty() || seen.contains(name)) continue;
+        seen.insert(name);
+        out.append(action);
+    }
+    return out;
+}
+
+QAction* commandNamed(QObject* root, const QString& name) {
+    for (QAction* action : commandsUnder(root)) {
+        if (QString(action->text()).remove('&') == name) return action;
+    }
+    return nullptr;
+}
+
+// Chave de QSettings: o nome do comando em hexadecimal (sem '/' nem outros caracteres especiais).
+QString shortcutKey(const QString& name) {
+    return QStringLiteral("shortcuts/") + QString::fromLatin1(name.toUtf8().toHex());
+}
+
+}  // namespace
+
+// Atribui um atalho (vazio remove) e guarda a escolha para a próxima abertura.
+bool MainWindow::setActionShortcut(const QString& text, const QKeySequence& seq) {
+    QAction* action = commandNamed(this, QString(text).remove('&'));
+    if (!action) return false;
+    action->setShortcut(seq);
+    QSettings(QStringLiteral("Quill"), QStringLiteral("Quill"))
+        .setValue(shortcutKey(QString(text).remove('&')), seq.toString(QKeySequence::PortableText));
+    return true;
+}
+
+// Reaplica os atalhos guardados. Chamado depois que os menus existem.
+void MainWindow::applySavedShortcuts() {
+    QSettings settings(QStringLiteral("Quill"), QStringLiteral("Quill"));
+    settings.beginGroup(QStringLiteral("shortcuts"));
+    const QStringList keys = settings.childKeys();
+    for (const QString& key : keys) {
+        const QString name = QString::fromUtf8(QByteArray::fromHex(key.toLatin1()));
+        const QKeySequence seq = QKeySequence::fromString(settings.value(key).toString(), QKeySequence::PortableText);
+        if (QAction* action = commandNamed(this, name)) action->setShortcut(seq);
+    }
+}
+
+// Mapeador de atalhos (Configurações). Avisa quando o atalho já é de outro comando.
+void MainWindow::showShortcutMapper() {
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Shortcut Mapper"));
+    dialog.resize(560, 420);
+    QVBoxLayout* layout = new QVBoxLayout(&dialog);
+    QTableWidget* table = new QTableWidget(&dialog);
+    table->setColumnCount(2);
+    table->setHorizontalHeaderLabels({tr("Command"), tr("Shortcut")});
+    table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setSelectionMode(QAbstractItemView::SingleSelection);
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->horizontalHeader()->setStretchLastSection(true);
+    table->verticalHeader()->setVisible(false);
+    layout->addWidget(table);
+    QHBoxLayout* row = new QHBoxLayout;
+    QKeySequenceEdit* keyEdit = new QKeySequenceEdit(&dialog);
+    QPushButton* assign = new QPushButton(tr("Assign"), &dialog);
+    QPushButton* remove = new QPushButton(tr("Remove"), &dialog);
+    row->addWidget(keyEdit, 1);
+    row->addWidget(assign);
+    row->addWidget(remove);
+    layout->addLayout(row);
+    QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    layout->addWidget(buttons);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::accept);
+
+    auto fill = [this, table]() {
+        table->setRowCount(0);
+        for (QAction* action : commandsUnder(this)) {
+            const int r = table->rowCount();
+            table->insertRow(r);
+            table->setItem(r, 0, new QTableWidgetItem(QString(action->text()).remove('&')));
+            table->setItem(r, 1, new QTableWidgetItem(action->shortcut().toString(QKeySequence::NativeText)));
+        }
+    };
+    auto selectedName = [table]() -> QString {
+        const int r = table->currentRow();
+        return r < 0 ? QString() : table->item(r, 0)->text();
+    };
+    auto selectName = [table](const QString& name) {
+        for (int r = 0; r < table->rowCount(); ++r) {
+            if (table->item(r, 0)->text() == name) {
+                table->selectRow(r);
+                return;
+            }
+        }
+    };
+    fill();
+
+    QObject::connect(table, &QTableWidget::itemSelectionChanged, &dialog, [this, keyEdit, selectedName]() {
+        if (QAction* action = commandNamed(this, selectedName())) keyEdit->setKeySequence(action->shortcut());
+    });
+    QObject::connect(assign, &QPushButton::clicked, &dialog,
+                     [this, table, keyEdit, fill, selectedName, selectName]() {
+        const QString name = selectedName();
+        const QKeySequence seq = keyEdit->keySequence();
+        if (name.isEmpty()) return;
+        if (!seq.isEmpty()) {
+            for (QAction* other : commandsUnder(this)) {
+                const QString otherName = QString(other->text()).remove('&');
+                if (other->shortcut() != seq || otherName == name) continue;
+                const QString question = tr("%1 already uses this shortcut. Assign it anyway?").arg(otherName);
+                if (QMessageBox::question(table, tr("Shortcut Mapper"), question) != QMessageBox::Yes) return;
+                setActionShortcut(otherName, QKeySequence());
+            }
+        }
+        setActionShortcut(name, seq);
+        fill();
+        selectName(name);
+    });
+    QObject::connect(remove, &QPushButton::clicked, &dialog, [this, keyEdit, fill, selectedName, selectName]() {
+        const QString name = selectedName();
+        if (name.isEmpty()) return;
+        setActionShortcut(name, QKeySequence());
+        keyEdit->clear();
+        fill();
+        selectName(name);
+    });
+    dialog.exec();
+}
+
+// Abre o arquivo atual no primeiro navegador encontrado. Sem arquivo salvo ou sem navegador, só avisa na barra.
+bool MainWindow::openInBrowser(const QStringList& candidates) {
+    ScintillaEditBase* e = currentEditor();
+    const Document* d = e ? documentFor(e) : nullptr;
+    if (!d || d->path.empty()) {
+        statusBar()->showMessage(tr("Save the file before viewing it in a browser."), 5000);
+        return false;
+    }
+    for (const QString& name : candidates) {
+        const QString exe = QStandardPaths::findExecutable(name);
+        if (!exe.isEmpty()) return QProcess::startDetached(exe, {QString::fromStdString(d->path)});
+    }
+    statusBar()->showMessage(tr("No browser found (%1).").arg(candidates.join(", ")), 5000);
+    return false;
 }
 
 // ---------------------------------------------------------------- arrastar e soltar
@@ -653,6 +821,8 @@ void MainWindow::createToolsAndMacroMenus() {
     QMenu* settings = menuBar()->addMenu(tr("&Settings"));
     QAction* prefs = settings->addAction(tr("Preferences..."));
     connect(prefs, &QAction::triggered, this, [this]() { showPreferences(); });
+    QAction* shortcutMapper = settings->addAction(tr("Shortcut Mapper..."));
+    connect(shortcutMapper, &QAction::triggered, this, [this]() { showShortcutMapper(); });
     QAction* importPluginAction = settings->addAction(tr("Import Plugin..."));
     connect(importPluginAction, &QAction::triggered, this, [this]() { importPlugin(); });
     QAction* pluginsAdmin = settings->addAction(tr("Plugins..."));
@@ -740,10 +910,7 @@ void MainWindow::createViewExtras() {
     act(tr("Enlarge Toolbar Icons (Set 2)"), [this]() { setToolBarIconSize(48); }, false);
     act(tr("Reduce Toolbar Icons"), [this]() { setToolBarIconSize(16); }, false);
     act(tr("Standard Toolbar Icons"), [this]() { setToolBarIconSize(24); }, false);
-    act(tr("Document List"), [this](bool on) {
-        docList_->setVisible(on);
-        refreshDocList();
-    }, true);
+    act(tr("Document List"), [this](bool on) { setDocListVisible(on); }, true);
     act(tr("Switch to Document List"), [this]() {
         docList_->show();
         docList_->raise();

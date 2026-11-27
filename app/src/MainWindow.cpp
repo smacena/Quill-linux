@@ -36,6 +36,8 @@
 #include "ScintillaEditBase.h"
 
 #include <QClipboard>
+#include <QDockWidget>
+#include <QListWidget>
 #include <QGuiApplication>
 
 MainWindow* g_hostInstance = nullptr;
@@ -164,6 +166,7 @@ void MainWindow::createMenus() {
     createToolBar();
     g_hostInstance = this;
     createViewExtras();
+    applySavedShortcuts();  // depois dos menus: os atalhos guardados substituem os padrões
     setAcceptDrops(true);
     watcher_ = new QFileSystemWatcher(this);
     connect(watcher_, &QFileSystemWatcher::fileChanged, this, &MainWindow::onFileChanged);
@@ -314,6 +317,20 @@ void MainWindow::createSearchMenu() {
     act(tr("Paste to Marked Lines"), QKeySequence(), [this]() { pasteToMarkedLines(); });
     act(tr("Find in Files..."), QKeySequence(), [this]() { findInFiles(); });
     act(tr("Find Characters in Range..."), QKeySequence(), [this]() { findCharacterInRange(); });
+    act(tr("Mark..."), QKeySequence(), [this]() { markWithDialog(); });
+    act(tr("Focus on Found Results"), QKeySequence(), [this]() {
+        resultsDock_->show();
+        resultsDock_->raise();
+        resultsList_->setFocus();
+    });
+    QMenu* changeHistory = search->addMenu(tr("Change History"));
+    QAction* nextChange = changeHistory->addAction(tr("Next Change"));
+    connect(nextChange, &QAction::triggered, this, [this]() { gotoChange(true); });
+    QAction* prevChange = changeHistory->addAction(tr("Previous Change"));
+    connect(prevChange, &QAction::triggered, this, [this]() { gotoChange(false); });
+    changeHistory->addSeparator();
+    QAction* clearChange = changeHistory->addAction(tr("Clear Change History"));
+    connect(clearChange, &QAction::triggered, this, [this]() { clearChanges(); });
     for (int style = 1; style <= 5; ++style) {
         act(tr("Go to Next Mark Style %1").arg(style), QKeySequence(), [this, style]() {
             if (ScintillaEditBase* e = currentEditor()) FindOps::gotoMark(e, style, true);
@@ -444,6 +461,8 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     connect(beginEnd, &QAction::triggered, this, [this]() { beginEndSelect(false); });
     QAction* beginEndColumn = edit->addAction(tr("Begin/End Select in Column Mode"));
     connect(beginEndColumn, &QAction::triggered, this, [this]() { beginEndSelect(true); });
+    QAction* columnEditor = edit->addAction(tr("Column Editor..."));
+    connect(columnEditor, &QAction::triggered, this, [this]() { showColumnEditor(); });
 
     // Comentários pelo marcador da linguagem (linhas e blocos).
     QAction* blockComment = edit->addAction(tr("Block Comment"));
@@ -559,6 +578,22 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         if (recording_) macro_.push_back({static_cast<unsigned int>(m), static_cast<uintptr_t>(w), static_cast<intptr_t>(l)});
     });
     if (!currentThemePath_.empty()) Themes::apply(editor, currentThemePath_);
+    // Histórico de alterações (linhas) e autocompletar ao digitar (Preferências: Autocompletar).
+    connect(editor, &ScintillaEditBase::notify, this, [this, editor](Scintilla::NotificationData* n) {
+        if (static_cast<int>(n->nmhdr.code) == SCN_MODIFIED &&
+            (static_cast<int>(n->modificationType) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))) {
+            auto& lines = changeLines_[editor];
+            // A linha vem da posição: o campo 'line' do Scintilla não vale para toda inserção.
+            if (lines.size() < 100000) {
+                lines.insert(editor->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(n->position), 0));
+            }
+        } else if (static_cast<int>(n->nmhdr.code) == SCN_CHARADDED) {
+            const int minLen = QSettings("Quill", "Quill").value("autoCompleteMin", 0).toInt();
+            const intptr_t pos = editor->send(SCI_GETCURRENTPOS, 0, 0);
+            const intptr_t start = editor->send(SCI_WORDSTARTPOSITION, static_cast<uintptr_t>(pos), 1);
+            if (minLen > 0 && pos - start >= minLen) FindOps::autoCompleteWords(editor);
+        }
+    });
     editor->installEventFilter(this);  // menu de contexto do editor
     FindOps::setupBookmarks(editor);
     FindOps::setupMarkIndicators(editor);
@@ -737,6 +772,7 @@ bool MainWindow::closeTab(int index) {
     tabs_->removeTab(index);
     docs_.erase(editor);
     pinned_.erase(editor);
+    changeLines_.erase(editor);
     editor->deleteLater();
     notifyPlugins(NPPN_FILECLOSED);
     updateStatus();

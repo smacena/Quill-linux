@@ -158,6 +158,7 @@ public:
     bool isTabBarHidden() const;
     bool macroRecording() const { return recording_; }
     bool docListShown() const;      // painel Lista de documentos visível
+    void setDocListVisible(bool on);  // mostra ou esconde a lista (também usado por NPPM_SHOWDOCLIST)
     int docListRows() const;        // itens na Lista de documentos
     bool fileBrowserShown() const;  // painel Navegador de arquivos visível
     bool setEditorBorderEdge(bool on);
@@ -191,6 +192,22 @@ private:
     void createDockPanels();
     void applyTheme(const std::string& path);
     void applyLexerStyles(ScintillaEditBase* e);
+public:
+    void gotoChange(bool next);
+    void showShortcutMapper();
+    void applySavedShortcuts();
+    bool openInBrowser(const QStringList& candidates);
+    void showColumnEditor();
+    void markWithDialog();
+    void restoreBackups(const QString& dir = QString());
+private:
+    std::map<ScintillaEditBase*, std::set<intptr_t>> changeLines_;  // linhas alteradas, por documento
+    std::map<std::string, std::string> customComment_;              // comentário de linha definido pelo usuário, por lexer
+public:
+    int changeCount() const;
+    bool setActionShortcut(const QString& text, const QKeySequence& seq);
+    void clearChanges();
+private:
     void createExtraPanels();
     void refreshTaskList();
     void backupDirtyDocuments();
