@@ -33,7 +33,9 @@ add_executable(quill
   src/Themes.cpp
   src/Themes.h
   src/Translations.cpp
-  src/Translations.h)
+  src/Translations.h
+  src/Udl.cpp
+  src/Udl.h)
 # Pasta dos temas do código-fonte (em desenvolvimento e nos testes); a instalada fica em share/quill/themes.
 target_compile_definitions(quill PRIVATE QUILL_THEMES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/themes")
 target_compile_features(quill PRIVATE cxx_std_17)

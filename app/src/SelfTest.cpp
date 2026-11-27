@@ -8,6 +8,7 @@
 #include <QListWidget>
 #include "FindDialog.h"
 #include "Translations.h"
+#include "Udl.h"
 #include <QTranslator>
 #include <QLineEdit>
 #include <QToolBar>
@@ -1307,6 +1308,28 @@ int runSelfTest() {
               "impressão com números de linha");
         check(MainWindow::printableText(QStringLiteral("a\nb"), false) == QLatin1String("a\nb"),
               "impressão sem números não muda o texto");
+    }
+
+    // Linguagem definida pelo usuário: gravar, reabrir pela extensão e realce por tipo de token.
+    {
+        Udl::UserLanguage lang;
+        lang.name = "teste-udl";
+        lang.extensions = "qzz";
+        lang.keywords = "lorem ipsum";
+        lang.lineComment = "#";
+        lang.quotes = "\"";
+        lang.operators = "+";
+        check(Udl::save(lang), "gravar uma linguagem definida pelo usuário");
+        check(Udl::findByName(Udl::loadAll(), "teste-udl") != nullptr, "a linguagem gravada volta ao carregar a pasta");
+        writeBytes(d + "/amostra.qzz", "lorem x # c\n\"str\" 42 ipsum +");
+        check(w.openFile(d + "/amostra.qzz"), "abrir arquivo com a extensão da linguagem");
+        ScintillaEditBase* ud = w.currentEditor();
+        check(ud->send(SCI_GETSTYLEAT, 0, 0) == 1 && ud->send(SCI_GETSTYLEAT, 8, 0) == 2 &&
+                  ud->send(SCI_GETSTYLEAT, 12, 0) == 3 && ud->send(SCI_GETSTYLEAT, 18, 0) == 4 &&
+                  ud->send(SCI_GETSTYLEAT, 21, 0) == 1 && ud->send(SCI_GETSTYLEAT, 27, 0) == 5,
+              "realce: palavra-chave, comentário, texto, número, palavra-chave e operador");
+        w.closeTab(w.tabCount() - 1);
+        QFile::remove(Udl::directory() + QStringLiteral("/teste-udl.xml"));
     }
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);

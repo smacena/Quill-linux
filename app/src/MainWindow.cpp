@@ -629,6 +629,11 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
             const intptr_t line = editor->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(n->position), 0);
             if (lines.size() < 100000) lines.insert(line);
             editor->send(SCI_MARKERADD, static_cast<uintptr_t>(line), 25);  // margem de alterações: amarelo
+            if (docs_.count(editor) && !docs_[editor].userLanguage.empty()) {  // realce da UDL, depois da digitação
+                QTimer::singleShot(0, this, [this, editor]() {
+                    if (docs_.count(editor)) restyleUserLanguage(editor);
+                });
+            }
             if (funcTimer_ && funcDock_ && !funcDock_->isHidden()) funcTimer_->start();  // lista de funções
         } else if (static_cast<int>(n->nmhdr.code) == SCN_ZOOM) {
             syncZoomFrom(editor);
@@ -723,6 +728,14 @@ bool MainWindow::openFile(const QString& path) {
         lexer = forced;
         label = forced;
     }
+    // Linguagem definida pelo usuário para a extensão: realce próprio, sem lexer do Lexilla.
+    userLanguages_ = Udl::loadAll();
+    std::string userLanguageName;
+    if (const Udl::UserLanguage* udl = Udl::findByExtension(userLanguages_, ext.toStdString())) {
+        lexer = "null";
+        label = udl->name;
+        userLanguageName = udl->name;
+    }
     doc.language = label;
     docs_[editor] = doc;
 
@@ -732,6 +745,10 @@ bool MainWindow::openFile(const QString& path) {
     editor->send(SCI_SETEOLMODE, scintillaEolMode(file.eol), 0);
     editor->send(SCI_SETSAVEPOINT, 0, 0);
     clearChangeHistory(editor);  // carregar o texto não é alteração do usuário
+    if (!userLanguageName.empty()) {
+        docs_[editor].userLanguage = userLanguageName;
+        restyleUserLanguage(editor);
+    }
     if (lexer != "null" && !isLargeDocument(editor)) {
         Scintilla::ILexer5* lx = CreateLexer(lexer.c_str());
         editor->send(SCI_SETILEXER, 0, reinterpret_cast<intptr_t>(lx));
@@ -1204,7 +1221,10 @@ void MainWindow::setLanguage(const std::string& lexer, const std::string& label)
         e->send(SCI_SETILEXER, 0, reinterpret_cast<intptr_t>(CreateLexer(lexer.c_str())));
     }
     auto it = docs_.find(e);
-    if (it != docs_.end()) it->second.language = label;
+    if (it != docs_.end()) {
+        it->second.language = label;
+        it->second.userLanguage.clear();  // uma linguagem do Lexilla substitui a definida pelo usuário
+    }
     applyLexerStyles(e);
     e->send(SCI_COLOURISE, 0, -1);
     const int index = indexOf(e);
@@ -1230,6 +1250,7 @@ std::string MainWindow::languageForPath(const std::string& path, std::string& la
 
 void MainWindow::createLanguageMenu() {
     QMenu* lang = menuBar()->addMenu(tr("&Language"));
+    createUserLanguageMenu(lang);
     for (const LanguageDef& def : languageDefs()) {
         QAction* a = new QAction(QString::fromUtf8(def.label), lang);
         const std::string lexer = def.lexer;

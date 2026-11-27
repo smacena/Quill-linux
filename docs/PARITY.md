@@ -489,7 +489,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_LANG_NNCRONTAB` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_NSIS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_OBJC` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [ ] `IDM_LANG_OPENUDLDIR`
+- [x] `IDM_LANG_OPENUDLDIR` (abre a pasta das linguagens do usuário)
 - [~] `IDM_LANG_OSCRIPT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_PASCAL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_PERL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
@@ -521,10 +521,10 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_LANG_TOML` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_TXT2TAGS` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_TYPESCRIPT` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
-- [ ] `IDM_LANG_UDLCOLLECTION_PROJECT_SITE`
-- [ ] `IDM_LANG_USER`
-- [ ] `IDM_LANG_USER_DLG`
-- [ ] `IDM_LANG_USER_LIMIT`
+- [~] `IDM_LANG_UDLCOLLECTION_PROJECT_SITE` (abre o repositório da coleção no GitHub)
+- [~] `IDM_LANG_USER` (submenu com as definições salvas; sem limite de quantidade)
+- [~] `IDM_LANG_USER_DLG` (formulário com nome, extensões, palavras-chave, comentários, delimitadores e operadores)
+- [n/a] `IDM_LANG_USER_LIMIT` (o Quill não limita o número de linguagens do usuário)
 - [~] `IDM_LANG_VB` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_VERILOG` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
 - [~] `IDM_LANG_VHDL` (realce pelo lexer do Lexilla; cores e estilos do tema pendentes, F4)
@@ -678,7 +678,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] Edição de atalho — `IDD_SHORTCUT_DLG` (campo de tecla com aviso de conflito)
 - [~] Configurador de estilo — `IDD_STYLER_DLG`
 - [~] Lista de tarefas — `IDD_TASKLIST_DLG`
-- [ ] Linguagem definida pelo usuário — `IDD_USER_DEFINE_BOX`
+- [~] Linguagem definida pelo usuário — `IDD_USER_DEFINE_BOX` (formulário próprio; sem a tela do Notepad++)
 - [ ] Caixa de valor — `IDD_VALUE_DLG`
 
 
@@ -784,7 +784,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 
 - [~] **Linguagens**: 96 em `langs.model.xml`. Lista completa na seção 10a
 - [~] **Lexers**: 128 arquivos em `lexilla/lexers`, usados pelas linguagens acima
-- [ ] **Linguagem definida pelo usuário (UDL)**: editor completo (palavras-chave, delimitadores, comentários, operadores, números, dobra e estilos), importar e exportar XML (`userDefineLang.xml`, `IDD_USER_DEFINE_BOX`)
+- [~] **Linguagem definida pelo usuário (UDL)**: palavras-chave, delimitadores, comentários e operadores; sem números, dobra nem estilos configuráveis, e importação do XML do Notepad++ pendente
 - [~] **Configurador de estilos** por linguagem (`IDD_STYLER_DLG`) e **estilos globais** (`IDD_GLOBAL_STYLER_DLG`)
 - [~] **Temas de estilo**: 22 em `PowerEditor/installer/themes` (lista na seção 10b)
 - [ ] **Modo escuro** com tema próprio (`DarkModeDefault.xml`)
@@ -1219,7 +1219,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 - [ ] `contextMenu.xml` e `contextMenu.model.xml` (menu de contexto)
 - [ ] `toolbarButtonsConf.xml` (barra de ferramentas)
 - [~] `session.xml` (sessão) (lê a sessão XML do Notepad++; grava no formato do Quill)
-- [ ] `userDefineLang.xml` (linguagens do usuário)
+- [~] `userDefineLang.xml` (linguagens do usuário) (formato XML próprio do Quill; não lê o do Notepad++)
 - [ ] `disableNppAutoUpdate.xml` e `doLocalConf.xml` (`PowerEditor/installer/xml4Config`), para desativar a atualização e usar configuração local [A]
 - [~] Importar as configurações do Notepad++ (XML) para o Quill (histórico de arquivos recentes e seu tamanho)
 - [~] Exportar as configurações do Quill em XML (histórico de arquivos recentes, no formato do config.xml)

@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <map>
+#include "Udl.h"
 #include <set>
 #include <utility>
 #include <vector>
@@ -42,6 +43,7 @@ struct Document {
     TextFile format;      // codificação, BOM e fim de linha
     int untitled = 0;     // número de "Sem título N"
     std::string untitledName;  // nome dado por plugin (NPPM_SETUNTITLEDNAME); vazio: o padrão
+    std::string userLanguage;  // linguagem definida pelo usuário (UDL); vazio: nenhuma
     bool dirty = false;   // há alterações não salvas
     std::string language = "Normal text";  // rótulo da linguagem na barra de status
 };
@@ -99,6 +101,13 @@ private:
     PluginManager* plugins_ = nullptr;
     QMenu* pluginsMenu_ = nullptr;
     std::map<int, QAction*> pluginCmdActions_;  // cmdID do plugin (FuncItem::_cmdID) -> ação do menu
+    std::vector<Udl::UserLanguage> userLanguages_;  // definições da pasta do usuário (carregadas ao abrir arquivos)
+    QMenu* userLangMenu_ = nullptr;                 // Linguagem > User Defined Language
+    void createUserLanguageMenu(QMenu* lang);
+    void rebuildUserLanguageMenu();
+    void setUserLanguage(const std::string& name);
+    void restyleUserLanguage(ScintillaEditBase* e);
+    void defineUserLanguage();
     void addPluginMenuItems();
     QMenu* recentMenu_ = nullptr;
     QFileSystemWatcher* watcher_ = nullptr;

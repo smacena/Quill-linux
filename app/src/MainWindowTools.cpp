@@ -49,6 +49,9 @@
 #include <QSet>
 #include <QStandardPaths>
 #include <QStatusBar>
+#include <QCheckBox>
+#include <QFormLayout>
+#include <QPlainTextEdit>
 #include <QXmlStreamReader>
 #include <QXmlStreamWriter>
 #include <QEvent>
@@ -952,6 +955,114 @@ void MainWindow::markSavedChanges(ScintillaEditBase* e) {
         e->send(SCI_MARKERADD, static_cast<uintptr_t>(line), kSaved);
         line = e->send(SCI_MARKERNEXT, static_cast<uintptr_t>(line + 1), 1 << kChanged);
     }
+}
+
+// ---------------------------------------------------------------- linguagens definidas pelo usuário
+
+// Linguagem > User Defined Language, com os comandos para definir uma linguagem, abrir a pasta e a coleção.
+void MainWindow::createUserLanguageMenu(QMenu* lang) {
+    userLanguages_ = Udl::loadAll();
+    userLangMenu_ = lang->addMenu(tr("User Defined Language"));
+    rebuildUserLanguageMenu();
+    QAction* define = lang->addAction(tr("Define your language..."));
+    connect(define, &QAction::triggered, this, [this]() { defineUserLanguage(); });
+    QAction* folder = lang->addAction(tr("Open user defined languages folder"));
+    connect(folder, &QAction::triggered, this, [this]() {
+        QDir().mkpath(Udl::directory());
+        QDesktopServices::openUrl(QUrl::fromLocalFile(Udl::directory()));
+    });
+    QAction* site = lang->addAction(tr("User Defined Language Collection Site"));
+    connect(site, &QAction::triggered, this, [this]() {
+        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/notepad-plus-plus/userDefinedLanguages")));
+    });
+    lang->addSeparator();
+}
+
+void MainWindow::rebuildUserLanguageMenu() {
+    if (!userLangMenu_) return;
+    userLangMenu_->clear();
+    if (userLanguages_.empty()) {
+        userLangMenu_->addAction(tr("None"))->setEnabled(false);
+        return;
+    }
+    for (const Udl::UserLanguage& lang : userLanguages_) {
+        const std::string name = lang.name;
+        QAction* item = userLangMenu_->addAction(QString::fromUtf8(name.c_str()));
+        connect(item, &QAction::triggered, this, [this, name]() { setUserLanguage(name); });
+    }
+}
+
+// Aplica a definição ao documento atual: sem lexer do Lexilla, com o realce da definição.
+void MainWindow::setUserLanguage(const std::string& name) {
+    ScintillaEditBase* e = currentEditor();
+    const Udl::UserLanguage* lang = Udl::findByName(userLanguages_, name);
+    if (!e || !lang) return;
+    e->send(SCI_SETILEXER, 0, 0);
+    auto it = docs_.find(e);
+    if (it != docs_.end()) {
+        it->second.language = lang->name;
+        it->second.userLanguage = lang->name;
+    }
+    restyleUserLanguage(e);
+    updateStatus();
+}
+
+void MainWindow::restyleUserLanguage(ScintillaEditBase* e) {
+    const auto it = docs_.find(e);
+    if (it == docs_.end() || it->second.userLanguage.empty()) return;
+    if (const Udl::UserLanguage* lang = Udl::findByName(userLanguages_, it->second.userLanguage)) {
+        Udl::applyStyles(e, *lang);
+    }
+}
+
+// Linguagem > Define your language: formulário com as partes da definição; grava na pasta do usuário.
+void MainWindow::defineUserLanguage() {
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Define your language"));
+    QFormLayout* form = new QFormLayout(&dialog);
+    QLineEdit* name = new QLineEdit(&dialog);
+    QLineEdit* exts = new QLineEdit(&dialog);
+    QPlainTextEdit* keywords = new QPlainTextEdit(&dialog);
+    keywords->setPlaceholderText(tr("Keywords, separated by spaces"));
+    QCheckBox* ignoreCase = new QCheckBox(tr("Ignore case in keywords"), &dialog);
+    QLineEdit* lineComment = new QLineEdit(&dialog);
+    QLineEdit* blockOpen = new QLineEdit(&dialog);
+    QLineEdit* blockClose = new QLineEdit(&dialog);
+    QLineEdit* quotes = new QLineEdit(&dialog);
+    QLineEdit* operators = new QLineEdit(&dialog);
+    form->addRow(tr("Name:"), name);
+    form->addRow(tr("Extensions (separated by spaces):"), exts);
+    form->addRow(tr("Keywords:"), keywords);
+    form->addRow(QString(), ignoreCase);
+    form->addRow(tr("Line comment:"), lineComment);
+    form->addRow(tr("Block comment start:"), blockOpen);
+    form->addRow(tr("Block comment end:"), blockClose);
+    form->addRow(tr("Text delimiters (quotes):"), quotes);
+    form->addRow(tr("Operators:"), operators);
+    QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&]() {
+        Udl::UserLanguage lang;
+        lang.name = name->text().trimmed().toUtf8().toStdString();
+        lang.extensions = exts->text().simplified().toUtf8().toStdString();
+        lang.keywords = keywords->toPlainText().simplified().toUtf8().toStdString();
+        lang.ignoreCase = ignoreCase->isChecked();
+        lang.lineComment = lineComment->text().toUtf8().toStdString();
+        lang.blockOpen = blockOpen->text().toUtf8().toStdString();
+        lang.blockClose = blockClose->text().toUtf8().toStdString();
+        lang.quotes = quotes->text().toUtf8().toStdString();
+        lang.operators = operators->text().toUtf8().toStdString();
+        if (!Udl::save(lang)) {
+            statusBar()->showMessage(tr("The language could not be saved (a name is required)."), 5000);
+            return;
+        }
+        userLanguages_ = Udl::loadAll();
+        rebuildUserLanguageMenu();
+        statusBar()->showMessage(tr("Language saved: %1").arg(QString::fromUtf8(lang.name.c_str())), 5000);
+        dialog.accept();
+    });
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    dialog.exec();
 }
 
 // ---------------------------------------------------------------- aparência e busca incremental
