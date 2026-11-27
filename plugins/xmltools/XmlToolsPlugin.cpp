@@ -1,7 +1,12 @@
 // XML Tools para o Quill: formatar, compactar, verificar a sintaxe e consultar com XPath.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include <QDir>
+#include <QFileDialog>
 #include <QInputDialog>
+#include <QProcess>
+#include <QStandardPaths>
+#include <QTemporaryFile>
 
 #include <pugixml.hpp>
 
@@ -13,7 +18,7 @@
 namespace {
 
 NppData g_nppData;
-constexpr int kCount = 9;
+constexpr int kCount = 12;
 FuncItem g_funcs[kCount];
 
 constexpr unsigned kParse = pugi::parse_full & ~pugi::parse_ws_pcdata;
@@ -122,6 +127,79 @@ void currentPath() {
     qp::message(g_nppData, path.empty() ? "/" : path, "XML path");
 }
 
+// Arquivo de esquema/folha de estilo: o do ambiente (testes) ou o escolhido numa janela.
+QString pickFile(const char* title, const char* filter) {
+    const QByteArray forced = qgetenv("QUILL_XMLTOOLS_FILE");
+    if (!forced.isEmpty()) return QString::fromLocal8Bit(forced);
+    return QFileDialog::getOpenFileName(nullptr, title, QDir::homePath(), filter);
+}
+
+bool runTool(const QString& program, const QStringList& args, QString& out, int& code) {
+    const QString exe = QStandardPaths::findExecutable(program);
+    if (exe.isEmpty()) {
+        out = "The '" + program + "' program is not installed (sudo apt install " + (program == "xsltproc" ? "xsltproc" : "libxml2-utils") + ").";
+        code = -1;
+        return false;
+    }
+    QProcess p;
+    p.start(exe, args);
+    if (!p.waitForFinished(60000)) { p.kill(); out = "Timed out."; code = -1; return false; }
+    out = QString::fromUtf8(p.readAllStandardOutput() + p.readAllStandardError());
+    code = p.exitCode();
+    return true;
+}
+
+// Escreve o texto atual (ou a seleção) num arquivo temporário para as ferramentas externas.
+QString dumpToTemp(QTemporaryFile& tmp) {
+    HWND view = qp::currentView(g_nppData);
+    bool selection = false;
+    const std::string text = source(view, selection);
+    tmp.setFileTemplate(QDir::tempPath() + "/quill-xml-XXXXXX.xml");
+    if (!tmp.open()) return QString();
+    tmp.write(text.data(), static_cast<qint64>(text.size()));
+    tmp.flush();
+    return tmp.fileName();
+}
+
+// Valida o documento por um esquema XSD ou um DTD, com o xmllint.
+void validate(bool dtd) {
+    const QString schema = pickFile(dtd ? "Choose the DTD" : "Choose the XML Schema (XSD)", dtd ? "DTD (*.dtd);;All (*)" : "XSD (*.xsd *.xml);;All (*)");
+    if (schema.isEmpty()) return;
+    QTemporaryFile tmp;
+    const QString file = dumpToTemp(tmp);
+    if (file.isEmpty()) return;
+    QString out;
+    int code = 0;
+    if (!runTool("xmllint", {"--noout", dtd ? "--dtdvalid" : "--schema", schema, file}, out, code)) {
+        qp::message(g_nppData, out.toStdString(), "XML Tools");
+        return;
+    }
+    out.replace(file, "(document)");
+    qp::message(g_nppData, code == 0 ? "The document is valid." : out.trimmed().toStdString(), dtd ? "Validate with DTD" : "Validate with XSD");
+}
+void validateXsd() { validate(false); }
+void validateDtd() { validate(true); }
+
+// Transforma o documento com uma folha de estilo XSLT (xsltproc); o resultado abre num documento novo.
+void transformXslt() {
+    const QString sheet = pickFile("Choose the XSLT stylesheet", "XSLT (*.xsl *.xslt *.xml);;All (*)");
+    if (sheet.isEmpty()) return;
+    QTemporaryFile tmp;
+    const QString file = dumpToTemp(tmp);
+    if (file.isEmpty()) return;
+    QString out;
+    int code = 0;
+    if (!runTool("xsltproc", {sheet, file}, out, code)) {
+        qp::message(g_nppData, out.toStdString(), "XML Tools");
+        return;
+    }
+    if (code != 0) {
+        qp::message(g_nppData, out.trimmed().toStdString(), "XSLT");
+        return;
+    }
+    qp::newDocumentWithText(g_nppData, out.toStdString());
+}
+
 void about() {
     qp::message(g_nppData, "XML Tools\nFormatar, compactar, verificar a sintaxe e consultar com XPath.", "XML Tools");
 }
@@ -132,6 +210,7 @@ FuncItem* funcs() {
         const struct { const wchar_t* name; PFUNCPLUGINCMD func; } items[kCount] = {
             {L"Pretty print (XML only)", prettyPrint}, {L"Linearize XML", linearize}, {L"Check XML syntax now", checkSyntax},
             {L"-SEPARATOR-", nullptr}, {L"Evaluate XPath...", evaluateXPath}, {L"Current XML path", currentPath},
+            {L"Validate with XSD schema...", validateXsd}, {L"Validate with DTD...", validateDtd}, {L"Transform with XSLT...", transformXslt},
             {L"-SEPARATOR-", nullptr}, {L"About", about}, {L"-SEPARATOR-", nullptr}};
         for (int i = 0; i < kCount; ++i) qp::setItem(g_funcs[i], items[i].name, items[i].func);
         ready = true;

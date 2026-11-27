@@ -4,6 +4,8 @@
 // Os bytes de um dígito podem ser editados ali; "HEX to text" abre um documento novo com o resultado.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include <QFile>
+#include <QFileDialog>
 #include <QInputDialog>
 
 #include <cstdio>
@@ -14,8 +16,9 @@
 namespace {
 
 NppData g_nppData;
-constexpr int kCount = 6;
+constexpr int kCount = 7;
 FuncItem g_funcs[kCount];
+std::string g_lastSource;  // arquivo de onde veio o último despejo
 
 std::string dump(const std::string& bytes) {
     std::string out;
@@ -75,10 +78,41 @@ bool parseDump(const std::string& text, std::string& bytes) {
     return true;
 }
 
+// Sem seleção e com o documento salvo e sem alterações, o despejo vem dos bytes do arquivo (não do texto decodificado).
 void viewInHex() {
     HWND view = qp::currentView(g_nppData);
-    const std::string bytes = qp::hasSelection(view) ? qp::selectedText(view) : qp::allText(view);
+    std::string bytes;
+    const std::string path = qp::currentPath(g_nppData);
+    const bool modified = SendMessage(g_nppData._nppHandle, NPPM_GETCURRENTDOCINDEX, 0, 0) >= 0 && qp::sci(view, SCI_GETMODIFY) != 0;
+    if (!qp::hasSelection(view) && !path.empty() && !modified) {
+        QFile file(QString::fromStdString(path));
+        if (file.open(QIODevice::ReadOnly)) bytes = file.readAll().toStdString();
+        else bytes = qp::allText(view);
+        g_lastSource = path;
+    } else {
+        bytes = qp::hasSelection(view) ? qp::selectedText(view) : qp::allText(view);
+    }
     qp::newDocumentWithText(g_nppData, dump(bytes));
+}
+
+// Grava os bytes do despejo num arquivo (por padrão, o de onde ele veio): edição direta dos bytes.
+void hexToFile() {
+    HWND view = qp::currentView(g_nppData);
+    const std::string text = qp::hasSelection(view) ? qp::selectedText(view) : qp::allText(view);
+    std::string bytes;
+    if (!parseDump(text, bytes)) {
+        qp::message(g_nppData, "This is not a hex dump made by \"View in HEX\".", "Hex Editor");
+        return;
+    }
+    QString target = QString::fromLocal8Bit(qgetenv("QUILL_HEXEDITOR_FILE"));
+    if (target.isEmpty()) target = QFileDialog::getSaveFileName(nullptr, "Write the bytes to", QString::fromStdString(g_lastSource));
+    if (target.isEmpty()) return;
+    QFile out(target);
+    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate) || out.write(bytes.data(), static_cast<qint64>(bytes.size())) != static_cast<qint64>(bytes.size())) {
+        qp::message(g_nppData, "Could not write " + target.toStdString(), "Hex Editor");
+        return;
+    }
+    if (qgetenv("QUILL_HEXEDITOR_FILE").isEmpty()) qp::message(g_nppData, std::to_string(bytes.size()) + " byte(s) written to " + target.toStdString(), "Hex Editor");
 }
 
 void hexToText() {
@@ -114,7 +148,7 @@ FuncItem* funcs() {
     static bool ready = false;
     if (!ready) {
         const struct { const wchar_t* name; PFUNCPLUGINCMD func; } items[kCount] = {
-            {L"View in HEX", viewInHex}, {L"HEX to text (new document)", hexToText}, {L"Go to offset...", gotoOffset},
+            {L"View in HEX", viewInHex}, {L"HEX to text (new document)", hexToText}, {L"Write HEX bytes to a file...", hexToFile}, {L"Go to offset...", gotoOffset},
             {L"-SEPARATOR-", nullptr}, {L"About", about}, {L"-SEPARATOR-", nullptr}};
         for (int i = 0; i < kCount; ++i) qp::setItem(g_funcs[i], items[i].name, items[i].func);
         ready = true;

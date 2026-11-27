@@ -1223,6 +1223,44 @@ int runSelfTest() {
         run("Minify JSON", "{\n  \"a\": 1,\n  \"b\": [1, 2]\n}", "{\"a\":1,\"b\":[1,2]}", "JSON Viewer: Minify JSON");
         run("Pretty print (XML only)", "<a><b>x</b></a>", "<a>\n    <b>x</b>\n</a>", "XML Tools: Pretty print");
         run("Linearize XML", "<a>\n  <b>x</b>\n</a>", "<a><b>x</b></a>", "XML Tools: Linearize XML");
+        if (QFile::exists("/usr/bin/xsltproc")) {  // XSLT com o xsltproc: o resultado abre num documento novo
+            writeBytes(d + "/t.xsl", std::string("<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:output method=\"text\"/>"
+                                                  "<xsl:template match=\"/a\">valor=<xsl:value-of select=\"b\"/></xsl:template></xsl:stylesheet>"));
+            qputenv("QUILL_XMLTOOLS_FILE", (d + "/t.xsl").toLocal8Bit());
+            pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("<a><b>42</b></a>"));
+            pe->send(SCI_SELECTALL, 0, 0);
+            const int before = pw.tabCount();
+            check(pw.triggerAction("Transform with XSLT...") && pw.tabCount() == before + 1, "XML Tools: XSLT abre o resultado num documento novo");
+            ScintillaEditBase* xr = pw.currentEditor();
+            std::vector<char> xb(static_cast<size_t>(xr->send(SCI_GETLENGTH, 0, 0)) + 1, '\0');
+            xr->send(SCI_GETTEXT, xb.size(), reinterpret_cast<intptr_t>(xb.data()));
+            check(std::string(xb.data()).find("valor=42") == 0, "XML Tools: o resultado do XSLT está certo");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+            qunsetenv("QUILL_XMLTOOLS_FILE");
+        }
+        {   // Hex Editor com arquivo binário: os bytes crus (00, FF) aparecem e voltam ao disco.
+            writeBytes(d + "/bin.dat", std::string("\x00\xFF\x41\x80", 4));
+            check(pw.openFile(d + "/bin.dat"), "Hex Editor: abre um arquivo binário");
+            check(pw.triggerAction("View in HEX"), "Hex Editor: View in HEX do arquivo");
+            ScintillaEditBase* hx = pw.currentEditor();
+            std::vector<char> hb2(static_cast<size_t>(hx->send(SCI_GETLENGTH, 0, 0)) + 1, '\0');
+            hx->send(SCI_GETTEXT, hb2.size(), reinterpret_cast<intptr_t>(hb2.data()));
+            check(std::string(hb2.data()).find("00 FF 41 80") != std::string::npos, "Hex Editor: o despejo traz os bytes crus do arquivo");
+            // Edita um byte (41 -> 42) e grava de volta.
+            std::string edited(hb2.data());
+            edited.replace(edited.find("41 80"), 2, "42");
+            hx->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(edited.c_str()));
+            qputenv("QUILL_HEXEDITOR_FILE", (d + "/bin-out.dat").toLocal8Bit());
+            check(pw.triggerAction("Write HEX bytes to a file..."), "Hex Editor: gravar os bytes");
+            qunsetenv("QUILL_HEXEDITOR_FILE");
+            QFile binOut(d + "/bin-out.dat");
+            binOut.open(QIODevice::ReadOnly);
+            check(binOut.readAll() == QByteArray("\x00\xFF\x42\x80", 4), "Hex Editor: os bytes editados chegam ao arquivo");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+            pw.closeTab(pw.tabCount() - 1);
+        }
         {   // Hex Editor: despeja o texto em um documento novo e converte de volta
             pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("Hi"));
             pe->send(SCI_SELECTALL, 0, 0);
