@@ -1019,12 +1019,12 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_ALLOCATECMDID`
 - [x] `NPPM_ALLOCATEINDICATOR`
 - [x] `NPPM_ALLOCATEMARKER`
-- [n/a] `NPPM_ALLOCATESUPPORTED_DEPRECATED` (descontinuada)
+- [x] `NPPM_ALLOCATESUPPORTED_DEPRECATED` (responde TRUE)
 - [x] `NPPM_CREATELEXER` (nome do lexer em UTF-8; devolve o lexer do Lexilla)
 - [x] `NPPM_CREATESCINTILLAHANDLE`
 - [x] `NPPM_DARKMODESUBCLASSANDTHEME` (aplica a paleta ao QWidget do plugin)
 - [x] `NPPM_DECODESCI`
-- [n/a] `NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED` (descontinuada)
+- [x] `NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED` (responde TRUE, como o Notepad++ atual)
 - [x] `NPPM_DISABLEAUTOUPDATE`
 - [x] `NPPM_DMMGETPLUGINHWNDBYNAME` (QWidget* do painel)
 - [x] `NPPM_DMMHIDE` (alternativa: docking com `QWidget*`)
@@ -1059,7 +1059,7 @@ Fonte: `PowerEditor/src/MISC/PluginsManager/Notepad_plus_msgs.h`.
 - [x] `NPPM_GETEDITORDEFAULTBACKGROUNDCOLOR`
 - [x] `NPPM_GETEDITORDEFAULTFOREGROUNDCOLOR`
 - [x] `NPPM_GETENABLETHEMETEXTUREFUNC` (vale a variante _DEPRECATED)
-- [n/a] `NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED` (descontinuada; depende do Windows)
+- [x] `NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED` (devolve uma função que não faz nada)
 - [x] `NPPM_GETEXTERNALLEXERAUTOINDENTMODE` (alternativa: modo guardado por lexer externo)
 - [x] `NPPM_GETEXTPART`
 - [x] `NPPM_GETFILENAME`
