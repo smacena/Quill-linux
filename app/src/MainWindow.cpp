@@ -985,6 +985,15 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     }
 }
 
+QString MainWindow::cloudLinkFile() { return QDir::homePath() + QStringLiteral("/.config/quill/cloudLink.txt"); }
+
+QString MainWindow::cloudFolder() {
+    QFile file(cloudLinkFile());
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return {};
+    const QString folder = QString::fromUtf8(file.readLine()).trimmed();
+    return QDir(folder).exists() ? folder : QString();
+}
+
 bool MainWindow::isScintillaHandle(void* handle) const {
     const auto h = reinterpret_cast<uintptr_t>(handle);
     if (h == 1 || h == 2) return true;

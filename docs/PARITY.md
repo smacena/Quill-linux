@@ -703,7 +703,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] **Barra de ferramentas**: `IDD_PREFERENCE_SUB_TOOLBAR`
 - [~] **Autocompletar**: `IDD_PREFERENCE_SUB_AUTOCOMPLETION` (número mínimo de caracteres; só palavras do documento). Ativar; por palavra, por função ou ambos; aceitar com Tab ou Enter; número mínimo de caracteres; ignorar números; fechar automaticamente colchetes, chaves, parênteses, aspas e tags
 - [~] **Backup**: `IDD_PREFERENCE_SUB_BACKUP` (ver seção 7)
-- [ ] **Vinculação na nuvem**: `IDD_PREFERENCE_SUB_CLOUD_LINK` (pasta sincronizada para as configurações) [A]
+- [x] **Vinculação na nuvem**: `IDD_PREFERENCE_SUB_CLOUD_LINK` (Preferências > Nuvem: a pasta sincronizada guarda as configurações; `NPPM_GETSETTINGSONCLOUDPATH`)
 - [~] **Modo escuro**: `IDD_PREFERENCE_SUB_DARKMODE` (cores escuras da interface; as cores do editor vêm do tema)
 - [~] **Diretório padrão**: `IDD_PREFERENCE_SUB_DEFAULTDIRECTORY` (abrir e salvar)
 - [~] **Delimitadores**: `IDD_PREFERENCE_SUB_DELIMITER` (seleção por palavra)
@@ -1215,12 +1215,12 @@ Fonte: `PowerEditor/src/winmain.cpp`, `Parameters.cpp` e `NppIO.cpp`. Alguns swi
 
 Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário trazer as configurações sem perder nada.
 
-- [ ] `config.xml` e `config.model.xml` (preferências)
+- [~] `config.xml` e `config.model.xml` (preferências): importa e exporta o histórico de arquivos recentes (Configurações > Importar/Exportar); as demais preferências ficam nas configurações do Quill
 - [~] `stylers.xml` e `stylers.model.xml` (estilos) (lê o formato dos temas; não grava)
 - [x] `langs.xml` e `langs.model.xml` (linguagens): o `langs.model.xml` do Notepad++ vai no pacote e fornece as palavras-chave de cada linguagem ao realce; `~/.local/share/quill/langs.xml` do usuário vale mais
-- [ ] `shortcuts.xml` e `shortcuts.model.xml` (atalhos)
-- [ ] `contextMenu.xml` e `contextMenu.model.xml` (menu de contexto)
-- [ ] `toolbarButtonsConf.xml` (barra de ferramentas)
+- [~] `shortcuts.xml` e `shortcuts.model.xml` (atalhos): importa e exporta os atalhos de cerca de 45 comandos conhecidos (`InternalCommands`); macros e comandos de executar ficam de fora
+- [x] `contextMenu.xml` e `contextMenu.model.xml` (menu de contexto): `~/.config/quill/contextMenu.xml` define os itens (por nome de menu e de item ou de plugin), os separadores e as pastas
+- [~] `toolbarButtonsConf.xml` (barra de ferramentas): `~/.config/quill/toolbarButtonsConf.xml` esconde botões pelo índice do Notepad++ ou todos; a troca de ícones fica de fora
 - [~] `session.xml` (sessão) (lê a sessão XML do Notepad++; grava no formato do Quill)
 - [~] `userDefineLang.xml` (linguagens do usuário) (formato XML próprio do Quill; não lê o do Notepad++)
 - [~] `disableNppAutoUpdate.xml` e `doLocalConf.xml` (`PowerEditor/installer/xml4Config`), para desativar a atualização e usar configuração local [A] (`doLocalConf.xml` liga o modo portátil; o Quill não se atualiza sozinho)

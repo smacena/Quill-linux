@@ -578,7 +578,7 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message,
             return copyBool(word, wParam, lParam);
         }
         case NPPM_GETSETTINGSONCLOUDPATH:
-            return 0;  // o Quill não tem pasta de configurações na nuvem
+            return copyToPlugin(MainWindow::cloudFolder().toStdString(), wParam, lParam);  // vazio: sem vinculação
         default:
             return 0;  // mensagem ainda não tratada: devolve 0 (ver sdk/docs/UNSUPPORTED.md)
     }

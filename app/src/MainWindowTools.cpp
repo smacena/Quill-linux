@@ -31,6 +31,7 @@
 #include <QStyle>
 #include <QToolBar>
 #include "Themes.h"
+#include "menuCmdID.h"
 #include "StyleConfigurator.h"
 #include <QDockWidget>
 #include <QFileSystemModel>
@@ -599,39 +600,94 @@ void MainWindow::createToolBar() {
     QSettings prefs("Quill", "Quill");  // Preferências: Barra de ferramentas
     bar->setIconSize(QSize(prefs.value("toolbarIconSize", 24).toInt(), prefs.value("toolbarIconSize", 24).toInt()));
     bar->setVisible(prefs.value("toolbarVisible", true).toBool());
-    // Botões: texto do menu (como no código-fonte, com o &), ícone do tema do sistema e, sem ele, o ícone padrão do estilo.
-    struct Button { const char* text; const char* icon; QStyle::StandardPixmap fallback; bool separatorBefore; };
+    // Botões na ordem do Notepad++ (o índice vale para o toolbarButtonsConf.xml). O texto é o do menu no código-fonte,
+    // com o &; ícone do tema do sistema e, sem ele, o ícone padrão do estilo. text nulo: separador.
+    struct Button { int index; const char* text; const char* icon; QStyle::StandardPixmap fallback; };
     const Button buttons[] = {
-        {"&New", "document-new", QStyle::SP_FileIcon, false},
-        {"&Open...", "document-open", QStyle::SP_DirOpenIcon, false},
-        {"&Save", "document-save", QStyle::SP_DialogSaveButton, false},
-        {"Save All", "document-save-all", QStyle::SP_DialogSaveButton, false},
-        {"&Close", "window-close", QStyle::SP_DialogCloseButton, false},
-        {"Print...", "document-print", QStyle::SP_FileDialogDetailedView, false},
-        {"Cu&t", "edit-cut", QStyle::SP_TitleBarNormalButton, true},
-        {"&Copy", "edit-copy", QStyle::SP_TitleBarNormalButton, false},
-        {"&Paste", "edit-paste", QStyle::SP_TitleBarNormalButton, false},
-        {"&Undo", "edit-undo", QStyle::SP_ArrowBack, true},
-        {"&Redo", "edit-redo", QStyle::SP_ArrowForward, false},
-        {"&Find...", "edit-find", QStyle::SP_FileDialogContentsView, true},
-        {"&Replace...", "edit-find-replace", QStyle::SP_FileDialogContentsView, false},
-        {"Zoom &In", "zoom-in", QStyle::SP_ArrowUp, true},
-        {"Zoom &Out", "zoom-out", QStyle::SP_ArrowDown, false},
-        {"Word Wrap", "format-justify-fill", QStyle::SP_FileDialogDetailedView, true},
+        {0, "&New", "document-new", QStyle::SP_FileIcon},
+        {1, "&Open...", "document-open", QStyle::SP_DirOpenIcon},
+        {2, "&Save", "document-save", QStyle::SP_DialogSaveButton},
+        {3, "Save All", "document-save-all", QStyle::SP_DialogSaveButton},
+        {4, "&Close", "window-close", QStyle::SP_DialogCloseButton},
+        {5, "Close &All", "window-close", QStyle::SP_DialogDiscardButton},
+        {6, "Print...", "document-print", QStyle::SP_FileDialogDetailedView},
+        {7, nullptr, nullptr, QStyle::SP_FileIcon},
+        {8, "Cu&t", "edit-cut", QStyle::SP_TitleBarNormalButton},
+        {9, "&Copy", "edit-copy", QStyle::SP_TitleBarNormalButton},
+        {10, "&Paste", "edit-paste", QStyle::SP_TitleBarNormalButton},
+        {11, nullptr, nullptr, QStyle::SP_FileIcon},
+        {12, "&Undo", "edit-undo", QStyle::SP_ArrowBack},
+        {13, "&Redo", "edit-redo", QStyle::SP_ArrowForward},
+        {14, nullptr, nullptr, QStyle::SP_FileIcon},
+        {15, "&Find...", "edit-find", QStyle::SP_FileDialogContentsView},
+        {16, "&Replace...", "edit-find-replace", QStyle::SP_FileDialogContentsView},
+        {17, nullptr, nullptr, QStyle::SP_FileIcon},
+        {18, "Zoom &In", "zoom-in", QStyle::SP_ArrowUp},
+        {19, "Zoom &Out", "zoom-out", QStyle::SP_ArrowDown},
+        {20, nullptr, nullptr, QStyle::SP_FileIcon},
+        {21, "Synchronize Vertical Scrolling", "go-down", QStyle::SP_ArrowDown},
+        {22, "Synchronize Horizontal Scrolling", "go-next", QStyle::SP_ArrowRight},
+        {23, nullptr, nullptr, QStyle::SP_FileIcon},
+        {24, "Word Wrap", "format-justify-fill", QStyle::SP_FileDialogDetailedView},
+        {25, "Show All Characters", "format-text-direction-ltr", QStyle::SP_FileDialogInfoView},
+        {26, "Indent Guide", "format-indent-more", QStyle::SP_FileDialogInfoView},
+        {27, nullptr, nullptr, QStyle::SP_FileIcon},
+        {28, "Define your language...", "preferences-desktop-font", QStyle::SP_FileDialogListView},
+        {29, "Document Map", "view-fullscreen", QStyle::SP_FileDialogContentsView},
+        {30, "Document List", "view-list-text", QStyle::SP_FileDialogListView},
+        {31, "Function List", "view-list-tree", QStyle::SP_FileDialogListView},
+        {32, "Open Folder as Workspace", "folder-open", QStyle::SP_DirIcon},
+        {33, nullptr, nullptr, QStyle::SP_FileIcon},
+        {34, "Monitoring (tail -f)", "media-playback-start", QStyle::SP_MediaPlay},
+        {35, nullptr, nullptr, QStyle::SP_FileIcon},
+        {36, "Start Recording", "media-record", QStyle::SP_MediaPlay},
+        {37, "Stop Recording", "media-playback-stop", QStyle::SP_MediaStop},
     };
-    bar->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    for (const Button& button : buttons) {
-        const QString wanted = tr(button.text);  // o texto no idioma atual, como o menu o mostra
-        for (QAction* a : findChildren<QAction*>()) {
-            if (a->text() != wanted || (a->menu() != nullptr)) continue;
-            if (button.separatorBefore) bar->addSeparator();
-            const QIcon themed = QIcon::fromTheme(button.icon);
-            a->setIcon(themed.isNull() ? style()->standardIcon(button.fallback) : themed);
-            a->setToolTip(QString(a->text()).remove('&'));
-            bar->addAction(a);
-            break;
+    // toolbarButtonsConf.xml (~/.config/quill): esconde botões pelo índice do Notepad++ (hide="yes") ou todos (hideAll="yes").
+    QSet<int> hidden;
+    bool hideAll = false;
+    {
+        QFile file(QDir::homePath() + QStringLiteral("/.config/quill/toolbarButtonsConf.xml"));
+        if (file.open(QIODevice::ReadOnly)) {
+            QXmlStreamReader xml(&file);
+            bool inStandard = false;
+            while (!xml.atEnd()) {
+                xml.readNext();
+                if (xml.isStartElement() && xml.name() == QLatin1String("Standard")) {
+                    inStandard = true;
+                    hideAll = xml.attributes().value(QLatin1String("hideAll")) == QLatin1String("yes");
+                } else if (xml.isEndElement() && xml.name() == QLatin1String("Standard")) {
+                    inStandard = false;
+                } else if (inStandard && xml.isStartElement() && xml.name() == QLatin1String("Button") &&
+                           xml.attributes().value(QLatin1String("hide")) == QLatin1String("yes")) {
+                    hidden.insert(xml.attributes().value(QLatin1String("index")).toInt());
+                }
+            }
         }
     }
+    bar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    if (!hideAll) {
+        bool lastWasSeparator = true;
+        for (const Button& button : buttons) {
+            if (hidden.contains(button.index)) continue;
+            if (!button.text) {
+                if (!lastWasSeparator) bar->addSeparator();
+                lastWasSeparator = true;
+                continue;
+            }
+            const QString wanted = tr(button.text);  // o texto no idioma atual, como o menu o mostra
+            for (QAction* a : findChildren<QAction*>()) {
+                if (a->text() != wanted || a->menu() != nullptr) continue;
+                const QIcon themed = QIcon::fromTheme(button.icon);
+                a->setIcon(themed.isNull() ? style()->standardIcon(button.fallback) : themed);
+                a->setToolTip(QString(a->text()).remove('&'));
+                bar->addAction(a);
+                lastWasSeparator = false;
+                break;
+            }
+        }
+    }
+    bar->setVisible(prefs.value("toolbarVisible", true).toBool() && !hideAll);
 }
 
 // Duplo clique numa aba fecha a aba (quando a opção está ligada).
@@ -1434,6 +1490,121 @@ QString shortcutKey(const QString& name) {
 
 }  // namespace
 
+namespace {
+
+// Comandos do Notepad++ (id do menuCmdID.h) e o texto do item correspondente no Quill.
+struct NppCommand { int id; const char* text; };
+const NppCommand kNppCommands[] = {
+    {IDM_FILE_NEW, "&New"}, {IDM_FILE_OPEN, "&Open..."}, {IDM_FILE_SAVE, "&Save"}, {IDM_FILE_SAVEAS, "Save &As..."},
+    {IDM_FILE_SAVEALL, "Save All"}, {IDM_FILE_CLOSE, "&Close"}, {IDM_FILE_CLOSEALL, "Close &All"}, {IDM_FILE_PRINT, "Print..."},
+    {IDM_FILE_EXIT, "Quit"}, {IDM_FILE_RELOAD, "Reload from Disk"},
+    {IDM_EDIT_UNDO, "&Undo"}, {IDM_EDIT_REDO, "&Redo"}, {IDM_EDIT_CUT, "Cu&t"}, {IDM_EDIT_COPY, "&Copy"}, {IDM_EDIT_PASTE, "&Paste"},
+    {IDM_EDIT_SELECTALL, "Select &All"}, {IDM_EDIT_AUTOCOMPLETE, "Autocomplete Word"}, {IDM_EDIT_DUP_LINE, "Duplicate Current Line"},
+    {IDM_EDIT_JOIN_LINES, "Join Lines"}, {IDM_EDIT_UPPERCASE, "UPPERCASE"}, {IDM_EDIT_LOWERCASE, "lowercase"},
+    {IDM_EDIT_BEGINENDSELECT, "Begin/End Select"}, {IDM_EDIT_TRIMTRAILING, "Trim Trailing Space"},
+    {IDM_EDIT_BLOCK_COMMENT, "Block Comment"}, {IDM_EDIT_BLOCK_UNCOMMENT, "Block Uncomment"},
+    {IDM_EDIT_STREAM_COMMENT, "Stream Comment"},
+    {IDM_SEARCH_FIND, "&Find..."}, {IDM_SEARCH_FINDNEXT, "Find &Next"}, {IDM_SEARCH_FINDPREV, "Find &Previous"},
+    {IDM_SEARCH_REPLACE, "&Replace..."}, {IDM_SEARCH_GOTOLINE, "&Go To..."}, {IDM_SEARCH_GOTOMATCHINGBRACE, "Go to Matching Brace"},
+    {IDM_SEARCH_TOGGLE_BOOKMARK, "Toggle Bookmark"}, {IDM_SEARCH_NEXT_BOOKMARK, "Next Bookmark"},
+    {IDM_SEARCH_PREV_BOOKMARK, "Previous Bookmark"}, {IDM_SEARCH_CLEAR_BOOKMARKS, "Clear All Bookmarks"},
+    {IDM_SEARCH_FINDINFILES, "Find in Files..."},
+    {IDM_VIEW_ZOOMIN, "Zoom &In"}, {IDM_VIEW_ZOOMOUT, "Zoom &Out"}, {IDM_VIEW_ZOOMRESTORE, "&Restore Default Zoom"},
+    {IDM_VIEW_WRAP, "Word Wrap"}, {IDM_VIEW_FULLSCREENTOGGLE, "Full Screen Toggle"}, {IDM_VIEW_ALWAYSONTOP, "Always on Top"},
+    {IDM_VIEW_TAB_NEXT, "Next Tab"}, {IDM_VIEW_TAB_PREV, "Previous Tab"}, {IDM_VIEW_DISTRACTIONFREE, "Distraction Free Mode"},
+};
+
+// Código de tecla virtual do Windows (VK_) <-> tecla do Qt.
+int qtKeyFromVk(int vk) {
+    if ((vk >= 0x30 && vk <= 0x39) || (vk >= 0x41 && vk <= 0x5A)) return vk;
+    if (vk >= 0x70 && vk <= 0x87) return Qt::Key_F1 + (vk - 0x70);
+    switch (vk) {
+        case 0x08: return Qt::Key_Backspace; case 0x09: return Qt::Key_Tab; case 0x0D: return Qt::Key_Return;
+        case 0x1B: return Qt::Key_Escape; case 0x20: return Qt::Key_Space; case 0x21: return Qt::Key_PageUp;
+        case 0x22: return Qt::Key_PageDown; case 0x23: return Qt::Key_End; case 0x24: return Qt::Key_Home;
+        case 0x25: return Qt::Key_Left; case 0x26: return Qt::Key_Up; case 0x27: return Qt::Key_Right;
+        case 0x28: return Qt::Key_Down; case 0x2D: return Qt::Key_Insert; case 0x2E: return Qt::Key_Delete;
+        case 0x6B: case 0xBB: return Qt::Key_Plus; case 0x6D: case 0xBD: return Qt::Key_Minus;
+        case 0xBC: return Qt::Key_Comma; case 0xBE: return Qt::Key_Period; case 0xBF: return Qt::Key_Slash;
+        case 0xC0: return Qt::Key_QuoteLeft; case 0xDB: return Qt::Key_BracketLeft; case 0xDC: return Qt::Key_Backslash;
+        case 0xDD: return Qt::Key_BracketRight; case 0xDE: return Qt::Key_Apostrophe;
+        default: return 0;
+    }
+}
+
+int vkFromQtKey(int key) {
+    if ((key >= 0x30 && key <= 0x39) || (key >= 0x41 && key <= 0x5A)) return key;
+    if (key >= Qt::Key_F1 && key <= Qt::Key_F24) return 0x70 + (key - Qt::Key_F1);
+    switch (key) {
+        case Qt::Key_Backspace: return 0x08; case Qt::Key_Tab: return 0x09; case Qt::Key_Return: case Qt::Key_Enter: return 0x0D;
+        case Qt::Key_Escape: return 0x1B; case Qt::Key_Space: return 0x20; case Qt::Key_PageUp: return 0x21;
+        case Qt::Key_PageDown: return 0x22; case Qt::Key_End: return 0x23; case Qt::Key_Home: return 0x24;
+        case Qt::Key_Left: return 0x25; case Qt::Key_Up: return 0x26; case Qt::Key_Right: return 0x27;
+        case Qt::Key_Down: return 0x28; case Qt::Key_Insert: return 0x2D; case Qt::Key_Delete: return 0x2E;
+        case Qt::Key_Plus: return 0xBB; case Qt::Key_Minus: return 0xBD; case Qt::Key_Comma: return 0xBC;
+        case Qt::Key_Period: return 0xBE; case Qt::Key_Slash: return 0xBF; case Qt::Key_QuoteLeft: return 0xC0;
+        case Qt::Key_BracketLeft: return 0xDB; case Qt::Key_Backslash: return 0xDC; case Qt::Key_BracketRight: return 0xDD;
+        case Qt::Key_Apostrophe: return 0xDE;
+        default: return 0;
+    }
+}
+
+}  // namespace
+
+int MainWindow::importShortcutsFile(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return -1;
+    QXmlStreamReader xml(&file);
+    int changed = 0;
+    bool inInternal = false;
+    while (!xml.atEnd()) {
+        xml.readNext();
+        if (xml.isStartElement() && xml.name() == QLatin1String("InternalCommands")) inInternal = true;
+        else if (xml.isEndElement() && xml.name() == QLatin1String("InternalCommands")) inInternal = false;
+        else if (inInternal && xml.isStartElement() && xml.name() == QLatin1String("Shortcut")) {
+            const QXmlStreamAttributes a = xml.attributes();
+            const int id = a.value(QLatin1String("id")).toInt();
+            const int key = qtKeyFromVk(a.value(QLatin1String("Key")).toInt());
+            if (key == 0) continue;
+            int mods = 0;
+            if (a.value(QLatin1String("Ctrl")) == QLatin1String("yes")) mods |= Qt::CTRL;
+            if (a.value(QLatin1String("Alt")) == QLatin1String("yes")) mods |= Qt::ALT;
+            if (a.value(QLatin1String("Shift")) == QLatin1String("yes")) mods |= Qt::SHIFT;
+            for (const NppCommand& command : kNppCommands) {
+                if (command.id == id && setActionShortcut(tr(command.text), QKeySequence(mods | key))) ++changed;
+            }
+        }
+    }
+    return xml.hasError() ? -1 : changed;
+}
+
+bool MainWindow::exportShortcutsFile(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    QXmlStreamWriter xml(&file);
+    xml.setAutoFormatting(true);
+    xml.writeStartDocument();
+    xml.writeStartElement(QStringLiteral("NotepadPlus"));
+    xml.writeStartElement(QStringLiteral("InternalCommands"));
+    for (const NppCommand& command : kNppCommands) {
+        QAction* action = commandNamed(this, QString(tr(command.text)).remove('&'));
+        if (!action || action->shortcut().isEmpty()) continue;
+        const QKeyCombination combo = action->shortcut()[0];
+        const int vk = vkFromQtKey(combo.key());
+        if (vk == 0) continue;
+        xml.writeEmptyElement(QStringLiteral("Shortcut"));
+        xml.writeAttribute(QStringLiteral("id"), QString::number(command.id));
+        xml.writeAttribute(QStringLiteral("Ctrl"), combo.keyboardModifiers().testFlag(Qt::ControlModifier) ? "yes" : "no");
+        xml.writeAttribute(QStringLiteral("Alt"), combo.keyboardModifiers().testFlag(Qt::AltModifier) ? "yes" : "no");
+        xml.writeAttribute(QStringLiteral("Shift"), combo.keyboardModifiers().testFlag(Qt::ShiftModifier) ? "yes" : "no");
+        xml.writeAttribute(QStringLiteral("Key"), QString::number(vk));
+    }
+    xml.writeEndElement();
+    xml.writeEndElement();
+    xml.writeEndDocument();
+    return true;
+}
+
 // Atribui um atalho (vazio remove) e guarda a escolha para a próxima abertura.
 bool MainWindow::setActionShortcut(const QString& text, const QKeySequence& seq) {
     QAction* action = commandNamed(this, QString(text).remove('&'));
@@ -1720,6 +1891,18 @@ void MainWindow::createToolsAndMacroMenus() {
     connect(mapperMacro, &QAction::triggered, this, [this]() { showShortcutMapper(tr("Macro")); });
     QAction* mapperRun = settings->addAction(tr("Shortcut Mapper (Run Commands)..."));
     connect(mapperRun, &QAction::triggered, this, [this]() { showShortcutMapper(tr("Run")); });
+    QAction* importShortcuts = settings->addAction(tr("Import Shortcuts (shortcuts.xml)..."));
+    connect(importShortcuts, &QAction::triggered, this, [this]() {
+        const QString file = QFileDialog::getOpenFileName(this, tr("Import Shortcuts"), QDir::homePath(), tr("XML (*.xml)"));
+        if (file.isEmpty()) return;
+        const int count = importShortcutsFile(file);
+        statusBar()->showMessage(count < 0 ? tr("The shortcuts file could not be read.") : tr("Shortcuts imported: %1").arg(count), 5000);
+    });
+    QAction* exportShortcuts = settings->addAction(tr("Export Shortcuts (shortcuts.xml)..."));
+    connect(exportShortcuts, &QAction::triggered, this, [this]() {
+        const QString file = QFileDialog::getSaveFileName(this, tr("Export Shortcuts"), QDir::homePath() + QStringLiteral("/shortcuts.xml"), tr("XML (*.xml)"));
+        if (!file.isEmpty()) exportShortcutsFile(file);
+    });
     QAction* importNpp = settings->addAction(tr("Import Notepad++ Settings..."));
     connect(importNpp, &QAction::triggered, this, [this]() {
         const QString file = QFileDialog::getOpenFileName(this, tr("Import Notepad++ Settings"), QDir::homePath(),

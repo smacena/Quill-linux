@@ -11,6 +11,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QInputDialog>
+#include <QMap>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -23,6 +24,7 @@
 
 #include <QCheckBox>
 #include <QLabel>
+#include <QPushButton>
 #include <QRadioButton>
 #include <QDateTime>
 #include <QDialog>
@@ -580,6 +582,24 @@ void MainWindow::showPreferences(const QString& page) {
     instancesLayout->addStretch();
     addPage(tr("Multi-instance"), instances);
 
+    // Vinculação na nuvem: uma pasta sincronizada (Nextcloud, Dropbox...) guarda as configurações.
+    QLineEdit* cloudPath = new QLineEdit(cloudFolder());
+    QPushButton* cloudBrowse = new QPushButton(tr("Browse..."));
+    connect(cloudBrowse, &QPushButton::clicked, cloudPath, [this, cloudPath]() {
+        const QString chosen = QFileDialog::getExistingDirectory(this, tr("Folder"), cloudPath->text().isEmpty() ? QDir::homePath() : cloudPath->text());
+        if (!chosen.isEmpty()) cloudPath->setText(chosen);
+    });
+    QWidget* cloud = new QWidget;
+    QVBoxLayout* cloudLayout = new QVBoxLayout(cloud);
+    cloudLayout->addWidget(new QLabel(tr("Settings folder in the cloud (empty: keep the settings on this computer):")));
+    QHBoxLayout* cloudRow = new QHBoxLayout;
+    cloudRow->addWidget(cloudPath, 1);
+    cloudRow->addWidget(cloudBrowse);
+    cloudLayout->addLayout(cloudRow);
+    cloudLayout->addWidget(new QLabel(tr("The settings are kept in this folder from the next start. Changes take effect the next time Quill starts.")));
+    cloudLayout->addStretch();
+    addPage(tr("Cloud"), cloud);
+
     // Autocompletar: palavras do documento a partir de um número mínimo de letras (0: desligado).
     QSpinBox* autoMin = new QSpinBox;
     autoMin->setRange(0, 20);
@@ -714,6 +734,16 @@ void MainWindow::showPreferences(const QString& page) {
     settings.setValue("tabWidth", tabWidth->value());  // valem também para os documentos abertos depois
     settings.setValue("useTabs", useTabs->isChecked());
     settings.setValue("indentWidth", indent->value());
+    {   // vinculação na nuvem: o ponteiro fica na pasta padrão, porque as configurações é que mudam de lugar
+        const QString folder = cloudPath->text().trimmed();
+        if (folder.isEmpty()) {
+            QFile::remove(cloudLinkFile());
+        } else if (QDir(folder).exists()) {
+            QDir().mkpath(QFileInfo(cloudLinkFile()).absolutePath());
+            QFile link(cloudLinkFile());
+            if (link.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) link.write(folder.toUtf8() + "\n");
+        }
+    }
     settings.setValue("multiInstance", multiInstance->isChecked() ? 2 : 0);
     settings.setValue("sessionNewInstance", sessionNewInstance->isChecked());
     settings.setValue("autoCompleteMin", autoMin->value());
@@ -839,21 +869,88 @@ void MainWindow::importPlugin() {
 }
 
 // Menu de contexto do editor (botão direito).
-void MainWindow::showEditorMenu(ScintillaEditBase* e, const QPoint& globalPos) {
-    QMenu menu(this);
-    auto item = [&menu, e](const QString& text, unsigned int message) {
-        QAction* a = menu.addAction(text);
-        QObject::connect(a, &QAction::triggered, &menu, [e, message]() { e->send(message, 0, 0); });
+// Procura no menu principal a ação de um menu (título do menu e texto do item, em inglês ou no idioma atual).
+static QAction* findMenuAction(MainWindow* window, QMenuBar* bar, const QString& entry, const QString& item) {
+    auto plain = [](QString t) { t.remove('&'); if (t.endsWith("...")) t.chop(3); return t.trimmed(); };
+    std::function<QAction*(QMenu*)> search = [&](QMenu* menu) -> QAction* {
+        for (QAction* a : menu->actions()) {
+            if (a->menu()) {
+                if (QAction* inner = search(a->menu())) return inner;
+            } else if (plain(a->text()) == plain(item) || plain(a->text()) == plain(window->tr(item.toUtf8().constData()))) {
+                return a;
+            }
+        }
+        return nullptr;
     };
+    for (QAction* top : bar->actions()) {
+        if (!top->menu()) continue;
+        const QString title = plain(top->text());
+        if (title != plain(entry) && title != plain(window->tr(entry.toUtf8().constData()))) continue;
+        if (QAction* found = search(top->menu())) return found;
+    }
+    return nullptr;
+}
+
+// Menu de contexto do editor: o contextMenu.xml do usuário (~/.config/quill), se houver; senão, o padrão.
+QMenu* MainWindow::buildEditorMenu(ScintillaEditBase* e) {
+    QMenu* menu = new QMenu(this);
+    auto item = [menu, e](const QString& text, unsigned int message) {
+        QAction* a = menu->addAction(text);
+        QObject::connect(a, &QAction::triggered, menu, [e, message]() { e->send(message, 0, 0); });
+    };
+    QFile file(QDir::homePath() + QStringLiteral("/.config/quill/contextMenu.xml"));
+    if (file.open(QIODevice::ReadOnly)) {
+        QXmlStreamReader xml(&file);
+        QMap<QString, QMenu*> folders;
+        while (!xml.atEnd()) {
+            xml.readNext();
+            if (!xml.isStartElement() || xml.name() != QLatin1String("Item")) continue;
+            const QXmlStreamAttributes attrs = xml.attributes();
+            const QString folder = attrs.value(QLatin1String("FolderName")).toString();
+            QMenu* target = menu;
+            if (!folder.isEmpty()) {
+                if (!folders.contains(folder)) folders[folder] = menu->addMenu(folder);
+                target = folders[folder];
+            }
+            if (attrs.value(QLatin1String("id")) == QLatin1String("0")) {  // separador
+                target->addSeparator();
+                continue;
+            }
+            QAction* action = nullptr;
+            if (attrs.hasAttribute(QLatin1String("MenuEntryName"))) {
+                action = findMenuAction(this, menuBar(), attrs.value(QLatin1String("MenuEntryName")).toString(),
+                                        attrs.value(QLatin1String("MenuItemName")).toString());
+            } else if (attrs.hasAttribute(QLatin1String("PluginEntryName"))) {
+                const QString pluginName = attrs.value(QLatin1String("PluginEntryName")).toString();
+                const QString command = attrs.value(QLatin1String("PluginCommandItemName")).toString();
+                if (pluginsMenu_) {
+                    for (QAction* top : pluginsMenu_->actions()) {
+                        if (!top->menu() || top->text().remove('&') != pluginName) continue;
+                        for (QAction* a : top->menu()->actions()) if (a->text().remove('&') == command) action = a;
+                    }
+                }
+            }
+            if (action) target->addAction(action);
+        }
+        if (!menu->actions().isEmpty()) return menu;
+        menu->clear();
+    }
     item(tr("Undo"), SCI_UNDO);
     item(tr("Redo"), SCI_REDO);
-    menu.addSeparator();
+    menu->addSeparator();
     item(tr("Cut"), SCI_CUT);
     item(tr("Copy"), SCI_COPY);
     item(tr("Paste"), SCI_PASTE);
-    menu.addSeparator();
+    item(tr("Delete"), SCI_CLEAR);
+    menu->addSeparator();
     item(tr("Select All"), SCI_SELECTALL);
-    menu.exec(globalPos);
+    return menu;
+}
+
+void MainWindow::showEditorMenu(ScintillaEditBase* e, const QPoint& globalPos) {
+    QMenu* menu = buildEditorMenu(e);
+    menu->exec(globalPos);
+    delete menu;
 }
 
 // Sessão: uma linha por arquivo aberto (só os que têm caminho).

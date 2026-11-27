@@ -7,6 +7,7 @@
 #include <QFont>
 #include <QFontInfo>
 #include <QApplication>
+#include <QMenu>
 #include <QPushButton>
 #include <QMimeData>
 #include <QDockWidget>
@@ -1262,6 +1263,82 @@ int runSelfTest() {
                   "fonte do editor: de largura fixa");
             plain.markAllSavedForTests();
             if (saved.isValid()) theme.setValue("theme", saved);
+            pw.makeHostInstance();
+        }
+        {   // Vinculação na nuvem: o ponteiro aponta a pasta; sem a pasta, não há vinculação
+            const QByteArray oldHome = qgetenv("HOME");
+            qputenv("HOME", dir.path().toUtf8());
+            check(MainWindow::cloudFolder().isEmpty(), "nuvem: sem ponteiro, não há vinculação");
+            QDir().mkpath(dir.path() + "/.config/quill");
+            QDir().mkpath(dir.path() + "/cloud");
+            writeBytes(dir.path() + "/.config/quill/cloudLink.txt", (dir.path() + "/cloud\n").toUtf8().toStdString());
+            check(MainWindow::cloudFolder() == dir.path() + "/cloud", "nuvem: o ponteiro devolve a pasta sincronizada");
+            wchar_t cloudBuf[512] = {};
+            check(quill_host_send_message(nullptr, NPPM_GETSETTINGSONCLOUDPATH, 512, reinterpret_cast<LPARAM>(cloudBuf)) > 0,
+                  "nuvem: NPPM_GETSETTINGSONCLOUDPATH devolve a pasta");
+            QFile::remove(dir.path() + "/.config/quill/cloudLink.txt");
+            check(MainWindow::cloudFolder().isEmpty(), "nuvem: sem o ponteiro, volta ao normal");
+            qputenv("HOME", oldHome);
+        }
+        {   // shortcuts.xml: importa e exporta os atalhos dos comandos conhecidos
+            writeBytes(d + "/shortcuts.xml",
+                       "<NotepadPlus><InternalCommands><Shortcut id=\"41001\" Ctrl=\"yes\" Alt=\"yes\" Shift=\"no\" Key=\"78\" />"
+                       "<Shortcut id=\"41999\" Ctrl=\"yes\" Alt=\"no\" Shift=\"no\" Key=\"65\" /></InternalCommands></NotepadPlus>");
+            QSettings keep("Quill", "Quill");
+            const QVariant oldNew = keep.value("shortcuts/" + QString::fromLatin1(QByteArray("New").toHex()));
+            check(pw.importShortcutsFile(d + "/shortcuts.xml") == 1, "shortcuts.xml: um comando conhecido é importado (o desconhecido é ignorado)");
+            QAction* newAct = nullptr;
+            for (QAction* a : pw.findChildren<QAction*>()) if (QString(a->text()).remove('&') == "New") newAct = a;
+            check(newAct && newAct->shortcut() == QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_N), "shortcuts.xml: o atalho de Novo vira Ctrl+Alt+N");
+            check(pw.exportShortcutsFile(d + "/shortcuts_out.xml"), "shortcuts.xml: exporta");
+            QFile out(d + "/shortcuts_out.xml");
+            out.open(QIODevice::ReadOnly);
+            const QByteArray outText = out.readAll();
+            check(outText.contains("id=\"41001\"") && outText.contains("Key=\"78\"") && outText.contains("Alt=\"yes\""), "shortcuts.xml: o arquivo exportado traz o atalho");
+            pw.setActionShortcut("New", QKeySequence(Qt::CTRL | Qt::Key_N));  // volta ao padrão
+            if (oldNew.isValid()) keep.setValue("shortcuts/" + QString::fromLatin1(QByteArray("New").toHex()), oldNew);
+        }
+        {   // contextMenu.xml: o menu de contexto do editor segue o arquivo do usuário
+            const QByteArray oldHome = qgetenv("HOME");
+            qputenv("HOME", dir.path().toUtf8());
+            QDir().mkpath(dir.path() + "/.config/quill");
+            QMenu* defaults = pw.buildEditorMenu(pw.currentEditor());
+            const int defaultCount = defaults->actions().size();
+            delete defaults;
+            check(defaultCount >= 8, "menu de contexto: o padrão tem os comandos de edição");
+            writeBytes(dir.path() + "/.config/quill/contextMenu.xml",
+                       "<NotepadPlus><ScintillaContextMenu><Item MenuEntryName=\"Edit\" MenuItemName=\"Copy\"/><Item id=\"0\"/>"
+                       "<Item FolderName=\"Mais\" MenuEntryName=\"Edit\" MenuItemName=\"Paste\"/></ScintillaContextMenu></NotepadPlus>");
+            QMenu* custom = pw.buildEditorMenu(pw.currentEditor());
+            const QList<QAction*> acts = custom->actions();
+            check(acts.size() == 3 && QString(acts[0]->text()).remove('&') == "Copy" && acts[1]->isSeparator() && acts[2]->menu() != nullptr,
+                  "menu de contexto: contextMenu.xml traz item, separador e submenu");
+            delete custom;
+            qputenv("HOME", oldHome);
+        }
+        {   // toolbarButtonsConf.xml: esconde botões pelo índice do Notepad++
+            const QByteArray oldHome = qgetenv("HOME");
+            qputenv("HOME", dir.path().toUtf8());
+            QDir().mkpath(dir.path() + "/.config/quill");
+            auto toolbarTexts = [](MainWindow& win) {
+                QStringList texts;
+                if (QToolBar* tb = win.findChild<QToolBar*>()) {
+                    for (QAction* a : tb->actions()) if (!a->isSeparator()) texts << QString(a->text()).remove('&');
+                }
+                return texts;
+            };
+            {
+                MainWindow normal;
+                check(toolbarTexts(normal).contains("New") && toolbarTexts(normal).contains("Save"), "barra de ferramentas: os botões padrão");
+            }
+            writeBytes(dir.path() + "/.config/quill/toolbarButtonsConf.xml",
+                       "<NotepadPlus><ToolbarButtons><Standard hideAll=\"no\"><Button hide=\"yes\" index=\"0\" id=\"41001\" name=\"New\" />"
+                       "<Button hide=\"no\" index=\"2\" id=\"41006\" name=\"Save\" /></Standard></ToolbarButtons></NotepadPlus>");
+            {
+                MainWindow trimmed;
+                check(!toolbarTexts(trimmed).contains("New") && toolbarTexts(trimmed).contains("Save"), "barra de ferramentas: toolbarButtonsConf.xml esconde o botão pelo índice");
+            }
+            qputenv("HOME", oldHome);
             pw.makeHostInstance();
         }
         {   // NppExport: exporta com o realce para HTML e RTF, ao lado do arquivo

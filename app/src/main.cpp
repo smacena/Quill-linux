@@ -19,6 +19,9 @@
 #include "SingleInstance.h"
 
 #include <QDir>
+#include <QMenu>
+#include <QMenuBar>
+#include <functional>
 #include <memory>
 
 #include <cstdio>
@@ -68,6 +71,18 @@ int main(int argc, char* argv[]) {
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope,
                            QCoreApplication::applicationDirPath() + QStringLiteral("/config"));
+    }
+
+    // Vinculação na nuvem (Preferências): as configurações ficam numa pasta sincronizada, em formato INI.
+    {
+        QFile link(QDir::homePath() + QStringLiteral("/.config/quill/cloudLink.txt"));
+        if (link.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            const QString folder = QString::fromUtf8(link.readLine()).trimmed();
+            if (!folder.isEmpty() && QDir(folder).exists()) {
+                QSettings::setDefaultFormat(QSettings::IniFormat);
+                QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, folder);
+            }
+        }
     }
 
     // -settingsDir PASTA: guarda as configurações (modo portátil) na pasta indicada, em formato INI.
@@ -242,6 +257,19 @@ int main(int argc, char* argv[]) {
     if (loadingTime) std::fprintf(stderr, "[quill] carregamento: %lld ms\n", static_cast<long long>(loadTimer.elapsed()));
     if (smoke) {
         QTimer::singleShot(0, &app, &QCoreApplication::quit);
+    }
+    // QUILL_DUMP_MENUS=1: lista os menus e atalhos (texto da ação) e sai; usado para conferir tabelas de comandos.
+    if (std::getenv("QUILL_DUMP_MENUS")) {
+        std::function<void(QMenu*, const QString&)> dump = [&](QMenu* menu, const QString& path) {
+            for (QAction* a : menu->actions()) {
+                if (a->isSeparator()) continue;
+                const QString name = path + "/" + QString(a->text()).remove('&');
+                if (a->menu()) dump(a->menu(), name);
+                else std::printf("%s\t%s\n", name.toUtf8().constData(), a->shortcut().toString().toUtf8().constData());
+            }
+        };
+        for (QAction* top : window.menuBar()->actions()) if (top->menu()) dump(top->menu(), QString(top->text()).remove('&'));
+        return 0;
     }
     // QUILL_SCREENSHOT=arquivo.png: grava uma imagem da janela e sai (usado para conferir a aparência sem tela).
     if (const char* shot = std::getenv("QUILL_SCREENSHOT")) {

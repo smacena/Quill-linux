@@ -203,6 +203,9 @@ public:
     void* createScintillaHandle();
     unsigned long scnModifiedFlags() const { return scnModifiedFlags_; }
     void addScnModifiedFlags(unsigned long flags);
+    QMenu* buildEditorMenu(ScintillaEditBase* editor);  // o chamador apaga; usa o contextMenu.xml do usuário, se houver
+    static QString cloudLinkFile();   // ~/.config/quill/cloudLink.txt: a pasta sincronizada, uma linha
+    static QString cloudFolder();     // vazio: sem vinculação
     bool isDarkMode() const { return darkMode_; }
     void setDocumentEncoding(const std::string& iconvName, bool bom);  // converte o documento atual (menu Formatar)
     void updateCallTip(ScintillaEditBase* editor, const Apis::Api& api, char typed);  // dica de parâmetros da função
@@ -258,6 +261,8 @@ private:
 public:
     int changeCount() const;
     bool setActionShortcut(const QString& text, const QKeySequence& seq);
+    int importShortcutsFile(const QString& path);          // shortcuts.xml do Notepad++ (InternalCommands); devolve quantos atalhos mudou, -1 em erro
+    bool exportShortcutsFile(const QString& path);        // grava os atalhos dos comandos conhecidos no formato do shortcuts.xml
     void clearChanges();
 private:
     void createExtraPanels();
