@@ -469,6 +469,9 @@ void MainWindow::showPreferences(const QString& page) {
     QWidget* completion = new QWidget;
     QFormLayout* completionLayout = new QFormLayout(completion);
     completionLayout->addRow(tr("Minimum characters before suggesting:"), autoMin);
+    QCheckBox* closeTags = new QCheckBox(tr("Close HTML and XML tags when '>' is typed"));
+    closeTags->setChecked(settings.value("autoCloseTags", false).toBool());
+    completionLayout->addRow(closeTags);
     addPage(tr("Autocompletion"), completion);
 
     QCheckBox* toolbarOn = new QCheckBox(tr("Show the toolbar"));
@@ -556,6 +559,7 @@ void MainWindow::showPreferences(const QString& page) {
     settings.setValue("braceHighlight", braces->isChecked());
     settings.setValue("highlightLimitMB", highlightLimit->value());
     settings.setValue("autoCompleteMin", autoMin->value());
+    settings.setValue("autoCloseTags", closeTags->isChecked());
     settings.setValue("fillFindWithSelection", fillFind->isChecked());
     settings.setValue("darkMode", darkMode->isChecked());
     applyDarkMode(darkMode->isChecked());

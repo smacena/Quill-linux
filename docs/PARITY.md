@@ -311,13 +311,13 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] `IDM_VIEW_SWITCHTO_DOCLIST`
 - [~] `IDM_VIEW_SWITCHTO_FILEBROWSER`
 - [x] `IDM_VIEW_SWITCHTO_FUNC_LIST`
-- [ ] `IDM_VIEW_SWITCHTO_OTHER_VIEW`
+- [x] `IDM_VIEW_SWITCHTO_OTHER_VIEW`
 - [x] `IDM_VIEW_SWITCHTO_PROJECT_PANEL_1`
 - [x] `IDM_VIEW_SWITCHTO_PROJECT_PANEL_2`
 - [x] `IDM_VIEW_SWITCHTO_PROJECT_PANEL_3`
 - [x] `IDM_VIEW_SYMBOLMARGIN`
-- [ ] `IDM_VIEW_SYNSCROLLH`
-- [ ] `IDM_VIEW_SYNSCROLLV`
+- [x] `IDM_VIEW_SYNSCROLLH`
+- [x] `IDM_VIEW_SYNSCROLLV`
 - [x] `IDM_VIEW_TAB1`
 - [x] `IDM_VIEW_TAB2`
 - [x] `IDM_VIEW_TAB3`
@@ -360,7 +360,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [x] `IDM_VIEW_ZOOMIN`
 - [x] `IDM_VIEW_ZOOMOUT`
 - [x] `IDM_VIEW_ZOOMRESTORE`
-- [ ] `IDM_VIEW_ZOOM_SYNC`
+- [x] `IDM_VIEW_ZOOM_SYNC`
 
 ### 2.5 Formatar (codificação e fim de linha) (63)
 
@@ -625,7 +625,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] Barra de ferramentas com botões configuráveis (`toolbarButtonsConf.xml`)
 - [~] Barra de abas: arrastar para reordenar e botão fechar (faltam ícones, duplo clique e opções de layout, `IDD_PREFERENCE_SUB_TABBAR`)
 - [~] Barra de status: posição do cursor, tamanho, linhas, fim de linha, codificação e modo INS/SOBR (falta a linguagem)
-- [ ] Vistas divididas (duas vistas, horizontal e vertical), com `IDM_VIEW_*`
+- [~] Vistas divididas (duas vistas, horizontal e vertical), com `IDM_VIEW_*` (segunda vista em painel acoplado; dividir a própria aba fica pendente)
 - [~] Painéis acoplados à esquerda, à direita e embaixo, com abas, fixar e ocultar (`DockingWnd`)
 - [~] Margens do editor: números de linha, dobras, marcadores e símbolos
 - [~] Menu de contexto do editor (`contextMenu.xml`)
@@ -650,7 +650,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [~] Argumentos de linha de comando — `IDD_COMMANDLINEARGSBOX`
 - [~] Criar pasta — `IDD_CREATE_DIRECTORY`
 - [~] Informações de depuração — `IDD_DEBUGINFOBOX`
-- [ ] Gerenciador de painéis acoplados — `IDD_DOCKING_MNG`
+- [~] Gerenciador de painéis acoplados — `IDD_DOCKING_MNG` (lista e mostra ou esconde os painéis)
 - [x] Lista de documentos — `IDD_DOCLIST`
 - [ ] Instantâneo do documento — `IDD_DOCUMENSNAPSHOT`
 - [~] Mapa do documento — `IDD_DOCUMENTMAP` (miniatura; clique vai à linha)
@@ -791,7 +791,7 @@ Cada página tem a tela própria e as opções gravadas em `config.xml`.
 - [~] **Listas de funções**: 48 parsers em `installer/functionList`
 - [ ] **APIs de autocompletar**: 34 arquivos em `installer/APIs`
 - [~] Associação de extensões a linguagens (`IDD_PREFERENCE_SUB_LANGUAGE`)
-- [ ] Tags HTML e XML: destaque da tag correspondente e fechamento automático
+- [~] Tags HTML e XML: destaque da tag correspondente e fechamento automático (fechamento ao digitar '>'; sem destaque)
 - [~] Idioma do menu Linguagem, com os itens `IDM_LANG_*` (seção 2.6)
 
 

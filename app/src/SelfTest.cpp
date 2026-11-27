@@ -1144,6 +1144,46 @@ int runSelfTest() {
               "NPPM_LOADSESSION abre a sessão pelo caminho");
     }
 
+    // Fechamento de tag HTML; segunda vista (mesmo documento, zoom sincronizado); gerenciador de painéis.
+    {
+        auto textOf = [](ScintillaEditBase* e) {
+            const size_t len = static_cast<size_t>(e->send(SCI_GETLENGTH, 0, 0));
+            std::vector<char> buf(len + 1, '\0');
+            e->send(SCI_GETTEXT, static_cast<uintptr_t>(len + 1), reinterpret_cast<intptr_t>(buf.data()));
+            return std::string(buf.data(), len);
+        };
+        ScintillaEditBase* tag = w.newDocument();
+        tag->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("<div>"));
+        tag->send(SCI_GOTOPOS, 5, 0);
+        FindOps::autoCloseTag(tag);
+        check(textOf(tag) == "<div></div>" && tag->send(SCI_GETCURRENTPOS, 0, 0) == 5,
+              "fechar tag HTML insere o fechamento e mantém o cursor");
+        tag->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("<br>"));
+        tag->send(SCI_GOTOPOS, 4, 0);
+        FindOps::autoCloseTag(tag);
+        check(textOf(tag) == "<br>", "tag que não se fecha (br) fica como está");
+
+        ScintillaEditBase* base = w.currentEditor();
+        w.triggerAction("Other View");
+        ScintillaEditBase* other = w.findChild<QDockWidget*>(QStringLiteral("otherView"))
+                                       ? w.findChild<QDockWidget*>(QStringLiteral("otherView"))->findChild<ScintillaEditBase*>()
+                                       : nullptr;
+        check(other && !other->isHidden() && other->send(SCI_GETDOCPOINTER, 0, 0) == base->send(SCI_GETDOCPOINTER, 0, 0),
+              "segunda vista mostra o documento da aba atual");
+        w.triggerAction("Synchronize Zoom");
+        base->send(SCI_ZOOMIN, 0, 0);
+        check(other && other->send(SCI_GETZOOM, 0, 0) == 1, "zoom sincronizado acompanha a vista principal");
+        base->send(SCI_SETZOOM, 0, 0);
+        w.triggerAction("Synchronize Zoom");
+        w.triggerAction("Switch to Other View");
+        w.triggerAction("Other View");
+
+        check(w.triggerAction("Docking Manager..."), "gerenciador de painéis acoplados existe");
+        QWidget* dm = w.findChild<QWidget*>(QStringLiteral("dockingManager"));
+        check(dm && !dm->isHidden(), "gerenciador de painéis abre sem modo");
+        if (dm) dm->hide();
+    }
+
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;
 }

@@ -257,6 +257,18 @@ private:
     QTimer* funcTimer_ = nullptr;        // atualiza a lista depois de uma pausa na digitação
     QDockWidget* mapDock_ = nullptr;
     ScintillaEditBase* docMap_ = nullptr;  // miniatura do documento da aba atual (mesmo texto)
+    QDockWidget* otherDock_ = nullptr;     // segunda vista do documento (painel acoplado, editável)
+    ScintillaEditBase* otherView_ = nullptr;
+    bool syncZoom_ = false;                // Exibir > Synchronize Zoom
+    bool syncScrollV_ = false;             // Exibir > Synchronize Vertical Scrolling
+    bool syncScrollH_ = false;             // Exibir > Synchronize Horizontal Scrolling
+    QWidget* dockManager_ = nullptr;       // Gerenciador de painéis acoplados (sem modo)
+    void createOtherView();
+    void setOtherViewVisible(bool on);
+    void syncOtherView();
+    void syncZoomFrom(ScintillaEditBase* from);
+    void syncScrollTo(ScintillaEditBase* from);
+    void showDockingManager();
     QWidget* incBar_ = nullptr;   // barra de busca incremental (criada na primeira vez)
     intptr_t incStart_ = 0;       // onde a busca incremental começa
     void splitLongLines();

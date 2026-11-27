@@ -546,6 +546,93 @@ void MainWindow::createHelpMenu() {
     });
 }
 
+// ---------------------------------------------------------------- segunda vista, sincronização e painéis
+
+// Segunda vista do documento da aba atual, num painel acoplado (embaixo). Editável; zoom e rolagem podem
+// acompanhar a vista principal (Exibir > Synchronize ...).
+void MainWindow::createOtherView() {
+    otherDock_ = new QDockWidget(tr("Other View"), this);
+    otherDock_->setObjectName(QStringLiteral("otherView"));
+    otherView_ = new ScintillaEditBase(otherDock_);
+    otherView_->send(SCI_SETMARGINTYPEN, 0, SC_MARGIN_NUMBER);
+    otherView_->send(SCI_SETMARGINWIDTHN, 0, 40);
+    otherDock_->setWidget(otherView_);
+    addDockWidget(Qt::BottomDockWidgetArea, otherDock_);
+    otherDock_->hide();
+    connect(otherView_, &ScintillaEditBase::notify, this, [this](Scintilla::NotificationData* n) {
+        if (static_cast<int>(n->nmhdr.code) == SCN_ZOOM) syncZoomFrom(otherView_);
+    });
+}
+
+void MainWindow::setOtherViewVisible(bool on) {
+    if (!otherDock_) return;
+    otherDock_->setVisible(on);
+    if (on) syncOtherView();
+}
+
+// A segunda vista mostra o documento da aba atual, com o tema escolhido.
+void MainWindow::syncOtherView() {
+    if (!otherView_ || !otherDock_ || otherDock_->isHidden()) return;
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    otherView_->send(SCI_SETDOCPOINTER, 0, e->send(SCI_GETDOCPOINTER, 0, 0));
+    if (!currentThemePath_.empty()) Themes::apply(otherView_, currentThemePath_);
+    applyLexerStyles(otherView_);
+}
+
+// Zoom da vista de origem vai para a outra (só quando Synchronize Zoom está ligado).
+void MainWindow::syncZoomFrom(ScintillaEditBase* from) {
+    if (!syncZoom_ || !otherView_ || !from) return;
+    if (from != otherView_ && from != currentEditor()) return;  // só a aba atual sincroniza
+    ScintillaEditBase* to = from == otherView_ ? currentEditor() : otherView_;
+    if (!to || to == from) return;
+    const intptr_t zoom = from->send(SCI_GETZOOM, 0, 0);
+    if (to->send(SCI_GETZOOM, 0, 0) != zoom) to->send(SCI_SETZOOM, static_cast<uintptr_t>(zoom), 0);
+}
+
+// Rolagem da aba atual vai para a segunda vista (vertical e/ou horizontal, conforme os menus).
+void MainWindow::syncScrollTo(ScintillaEditBase* from) {
+    if (!otherView_ || !otherDock_ || otherDock_->isHidden() || (!syncScrollV_ && !syncScrollH_)) return;
+    if (from != currentEditor()) return;
+    if (syncScrollV_) otherView_->send(SCI_SETFIRSTVISIBLELINE, from->send(SCI_GETFIRSTVISIBLELINE, 0, 0), 0);
+    if (syncScrollH_) otherView_->send(SCI_SETXOFFSET, from->send(SCI_GETXOFFSET, 0, 0), 0);
+}
+
+// Gerenciador de painéis acoplados: lista os painéis e mostra ou esconde cada um. Não é modal.
+void MainWindow::showDockingManager() {
+    if (!dockManager_) {
+        QDialog* dialog = new QDialog(this);
+        dialog->setObjectName(QStringLiteral("dockingManager"));
+        dialog->setWindowTitle(tr("Docking Manager"));
+        dialog->resize(340, 380);
+        QVBoxLayout* layout = new QVBoxLayout(dialog);
+        QListWidget* list = new QListWidget(dialog);
+        layout->addWidget(list);
+        QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
+        layout->addWidget(buttons);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::hide);
+        QObject::connect(list, &QListWidget::itemChanged, this, [this](QListWidgetItem* item) {
+            if (QDockWidget* dock = findChild<QDockWidget*>(item->data(Qt::UserRole).toString())) {
+                dock->setVisible(item->checkState() == Qt::Checked);
+            }
+        });
+        dockManager_ = dialog;
+    }
+    QListWidget* list = dockManager_->findChild<QListWidget*>();
+    list->blockSignals(true);
+    list->clear();
+    for (QDockWidget* dock : findChildren<QDockWidget*>()) {
+        if (dock->objectName().isEmpty()) continue;
+        QListWidgetItem* item = new QListWidgetItem(dock->windowTitle(), list);
+        item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+        item->setCheckState(dock->isHidden() ? Qt::Unchecked : Qt::Checked);
+        item->setData(Qt::UserRole, dock->objectName());
+    }
+    list->blockSignals(false);
+    dockManager_->show();
+    dockManager_->raise();
+}
+
 // ---------------------------------------------------------------- lista de funções e mapa do documento
 
 namespace {
@@ -1290,6 +1377,24 @@ void MainWindow::createViewExtras() {
     QAction* documentMap = view->addAction(tr("Document Map"));
     documentMap->setCheckable(true);
     connect(documentMap, &QAction::toggled, this, [this](bool on) { setDocumentMapVisible(on); });
+    QAction* otherView = view->addAction(tr("Other View"));
+    otherView->setCheckable(true);
+    connect(otherView, &QAction::toggled, this, [this](bool on) { setOtherViewVisible(on); });
+    QAction* switchOther = view->addAction(tr("Switch to Other View"));
+    connect(switchOther, &QAction::triggered, this, [this]() {
+        setOtherViewVisible(true);
+        otherView_->setFocus();
+    });
+    QAction* syncV = view->addAction(tr("Synchronize Vertical Scrolling"));
+    syncV->setCheckable(true);
+    connect(syncV, &QAction::toggled, this, [this](bool on) { syncScrollV_ = on; });
+    QAction* syncH = view->addAction(tr("Synchronize Horizontal Scrolling"));
+    syncH->setCheckable(true);
+    connect(syncH, &QAction::toggled, this, [this](bool on) { syncScrollH_ = on; });
+    QAction* syncZ = view->addAction(tr("Synchronize Zoom"));
+    syncZ->setCheckable(true);
+    connect(syncZ, &QAction::toggled, this, [this](bool on) { syncZoom_ = on; });
+    act(tr("Docking Manager..."), [this]() { showDockingManager(); }, false);
     act(tr("File Browser"), [this](bool on) { fileBrowser_->setVisible(on); }, true);
     act(tr("Switch to File Browser"), [this]() {
         fileBrowser_->show();

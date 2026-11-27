@@ -67,6 +67,8 @@ void highlightBraces(ScintillaEditBase* editor);
 void autoCompleteWords(ScintillaEditBase* editor);
 // Insere o texto numa coluna de cada linha da seleção (editor de colunas).
 void insertTextAtColumn(ScintillaEditBase* editor, const std::string& text, int column);
+// Fecha a tag HTML/XML aberta antes do cursor: "<div>" vira "<div></div>". Tags que não se fecham ficam como estão.
+void autoCloseTag(ScintillaEditBase* editor);
 // Oculta as linhas da seleção, ou mostra todas de novo.
 void hideSelectedLines(ScintillaEditBase* editor, bool hide);
 // Vai à próxima (ou à anterior) faixa marcada com o estilo; com ele, dá a volta no documento.

@@ -113,6 +113,7 @@ MainWindow::MainWindow(QWidget* parent)
         refreshDocList();
         refreshFunctionList();
         syncDocumentMap();
+        syncOtherView();
         if (index >= 0) notifyPlugins(NPPN_BUFFERACTIVATED, static_cast<uintptr_t>(index));
     });
     connect(tabs_->tabBar(), &QTabBar::tabMoved, this, [this](int, int) { notifyPlugins(NPPN_DOCORDERCHANGED); });
@@ -175,6 +176,7 @@ void MainWindow::createMenus() {
     createProjectPanels();
     createFunctionList();
     createDocumentMap();
+    createOtherView();
     createExtraPanels();
     createExtraMenus();
     createToolsAndMacroMenus();
@@ -609,6 +611,7 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
     connect(editor, &ScintillaEditBase::updateUi, this, [this, editor](Scintilla::Update) {
         updateStatus();
         QSettings prefs("Quill", "Quill");  // Preferências: Realce
+        syncScrollTo(editor);
         const bool large = isLargeDocument(editor);
         if (!large && prefs.value("smartHighlight", true).toBool()) FindOps::highlightSelection(editor);
         if (!large && prefs.value("braceHighlight", true).toBool()) FindOps::highlightBraces(editor);
@@ -627,11 +630,16 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
             if (lines.size() < 100000) lines.insert(line);
             editor->send(SCI_MARKERADD, static_cast<uintptr_t>(line), 25);  // margem de alterações: amarelo
             if (funcTimer_ && funcDock_ && !funcDock_->isHidden()) funcTimer_->start();  // lista de funções
+        } else if (static_cast<int>(n->nmhdr.code) == SCN_ZOOM) {
+            syncZoomFrom(editor);
         } else if (static_cast<int>(n->nmhdr.code) == SCN_CHARADDED) {
             const int minLen = QSettings("Quill", "Quill").value("autoCompleteMin", 0).toInt();
             const intptr_t pos = editor->send(SCI_GETCURRENTPOS, 0, 0);
             const intptr_t start = editor->send(SCI_WORDSTARTPOSITION, static_cast<uintptr_t>(pos), 1);
             if (minLen > 0 && pos - start >= minLen) FindOps::autoCompleteWords(editor);
+            if (n->ch == '>' && QSettings("Quill", "Quill").value("autoCloseTags", false).toBool()) {
+                FindOps::autoCloseTag(editor);  // Preferências > Autocompletar
+            }
         }
     });
     const QString wordChars = QSettings("Quill", "Quill").value("wordChars").toString();

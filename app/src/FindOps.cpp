@@ -687,4 +687,40 @@ void insertTextAtColumn(ScintillaEditBase* e, const std::string& text, int colum
     e->send(SCI_ENDUNDOACTION, 0, 0);
 }
 
+void autoCloseTag(ScintillaEditBase* e) {
+    const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
+    const intptr_t from = std::max<intptr_t>(0, caret - 256);
+    const intptr_t length = caret - from;
+    if (length <= 0) return;
+    std::vector<char> buf(static_cast<size_t>(length) + 1, '\0');
+    Sci_TextRangeFull range{};
+    range.chrg.cpMin = from;
+    range.chrg.cpMax = caret;
+    range.lpstrText = buf.data();
+    e->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
+    const std::string text(buf.data(), static_cast<size_t>(length));
+    if (text.back() != '>') return;
+    const size_t open = text.rfind('<');
+    if (open == std::string::npos) return;
+    const std::string inner = text.substr(open + 1, text.size() - open - 2);  // entre "<" e ">"
+    if (inner.empty() || inner[0] == '/' || inner[0] == '!' || inner[0] == '?' || inner.back() == '/') return;
+    size_t n = 0;
+    while (n < inner.size() && (std::isalnum(static_cast<unsigned char>(inner[n])) || inner[n] == '-' ||
+                                inner[n] == '_' || inner[n] == ':' || inner[n] == '.')) {
+        ++n;
+    }
+    const std::string name = inner.substr(0, n);
+    if (name.empty()) return;
+    std::string lower = name;
+    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return std::tolower(c); });
+    static const std::set<std::string> voids{"area", "base", "br", "col", "embed", "hr", "img",
+                                             "input", "link", "meta", "param", "source", "track", "wbr"};
+    if (voids.count(lower) > 0) return;
+    const std::string closing = "</" + name + ">";
+    e->send(SCI_BEGINUNDOACTION, 0, 0);
+    e->send(SCI_INSERTTEXT, static_cast<uintptr_t>(caret), reinterpret_cast<intptr_t>(closing.c_str()));
+    e->send(SCI_GOTOPOS, static_cast<uintptr_t>(caret), 0);
+    e->send(SCI_ENDUNDOACTION, 0, 0);
+}
+
 }  // namespace FindOps
