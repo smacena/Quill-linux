@@ -5,7 +5,10 @@
 
 #include <QMainWindow>
 #include <array>
+
 #include <QColor>
+#include <QHash>
+#include <QStringList>
 #include <QFileSystemWatcher>
 #include <QString>
 

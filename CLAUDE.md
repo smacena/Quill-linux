@@ -24,6 +24,9 @@ Estas valem em toda sessão, sem o dono pedir de novo.
 
 1. **Montar sozinho todo ambiente de teste**: servidores (SFTP, FTPS), Ubuntu 22.04 limpo (debootstrap), tela virtual (Xvfb), leitor de tela (Orca), impressora virtual (CUPS), rede e o que mais for preciso. "Não tenho o ambiente" nunca é motivo. Só fica sem teste o que for fisicamente impossível aqui (papel, hardware, Windows), e isso é dito no relatório.
 2. **Antes de dizer que algo está pronto**, rodar tudo: `tools/depara.py`, `tools/check_languages.py`, o autoteste, o CI verde e a busca por textos desatualizados. Se achar diferença, corrigir antes de relatar.
+2b. **Compilar e rodar o autoteste no próprio Ubuntu 22.04** (chroot com debootstrap) antes de enviar.
+    O ambiente aqui é 24.04 com Qt 6.4; o alvo é 22.04 com Qt 6.2, que recusa código que o 6.4 aceita
+    e se comporta diferente em conversão de codificação. Já aconteceu duas vezes.
 3. **Testar o que o dono vai usar**: o `.deb` e o AppImage instalados num Ubuntu 22.04 limpo, não só o build do desenvolvimento.
 4. **Testar fora do padrão**: todos os idiomas, temas, modos (claro e escuro), primeira execução sem configuração, e não só inglês e tema padrão. Foi onde apareceram os piores defeitos.
 5. **Testar como usuário de verdade**: o foco do teclado ao abrir, abrir arquivo pela linha de comando e pelo gerenciador de arquivos, atualizar de uma versão para outra, desinstalar sem deixar lixo, recuperar a sessão depois de uma queda (kill -9), arquivos grandes, binários, codificações diferentes, nomes com acento, pasta sem permissão.
