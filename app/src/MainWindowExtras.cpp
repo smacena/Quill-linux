@@ -589,12 +589,12 @@ void MainWindow::showPreferences(const QString& page) {
     recentLayout->addRow(tr("Recent files to keep:"), recentMax);
     addPage(tr("Recent Files History"), recent);
 
-    QSpinBox* backupMinutes = new QSpinBox;
-    backupMinutes->setRange(1, 120);
-    backupMinutes->setValue(settings.value("backupMinutes", 5).toInt());
+    QSpinBox* backupSeconds = new QSpinBox;
+    backupSeconds->setRange(1, 7200);
+    backupSeconds->setValue(settings.value("backupSeconds", 7).toInt());
     QWidget* backup = new QWidget;
     QFormLayout* backupLayout = new QFormLayout(backup);
-    backupLayout->addRow(tr("Save a copy of unsaved documents every (minutes):"), backupMinutes);
+    backupLayout->addRow(tr("Save a copy of unsaved documents every (seconds):"), backupSeconds);
     addPage(tr("Backup"), backup);
 
     QLineEdit* wordChars = new QLineEdit(settings.value("wordChars", QString()).toString());
@@ -891,8 +891,8 @@ void MainWindow::showPreferences(const QString& page) {
     settings.setValue("newEncoding", newEncoding->currentIndex());
     settings.setValue("defaultDir", defaultDir->text());
     settings.setValue("recentMax", recentMax->value());
-    settings.setValue("backupMinutes", backupMinutes->value());
-    if (backupTimer_) backupTimer_->setInterval(backupMinutes->value() * 60 * 1000);
+    settings.setValue("backupSeconds", backupSeconds->value());
+    if (backupTimer_) backupTimer_->setInterval(backupSeconds->value() * 1000);
     settings.setValue("wordChars", wordChars->text());
     for (int i = 0; i < tabs_->count(); ++i) {
         if (ScintillaEditBase* e = editorAt(i)) {

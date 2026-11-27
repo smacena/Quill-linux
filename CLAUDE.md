@@ -17,3 +17,19 @@ O dono autorizou o desenvolvimento do projeto inteiro, até o produto final (100
 - Só marcar um item como pronto depois de comparar com o código do Notepad++ e testar.
 - No relatório final, listar separado o que foi testado, o que não foi testado e por quê.
 - Não dizer "terminei" enquanto houver item sem teste.
+
+## Ordens permanentes (o dono não deve precisar repetir)
+
+Estas valem em toda sessão, sem o dono pedir de novo.
+
+1. **Montar sozinho todo ambiente de teste**: servidores (SFTP, FTPS), Ubuntu 22.04 limpo (debootstrap), tela virtual (Xvfb), leitor de tela (Orca), impressora virtual (CUPS), rede e o que mais for preciso. "Não tenho o ambiente" nunca é motivo. Só fica sem teste o que for fisicamente impossível aqui (papel, hardware, Windows), e isso é dito no relatório.
+2. **Antes de dizer que algo está pronto**, rodar tudo: `tools/depara.py`, `tools/check_languages.py`, o autoteste, o CI verde e a busca por textos desatualizados. Se achar diferença, corrigir antes de relatar.
+3. **Testar o que o dono vai usar**: o `.deb` e o AppImage instalados num Ubuntu 22.04 limpo, não só o build do desenvolvimento.
+4. **Testar fora do padrão**: todos os idiomas, temas, modos (claro e escuro), primeira execução sem configuração, e não só inglês e tema padrão. Foi onde apareceram os piores defeitos.
+5. **Testar como usuário de verdade**: o foco do teclado ao abrir, abrir arquivo pela linha de comando e pelo gerenciador de arquivos, atualizar de uma versão para outra, desinstalar sem deixar lixo, recuperar a sessão depois de uma queda (kill -9), arquivos grandes, binários, codificações diferentes, nomes com acento, pasta sem permissão.
+6. **Todo defeito corrigido ganha um teste permanente** (autoteste ou CI), para não voltar.
+7. **Achou um defeito, procurar o mesmo padrão no resto do código** antes de seguir.
+8. **Não perguntar o óbvio.** Decidir, fazer e registrar. Perguntar só o que a regra de parada acima manda.
+9. **Release**: só com CI verde e com o pacote instalado e aberto num Ubuntu 22.04 limpo. Lembrar que o repositório privado impede o download anônimo.
+10. **Relatório curto**, só no fim de cada bloco: feito, testado, não testado e por quê. Nada de relatar compilação ou autoteste passando.
+11. **Lembrete final ao dono, uma vez**: apagar a branch `ccr-5194c43f-thx43e` em `smacena/Quill` pelo GitHub.

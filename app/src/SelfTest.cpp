@@ -2823,6 +2823,15 @@ int runSelfTest() {
         check(back.size() == 1 && back[0].keywords[1] == "dolor" && back[0].prefix[2] && back[0].delimiters[3].close == "((EOL))" &&
                   back[0].folderCode1.close == "}" && back[0].styles[Udl::kKeywords1].fg == 0x112233,
               "importar devolve grupos, delimitadores, pastas e estilos");
+        {   // arquivo binário (bytes aleatórios, com NUL): abre como ANSI em vez de ser recusado
+            std::string noise;
+            unsigned int seed = 12345;
+            for (int i = 0; i < 200000; ++i) { seed = seed * 1103515245u + 12345u; noise.push_back(static_cast<char>((seed >> 16) & 0xFF)); }
+            writeBytes(d + "/ruido.bin", noise);
+            TextFile bin;
+            std::string err;
+            check(readTextFile((d + "/ruido.bin").toStdString(), bin, err) && !bin.utf8.empty(), "arquivo binário abre (como ANSI) em vez de ser recusado");
+        }
         check(Udl::findByName(Udl::loadAll(), "Markdown (preinstalled)") != nullptr, "a UDL Markdown do Notepad++ acompanha o Quill");
         check(Udl::findByName(Udl::loadAll(), "Markdown (preinstalled dark mode)") != nullptr,
               "a UDL Markdown para o modo escuro acompanha o Quill");

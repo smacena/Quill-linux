@@ -164,8 +164,19 @@ bool readTextFile(const std::string& path, TextFile& out, std::string& error) {
     }
 
     if (!convertEncoding(body, out.encoding.c_str(), "UTF-8", out.utf8)) {
-        error = "Codificação não suportada: " + out.encoding;
-        return false;
+        // Como o Notepad++: se a codificação detectada não serve (arquivo binário, bytes inválidos), abre como ANSI em vez de recusar.
+        bool opened = false;
+        for (const char* fallback : {"WINDOWS-1252", "ISO-8859-1"}) {
+            if (convertEncoding(body, fallback, "UTF-8", out.utf8)) {
+                out.encoding = fallback;
+                opened = true;
+                break;
+            }
+        }
+        if (!opened) {
+            error = "Codificação não suportada: " + out.encoding;
+            return false;
+        }
     }
     out.eol = detectEol(out.utf8);
     return true;

@@ -494,7 +494,7 @@ const Pair kPortuguese[] = {
     {"Save Session As...", "Salvar sessão como..."},
     {"Save a Copy As", "Salvar uma cópia como"},
     {"Save a Copy As...", "Salvar uma cópia como..."},
-    {"Save a copy of unsaved documents every (minutes):", "Salvar cópia dos documentos não salvos a cada (minutos):"},
+    {"Save a copy of unsaved documents every (seconds):", "Salvar cópia dos documentos não salvos a cada (segundos):"},
     {"Save changes to this document?", "Salvar as alterações deste documento?"},
     {"Save the file before viewing it in a browser.", "Salve o arquivo antes de vê-lo no navegador."},
     {"Saved: %1", "Salvo: %1"},

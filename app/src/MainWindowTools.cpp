@@ -399,6 +399,14 @@ void MainWindow::restoreSession() {
         }
         return;
     }
+    // O documento vazio que a janela cria ao abrir: some quando a sessão traz documentos, como no Notepad++.
+    ScintillaEditBase* blank = nullptr;
+    if (tabs_->count() == 1) {
+        if (ScintillaEditBase* e = currentEditor()) {
+            const Document* d = documentFor(e);
+            if (d && d->path.empty() && !d->dirty && e->send(SCI_GETLENGTH, 0, 0) == 0) blank = e;
+        }
+    }
     QXmlStreamReader xml(&f);
     int active = 0;
     int subActive = 0;
@@ -446,6 +454,11 @@ void MainWindow::restoreSession() {
         updateTab(e);
         if (inSub) moveToOtherView(false);  // este documento ficava na segunda vista
         ++restored;
+    }
+    if (restored > 0 && blank) {
+        const int at = indexOf(blank);
+        const Document* d = documentFor(blank);
+        if (at >= 0 && d && d->path.empty() && !d->dirty && blank->send(SCI_GETLENGTH, 0, 0) == 0) closeTab(at);
     }
     if (restored > 0 && active >= 0 && active < tabs_->count()) tabs_->setCurrentIndex(active);
     if (subTabs_ && subActive >= 0 && subActive < subTabs_->count()) subTabs_->setCurrentIndex(subActive);
@@ -582,9 +595,10 @@ void MainWindow::createExtraPanels() {
         e->send(SCI_SCROLLCARET, 0, 0);
     });
 
-    // Backup: a cada 5 minutos, os documentos com alterações não salvas vão para ~/.local/share/quill/backup.
+    // Backup, como o instantâneo do Notepad++: a cada 7 segundos (snapshotBackupTiming="7000"), os documentos com alterações
+    // não salvas vão para ~/.local/share/quill/backup; depois de uma queda o texto volta ao abrir o programa.
     backupTimer_ = new QTimer(this);
-    backupTimer_->setInterval(QSettings("Quill", "Quill").value("backupMinutes", 5).toInt() * 60 * 1000);
+    backupTimer_->setInterval(QSettings("Quill", "Quill").value("backupSeconds", 7).toInt() * 1000);
     connect(backupTimer_, &QTimer::timeout, this, [this]() {
         backupDirtyDocuments();
         if (sessionEnabled_) saveSession();  // a sessão também sobrevive a uma queda
