@@ -1375,7 +1375,7 @@ Compatibilidade com os arquivos do Notepad++ é um objetivo, para o usuário tra
 
 Ordem sugerida. Cada fase termina com commit, CI verde e esta lista atualizada.
 
-- [ ] **F0, infraestrutura**: CMake com `elseif(UNIX AND NOT APPLE)`, `build-linux.sh`, CI Linux, Qt 6, Boost.Regex, Scintilla e Lexilla da versão de referência, CI em Ubuntu 22.04
+- [~] **F0, infraestrutura** (local: compila e os 5 testes passam em Ubuntu 24.04; falta o CI em ubuntu-22.04): CMake com `elseif(UNIX AND NOT APPLE)`, `build-linux.sh`, CI Linux, Qt 6, Boost.Regex, Scintilla e Lexilla da versão de referência, CI em Ubuntu 22.04
 - [ ] **F1, casca**: janela, abas, editor, abrir, salvar e barra de status
 - [ ] **F2, menus**: os 520 comandos da seção 2, em lotes: Arquivo, Editar, Pesquisar, Exibir, Formatar, Linguagem, Configurações, Ferramentas, Macro, Executar, Janela, Ajuda
 - [ ] **F3, pesquisa e codificação**: seções 9 e 11

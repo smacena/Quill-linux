@@ -1,0 +1,26 @@
+# Aplicativo Quill para Linux. Por enquanto: uma janela com o editor.
+find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
+find_package(Boost 1.74 REQUIRED COMPONENTS regex)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(UCHARDET REQUIRED IMPORTED_TARGET uchardet)
+pkg_check_modules(PUGIXML REQUIRED IMPORTED_TARGET pugixml)
+
+set(CMAKE_AUTOMOC ON)
+
+add_executable(quill
+  src/main.cpp
+  src/MainWindow.cpp
+  src/MainWindow.h)
+target_compile_features(quill PRIVATE cxx_std_17)
+target_link_libraries(quill PRIVATE
+  scintilla_qt
+  lexilla
+  Qt6::Widgets
+  Boost::regex
+  PkgConfig::UCHARDET
+  PkgConfig::PUGIXML)
+
+# Teste de fumaça: abre a janela sem tela e fecha.
+enable_testing()
+add_test(NAME quill_smoke COMMAND quill --smoke)
+set_tests_properties(quill_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
