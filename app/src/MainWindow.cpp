@@ -1,12 +1,339 @@
-// Janela principal do Quill para Linux.
+// Janela principal do Quill para Linux: abas, menus e barra de status.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
 
+#include <QAction>
+#include <QCloseEvent>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QLabel>
+#include <QMenu>
+#include <QMenuBar>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QStatusBar>
+#include <QTabWidget>
+
 #include "ScintillaEditBase.h"
 
-MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), editor_(new ScintillaEditBase(this)) {
+namespace {
+
+// Mapeamento do fim de linha do Quill para o modo do Scintilla.
+int scintillaEolMode(Eol eol) {
+    switch (eol) {
+        case Eol::Crlf: return SC_EOL_CRLF;
+        case Eol::Cr: return SC_EOL_CR;
+        case Eol::Lf: return SC_EOL_LF;
+    }
+    return SC_EOL_LF;
+}
+
+Eol eolFromScintilla(int mode) {
+    switch (mode) {
+        case SC_EOL_CRLF: return Eol::Crlf;
+        case SC_EOL_CR: return Eol::Cr;
+        default: return Eol::Lf;
+    }
+}
+
+QString encodingLabelFor(const TextFile& f) {
+    if (f.encoding == "UTF-8") return f.bom ? "UTF-8 BOM" : "UTF-8";
+    if (f.encoding == "UTF-16LE") return "UTF-16 LE BOM";
+    if (f.encoding == "UTF-16BE") return "UTF-16 BE BOM";
+    if (f.encoding == "WINDOWS-1252") return "ANSI";
+    return QString::fromStdString(f.encoding);
+}
+
+QString eolLabelFor(Eol eol) {
+    switch (eol) {
+        case Eol::Crlf: return "Windows (CR LF)";
+        case Eol::Cr: return "Macintosh (CR)";
+        case Eol::Lf: return "Unix (LF)";
+    }
+    return "Unix (LF)";
+}
+
+}  // namespace
+
+MainWindow::MainWindow(QWidget* parent)
+    : QMainWindow(parent),
+      tabs_(new QTabWidget(this)),
+      posLabel_(new QLabel(this)),
+      lengthLabel_(new QLabel(this)),
+      eolLabel_(new QLabel(this)),
+      encodingLabel_(new QLabel(this)),
+      modeLabel_(new QLabel(this)) {
     setWindowTitle("Quill");
     resize(900, 600);
-    setCentralWidget(editor_);
+
+    tabs_->setTabsClosable(true);
+    tabs_->setMovable(true);
+    tabs_->setDocumentMode(true);
+    setCentralWidget(tabs_);
+    connect(tabs_, &QTabWidget::tabCloseRequested, this, [this](int index) { closeTab(index); });
+    connect(tabs_, &QTabWidget::currentChanged, this, [this](int) { updateStatus(); });
+
+    for (QLabel* label : {posLabel_, lengthLabel_, eolLabel_, encodingLabel_, modeLabel_}) {
+        statusBar()->addPermanentWidget(label);
+    }
+
+    createMenus();
+    newDocument();
+}
+
+void MainWindow::createMenus() {
+    QMenu* file = menuBar()->addMenu(tr("&File"));
+    auto add = [](QMenu* menu, const QString& text, const QKeySequence& key, auto slot) {
+        QAction* action = new QAction(text, menu);
+        action->setShortcut(key);
+        QObject::connect(action, &QAction::triggered, menu, slot);
+        menu->addAction(action);
+        return action;
+    };
+    add(file, tr("&New"), QKeySequence::New, [this]() { newDocument(); });
+    add(file, tr("&Open..."), QKeySequence::Open, [this]() {
+        const QStringList paths = QFileDialog::getOpenFileNames(this, tr("Open"));
+        for (const QString& p : paths) openFile(p);
+    });
+    add(file, tr("&Save"), QKeySequence::Save, [this]() { saveCurrent(); });
+    add(file, tr("Save &As..."), QKeySequence::SaveAs, [this]() { saveCurrentAs(); });
+    file->addSeparator();
+    add(file, tr("&Close"), QKeySequence::Close, [this]() { closeTab(tabs_->currentIndex()); });
+    add(file, tr("Close &All"), QKeySequence(), [this]() { closeAll(); });
+    file->addSeparator();
+    add(file, tr("&Quit"), QKeySequence::Quit, [this]() { close(); });
+
+    QMenu* edit = menuBar()->addMenu(tr("&Edit"));
+    auto editCommand = [this](unsigned int message) {
+        if (ScintillaEditBase* e = currentEditor()) e->send(message, 0, 0);
+    };
+    add(edit, tr("&Undo"), QKeySequence::Undo, [editCommand]() { editCommand(SCI_UNDO); });
+    add(edit, tr("&Redo"), QKeySequence::Redo, [editCommand]() { editCommand(SCI_REDO); });
+    edit->addSeparator();
+    add(edit, tr("Cu&t"), QKeySequence::Cut, [editCommand]() { editCommand(SCI_CUT); });
+    add(edit, tr("&Copy"), QKeySequence::Copy, [editCommand]() { editCommand(SCI_COPY); });
+    add(edit, tr("&Paste"), QKeySequence::Paste, [editCommand]() { editCommand(SCI_PASTE); });
+    edit->addSeparator();
+    add(edit, tr("Select &All"), QKeySequence::SelectAll, [editCommand]() { editCommand(SCI_SELECTALL); });
+}
+
+void MainWindow::connectEditor(ScintillaEditBase* editor) {
+    connect(editor, &ScintillaEditBase::savePointChanged, this, [this, editor](bool dirty) {
+        auto it = docs_.find(editor);
+        if (it == docs_.end()) return;
+        it->second.dirty = dirty;
+        updateTab(editor);
+        updateStatus();
+    });
+    connect(editor, &ScintillaEditBase::updateUi, this, [this](Scintilla::Update) { updateStatus(); });
+}
+
+ScintillaEditBase* MainWindow::newDocument() {
+    ScintillaEditBase* editor = new ScintillaEditBase(tabs_);
+    connectEditor(editor);
+
+    Document doc;
+    doc.untitled = ++untitledCounter_;
+    doc.format.encoding = "UTF-8";
+    doc.format.bom = false;
+    doc.format.eol = Eol::Lf;
+    docs_[editor] = doc;
+
+    editor->send(SCI_SETCODEPAGE, SC_CP_UTF8, 0);
+    editor->send(SCI_SETEOLMODE, scintillaEolMode(doc.format.eol), 0);
+    tabs_->addTab(editor, "");
+    tabs_->setCurrentWidget(editor);
+    updateTab(editor);
+    updateStatus();
+    return editor;
+}
+
+bool MainWindow::openFile(const QString& path) {
+    const std::string utf8Path = QFileInfo(path).absoluteFilePath().toStdString();
+
+    // Arquivo já aberto: só mostra a aba.
+    for (const auto& [editor, doc] : docs_) {
+        if (doc.path == utf8Path) {
+            tabs_->setCurrentWidget(editor);
+            return true;
+        }
+    }
+
+    TextFile file;
+    std::string error;
+    if (!readTextFile(utf8Path, file, error)) {
+        QMessageBox::warning(this, tr("Quill"), QString::fromStdString(error));
+        return false;
+    }
+
+    ScintillaEditBase* editor = new ScintillaEditBase(tabs_);
+    connectEditor(editor);
+
+    Document doc;
+    doc.path = utf8Path;
+    doc.format = file;
+    docs_[editor] = doc;
+
+    editor->send(SCI_SETCODEPAGE, SC_CP_UTF8, 0);
+    editor->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(file.utf8.c_str()));
+    editor->send(SCI_EMPTYUNDOBUFFER, 0, 0);
+    editor->send(SCI_SETEOLMODE, scintillaEolMode(file.eol), 0);
+    editor->send(SCI_SETSAVEPOINT, 0, 0);
+
+    tabs_->addTab(editor, "");
+    tabs_->setCurrentWidget(editor);
+    updateTab(editor);
+    updateStatus();
+    return true;
+}
+
+bool MainWindow::saveEditor(ScintillaEditBase* editor, const std::string& path) {
+    auto it = docs_.find(editor);
+    if (it == docs_.end()) return false;
+    Document& doc = it->second;
+
+    const intptr_t length = editor->send(SCI_GETLENGTH, 0, 0);
+    std::string text(static_cast<size_t>(length) + 1, '\0');
+    editor->send(SCI_GETTEXT, static_cast<uintptr_t>(length) + 1, reinterpret_cast<intptr_t>(text.data()));
+    text.resize(static_cast<size_t>(length));
+
+    TextFile out = doc.format;
+    out.utf8 = text;
+    out.eol = eolFromScintilla(static_cast<int>(editor->send(SCI_GETEOLMODE, 0, 0)));
+
+    std::string error;
+    if (!writeTextFile(path, out, error)) {
+        QMessageBox::warning(this, tr("Quill"), QString::fromStdString(error));
+        return false;
+    }
+    doc.path = path;
+    doc.format = out;
+    editor->send(SCI_SETSAVEPOINT, 0, 0);
+    updateTab(editor);
+    updateStatus();
+    return true;
+}
+
+bool MainWindow::saveCurrent() {
+    ScintillaEditBase* editor = currentEditor();
+    if (!editor) return false;
+    const Document& doc = docs_.at(editor);
+    if (doc.path.empty()) return saveCurrentAs();
+    return saveEditor(editor, doc.path);
+}
+
+bool MainWindow::saveCurrentAs() {
+    const QString path = QFileDialog::getSaveFileName(this, tr("Save As"));
+    if (path.isEmpty()) return false;
+    return saveCurrentTo(path);
+}
+
+bool MainWindow::saveCurrentTo(const QString& path) {
+    ScintillaEditBase* editor = currentEditor();
+    if (!editor) return false;
+    return saveEditor(editor, QFileInfo(path).absoluteFilePath().toStdString());
+}
+
+bool MainWindow::promptSaveIfDirty(ScintillaEditBase* editor) {
+    auto it = docs_.find(editor);
+    if (it == docs_.end() || !it->second.dirty) return true;
+
+    QMessageBox box(this);
+    box.setWindowTitle(tr("Quill"));
+    box.setText(tr("Save changes to this document?"));
+    QPushButton* save = box.addButton(tr("&Save"), QMessageBox::AcceptRole);
+    QPushButton* discard = box.addButton(tr("&Don't Save"), QMessageBox::DestructiveRole);
+    box.addButton(QMessageBox::Cancel);
+    box.exec();
+    if (box.clickedButton() == save) {
+        if (it->second.path.empty()) {
+            const QString path = QFileDialog::getSaveFileName(this, tr("Save As"));
+            if (path.isEmpty()) return false;
+            return saveEditor(editor, QFileInfo(path).absoluteFilePath().toStdString());
+        }
+        return saveEditor(editor, it->second.path);
+    }
+    return box.clickedButton() == discard;
+}
+
+bool MainWindow::closeTab(int index) {
+    if (index < 0) return false;
+    ScintillaEditBase* editor = qobject_cast<ScintillaEditBase*>(tabs_->widget(index));
+    if (!editor) return false;
+    if (!promptSaveIfDirty(editor)) return false;
+
+    tabs_->removeTab(index);
+    docs_.erase(editor);
+    editor->deleteLater();
+    updateStatus();
+    return true;
+}
+
+bool MainWindow::closeAll() {
+    while (tabs_->count() > 0) {
+        if (!closeTab(tabs_->count() - 1)) return false;
+    }
+    newDocument();
+    return true;
+}
+
+void MainWindow::closeEvent(QCloseEvent* event) {
+    if (closeAll()) {
+        event->accept();
+    } else {
+        event->ignore();
+    }
+}
+
+void MainWindow::updateTab(ScintillaEditBase* editor) {
+    const int index = indexOf(editor);
+    if (index < 0) return;
+    const Document& doc = docs_.at(editor);
+    QString name = doc.path.empty() ? tr("Untitled %1").arg(doc.untitled)
+                                    : QFileInfo(QString::fromStdString(doc.path)).fileName();
+    if (doc.dirty) name += "*";
+    tabs_->setTabText(index, name);
+    tabs_->setTabToolTip(index, doc.path.empty() ? name : QString::fromStdString(doc.path));
+}
+
+void MainWindow::updateStatus() {
+    ScintillaEditBase* editor = currentEditor();
+    if (!editor) {
+        posLabel_->clear();
+        lengthLabel_->clear();
+        eolLabel_->clear();
+        encodingLabel_->clear();
+        modeLabel_->clear();
+        return;
+    }
+    const Document& doc = docs_.at(editor);
+    const intptr_t pos = editor->send(SCI_GETCURRENTPOS, 0, 0);
+    const intptr_t line = editor->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(pos), 0);
+    const intptr_t col = pos - editor->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line), 0) + 1;
+    const intptr_t length = editor->send(SCI_GETLENGTH, 0, 0);
+    const intptr_t lines = editor->send(SCI_GETLINECOUNT, 0, 0);
+
+    posLabel_->setText(tr("Ln : %1    Col : %2").arg(line + 1).arg(col));
+    lengthLabel_->setText(tr("length : %1    lines : %2").arg(length).arg(lines));
+    eolLabel_->setText(eolLabelFor(eolFromScintilla(static_cast<int>(editor->send(SCI_GETEOLMODE, 0, 0)))));
+    encodingLabel_->setText(encodingLabelFor(doc.format));
+    modeLabel_->setText(editor->send(SCI_GETOVERTYPE, 0, 0) ? "OVR" : "INS");
+}
+
+ScintillaEditBase* MainWindow::currentEditor() const {
+    return qobject_cast<ScintillaEditBase*>(tabs_->currentWidget());
+}
+
+int MainWindow::tabCount() const {
+    return tabs_->count();
+}
+
+const Document* MainWindow::documentFor(ScintillaEditBase* editor) const {
+    auto it = docs_.find(editor);
+    return it == docs_.end() ? nullptr : &it->second;
+}
+
+int MainWindow::indexOf(ScintillaEditBase* editor) const {
+    return tabs_->indexOf(editor);
 }

@@ -54,8 +54,8 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ### 2.1 Arquivo (27)
 
-- [ ] `IDM_FILE_CLOSE`
-- [ ] `IDM_FILE_CLOSEALL`
+- [x] `IDM_FILE_CLOSE`
+- [x] `IDM_FILE_CLOSEALL`
 - [ ] `IDM_FILE_CLOSEALL_BUT_CURRENT`
 - [ ] `IDM_FILE_CLOSEALL_BUT_PINNED`
 - [ ] `IDM_FILE_CLOSEALL_TOLEFT`
@@ -63,10 +63,10 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_FILE_CLOSEALL_UNCHANGED`
 - [ ] `IDM_FILE_CONTAININGFOLDERASWORKSPACE`
 - [ ] `IDM_FILE_DELETE`
-- [ ] `IDM_FILE_EXIT`
+- [x] `IDM_FILE_EXIT`
 - [ ] `IDM_FILE_LOADSESSION`
-- [ ] `IDM_FILE_NEW`
-- [ ] `IDM_FILE_OPEN`
+- [x] `IDM_FILE_NEW`
+- [x] `IDM_FILE_OPEN`
 - [ ] `IDM_FILE_OPENFOLDERASWORKSPACE`
 - [ ] `IDM_FILE_OPEN_CMD` [A]
 - [ ] `IDM_FILE_OPEN_DEFAULT_VIEWER`
@@ -76,9 +76,9 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_FILE_RELOAD`
 - [ ] `IDM_FILE_RENAME`
 - [ ] `IDM_FILE_RESTORELASTCLOSEDFILE`
-- [ ] `IDM_FILE_SAVE`
+- [x] `IDM_FILE_SAVE`
 - [ ] `IDM_FILE_SAVEALL`
-- [ ] `IDM_FILE_SAVEAS`
+- [x] `IDM_FILE_SAVEAS`
 - [ ] `IDM_FILE_SAVECOPYAS`
 - [ ] `IDM_FILE_SAVESESSION`
 
@@ -97,13 +97,13 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_EDIT_CLIPBOARDHISTORY_PANEL`
 - [ ] `IDM_EDIT_COLUMNMODE`
 - [ ] `IDM_EDIT_COLUMNMODETIP`
-- [ ] `IDM_EDIT_COPY`
+- [x] `IDM_EDIT_COPY`
 - [ ] `IDM_EDIT_COPY_ALL_NAMES`
 - [ ] `IDM_EDIT_COPY_ALL_PATHS`
 - [ ] `IDM_EDIT_COPY_BINARY`
 - [ ] `IDM_EDIT_COPY_LINK`
 - [ ] `IDM_EDIT_CURRENTDIRTOCLIP`
-- [ ] `IDM_EDIT_CUT`
+- [x] `IDM_EDIT_CUT`
 - [ ] `IDM_EDIT_CUT_BINARY`
 - [ ] `IDM_EDIT_DELETE`
 - [ ] `IDM_EDIT_DUP_LINE`
@@ -132,7 +132,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_EDIT_MULTISELECTUNDO`
 - [ ] `IDM_EDIT_OPENSELECTEDFILEFOLDERINEXPLORER` [A]
 - [ ] `IDM_EDIT_OPENSELECTEDFILETOEDIT`
-- [ ] `IDM_EDIT_PASTE`
+- [x] `IDM_EDIT_PASTE`
 - [ ] `IDM_EDIT_PASTE_AS_HTML`
 - [ ] `IDM_EDIT_PASTE_AS_RTF`
 - [ ] `IDM_EDIT_PASTE_BINARY`
@@ -140,7 +140,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_EDIT_PROPERCASE_FORCE`
 - [ ] `IDM_EDIT_RANDOMCASE`
 - [ ] `IDM_EDIT_REDACT_SELECTION`
-- [ ] `IDM_EDIT_REDO`
+- [x] `IDM_EDIT_REDO`
 - [ ] `IDM_EDIT_REMOVEEMPTYLINES`
 - [ ] `IDM_EDIT_REMOVEEMPTYLINESWITHBLANK`
 - [ ] `IDM_EDIT_REMOVE_ANY_DUP_LINES`
@@ -148,7 +148,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_EDIT_RMV_TAB`
 - [ ] `IDM_EDIT_RTL`
 - [ ] `IDM_EDIT_SEARCHONINTERNET`
-- [ ] `IDM_EDIT_SELECTALL`
+- [x] `IDM_EDIT_SELECTALL`
 - [ ] `IDM_EDIT_SENTENCECASE_BLEND`
 - [ ] `IDM_EDIT_SENTENCECASE_FORCE`
 - [ ] `IDM_EDIT_SETREADONLYFORALLDOCS`
@@ -181,7 +181,7 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 - [ ] `IDM_EDIT_TRIMLINEHEAD`
 - [ ] `IDM_EDIT_TRIMTRAILING`
 - [ ] `IDM_EDIT_TRIM_BOTH`
-- [ ] `IDM_EDIT_UNDO`
+- [x] `IDM_EDIT_UNDO`
 - [ ] `IDM_EDIT_UPPERCASE`
 
 ### 2.3 Pesquisar (65)
@@ -620,11 +620,11 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ## 3. Janela principal
 
-- [ ] Título com nome do arquivo, asterisco de alterado e indicação de somente leitura
-- [ ] Barra de menus
+- [~] Título com nome do arquivo e asterisco de alterado (falta a indicação de somente leitura)
+- [x] Barra de menus
 - [ ] Barra de ferramentas com botões configuráveis (`toolbarButtonsConf.xml`)
-- [ ] Barra de abas: arrastar para reordenar, botão fechar, ícones, duplo clique e opções de layout (`IDD_PREFERENCE_SUB_TABBAR`)
-- [ ] Barra de status: posição do cursor, tamanho, linhas, fim de linha, codificação, linguagem, modo INS/SOBR
+- [~] Barra de abas: arrastar para reordenar e botão fechar (faltam ícones, duplo clique e opções de layout, `IDD_PREFERENCE_SUB_TABBAR`)
+- [~] Barra de status: posição do cursor, tamanho, linhas, fim de linha, codificação e modo INS/SOBR (falta a linguagem)
 - [ ] Vistas divididas (duas vistas, horizontal e vertical), com `IDM_VIEW_*`
 - [ ] Painéis acoplados à esquerda, à direita e embaixo, com abas, fixar e ocultar (`DockingWnd`)
 - [ ] Margens do editor: números de linha, dobras, marcadores e símbolos

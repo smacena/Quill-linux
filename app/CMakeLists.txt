@@ -10,7 +10,11 @@ set(CMAKE_AUTOMOC ON)
 add_executable(quill
   src/main.cpp
   src/MainWindow.cpp
-  src/MainWindow.h)
+  src/MainWindow.h
+  src/FileIO.cpp
+  src/FileIO.h
+  src/SelfTest.cpp
+  src/SelfTest.h)
 target_compile_features(quill PRIVATE cxx_std_17)
 target_link_libraries(quill PRIVATE
   scintilla_qt
@@ -24,3 +28,7 @@ target_link_libraries(quill PRIVATE
 enable_testing()
 add_test(NAME quill_smoke COMMAND quill --smoke)
 set_tests_properties(quill_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+# Autoteste do aplicativo: abas, abrir, salvar, codificações e fim de linha.
+add_test(NAME quill_selftest COMMAND quill --selftest)
+set_tests_properties(quill_selftest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
