@@ -59,6 +59,7 @@
 #include <QDirIterator>
 #include <QClipboard>
 #include <QCollator>
+#include <QInputDevice>
 #include <QCryptographicHash>
 #include <QGuiApplication>
 #include <QLocale>
@@ -74,6 +75,7 @@
 #include <fstream>
 #include <unistd.h>
 #include <array>
+#include <set>
 #include <atomic>
 #include <chrono>
 #include <thread>
@@ -151,6 +153,10 @@ bool sawNotification(const MainWindow& w, unsigned int code, uintptr_t id) {
 // Vigia dos comandos de menu: guarda qual comando está rodando e desde quando. Se um deles passar de
 // 90 s sem voltar (programa externo, janela que não é modal), uma thread diz qual foi e encerra o
 // autoteste com falha, em vez de deixar o CI preso até o limite do ctest.
+// Cobertura medida por comando (IDM_ do Notepad++): é o que tools/gen_cobertura.py transforma em
+// docs/COBERTURA.md. A = resultado conferido (tabelas deste arquivo), B = disparado no varrimento,
+// C = pulado de propósito, D = desligado no momento, SE = disparado e sem efeito observável.
+std::set<int> g_cobA, g_cobB, g_cobC, g_cobD, g_cobSE;
 std::atomic<int> g_comandoAtual{0};
 std::atomic<long long> g_comandoDesde{0};
 long long agoraMs() {
@@ -194,6 +200,20 @@ int runSelfTest() {
 
     MainWindow w;
     check(w.tabCount() == 1, "janela começa com um documento vazio");
+    {   // Ambiente medido (vai para docs/COBERTURA.md): a área de transferência depende de janela ativa e de teclado.
+        QWidget sonda;
+        sonda.show();
+        sonda.activateWindow();
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 300);
+        QGuiApplication::clipboard()->setText(QStringLiteral("quill-ida-e-volta"));
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
+        const bool volta = QGuiApplication::clipboard()->text() == QStringLiteral("quill-ida-e-volta");
+        int teclados = 0;
+        for (const QInputDevice* dev : QInputDevice::devices())
+            if (dev->type() == QInputDevice::DeviceType::Keyboard) ++teclados;
+        std::printf("[cobertura-ambiente] plataforma=%s teclados=%d janela_ativa=%d area_ida_volta=%d\n",
+                    qPrintable(QGuiApplication::platformName()), teclados, QGuiApplication::focusWindow() ? 1 : 0, volta ? 1 : 0);
+    }
 
     ScintillaEditBase* first = w.currentEditor();
     w.newDocument();
@@ -3324,6 +3344,7 @@ int runSelfTest() {
                                         QString::fromStdString(c.depois).toLatin1().replace('\n', "\\n").constData(),
                                         QString::fromStdString(obtido).toLatin1().replace('\n', "\\n").constData());
                 check(igual, c.nome);
+                if (igual) g_cobA.insert(c.idm);
                 ++verificados;
                 rw.markAllSavedForTests();
             }
@@ -3358,7 +3379,9 @@ int runSelfTest() {
                 if (!a) { check(false, nome); return; }
                 a->trigger();
                 QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-                check(ok(), nome);
+                const bool deu = ok();
+                check(deu, nome);
+                if (deu) g_cobA.insert(idm);
                 ++verificados;
             };
             ScintillaEditBase* e = rw.currentEditor();
@@ -3435,6 +3458,9 @@ int runSelfTest() {
                         if (primeirasErradas.size() < 6)
                             primeirasErradas << QString("%1: esperado %2, obtido %3").arg(def.idm, esperado.c_str(), obtido.c_str());
                     }
+                    if (QString::fromStdString(lexerName(rw.currentEditor())).compare(QString::fromStdString(esperado), Qt::CaseInsensitive) == 0
+                        || (esperado == "null" && lexerName(rw.currentEditor()).empty()))
+                        g_cobA.insert(idm);
                     ++linguagens;
                 }
                 rw.markAllSavedForTests();
@@ -3500,10 +3526,10 @@ int runSelfTest() {
         QList<int> todos = cw.idmList();
         std::sort(todos.begin(), todos.end());
         for (const int idm : todos) {
-            if (pular.contains(idm)) continue;
+            if (pular.contains(idm)) { g_cobC.insert(idm); continue; }
             QAction* comando = cw.idmAction(idm);
             if (!comando) continue;
-            if (!comando->isEnabled()) { ++desligados; continue; }
+            if (!comando->isEnabled()) { ++desligados; g_cobD.insert(idm); continue; }
             if (std::getenv("QUILL_DEBUG_IDM")) std::fprintf(stderr, "IDM %d: %s\n", idm, qPrintable(comando->text()));
             // Cada comando parte do mesmo documento de verdade (várias linhas, espaços, maiúsculas,
             // chaves, uma seleção e algo na área de transferência); num documento vazio quase nada
@@ -3523,7 +3549,8 @@ int runSelfTest() {
             comando->trigger();
             QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
             g_comandoAtual = 0;
-            if (impressao() == antesDoComando) semEfeito << QString::number(idm) + ':' + comando->text().remove('&');
+            g_cobB.insert(idm);
+            if (impressao() == antesDoComando) { semEfeito << QString::number(idm) + ':' + comando->text().remove('&'); g_cobSE.insert(idm); }
             ++disparados;
         }
         std::printf("[info] comandos sem efeito observável (%d): %s\n", static_cast<int>(semEfeito.size()),
@@ -3544,6 +3571,17 @@ int runSelfTest() {
         prefs.sync();
     }
 
+    auto listar = [](const char* nome, const std::set<int>& conjunto) {
+        std::printf("[cobertura-%s] ", nome);
+        bool primeiro = true;
+        for (int idm : conjunto) { std::printf(primeiro ? "%d" : ",%d", idm); primeiro = false; }
+        std::printf("\n");
+    };
+    listar("A", g_cobA);
+    listar("B", g_cobB);
+    listar("C", g_cobC);
+    listar("D", g_cobD);
+    listar("SE", g_cobSE);
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);
     return g_failed == 0 ? 0 : 1;
 }

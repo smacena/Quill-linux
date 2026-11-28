@@ -55,6 +55,10 @@ if command -v /usr/sbin/sshd >/dev/null && [ "$(id -u)" = 0 ]; then
              "sftp://root@127.0.0.1:2222$SRV/remoto.txt" >/dev/null 2>"$SRV/ssh/curl.err"; then
             SFTP_URL="sftp://root@127.0.0.1:2222$SRV/remoto.txt"
             SFTP_FILE="$SRV/remoto.txt"
+        else
+            # Evidência para o docs/COBERTURA.md: a mesma tentativa, verbosa.
+            HOME="$WORK/c" timeout 25 curl -sv --connect-timeout 5 -m 20 \
+                "sftp://root@127.0.0.1:2222$SRV/remoto.txt" >/dev/null 2>"$SRV/ssh/curl-v.err"
         fi
     fi
 fi
@@ -220,4 +224,13 @@ else
     echo "[PULADO] Wayland: weston não está instalado"
 fi
 
+# Evidências para o docs/COBERTURA.md (tools/gen_cobertura.py): o que cada cenário pulado mediu.
+mkdir -p /tmp/diag
+cp "$WORK/wayland.txt" /tmp/diag/wayland.txt 2>/dev/null
+cp "$WORK/weston.log" /tmp/diag/weston.log 2>/dev/null
+cp "$SRV/ssh/curl.err" /tmp/diag/sftp-curl.err 2>/dev/null
+cp "$SRV/ssh/curl-v.err" /tmp/diag/sftp-curl-v.err 2>/dev/null
+cp "$SRV/ssh/sshd.log" /tmp/diag/sshd.log 2>/dev/null
+{ lpstat -t; echo "--- spool"; ls -laR /var/spool/cups-pdf 2>&1 | head -20; echo "--- error_log"; tail -25 /var/log/cups/error_log; } > /tmp/diag/cups.txt 2>&1
+chmod -R a+rX /tmp/diag 2>/dev/null
 exit $FALHAS
