@@ -101,7 +101,13 @@ int g_failed = 0;
 
 void check(bool ok, const char* name) {
     std::printf("[%s] %s\n", ok ? "OK" : "FALHOU", name);
-    if (!ok) ++g_failed;
+    if (!ok) {
+        ++g_failed;
+        // Lista exata das falhas num arquivo próprio (o log intercala stdout e stderr e pode embaralhar linhas).
+        if (const char* arq = std::getenv("QUILL_FALHAS_FILE")) {
+            if (FILE* h = std::fopen(arq, "a")) { std::fprintf(h, "%s\n", name); std::fclose(h); }
+        }
+    }
 }
 
 std::string readBytes(const QString& path) {
