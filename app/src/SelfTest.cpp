@@ -3408,6 +3408,31 @@ int runSelfTest() {
         const int modaisAntes = modaisFechados;  // o fechador global do autoteste já cuida das modais
         int disparados = 0;
         int desligados = 0;
+        // Impressão digital do que um comando pode mudar: texto, seleção, abas, título, janelas e painéis
+        // visíveis, área de transferência, preferências e as propriedades do editor. Um comando que
+        // não muda nenhuma delas nem abre uma janela não fez nada observável.
+        auto impressao = [&]() {
+            QString f;
+            ScintillaEditBase* e = cw.currentEditor();
+            f += QString::number(cw.tabCount()) + '|' + cw.windowTitle() + '|' + QString::number(modaisFechados) + '|';
+            if (e) {
+                f += QString::fromStdString(textOf(e)) + '|';
+                for (int msg : {SCI_GETSELECTIONSTART, SCI_GETSELECTIONEND, SCI_GETCURRENTPOS, SCI_GETWRAPMODE, SCI_GETVIEWWS,
+                                SCI_GETVIEWEOL, SCI_GETZOOM, SCI_GETREADONLY, SCI_GETEOLMODE, SCI_GETINDENTATIONGUIDES,
+                                SCI_GETFIRSTVISIBLELINE, SCI_GETSELECTIONS, SCI_GETEDGEMODE, SCI_GETTABWIDTH, SCI_GETUSETABS,
+                                SCI_GETMARGINWIDTHN, SCI_GETCARETLINEVISIBLE, SCI_GETSCROLLWIDTH, SCI_GETSELECTIONMODE})
+                    f += QString::number(static_cast<long long>(e->send(msg, 0, 0))) + ',';
+                f += QString::fromStdString(lexerName(e)) + '|';
+                f += QString::number(static_cast<long long>(e->send(SCI_MARKERNEXT, 0, 0xFFFFFFFF))) + '|';
+                f += QString::number(static_cast<long long>(e->send(SCI_GETLINEVISIBLE, 0, 0))) + '|';
+            }
+            for (QWidget* w : QApplication::topLevelWidgets()) if (w->isVisible()) f += w->metaObject()->className() + QString(",");
+            for (QDockWidget* d : cw.findChildren<QDockWidget*>()) f += (d->isVisible() ? '1' : '0');
+            f += '|' + QGuiApplication::clipboard()->text() + '|';
+            for (const QString& chave : prefs.allKeys()) f += chave + '=' + prefs.value(chave).toString() + ';';
+            return f;
+        };
+        QStringList semEfeito;
         QList<int> todos = cw.idmList();
         std::sort(todos.begin(), todos.end());
         for (const int idm : todos) {
@@ -3416,10 +3441,14 @@ int runSelfTest() {
             if (!comando) continue;
             if (!comando->isEnabled()) { ++desligados; continue; }
             if (std::getenv("QUILL_DEBUG_IDM")) std::fprintf(stderr, "IDM %d: %s\n", idm, qPrintable(comando->text()));
+            const QString antesDoComando = impressao();
             comando->trigger();
             QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            if (impressao() == antesDoComando) semEfeito << QString::number(idm) + ':' + comando->text().remove('&');
             ++disparados;
         }
+        std::printf("[info] comandos sem efeito observável (%d): %s\n", static_cast<int>(semEfeito.size()),
+                    semEfeito.join(QStringLiteral(" | ")).toUtf8().constData());
         if (QWidget* modal = QApplication::activeModalWidget()) modal->close();
         QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
         std::printf("[info] comandos disparados: %d (desligados no momento: %d, janelas modais fechadas: %d)\n",

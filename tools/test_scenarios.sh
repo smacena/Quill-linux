@@ -156,6 +156,17 @@ if command -v weston >/dev/null; then
         QUILL_CONFIG_DIR="$WORK/c4" XDG_CONFIG_HOME="$WORK/c4" HOME="$WORK/c4" \
         timeout 120 "$EXE" -multiInst -nosession "$WORK/w.txt" >/dev/null 2>&1
     if [ -s "$WORK/w.png" ]; then echo "[OK] abre numa sessão Wayland"; else echo "[FALHOU] não abriu em Wayland"; FALHAS=1; fi
+    # Usar o programa dentro do Wayland, não só abrir a janela: o autoteste inteiro roda com a
+    # plataforma Wayland do Qt, com os widgets, o foco e os eventos reais desse ambiente.
+    SAIDA_WL=$(WAYLAND_DISPLAY=quill-wl QT_QPA_PLATFORM=wayland QUILL_HEADLESS=1 \
+        QUILL_CONFIG_DIR="$WORK/c5" XDG_CONFIG_HOME="$WORK/c5" HOME="$WORK/c5" \
+        timeout 900 "$EXE" --selftest 2>&1)
+    if echo "$SAIDA_WL" | grep -q "TODOS OS TESTES PASSARAM"; then
+        echo "[OK] autoteste completo numa sessão Wayland ($(echo "$SAIDA_WL" | grep -c '^\[OK\]') verificações)"
+    else
+        echo "[FALHOU] autoteste completo numa sessão Wayland"; echo "$SAIDA_WL" | grep -E "^\[FALHOU\]" | head -15
+        echo "$SAIDA_WL" | tail -3; FALHAS=1
+    fi
     [ -n "${WESTON:-}" ] && kill "$WESTON" 2>/dev/null
 else
     echo "[PULADO] Wayland: weston não está instalado"
