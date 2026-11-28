@@ -7,6 +7,7 @@
 #include <array>
 
 #include <QColor>
+#include <QAction>
 #include <QHash>
 #include <QPointer>
 #include <QStringList>
