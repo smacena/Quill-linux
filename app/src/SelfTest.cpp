@@ -812,8 +812,11 @@ int runSelfTest() {
     ex->send(SCI_GOTOPOS, 8, 0);
     QGuiApplication::clipboard()->clear();
     const bool copiouLink = w.triggerAction("Copy Link");
-    std::fprintf(stderr, "[diag] clipboard: plataforma=%s acao=%d texto=[%s] dono=%d\n", qPrintable(QGuiApplication::platformName()), copiouLink,
-                 qPrintable(QGuiApplication::clipboard()->text()), QGuiApplication::clipboard()->ownsClipboard());
+    {
+        const QString copiado = QGuiApplication::clipboard()->text();
+        std::fprintf(stderr, "[diag] clipboard: acao=%d tamanho=%lld ultimo=%d igual=%d\n", copiouLink, static_cast<long long>(copiado.size()),
+                     copiado.isEmpty() ? -1 : copiado.back().unicode(), copiado == QStringLiteral("https://x.io/a"));
+    }
     check(copiouLink && QGuiApplication::clipboard()->text() == "https://x.io/a",
           "Copiar o link sob o cursor");
 
