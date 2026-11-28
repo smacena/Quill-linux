@@ -3431,6 +3431,7 @@ int runSelfTest() {
             if (!comando) continue;
             if (!comando->isEnabled()) { ++desligados; continue; }
             if (std::getenv("QUILL_DEBUG_IDM")) std::fprintf(stderr, "IDM %d: %s\n", idm, qPrintable(comando->text()));
+            std::fprintf(stderr, "[diag] IDM %d %s\n", idm, qPrintable(comando->text()));  // stderr: sem buffer, sobrevive a uma queda
             comando->trigger();
             QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
             ++disparados;
