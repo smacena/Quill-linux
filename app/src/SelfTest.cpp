@@ -1434,12 +1434,16 @@ int runSelfTest() {
             ScintillaEditBase* addr = pw.newDocument();
             addr->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(url.constData()));
             addr->send(SCI_SELECTALL, 0, 0);
+            // O SFTP abre em segundo plano: espera a aba nova aparecer (até 15 s) antes de ler.
+            const int antesAbrir = pw.tabCount();
             pw.triggerAction("Open remote file...");
+            QElapsedTimer esperaAbrir;
+            esperaAbrir.start();
+            while (pw.tabCount() == antesAbrir && esperaAbrir.elapsed() < 15000) QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
             ScintillaEditBase* remote = pw.currentEditor();
             const intptr_t n = remote->send(SCI_GETLENGTH, 0, 0);
             std::vector<char> buf(static_cast<size_t>(n) + 1, '\0');
             remote->send(SCI_GETTEXT, static_cast<uintptr_t>(n) + 1, reinterpret_cast<intptr_t>(buf.data()));
-            std::printf("[diag] %s: remoto_diferente=%d texto=[%s] url=[%s] aba=%d abas=%d\n", kind, remote != addr, buf.data(), url.constData(), pw.activeIndex(), pw.tabCount());
             check(remote != addr && std::string(buf.data()) == "um\n", (std::string(kind) + ": o arquivo remoto abre com o conteúdo do servidor").c_str());
             remote->send(SCI_APPENDTEXT, 5, reinterpret_cast<intptr_t>("dois\n"));
             if (remote != addr) pw.triggerAction("Save");
