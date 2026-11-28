@@ -50,6 +50,10 @@ if command -v /usr/sbin/sshd >/dev/null && [ "$(id -u)" = 0 ]; then
         mkdir -p "$WORK/c/.ssh"; chmod 700 "$WORK/c/.ssh"
         cp "$SRV/ssh/id" "$WORK/c/.ssh/id_ed25519"; chmod 600 "$WORK/c/.ssh/id_ed25519"
         ssh-keyscan -p 2222 -t ed25519 127.0.0.1 >> "$WORK/c/.ssh/known_hosts" 2>/dev/null
+        # O OpenSSH e o libssh2 procuram ~/.ssh do usuário do sistema (/root, aqui), não o $HOME do processo:
+        # a chave e o known_hosts vão para os dois lugares.
+        mkdir -p /root/.ssh; cp "$SRV/ssh/id" /root/.ssh/id_ed25519; chmod 600 /root/.ssh/id_ed25519
+        cat "$WORK/c/.ssh/known_hosts" >> /root/.ssh/known_hosts; chmod 600 /root/.ssh/known_hosts
         echo "[diag] known_hosts: $(cut -c1-40 "$WORK/c/.ssh/known_hosts" | tr "\n" " ")"
         echo "[diag] ssh de teste:"; HOME="$WORK/c" ssh -v -o BatchMode=yes -o ConnectTimeout=10 -p 2222 -i "$WORK/c/.ssh/id_ed25519" root@127.0.0.1 echo ok 2>&1 | grep -E "^(ok|Permission|Host key|debug1: (Server host|Authentications|Offering|Authenticated|Connection established))|verification|REMOTE HOST" | head -n 12 | cut -c1-200
         SFTP_URL="sftp://root@127.0.0.1:2222$SRV/remoto.txt"
