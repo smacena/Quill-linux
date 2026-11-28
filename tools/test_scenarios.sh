@@ -23,7 +23,7 @@ SFTP_URL=""; SFTP_FILE=""; FTPS_URL=""; FTPS_FILE=""; PRINTER=""; PRINTER_OUT=""
 
 # SFTP: sshd próprio, numa porta alta, com chave gerada na hora, sem tocar na configuração do sistema.
 if command -v /usr/sbin/sshd >/dev/null && [ "$(id -u)" = 0 ]; then
-    pkill -f "sshd -f .*sshd_config" 2>/dev/null; sleep 1   # sobra de execução anterior segurando a porta
+    pkill -f "sshd -f /tmp/tmp\..*/servidores/ssh/sshd_config" 2>/dev/null; sleep 1  # sobra de execução anterior
     mkdir -p "$SRV/ssh" /root/.ssh /run/sshd
     ssh-keygen -q -R "[127.0.0.1]:2222" 2>/dev/null                 # chave antiga do servidor de teste
     ssh-keygen -q -t ed25519 -N "" -f "$SRV/ssh/host" 2>/dev/null
@@ -40,10 +40,12 @@ if command -v /usr/sbin/sshd >/dev/null && [ "$(id -u)" = 0 ]; then
         echo "Subsystem sftp internal-sftp"
         echo "LogLevel VERBOSE"
     } > "$SRV/ssh/sshd_config"
-    /usr/sbin/sshd -f "$SRV/ssh/sshd_config" -E "$SRV/ssh/sshd.log" 2>/dev/null
+    /usr/sbin/sshd -t -f "$SRV/ssh/sshd_config" >>"$SRV/ssh/sshd.log" 2>&1   # erros de configuração
+    /usr/sbin/sshd -f "$SRV/ssh/sshd_config" -E "$SRV/ssh/sshd.log" >>"$SRV/ssh/sshd.out" 2>&1
     sleep 2
+    # Só entra no teste se o servidor realmente entregar o arquivo pelo curl do sistema: assim, o que
+    # o teste medir é o Quill, não um servidor meio de pé.
     if porta_aberta 2222; then
-        :
         printf "um\n" > "$SRV/remoto.txt"
         # A chave e o known_hosts vão para a pasta pessoal com que o Quill é executado abaixo
         # (HOME="$WORK/c"), não para a do sistema: é lá que o curl procura.
@@ -54,13 +56,14 @@ if command -v /usr/sbin/sshd >/dev/null && [ "$(id -u)" = 0 ]; then
         # a chave e o known_hosts vão para os dois lugares.
         mkdir -p /root/.ssh; cp "$SRV/ssh/id" /root/.ssh/id_ed25519; chmod 600 /root/.ssh/id_ed25519
         cat "$WORK/c/.ssh/known_hosts" >> /root/.ssh/known_hosts; chmod 600 /root/.ssh/known_hosts
-        echo "[diag] known_hosts: $(cut -c1-40 "$WORK/c/.ssh/known_hosts" | tr "\n" " ")"
-        echo "[diag] ssh de teste:"; HOME="$WORK/c" ssh -v -o BatchMode=yes -o ConnectTimeout=10 -p 2222 -i "$WORK/c/.ssh/id_ed25519" root@127.0.0.1 echo ok 2>&1 | grep -E "^(ok|Permission|Host key|debug1: (Server host|Authentications|Offering|Authenticated|Connection established))|verification|REMOTE HOST" | head -n 12 | cut -c1-200
-        SFTP_URL="sftp://root@127.0.0.1:2222$SRV/remoto.txt"
-        SFTP_FILE="$SRV/remoto.txt"
+        if HOME="$WORK/c" timeout 25 curl -sS --connect-timeout 5 -m 20 \
+             "sftp://root@127.0.0.1:2222$SRV/remoto.txt" >/dev/null 2>"$SRV/ssh/curl.err"; then
+            SFTP_URL="sftp://root@127.0.0.1:2222$SRV/remoto.txt"
+            SFTP_FILE="$SRV/remoto.txt"
+        fi
     fi
 fi
-[ -n "$SFTP_URL" ] || echo "[PULADO] SFTP: não consegui subir o sshd de teste"
+[ -n "$SFTP_URL" ] || { echo "[PULADO] SFTP: não consegui subir o sshd de teste"; cat "$SRV/ssh/curl.err" "$SRV/ssh/sshd.log" 2>/dev/null | tail -4 | cut -c1-200 | sed "s/^/       /"; }
 
 # FTPS: servidor em Python com TLS, certificado gerado na hora.
 # O servidor FTPS de teste (pyftpdlib) se mostrou instável neste contêiner: derruba a sessão antes do
@@ -99,24 +102,28 @@ PYFTP
 fi
 [ -n "$FTPS_URL" ] || echo "[PULADO] FTPS com servidor real: servidor de teste instável neste contêiner (QUILL_TEST_WANT_FTPS=1 para tentar); o mesmo caminho do plugin é verificado pelo SFTP"
 
-# Impressora: fila do CUPS que grava o trabalho num arquivo, em vez de papel. O CUPS roda como outro
-# usuário, então o arquivo de saída fica numa pasta que ele enxerga, e só vale se um teste de impressão
-# realmente gravar bytes: fila que aceita o trabalho e não escreve nada não serve de teste.
+# Impressora: fila do cups-pdf, que é um backend de verdade do CUPS e grava um PDF por trabalho. (A
+# tentativa anterior, "file:" com FileDevice, o CUPS recusava abrir o arquivo de saída.) Só vale se um
+# trabalho de teste realmente produzir arquivo.
 if command -v lpadmin >/dev/null && [ "$(id -u)" = 0 ]; then
-    grep -q "^FileDevice Yes" /etc/cups/cups-files.conf 2>/dev/null || echo "FileDevice Yes" >> /etc/cups/cups-files.conf
     (service cups restart >/dev/null 2>&1 || cupsd >/dev/null 2>&1); sleep 3
-    IMPDIR=/var/tmp/quill-impressora; mkdir -p "$IMPDIR"; chmod 777 "$IMPDIR"
-    PRINTER_OUT="$IMPDIR/impresso.ps"; : > "$PRINTER_OUT"; chmod 666 "$PRINTER_OUT"
-    if lpadmin -p quilltest -E -v "file:$PRINTER_OUT" -m raw >/dev/null 2>&1; then
+    FILA=$(lpstat -a 2>/dev/null | awk '/PDF|pdf/ {print $1; exit}')
+    if [ -z "$FILA" ] && [ -e /usr/lib/cups/backend/cups-pdf ]; then
+        lpadmin -p quillpdf -E -v cups-pdf:/ -m lsb/usr/cups-pdf/CUPS-PDF_noopt.ppd >/dev/null 2>&1 && FILA=quillpdf
+    fi
+    if [ -n "$FILA" ]; then
         printf "teste de impressao\n" > "$SRV/imp.txt"
-        lp -d quilltest "$SRV/imp.txt" >/dev/null 2>&1
-        for _ in $(seq 1 15); do [ -s "$PRINTER_OUT" ] && break; sleep 1; done
-        if [ -s "$PRINTER_OUT" ]; then PRINTER=quilltest; : > "$PRINTER_OUT"; fi
+        mkdir -p /var/spool/cups-pdf; PRINTER_OUT=/var/spool/cups-pdf
+        find "$PRINTER_OUT" -type f -name '*.pdf' -delete 2>/dev/null
+        lp -d "$FILA" "$SRV/imp.txt" >/dev/null 2>&1
+        for _ in $(seq 1 20); do [ -n "$(find "$PRINTER_OUT" -type f -name '*.pdf' -size +0 2>/dev/null | head -1)" ] && break; sleep 1; done
+        if [ -n "$(find "$PRINTER_OUT" -type f -name '*.pdf' -size +0 2>/dev/null | head -1)" ]; then
+            PRINTER=$FILA; find "$PRINTER_OUT" -type f -name '*.pdf' -delete 2>/dev/null
+        fi
     fi
 fi
-[ -n "$PRINTER" ] || { PRINTER_OUT=""; echo "[PULADO] impressora: a fila do CUPS aqui aceita o trabalho mas não grava o arquivo (contêiner sem backend de arquivo funcionando); a impressão em PDF é testada no autoteste"; }
+[ -n "$PRINTER" ] || { PRINTER_OUT=""; echo "[PULADO] impressora: o CUPS não gerou arquivo para um trabalho de teste (fila: ${FILA:-nenhuma}); a impressão em PDF é testada no autoteste"; }
 
-correr_autoteste() {
 QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 \
     QUILL_TEST_SFTP_URL="$SFTP_URL" QUILL_TEST_SFTP_FILE="$SFTP_FILE" \
     QUILL_TEST_FTPS_URL="$FTPS_URL" QUILL_TEST_FTPS_FILE="$FTPS_FILE" \
@@ -124,25 +131,22 @@ QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 \
     QUILL_TEST_RO_FILE=$([ $MONTOU_RO = 1 ] && echo "$RO/arq.txt") \
     QUILL_TEST_FULL_DIR=$([ $MONTOU_CHEIO = 1 ] && echo "$CHEIO") \
     XDG_CONFIG_HOME="$WORK/c/.config" HOME="$WORK/c" \
-    timeout 900 $1 "$EXE" --selftest 2>&1
-}
-SAIDA=$(correr_autoteste "")
+    timeout -k 10 600 "$EXE" --selftest >"$WORK/autoteste.txt" 2>&1 </dev/null
+SAIDA=$(cat "$WORK/autoteste.txt")
 [ -n "$SAIDA" ] || echo "[FALHOU] autoteste não deu saída (travou?)"
 echo "$SAIDA" | grep -E "só de leitura|disco cheio|memória|SFTP|FTPS|impressora real"
 echo "$SAIDA" | grep -q "TODOS OS TESTES PASSARAM" || {
     echo "$SAIDA" | grep FALHOU
     echo "[FALHOU] autoteste não terminou (últimas linhas abaixo)"; echo "$SAIDA" | tail -5
     echo "[diag] log do sshd de teste:"; tail -n 25 "$SRV/ssh/sshd.log" 2>/dev/null | cut -c1-200
-    # Pilha da queda: roda de novo sob gdb (só na falha) para mostrar a linha que cai.
-    if command -v gdb >/dev/null 2>&1; then
-        BT=$(correr_autoteste "gdb -q -batch -ex run -ex bt --args")
-        echo "[diag] pilha da queda (gdb):"; echo "$BT" | grep -A30 -E "signal|^#" | head -n 40
-    fi
     FALHAS=1
 }
 [ $MONTOU_RO = 1 ] && { mount -o remount,rw "$RO" 2>/dev/null; umount "$RO" 2>/dev/null; }
 [ $MONTOU_CHEIO = 1 ] && umount "$CHEIO" 2>/dev/null
-kill ${FTPPID:-0} 2>/dev/null; pkill -f "sshd -f $SRV" 2>/dev/null; lpadmin -x quilltest 2>/dev/null
+# "kill 0" mandaria o sinal para o grupo inteiro (o próprio script e, no CI, o job):
+# só mata o servidor de FTP se ele realmente subiu.
+[ -n "${FTPPID:-}" ] && kill "$FTPPID" 2>/dev/null
+pkill -f "sshd -f $SRV" 2>/dev/null; lpadmin -x quilltest 2>/dev/null
 
 # Dois monitores: uma tela do X com duas saídas.
 pkill Xvfb 2>/dev/null; sleep 1
@@ -150,22 +154,49 @@ Xvfb :98 +xinerama -screen 0 1280x800x24 -screen 1 1024x768x24 >/dev/null 2>&1 &
 sleep 3
 printf 'dois monitores\n' > "$WORK/m.txt"
 DISPLAY=:98 QUILL_SCREENSHOT="$WORK/m.png" QUILL_CONFIG_DIR="$WORK/c3" XDG_CONFIG_HOME="$WORK/c3" HOME="$WORK/c3" \
-    timeout 120 "$EXE" -multiInst -nosession "$WORK/m.txt" >/dev/null 2>&1
+    timeout -k 10 120 "$EXE" -multiInst -nosession "$WORK/m.txt" >/dev/null 2>&1 </dev/null
 if [ -s "$WORK/m.png" ]; then echo "[OK] abre numa tela com dois monitores"; else echo "[FALHOU] não abriu com dois monitores"; FALHAS=1; fi
 pkill Xvfb 2>/dev/null
 
 # Wayland: o Ubuntu 22.04 abre em Wayland por padrão. Compositor sem tela (weston headless).
 if command -v weston >/dev/null; then
     export XDG_RUNTIME_DIR="$WORK/xdg"; mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
-    weston --backend=headless --socket=quill-wl --width=1280 --height=800 >"$WORK/weston.log" 2>&1 &
-    WESTON=$!
-    for _ in $(seq 1 20); do [ -e "$XDG_RUNTIME_DIR/quill-wl" ] && break; sleep 0.5; done
+    # O weston do Ubuntu 22.04 (9.0) chama o backend de headless-backend.so e usa --use-pixman; o do
+    # 24.04 usa "headless" e --renderer=pixman. Tenta as combinações até o socket aparecer.
+    WESTON=""
+    for backend in headless headless-backend.so; do
+        for extra in "--use-pixman" "--renderer=pixman" ""; do
+            weston --backend=$backend $extra --socket=quill-wl --width=1280 --height=800 >"$WORK/weston.log" 2>&1 &
+            WESTON=$!
+            for _ in $(seq 1 12); do
+                [ -e "$XDG_RUNTIME_DIR/quill-wl" ] && break 3
+                kill -0 "$WESTON" 2>/dev/null || break
+                sleep 0.5
+            done
+            kill "$WESTON" 2>/dev/null; wait "$WESTON" 2>/dev/null; WESTON=""
+        done
+    done
+    [ -n "$WESTON" ] || { echo "[FALHOU] o weston não subiu em nenhuma combinação"; tail -4 "$WORK/weston.log" | sed "s/^/       /"; FALHAS=1; }
     printf 'wayland\n' > "$WORK/w.txt"
     WAYLAND_DISPLAY=quill-wl QT_QPA_PLATFORM=wayland QUILL_SCREENSHOT="$WORK/w.png" \
         QUILL_CONFIG_DIR="$WORK/c4" XDG_CONFIG_HOME="$WORK/c4" HOME="$WORK/c4" \
-        timeout 120 "$EXE" -multiInst -nosession "$WORK/w.txt" >/dev/null 2>&1
+        timeout -k 10 120 "$EXE" -multiInst -nosession "$WORK/w.txt" >/dev/null 2>&1 </dev/null
     if [ -s "$WORK/w.png" ]; then echo "[OK] abre numa sessão Wayland"; else echo "[FALHOU] não abriu em Wayland"; FALHAS=1; fi
-    kill $WESTON 2>/dev/null
+    # Usar o programa dentro do Wayland, não só abrir a janela: o autoteste inteiro roda com a
+    # plataforma Wayland do Qt, com os widgets, o foco e os eventos reais desse ambiente.
+    WAYLAND_DISPLAY=quill-wl QT_QPA_PLATFORM=wayland QUILL_HEADLESS=1 \
+        QUILL_CONFIG_DIR="$WORK/c5" XDG_CONFIG_HOME="$WORK/c5" HOME="$WORK/c5" \
+        timeout -k 10 420 "$EXE" --selftest >"$WORK/wayland.txt" 2>&1 </dev/null
+    CODIGO_WL=$?
+    SAIDA_WL=$(cat "$WORK/wayland.txt")
+    if echo "$SAIDA_WL" | grep -q "TODOS OS TESTES PASSARAM"; then
+        echo "[OK] autoteste completo numa sessão Wayland ($(echo "$SAIDA_WL" | grep -c '^\[OK\]') verificações)"
+    else
+        echo "[FALHOU] autoteste completo numa sessão Wayland (saída $CODIGO_WL; 124 = estourou o tempo)"
+        echo "$SAIDA_WL" | grep -E "^\[FALHOU\]" | head -15
+        echo "       últimas linhas:"; echo "$SAIDA_WL" | tail -8 | cut -c1-200 | sed "s/^/       /"; FALHAS=1
+    fi
+    [ -n "${WESTON:-}" ] && kill "$WESTON" 2>/dev/null
 else
     echo "[PULADO] Wayland: weston não está instalado"
 fi

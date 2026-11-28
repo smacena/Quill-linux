@@ -56,6 +56,7 @@
 #include <QToolBar>
 #include <QCoreApplication>
 #include <QDir>
+#include <QDirIterator>
 #include <QClipboard>
 #include <QCollator>
 #include <QCryptographicHash>
@@ -73,6 +74,9 @@
 #include <fstream>
 #include <unistd.h>
 #include <array>
+#include <atomic>
+#include <chrono>
+#include <thread>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -143,6 +147,31 @@ bool sawNotification(const MainWindow& w, unsigned int code, uintptr_t id) {
 }
 
 #include "SelfTestCommands.inc"
+
+// Vigia dos comandos de menu: guarda qual comando está rodando e desde quando. Se um deles passar de
+// 90 s sem voltar (programa externo, janela que não é modal), uma thread diz qual foi e encerra o
+// autoteste com falha, em vez de deixar o CI preso até o limite do ctest.
+std::atomic<int> g_comandoAtual{0};
+std::atomic<long long> g_comandoDesde{0};
+long long agoraMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+void iniciarVigia() {
+    static bool iniciado = false;
+    if (iniciado) return;
+    iniciado = true;
+    std::thread([]() {
+        for (;;) {
+            std::this_thread::sleep_for(std::chrono::seconds(2));
+            const int idm = g_comandoAtual.load();
+            if (idm != 0 && agoraMs() - g_comandoDesde.load() > 90000) {
+                std::fprintf(stderr, "[TRAVOU] o comando IDM %d passou de 90 s sem terminar\n", idm);
+                std::fflush(stderr);
+                _exit(3);
+            }
+        }
+    }).detach();
+}
 
 // Quantas janelas modais o fechador global do autoteste já fechou. Os testes que esperam uma
 // janela modal comparam este contador antes e depois, em vez de montar o próprio temporizador.
@@ -1441,6 +1470,11 @@ int runSelfTest() {
             esperaAbrir.start();
             while (pw.tabCount() == antesAbrir && esperaAbrir.elapsed() < 15000) QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
             ScintillaEditBase* remote = pw.currentEditor();
+            if (!remote) {  // sem aba nenhuma: falha de verdade, mas o teste não pode cair junto
+                check(false, (std::string(kind) + ": o arquivo remoto abre com o conteúdo do servidor").c_str());
+                check(false, (std::string(kind) + ": salvar envia o arquivo de volta ao servidor").c_str());
+                continue;
+            }
             const intptr_t n = remote->send(SCI_GETLENGTH, 0, 0);
             std::vector<char> buf(static_cast<size_t>(n) + 1, '\0');
             remote->send(SCI_GETTEXT, static_cast<uintptr_t>(n) + 1, reinterpret_cast<intptr_t>(buf.data()));
@@ -1457,6 +1491,19 @@ int runSelfTest() {
         }
 
         // Cada caso usa um documento próprio, fechado no fim (o "pe" de antes pode já ter sido fechado).
+        {   // Servidor remoto que não responde: o programa avisa e continua de pé, nunca cai.
+            const int abasAntes = pw.tabCount();
+            ScintillaEditBase* ruim = pw.newDocument();
+            ruim->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("sftp://ninguem@127.0.0.1:1/nao/existe.txt"));
+            ruim->send(SCI_SELECTALL, 0, 0);
+            pw.triggerAction("Open remote file...");
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+            check(pw.currentEditor() != nullptr && pw.tabCount() >= abasAntes,
+                  "servidor remoto que não responde: o programa continua de pé");
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+        }
+
         auto run = [&](const char* item, const char* input, const char* expected, const char* label) {
             const int antes = pw.tabCount();
             ScintillaEditBase* e = pw.newDocument();
@@ -2129,20 +2176,29 @@ int runSelfTest() {
             pdfFile.open(QIODevice::ReadOnly);
             const QByteArray pdfBytes = pdfFile.readAll();
             check(pdfBytes.startsWith("%PDF") && pdfBytes.count("/Type /Page\n") + pdfBytes.count("/Type /Page ") >= 2, "impressão: o documento longo ocupa várias páginas");
-            if (!qgetenv("QUILL_TEST_PRINTER").isEmpty()) {  // vazio = o ambiente não conseguiu criar a fila  // impressora de verdade (CUPS), que o ambiente de teste liga
-                const QString outFile = QString::fromLocal8Bit(qgetenv("QUILL_TEST_PRINTER_OUT"));
-                QFile::remove(outFile);
-                QFile(outFile).open(QIODevice::WriteOnly);
+            if (!qgetenv("QUILL_TEST_PRINTER").isEmpty()) {  // vazio = o ambiente não conseguiu criar a fila
+                // A saída é um arquivo (fila "file:") ou uma pasta onde cada trabalho vira um PDF (cups-pdf).
+                const QString outPath = QString::fromLocal8Bit(qgetenv("QUILL_TEST_PRINTER_OUT"));
+                const bool outIsDir = QFileInfo(outPath).isDir();
+                auto biggestOutput = [&]() -> QFileInfo {
+                    if (!outIsDir) return QFileInfo(outPath);
+                    QFileInfo best;
+                    QDirIterator it(outPath, QStringList() << "*.pdf", QDir::Files, QDirIterator::Subdirectories);
+                    while (it.hasNext()) { it.next(); if (it.fileInfo().size() > best.size()) best = it.fileInfo(); }
+                    return best;
+                };
+                if (!outIsDir) { QFile::remove(outPath); QFile(outPath).open(QIODevice::WriteOnly); }
                 QPrinter real(QPrinter::HighResolution);
                 real.setPrinterName(QString::fromLocal8Bit(qgetenv("QUILL_TEST_PRINTER")));
                 check(pw.printEditor(&real, pr), "impressão em impressora real (CUPS): enviou o trabalho");
                 QElapsedTimer waitJob;
                 waitJob.start();
-                while (QFileInfo(outFile).size() < 2000 && waitJob.elapsed() < 20000) QCoreApplication::processEvents(QEventLoop::AllEvents, 200);
-                QFile job(outFile);
+                while (biggestOutput().size() < 1000 && waitJob.elapsed() < 30000) QCoreApplication::processEvents(QEventLoop::AllEvents, 200);
+                QFile job(biggestOutput().filePath());
                 job.open(QIODevice::ReadOnly);
                 const QByteArray jobBytes = job.readAll();
-                check(jobBytes.startsWith("%!PS") && jobBytes.size() > 2000, "impressão em impressora real (CUPS): o trabalho chegou à impressora");
+                check((jobBytes.startsWith("%!PS") || jobBytes.startsWith("%PDF")) && jobBytes.size() > 1000,
+                      "impressão em impressora real (CUPS): o trabalho chegou à impressora");
             } else {
                 std::printf("[PULADO] impressão em impressora real: sem QUILL_TEST_PRINTER\n");
             }
@@ -3418,11 +3474,43 @@ int runSelfTest() {
         QHash<QString, QVariant> antes;  // os comandos mexem nas preferências; tudo volta como estava
         for (const QString& chave : prefs.allKeys()) antes.insert(chave, prefs.value(chave));
         MainWindow cw;
+        // Os quatro últimos usam o texto selecionado para abrir um navegador, um arquivo ou uma pasta de
+        // verdade (xdg-open); com a seleção do documento de teste isso prende o autoteste num programa
+        // externo. Eles têm teste próprio, sem seleção, nos blocos de arquivos e de pesquisa.
         const QSet<int> pular = {IDM_FILE_EXIT, IDM_FILE_PRINTNOW, IDM_UPDATE_NPP, IDM_HOMESWEETHOME, IDM_PROJECTPAGE,
-                                 IDM_ONLINEDOCUMENT, IDM_FORUM, IDM_CMDLINEARGUMENTS, IDM_EXECUTE};
+                                 IDM_ONLINEDOCUMENT, IDM_FORUM, IDM_CMDLINEARGUMENTS, IDM_EXECUTE,
+                                 IDM_EDIT_SEARCHONINTERNET, IDM_EDIT_OPENSELECTEDFILETOEDIT,
+                                 IDM_EDIT_OPENSELECTEDFILEFOLDERINEXPLORER, IDM_FILE_OPEN_DEFAULT_VIEWER};
         const int modaisAntes = modaisFechados;  // o fechador global do autoteste já cuida das modais
         int disparados = 0;
         int desligados = 0;
+        // Impressão digital do que um comando pode mudar: texto, seleção, abas, título, janelas e painéis
+        // visíveis, área de transferência, preferências e as propriedades do editor. Um comando que
+        // não muda nenhuma delas nem abre uma janela não fez nada observável.
+        auto impressao = [&]() {
+            QString f;
+            ScintillaEditBase* e = cw.currentEditor();
+            f += QString::number(cw.tabCount()) + '|' + cw.windowTitle() + '|' + QString::number(modaisFechados) + '|';
+            if (e) {
+                f += QString::fromStdString(textOf(e)) + '|';
+                for (int msg : {SCI_GETSELECTIONSTART, SCI_GETSELECTIONEND, SCI_GETCURRENTPOS, SCI_GETWRAPMODE, SCI_GETVIEWWS,
+                                SCI_GETVIEWEOL, SCI_GETZOOM, SCI_GETREADONLY, SCI_GETEOLMODE, SCI_GETINDENTATIONGUIDES,
+                                SCI_GETFIRSTVISIBLELINE, SCI_GETSELECTIONS, SCI_GETEDGEMODE, SCI_GETTABWIDTH, SCI_GETUSETABS,
+                                SCI_GETMARGINWIDTHN, SCI_GETCARETLINEVISIBLE, SCI_GETSCROLLWIDTH, SCI_GETSELECTIONMODE})
+                    f += QString::number(static_cast<long long>(e->send(msg, 0, 0))) + ',';
+                f += QString::fromStdString(lexerName(e)) + '|';
+                f += QString::number(static_cast<long long>(e->send(SCI_MARKERNEXT, 0, 0xFFFFFFFF))) + '|';
+                f += QString::number(static_cast<long long>(e->send(SCI_GETLINEVISIBLE, 0, 0))) + '|';
+            }
+            if (const TextFile* fm = cw.formatAt(cw.activeIndex()))
+                f += QString::fromStdString(fm->encoding) + (fm->bom ? 'B' : 'b') + QString::number(static_cast<int>(fm->eol)) + '|';
+            for (QWidget* w : QApplication::topLevelWidgets()) if (w->isVisible()) f += w->metaObject()->className() + QString(",");
+            for (QDockWidget* d : cw.findChildren<QDockWidget*>()) f += (d->isVisible() ? '1' : '0');
+            f += '|' + QGuiApplication::clipboard()->text() + '|';
+            for (const QString& chave : prefs.allKeys()) f += chave + '=' + prefs.value(chave).toString() + ';';
+            return f;
+        };
+        QStringList semEfeito;
         QList<int> todos = cw.idmList();
         std::sort(todos.begin(), todos.end());
         for (const int idm : todos) {
@@ -3432,10 +3520,29 @@ int runSelfTest() {
             if (!comando->isEnabled()) { ++desligados; continue; }
             if (std::getenv("QUILL_DEBUG_IDM")) std::fprintf(stderr, "IDM %d: %s\n", idm, qPrintable(comando->text()));
             std::fprintf(stderr, "[diag] IDM %d %s\n", idm, qPrintable(comando->text()));  // stderr: sem buffer, sobrevive a uma queda
+            // Cada comando parte do mesmo documento de verdade (várias linhas, espaços, maiúsculas,
+            // chaves, uma seleção e algo na área de transferência); num documento vazio quase nada
+            // teria efeito e a medição não diria nada.
+            if (ScintillaEditBase* fx = cw.currentEditor()) {
+                fx->send(SCI_SETREADONLY, 0, 0);
+                fx->send(SCI_SETEOLMODE, SC_EOL_LF, 0);
+                fx->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(
+                    "  Primeira Linha  \n\tsegunda linha\nTerceira linha\n\n  quarta {linha} (com) [colchetes]\nTerceira linha\n"));
+                fx->send(SCI_SETSEL, 4, 60);
+                QGuiApplication::clipboard()->setText(QStringLiteral("copiado\ntexto"));
+            }
+            const QString antesDoComando = impressao();
+            iniciarVigia();
+            g_comandoDesde = agoraMs();
+            g_comandoAtual = idm;
             comando->trigger();
             QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            g_comandoAtual = 0;
+            if (impressao() == antesDoComando) semEfeito << QString::number(idm) + ':' + comando->text().remove('&');
             ++disparados;
         }
+        std::printf("[info] comandos sem efeito observável (%d): %s\n", static_cast<int>(semEfeito.size()),
+                    semEfeito.join(QStringLiteral(" | ")).toUtf8().constData());
         if (QWidget* modal = QApplication::activeModalWidget()) modal->close();
         QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
         std::printf("[info] comandos disparados: %d (desligados no momento: %d, janelas modais fechadas: %d)\n",

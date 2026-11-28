@@ -16,7 +16,7 @@ jobs:
       - name: Instalar dependências
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ pkg-config qt6-base-dev libqt6core5compat6-dev libgl-dev libegl-dev libboost-regex-dev libuchardet-dev libpugixml-dev qt6-base-dev-tools curl python3-pip hunspell file xsltproc libxml2-utils desktop-file-utils xvfb weston qt6-wayland gdb
+          sudo apt-get install -y cmake g++ pkg-config qt6-base-dev libqt6core5compat6-dev libgl-dev libegl-dev libboost-regex-dev libuchardet-dev libpugixml-dev qt6-base-dev-tools curl python3-pip hunspell file xsltproc libxml2-utils desktop-file-utils xvfb weston qt6-wayland openssh-server cups cups-client printer-driver-cups-pdf python3-pyftpdlib openssl
           pip3 install pyftpdlib
 
       - name: De-para e textos desatualizados
@@ -27,15 +27,33 @@ jobs:
           python3 sdk/tools/make_docs.py
           git diff --exit-code -- sdk/docs
 
-      - name: Compilar e testar
+      # Cada parte é uma etapa com limite de tempo: se uma travar, o GitHub a encerra e o nome da etapa
+      # já diz onde foi (antes, tudo ficava numa etapa só e uma trava segurava o job por meia hora).
+      - name: Compilar
+        timeout-minutes: 15
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build -j "$(nproc)"
-          ctest --test-dir build --output-on-failure
+
+      - name: ctest (autoteste e plugins)
+        timeout-minutes: 8
+        run: ctest --test-dir build --output-on-failure --timeout 400
+
+      - name: Idiomas e menus contra o Notepad++
+        timeout-minutes: 5
+        run: |
           python3 tools/check_languages.py build/app/quill
           python3 tools/check_against_npp.py build/app/quill
-          sudo bash tools/test_scenarios.sh build/app/quill | tee /tmp/cenarios.txt
-          QT_QPA_PLATFORM=offscreen build/app/quill --selftest > /tmp/autoteste.txt 2>&1 || (cat /tmp/autoteste.txt; false)
+
+      - name: Cenários de sistema (Wayland, SFTP, FTPS, impressora, disco, monitores)
+        timeout-minutes: 14
+        run: |
+          set -o pipefail   # sem isto o "| tee" devolve sempre sucesso e esconde a falha dos cenários
+          sudo QUILL_TEST_WANT_FTPS=1 bash tools/test_scenarios.sh build/app/quill | tee /tmp/cenarios.txt
+
+      - name: Autoteste para o docs/TESTES.md
+        timeout-minutes: 6
+        run: QT_QPA_PLATFORM=offscreen build/app/quill --selftest > /tmp/autoteste.txt 2>&1 || (tail -40 /tmp/autoteste.txt; false)
 
       - name: Empacotar o SDK e provar que ele compila um plugin
         run: |
@@ -139,6 +157,9 @@ jobs:
           python3 tools/gen_testes_md.py /tmp/autoteste.txt /tmp/cenarios.txt \
             "$(git -C /tmp/npp log -1 --format=%h 2>/dev/null || echo desconhecido)" docs/TESTES.md
           cat docs/TESTES.md
+          echo "=== resumo para leitura rápida ==="
+          grep -A4 -E "Wayland|SFTP|FTPS|impressora|PULADO|FALHOU" /tmp/cenarios.txt | cut -c1-300 | head -40
+          grep -E "sem efeito observável|comandos com resultado" /tmp/autoteste.txt | cut -c1-9000
 
       # Só guarda os pacotes por um dia, e uma falha de cota de armazenamento não derruba o CI.
       - uses: actions/upload-artifact@v4
