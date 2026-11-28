@@ -10,6 +10,8 @@ permissions:
 jobs:
   build-and-test:
     runs-on: ubuntu-22.04
+    env:
+      QUILL_FALHAS_FILE: /tmp/falhas.txt   # o autoteste grava aqui o nome de cada teste que falhar
     steps:
       - uses: actions/checkout@v4
 
@@ -49,7 +51,7 @@ jobs:
         timeout-minutes: 14
         run: |
           set -o pipefail   # sem isto o "| tee" devolve sempre sucesso e esconde a falha dos cenários
-          sudo QUILL_TEST_WANT_FTPS=1 bash tools/test_scenarios.sh build/app/quill | tee /tmp/cenarios.txt
+          sudo QUILL_TEST_WANT_FTPS=1 QUILL_FALHAS_FILE=/tmp/falhas-cenarios.txt bash tools/test_scenarios.sh build/app/quill | tee /tmp/cenarios.txt
 
       - name: Autoteste para o docs/TESTES.md
         timeout-minutes: 6
@@ -180,6 +182,12 @@ jobs:
             sleep 5
           done
           echo "NAO CONSEGUI GRAVAR os documentos no repositório"; exit 1
+
+      - name: Testes que falharam (lista exata)
+        if: failure()
+        run: |
+          echo "=== testes que falharam ==="
+          cat /tmp/falhas.txt /tmp/falhas-cenarios.txt 2>/dev/null | sort | uniq -c | head -40 || true
 
       # Só guarda os pacotes por um dia, e uma falha de cota de armazenamento não derruba o CI.
       - uses: actions/upload-artifact@v4
