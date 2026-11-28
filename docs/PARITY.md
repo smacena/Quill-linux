@@ -1495,8 +1495,11 @@ Testado em ambiente real (montado na própria sessão, sem pedir nada ao dono):
 - Queda do programa: `kill -9` com texto não salvo; o texto volta ao abrir, em uma só aba (`tools/test_crash_recovery.sh`). O backup é a cada 7 segundos, como o instantâneo do Notepad++.
 - Arquivos difíceis: 111 MB (abre em 9 s), binário de 5 MB (abre como ANSI), nome com acento, somente leitura, latin1 e UTF-16.
 
-Sem teste possível aqui:
+Fora do escopo (decidido pelo dono, não são pendências):
 
-- Papel de uma impressora física, e a aparência de cada idioma com as fontes do sistema do dono (aqui há só as fontes do ambiente de desenvolvimento).
-- O NVDA (só Windows) e o uso com a mão do dono: o teste final do dono no Ubuntu 22.04.
-- Os pacotes da release foram gerados e testados no CI; o repositório é privado, então só o dono (logado) os baixa.
+- Impressora de papel: o dono testa na máquina dele. Aqui a impressão foi testada com o CUPS (saída em arquivo PostScript) e em PDF.
+- NVDA: existe só no Windows; este programa é para Linux. O leitor de tela do Linux (Orca) é testado a cada mudança.
+- Máquina ARM: o dono não tem. Só é gerado pacote x86_64.
+
+Fica para o teste final do dono, no Ubuntu 22.04: o uso com a mão dele e a aparência com as fontes do sistema dele
+(aqui só existem as fontes do ambiente de desenvolvimento).

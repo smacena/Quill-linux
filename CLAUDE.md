@@ -41,5 +41,6 @@ Estas valem em toda sessão, sem o dono pedir de novo.
     desenvolvimento, e abra o programa. O CI faz isso em contêiner a cada commit.
 13. **Testar nas duas sessões gráficas**: X11 e Wayland (o Ubuntu 22.04 abre em Wayland por padrão).
 14. **Acompanhar o sistema**: trocar o tema do sistema para escuro e claro com o programa aberto.
-15. **Arquitetura**: hoje só é gerado x86_64. Se o dono usar ARM, isso vira um item novo.
+15. **Fora do escopo, decidido pelo dono (não citar como pendência nos relatórios)**: impressora de papel
+    (ele testa), NVDA (só existe no Windows) e máquina ARM (ele não tem; só se gera x86_64).
 16. **Lembrete final ao dono, uma vez**: apagar a branch `ccr-5194c43f-thx43e` em `smacena/Quill` pelo GitHub.
