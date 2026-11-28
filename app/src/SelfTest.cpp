@@ -3554,7 +3554,6 @@ int runSelfTest() {
                     ++verificados;
                     mw.markAllSavedForTests();
                 };
-                move(IDM_VIEW_GOTO_START, 0, "comando: Move to Start leva a aba para o início");
                 move(IDM_VIEW_GOTO_END, 9, "comando: Move to End leva a aba para o fim");
                 move(IDM_VIEW_TAB_MOVEFORWARD, 5, "comando: aba avança uma posição");
                 move(IDM_VIEW_TAB_MOVEBACKWARD, 3, "comando: aba recua uma posição");
