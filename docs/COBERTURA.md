@@ -19,7 +19,7 @@ Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cená
 | Disparados sem efeito observável | 156 |
 | ... classificados | 155 |
 | ... NÃO classificados | 1 |
-| Cenários sem teste nesta execução | 6 |
+| Cenários sem teste nesta execução | 3 |
 | Testes de área de transferência aceitos como não aplicáveis no Wayland | 15 |
 
 ## 1. Todos os comandos de menu
@@ -712,45 +712,22 @@ Corrigidos mas AINDA sem efeito (a correção não bastou): 43022, 43024, 43026,
 
 Causa **confirmada** = aparece na evidência gravada pelo CI (abaixo de cada item). Solução marcada como candidata não foi executada.
 
-### SFTP com servidor real
-
-Evidência (últimas linhas do curl, do curl verboso e do sshd de teste):
-
-    curl: (67) Authentication failure
-    *   Trying 127.0.0.1:2222...
-    * Connected to 127.0.0.1 (127.0.0.1) port 2222 (#0)
-    * User: root
-    * Known hosts: /tmp/tmp.ybMnptuF38/c/.ssh/known_hosts
-    * Authentication using SSH public key file
-    * Authentication failure
-    * Closing connection 0
-    Disconnected from authenticating user root 127.0.0.1 port 56194 [preauth]
-    Received disconnect from 127.0.0.1 port 42006:11: Bye Bye [preauth]
-    Disconnected from authenticating user root 127.0.0.1 port 42006 [preauth]
-    Received signal 15; terminating.
-
-Mudança que resolve: o known_hosts não é aceito pelo curl: gravar a chave do servidor no formato do OpenSSH com o host como "[127.0.0.1]:2222" ou usar `--insecure` só na verificação.
-
 ### Impressão numa fila CUPS
 
 Evidência (`lpstat`, spool do cups-pdf e error_log):
 
-    drwxr-x--x 2 root lpadmin 4096 Nov 28 17:53 SPOOL
-    /var/spool/cups-pdf/ANONYMOUS:
-    total 8
-    drwxrwxrwt 2 root lpadmin 4096 Jun 11 13:01 .
-    drwxr-xr-x 4 root root    4096 Nov 28 17:53 ..
-    /var/spool/cups-pdf/SPOOL:
-    total 8
-    drwxr-x--x 2 root lpadmin 4096 Nov 28 17:53 .
-    drwxr-xr-x 4 root root    4096 Nov 28 17:53 ..
-    --- error_log
-    W [28/Nov/2026:17:48:55 +0000] CreateProfile failed: org.freedesktop.DBus.Error.NoReply:Did not receive a reply. Possible causes include: the remote application did not send a reply, the message bus security policy block
-    W [28/Nov/2026:17:49:00 +0000] CreateProfile failed: org.freedesktop.DBus.Error.NoReply:Did not receive a reply. Possible causes include: the remote application did not send a reply, the message bus security policy block
-    W [28/Nov/2026:17:49:05 +0000] CreateDevice failed: org.freedesktop.DBus.Error.NoReply:Did not receive a reply. Possible causes include: the remote application did not send a reply, the message bus security policy blocke
-    W [28/Nov/2026:17:52:59 +0000] Printer drivers are deprecated and will stop working in a future version of CUPS. See https://github.com/OpenPrinting/cups/issues/103
+    --- lpstat -t
+    scheduler is running
+    system default destination: PDF
+    device for PDF: cups-pdf:/
+    PDF accepting requests since Sat Nov 28 18:09:20 2026
+    printer PDF is idle.  enabled since Sat Nov 28 18:09:20 2026
+    --- trabalhos concluídos
+    PDF-1                   root              1024   Sat Nov 28 18:09:20 2026
+    --- cups-pdf_log
+    --- error_log (sem DBus/colord)
 
-Mudança que resolve: depende da evidência acima (se o spool do cups-pdf estiver vazio e o error_log citar o backend, o problema é o backend/permissão; se a fila aparecer parada, é o filtro). Causa ainda não classificada pelo gerador.
+Causa: NÃO confirmada. A evidência anterior mostrou só as pastas de saída do cups-pdf vazias e avisos de DBus sem relação; o CI agora grava também `lpstat -t`, os trabalhos concluídos e o `cups-pdf_log`, que dizem se o trabalho foi aceito, filtrado ou recusado. Mudança que resolve: a definir com essa evidência.
 
 ### Área de transferência dentro do Wayland sem teclado (15 testes)
 
@@ -759,10 +736,6 @@ Causa: CONFIRMADA pela medição: dentro do weston o Qt vê 0 teclado(s) e a ár
 Mudança que resolve: compositor de teste com um assento (wl_seat) com teclado virtual: wlroots em modo headless com o protocolo virtual-keyboard (por exemplo `cage`/`sway` com `WLR_BACKENDS=headless`) e `wtype` para dar foco. SOLUÇÃO CANDIDATA, AINDA NÃO EXECUTADA.
 
 Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia as linhas marcadas e as apaga; copiar o texto marcado com o estilo 1; colar nas linhas marcadas, na ordem; Copiar o nome do arquivo atual; Copiar o link sob o cursor; preferências: copiar sem seleção copia a linha; NppExport copia o HTML para a área de transferência; colar conteúdo HTML; colar conteúdo RTF; comando: copia para a área de transferência; comando: cola da área de transferência; comando: desfaz; comando: refaz; comando: copia o nome do documento sem título.
-
-### sistema de arquivos só de leitura: sem QUILL_TEST_RO_FILE
-
-Causa: a que o próprio teste imprimiu acima; mudança que resolve: a definir.
 
 
 ## 4. Diferenças contra o Notepad++ ainda abertas
@@ -808,7 +781,7 @@ Causa: a que o próprio teste imprimiu acima; mudança que resolve: a definir.
 | Lacunas conhecidas em `docs/PARITY.md` | 18 | MEDIDO (contagem de itens) |
 | Diferenças abertas contra o Notepad++ (seção 2) | 0 | MEDIDO |
 | **Itens de código a escrever ou avaliar** | **246** | soma; as 209 opções são o maior bloco e dependem de classificação |
-| Tamanho atual do código (linhas em app/src e plugins) | 25510 | MEDIDO, só referência |
+| Tamanho atual do código (linhas em app/src e plugins) | 25521 | MEDIDO, só referência |
 | Tamanho do código do Notepad++ (linhas em PowerEditor/src) | 159878 | MEDIDO, só referência (inclui o que é só de Windows) |
 
 Opções de configuração sem referência no Quill (lista completa):
@@ -822,7 +795,7 @@ Opções de configuração sem referência no Quill (lista completa):
 | Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 341 | MEDIDO (contagem) |
 | ... dos quais só dependem de programa externo falso (xdg-open, programa de Executar) | 13 | MEDIDO |
 | Itens de menu sem IDM sem caso de teste | 0 | MEDIDO |
-| Itens de cenário sem teste a resolver | 4 | MEDIDO (seção 3) |
+| Itens de cenário sem teste a resolver | 2 | MEDIDO (seção 3) |
 | Casos de teste para as 209 opções de configuração (um por opção implementada) | até 209 | MEDIDO como teto; o número real depende da classificação |
 | Defeitos que esses casos achariam | ? | PALPITE, não medível antes de escrever. Referência desta sessão (não medida pelo CI): os casos de resultado já escritos acharam 4 defeitos reais em cerca de 170 comandos |
 
@@ -834,8 +807,8 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 2. Zero diferença aberta e zero lacuna conhecida contra o Notepad++: faltam **22** (diferenças 0, lacunas do PARITY 18, itens de menu sem equivalente 4).
 3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **209** a classificar (aproximação, ver 5a).
 4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **15** suspeitos.
-5. Zero item de cenário sem teste: faltam **4** (seção 3).
+5. Zero item de cenário sem teste: faltam **2** (seção 3).
 6. API de plugins completa: faltam **0** mensagens e **0** notificações.
 7. CI verde com os cenários cobrados: atendido (este arquivo só é gerado depois de todas as etapas de teste passarem).
 
-**Itens de código a escrever ou avaliar: 246. Itens de teste a escrever: 345. Total: 591.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
+**Itens de código a escrever ou avaliar: 246. Itens de teste a escrever: 343. Total: 589.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)

@@ -10,6 +10,8 @@ Arquivo gerado pela máquina em cada execução do CI (`tools/gen_testes_md.py`)
 
 ## Cenários de sistema (tools/test_scenarios.sh)
 
+- SFTP: o arquivo remoto abre com o conteúdo do servidor
+- SFTP: salvar envia o arquivo de volta ao servidor
 - FTPS: o arquivo remoto abre com o conteúdo do servidor
 - FTPS: salvar envia o arquivo de volta ao servidor
 - arquivo em sistema só de leitura abre
@@ -25,10 +27,8 @@ Arquivo gerado pela máquina em cada execução do CI (`tools/gen_testes_md.py`)
 
 ## Não testado nesta execução
 
-- SFTP: sem servidor de teste (QUILL_TEST_SFTP_URL)
 - impressão em impressora real: sem QUILL_TEST_PRINTER
 - sistema de arquivos só de leitura: sem QUILL_TEST_RO_FILE
-- SFTP: não consegui subir o sshd de teste
 - impressora: o CUPS não gerou arquivo para um trabalho de teste (fila: PDF); a impressão em PDF é testada no autoteste
 - área de transferência no Wayland: o weston sem tela não tem teclado nem foco (testada no X11)
 
