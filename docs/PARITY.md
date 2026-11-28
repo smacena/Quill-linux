@@ -1477,6 +1477,13 @@ Não são itens de implementação. Escolhas já feitas.
 - [ ] Ação do dono do projeto, quando tudo estiver pronto: apagar a branch `ccr-5194c43f-thx43e` no repositório `smacena/Quill`, pelo GitHub (Branches). A remoção pela sessão falhou com erro 403.
 
 
+## Cobertura medida
+
+`docs/COBERTURA.md` é gerado pelo CI a cada commit na main (`tools/gen_cobertura.py`): todos os comandos de menu por estado
+(resultado conferido, só disparado, pulado), os comandos sem efeito observável classificados, o que ficou sem teste com a
+causa medida, as diferenças abertas, o volume pendente e a definição de "100% pronto". Os números vêm do autoteste e dos
+cenários, não de estimativa; leia esse arquivo antes de dizer o que falta.
+
 ## Lacunas conhecidas
 
 Testado em ambiente real (montado na própria sessão, sem pedir nada ao dono):
