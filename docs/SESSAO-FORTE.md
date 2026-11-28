@@ -27,6 +27,10 @@ o que ele conta exige aprovação do dono.
 6. Para codificação (Codificar em X / Converter para X): gerar os casos por script a partir da tabela do Notepad++,
    em vez de escrever à mão.
 
+## Fase 2 (só depois do zero)
+Quando o `COBERTURA.md` mostrar 0 itens, começa a segunda temporada (seção 9 do arquivo): AddressSanitizer e UBSan no CI, testes de
+estresse, arquivos aleatórios e queda em laço. NÃO conta para o zero da Fase 1 e não deve ser começada antes dele.
+
 ## Sem teste, com causa
 - Wayland, 15 testes de área de transferência: causa CONFIRMADA por medição (weston sem teclado: `teclados=0`). Solução candidata,
   não executada: compositor com assento e teclado virtual (wlroots headless com virtual-keyboard). Passam no X11.

@@ -551,6 +551,18 @@ for a, b, c, d in [
     ('NVDA e ARM', 'NVDA só existe no Windows; só se gera x86_64', '—', 'NÃO: excluído pelo dono')]:
     w('| %s | %s | %s | %s |' % (a, b, c, d))
 
+w('\n## 9. Fase 2 (segunda temporada): caçar defeitos sem teste de resultado\n')
+w('**Não conta para o zero da Fase 1.** Só começa quando a seção 6 mostrar 0 itens. O que os sanitizadores e os testes de estresse acharem '
+  'entra numa lista própria desta seção, para a definição de pronto da Fase 1 não mudar no meio do caminho.\n')
+w('| Técnica | O que acharia | Como entraria no CI | Custo |\n|---|---|---|---|')
+for a, b, c, d in [
+    ('AddressSanitizer e UBSan rodando o autoteste', 'uso de memória liberada, estouro de buffer, comportamento indefinido (como o editor já fechado do autoteste)', 'passo novo no CI: compilar com `-fsanitize=address,undefined` e rodar o autoteste', 'CI mais lento; NÃO medido quantos defeitos acharia'),
+    ('Teste de estresse', 'vazamento e lentidão ao abrir e fechar 5000 vezes, 100 MB num arquivo, mil abas', 'casos no autoteste com limite de memória e de tempo', 'médio'),
+    ('Arquivos aleatórios (fuzzing simples)', 'queda ao abrir bytes inválidos, codificações quebradas, linhas gigantes', 'gerar arquivos aleatórios e abrir cada um, exigindo que o programa continue de pé', 'baixo'),
+    ('Queda e recuperação em laço', 'perda de sessão depois de `kill -9` em momentos diferentes', 'repetir o teste de queda com atrasos aleatórios', 'baixo'),
+    ('Wayland com teclado virtual', 'os 15 testes de área de transferência que hoje não rodam lá (seção 3)', 'compositor com assento e teclado virtual', 'médio')]:
+    w('| %s | %s | %s | %s |' % (a, b, c, d))
+
 os.makedirs(os.path.dirname(os.path.abspath(saida)), exist_ok=True)
 resumo = ('> **Resumo em linguagem simples.** Faltam **%d itens** para o Quill ficar completo pela definição do dono: **%d de código** e **%d de teste** '
           '(se sobrepõem, então o real é igual ou menor). Hoje **%d de %d comandos de menu** têm o resultado conferido contra o Notepad++. '
