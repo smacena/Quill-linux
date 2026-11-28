@@ -5,6 +5,7 @@
 #include "Accessibility.h"
 #include "Translations.h"
 #include <QApplication>
+#include <QDebug>
 #include <QPainter>
 #include "WrapTabBar.h"
 #include <QToolTip>
@@ -702,9 +703,13 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     edit->addSeparator();
     QAction* readOnly = action(edit, tr("Read-Only"), [this]() {
         if (ScintillaEditBase* e = currentEditor()) {
+            qWarning() << "[diag] RO: antes de setReadOnlyCurrent";
             setReadOnlyCurrent(e->send(SCI_GETREADONLY, 0, 0) == 0);  // avisa os plugins e atualiza o título e a aba
+            qWarning() << "[diag] RO: antes de updateTab";
             updateTab(e);
+            qWarning() << "[diag] RO: antes de setTitleSuffix";
             setTitleSuffix(titleSuffix_);
+            qWarning() << "[diag] RO: fim";
         }
     });
     readOnly->setCheckable(true);
@@ -1210,6 +1215,11 @@ void MainWindow::updateTab(ScintillaEditBase* editor) {
     QTabWidget* tabsHere = tabsOf(editor);
     const int index = tabsHere->indexOf(editor);
     if (index < 0) return;
+    // docs_.at() lançaria exceção aqui e derrubaria o programa (core dump); um editor sem documento é um erro registrado.
+    if (docs_.count(editor) == 0) {
+        qWarning() << "[diag] updateTab: editor sem documento registrado";
+        return;
+    }
     const Document& doc = docs_.at(editor);
     QString name = !doc.path.empty()                ? QFileInfo(QString::fromStdString(doc.path)).fileName()
                    : !doc.untitledName.empty()      ? QString::fromStdString(doc.untitledName)
@@ -2039,8 +2049,9 @@ void MainWindow::setTitleSuffix(const QString& suffix) {
     if (const Document* d = documentFor(currentEditor())) {
         const QString shown = !d->path.empty() ? (Prefs::flag("titleNameOnly") ? QFileInfo(QString::fromStdString(d->path)).fileName() : QString::fromStdString(d->path))
                                               : (d->untitledName.empty() ? tr("Untitled %1").arg(d->untitled) : QString::fromStdString(d->untitledName));
-        const bool readOnly = currentEditor() && currentEditor()->send(SCI_GETREADONLY, 0, 0) != 0;
-        title = shown + (d->dirty ? QStringLiteral("*") : QString()) + (readOnly ? QStringLiteral(" [Read-Only]") : QString()) + QStringLiteral(" - Quill");
+        // Como o Notepad++ (setTitle): o asterisco de alterado fica antes do caminho e não há sufixo de somente leitura
+        // (a indicação de somente leitura fica no ícone da aba e no menu).
+        title = (d->dirty ? QStringLiteral("*") : QString()) + shown + QStringLiteral(" - Quill");
     }
     setWindowTitle(titleSuffix_.isEmpty() ? title : title + QStringLiteral(" - ") + titleSuffix_);
 }

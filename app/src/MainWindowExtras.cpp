@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QAction>
+#include <QDebug>
 #include <QXmlStreamReader>
 #include <QClipboard>
 #include <QMimeData>
@@ -1828,15 +1829,20 @@ bool MainWindow::deleteCurrentFile() {
     const Document* d = documentFor(e);
     if (!d || d->path.empty()) return false;
     const auto index = static_cast<uintptr_t>(indexOf(e));
+    qWarning() << "[diag] deleteCurrentFile: antes de NPPN_FILEBEFOREDELETE";
     notifyPlugins(NPPN_FILEBEFOREDELETE, index);
+    qWarning() << "[diag] deleteCurrentFile: antes de moveToTrash";
     if (QFile::moveToTrash(QString::fromStdString(d->path))) {
+        qWarning() << "[diag] deleteCurrentFile: moveToTrash ok";
         docs_[e].path.clear();
         docs_[e].dirty = false;
         e->send(SCI_SETSAVEPOINT, 0, 0);
         closeTab(tabs_->currentIndex());
+        qWarning() << "[diag] deleteCurrentFile: closeTab ok";
         notifyPlugins(NPPN_FILEDELETED, index);
         return true;
     }
+    qWarning() << "[diag] deleteCurrentFile: moveToTrash falhou";
     notifyPlugins(NPPN_FILEDELETEFAILED, index);
     return false;
 }

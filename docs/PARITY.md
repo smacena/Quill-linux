@@ -620,11 +620,11 @@ Fonte: `PowerEditor/src/menuCmdID.h`. Cada item é um comando. O rótulo do menu
 
 ## 3. Janela principal
 
-- [x] Título com nome do arquivo e asterisco de alterado (falta a indicação de somente leitura)
+- [x] Título com nome do arquivo e asterisco de alterado, como o Notepad++ (`*` antes do caminho, sem sufixo de somente leitura; conferido contra `Notepad_plus.cpp`, `setTitle`)
 - [x] Barra de menus
 - [x] Barra de ferramentas com botões configuráveis (`toolbarButtonsConf.xml`)
-- [x] Barra de abas: arrastar para reordenar e botão fechar (faltam ícones, duplo clique e opções de layout, `IDD_PREFERENCE_SUB_TABBAR`)
-- [x] Barra de status: posição do cursor, tamanho, linhas, fim de linha, codificação e modo INS/SOBR (falta a linguagem)
+- [x] Barra de abas: arrastar para reordenar, botão fechar, ícones de salvo, alterado e bloqueado, duplo clique para fechar e as opções de layout (`IDD_PREFERENCE_SUB_TABBAR`)
+- [x] Barra de status: posição do cursor, tamanho, linhas, fim de linha, codificação, modo INS/SOBR e linguagem do documento (`STATUSBAR_DOC_TYPE`)
 - [x] Vistas divididas (duas vistas, horizontal e vertical), com `IDM_VIEW_*` (mover e clonar documentos entre as duas vistas, orientação, rolagem e zoom sincronizados)
 - [x] Painéis acoplados à esquerda, à direita e embaixo, com abas, fixar e ocultar (`DockingWnd`)
 - [x] Margens do editor: números de linha, dobras, marcadores e símbolos

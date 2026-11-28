@@ -2072,8 +2072,10 @@ int runSelfTest() {
             pref.setValue("titleNameOnly", true);
             pw.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x"));
             pw.activateIndex(pw.activeIndex());
-            check(pw.windowTitle().startsWith("bk.txt"), "título: só o nome do arquivo");
+            check(pw.windowTitle() == "*bk.txt - Quill", "título: só o nome, com asterisco antes quando alterado (como o Notepad++)");
             pw.markAllSavedForTests();
+            pw.activateIndex(pw.activeIndex());
+            check(pw.windowTitle() == "bk.txt - Quill", "título: sem asterisco quando salvo e sem sufixo de somente leitura");
             pw.closeTab(pw.tabCount() - 1);
             pref.setValue("firstLineTabName", true);
             ScintillaEditBase* ft = pw.newDocument();
