@@ -1,5 +1,7 @@
 # Cobertura medida do Quill
 
+> **Resumo em linguagem simples.** Faltam **612 itens** para o Quill ficar completo pela definição do dono: **270 de código** e **342 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **162 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
+
 Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cenários mediram nesta execução. Não editar à mão. Onde há texto de classificação (motivos, precondições) ele é escrito à mão e está dito; os números são contagens.
 
 - Data: 2026-11-28
@@ -796,6 +798,10 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 6. API de plugins completa: faltam **0** mensagens e **0** notificações.
 7. CI verde com os cenários cobrados: atendido (este arquivo só é gerado depois de todas as etapas de teste passarem).
 
+**Definição do dono (oficial):** o Quill está COMPLETO quando este arquivo, gerado pelo CI, mostrar **0 itens**, contando como itens os defeitos que os testes novos acharem (eles entram aqui como itens novos e precisam ser corrigidos). Ficam de fora, por decisão do dono: uso real, aparência, hardware (impressora de papel), outras distribuições, NVDA e ARM (seção 8).
+
+**Regra de integridade do zero:** o número só vale se ninguém tirou itens da contagem. Por isso: (1) toda mudança em `tools/gen_cobertura.py` que REDUZA o que ele conta precisa de aprovação do dono; (2) toda classificação "só do Windows", "fora de escopo" ou "legítimo" cita o trecho do código do Notepad++ que a justifica; (3) o arquivo só vale se gerado pelo CI, nunca editado à mão.
+
 **Itens de código a escrever ou avaliar: 270. Itens de teste a escrever: 342. Total: 612.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
 
 ## 7. Pendências herdadas de outros documentos
@@ -826,3 +832,19 @@ Esta é a lista única: o que estava solto em outros documentos vem para cá. As
 - [ ] (não conferido) Dobras, indentação automática e palavras-chave foram feitas no fim; falta ajuste fino por linguagem.
 - [ ] (não conferido) Muitas mensagens para plugins (`NPPM_`) respondem só ao básico.
 - [ ] (não conferido) Idiomas da interface: só inglês e português, por decisão do dono.
+
+## 8. O que este arquivo NÃO mede
+
+Cada linha diz por que não é medido, como passaria a ser e se conta para o "completo" da definição do dono.
+
+| O que não é medido | Por quê | Como passaria a ser medido | Conta para o "completo"? |
+|---|---|---|---|
+| Defeitos que os 341 casos de teste ainda vão achar | só aparecem quando o teste de resultado existe | escrever os casos (seção 5b); cada defeito achado vira item novo aqui | SIM: entram como itens e precisam ser corrigidos |
+| As 209 opções de configuração do Notepad++ | medidas por aproximação: o Quill pode usar outro nome para a mesma opção | classificar uma a uma em implementada, só do Windows (citando o código) ou falta | SIM |
+| Itens do AUDITORIA.md (seção 7) | nunca foram conferidos contra o código | conferir um a um e marcar aberto, resolvido ou só do Windows | SIM |
+| Uso real do programa pelo dono | não é automatizável | manual de aceitação para o dono (a escrever) | NÃO: excluído pelo dono |
+| Aparência e alinhamento visual | o autoteste confere estado, não pixels | capturas de tela comparadas com referência (QUILL_SCREENSHOT existe) | NÃO: excluído pelo dono |
+| Hardware: impressora de papel, telas de alta resolução, teclado real no Wayland | o CI não tem o equipamento | teste manual pelo dono, com roteiro | NÃO: excluído pelo dono (papel); Wayland com teclado virtual é a solução candidata da seção 3 |
+| Outras distribuições e versões além do Ubuntu 22.04 | o CI só roda o Ubuntu 22.04 | acrescentar contêineres (24.04, Fedora, Debian) ao CI | NÃO: excluído pelo dono |
+| Desempenho em máquina fraca e arquivos muito grandes | o runner do CI é rápido e o teste de 10 MB só mede que abre | limite de tempo por operação no CI | NÃO: excluído pelo dono |
+| NVDA e ARM | NVDA só existe no Windows; só se gera x86_64 | — | NÃO: excluído pelo dono |
