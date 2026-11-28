@@ -253,7 +253,7 @@ for ln in cen.splitlines():
     else:
         atual = None
 for ln in texto.splitlines():
-    if ln.startswith('[PULADO]') and not any(ln[9:] == p[0] for p in pulados):
+    if ln.startswith('[PULADO]') and 'QUILL_TEST_' not in ln and not any(ln[9:] == p[0] for p in pulados):
         pulados.append([ln[9:], []])
 cobertos = [m.group(1) for m in re.finditer(r'^\[OK\] (.+)$', cen, re.M)]
 
@@ -290,7 +290,12 @@ def evid(arq, n=6):
 
 sftp_ok = any('SFTP' in c for c in cobertos)
 sftp_txt = '\n'.join(lastlines('sftp-curl.err') + lastlines('sftp-curl-v.err', 14) + lastlines('sshd.log', 6))
-if re.search(r'Authentication failed|public key authentication failed|Unable to extract public key|Failure establishing ssh session|libssh2', sftp_txt, re.I):
+if re.search(r'Authentication failure', sftp_txt) and re.search(r'Known hosts', sftp_txt):
+    sftp_fix = ('o servidor foi aceito (known_hosts lido) e a autenticação por chave falhou: causa PROVÁVEL, coerente com a evidência, '
+                'é o curl do Ubuntu 22.04 (libssh2 1.10) só procurar ~/.ssh/id_rsa e a chave de teste ser id_ed25519. Mudança aplicada: '
+                '`--key`/`--pubkey` explícitos na verificação do script e `key`/`pubkey` no plugin (FtpPlugin.cpp, que também afetava o usuário real). '
+                'Fica CONFIRMADA quando a linha "[info] SFTP: com a chave indicada o curl autenticou" aparecer nos cenários')
+elif re.search(r'Authentication failed|public key authentication failed|Unable to extract public key|Failure establishing ssh session|libssh2', sftp_txt, re.I):
     sftp_fix = ('o curl do Ubuntu 22.04 usa libssh2 1.10, que falha com a chave ed25519 no formato OpenSSH: gerar a chave de teste em RSA '
                 'no formato PEM (`ssh-keygen -t rsa -m PEM`) e passar `--key`/`--pubkey` explícitos no curl da verificação')
 elif re.search(r'known.?hosts|host key|remote key was not OK', sftp_txt, re.I):
@@ -433,9 +438,10 @@ if not any('impressora real' in c or 'impressão em impressora' in c for c in co
     n_item += 1
     w('### Impressão numa fila CUPS\n')
     w('Evidência (`lpstat`, spool do cups-pdf e error_log):\n')
-    w('\n'.join(evid('cups.txt', 14)) + '\n')
-    w('Mudança que resolve: depende da evidência acima (se o spool do cups-pdf estiver vazio e o error_log citar o backend, o problema é o backend/permissão; '
-      'se a fila aparecer parada, é o filtro). Causa ainda não classificada pelo gerador.\n')
+    w('\n'.join(evid('cups.txt', 36)) + '\n')
+    w('Causa: NÃO confirmada. A evidência anterior mostrou só as pastas de saída do cups-pdf vazias e avisos de DBus sem relação; '
+      'o CI agora grava também `lpstat -t`, os trabalhos concluídos e o `cups-pdf_log`, que dizem se o trabalho foi aceito, filtrado ou recusado. '
+      'Mudança que resolve: a definir com essa evidência.\n')
 n_item += 1
 w('### Área de transferência dentro do Wayland sem teclado (%d testes)\n' % len(AREA))
 w('Causa: %s\n' % area_causa)

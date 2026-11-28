@@ -49,10 +49,14 @@ if command -v /usr/sbin/sshd >/dev/null && [ "$(id -u)" = 0 ]; then
         # A chave e o known_hosts vão para a pasta pessoal com que o Quill é executado abaixo
         # (HOME="$WORK/c"), não para a do sistema: é lá que o curl procura.
         mkdir -p "$WORK/c/.ssh"; chmod 700 "$WORK/c/.ssh"
-        cp "$SRV/ssh/id" "$WORK/c/.ssh/id_ed25519"; chmod 600 "$WORK/c/.ssh/id_ed25519"
+        cp "$SRV/ssh/id" "$WORK/c/.ssh/id_ed25519"; chmod 600 "$WORK/c/.ssh/id_ed25519"; cp "$SRV/ssh/id.pub" "$WORK/c/.ssh/id_ed25519.pub"
         ssh-keyscan -p 2222 -t ed25519 127.0.0.1 >> "$WORK/c/.ssh/known_hosts" 2>/dev/null
+        # Chave explícita: o curl do Ubuntu 22.04 só procura ~/.ssh/id_rsa sozinho. Se com ela o servidor
+        # de teste entregar o arquivo, a causa da falha anterior ("Authentication failure") está confirmada.
         if HOME="$WORK/c" timeout 25 curl -sS --connect-timeout 5 -m 20 \
+             --key "$WORK/c/.ssh/id_ed25519" --pubkey "$WORK/c/.ssh/id_ed25519.pub" \
              "sftp://root@127.0.0.1:2222$SRV/remoto.txt" >/dev/null 2>"$SRV/ssh/curl.err"; then
+            echo "[info] SFTP: com a chave indicada o curl autenticou (causa da falha anterior confirmada)"
             SFTP_URL="sftp://root@127.0.0.1:2222$SRV/remoto.txt"
             SFTP_FILE="$SRV/remoto.txt"
         else
@@ -231,6 +235,8 @@ cp "$WORK/weston.log" /tmp/diag/weston.log 2>/dev/null
 cp "$SRV/ssh/curl.err" /tmp/diag/sftp-curl.err 2>/dev/null
 cp "$SRV/ssh/curl-v.err" /tmp/diag/sftp-curl-v.err 2>/dev/null
 cp "$SRV/ssh/sshd.log" /tmp/diag/sshd.log 2>/dev/null
-{ lpstat -t; echo "--- spool"; ls -laR /var/spool/cups-pdf 2>&1 | head -20; echo "--- error_log"; tail -25 /var/log/cups/error_log; } > /tmp/diag/cups.txt 2>&1
+{ echo "--- lpstat -t"; lpstat -t 2>&1 | head -12; echo "--- trabalhos concluídos"; lpstat -W completed -o 2>&1 | head -5
+  echo "--- cups-pdf_log"; tail -12 /var/log/cups/cups-pdf_log 2>&1
+  echo "--- error_log (sem DBus/colord)"; grep -v "CreateProfile\|CreateDevice\|deprecated" /var/log/cups/error_log | tail -12; } > /tmp/diag/cups.txt 2>&1
 chmod -R a+rX /tmp/diag 2>/dev/null
 exit $FALHAS

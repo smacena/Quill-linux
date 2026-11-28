@@ -78,6 +78,17 @@ bool curlOnce(const QUrl& original, const QStringList& configIn, QByteArray& out
     }
     QString cfg = "url = " + quoted(url.toString(QUrl::FullyEncoded)) + "\n";
     if (!login.isEmpty()) cfg += "user = " + quoted(login) + "\n";
+    if (url.scheme() == "sftp" && url.password().isEmpty()) {
+        // O curl do Ubuntu 22.04 (libssh2 1.10) só procura ~/.ssh/id_rsa por conta própria; as chaves
+        // ed25519 e ecdsa, hoje as mais comuns, precisam ser indicadas, senão a autenticação falha.
+        for (const char* nome : {"id_ed25519", "id_ecdsa", "id_rsa"}) {
+            const QString chave = QDir::homePath() + "/.ssh/" + nome;
+            if (!QFile::exists(chave)) continue;
+            cfg += "key = " + quoted(chave) + "\n";
+            if (QFile::exists(chave + ".pub")) cfg += "pubkey = " + quoted(chave + ".pub") + "\n";
+            break;
+        }
+    }
     cfg += config.join('\n') + "\n";
     // A transferência roda no processo do curl e a interface continua respondendo; "Cancelar" interrompe.
     QProcess process;
