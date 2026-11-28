@@ -13,7 +13,10 @@ o que ele conta exige aprovação do dono.
 
 ## O que é só desta sessão (exige julgamento)
 1. Os 14 comandos que continuam sem efeito mesmo com a medição corrigida (estilos 43022, 43024, 43026, 43028, 43030,
-   43062-43066; painéis 44104-44106, 44108) e o 43069 não classificado: ver no código (`NppCommands.cpp`) se são defeito;
+   43062-43066; painéis 44104-44106, 44108), o 43069 não classificado e o **10005 (Move to Start)**: o Haiku testou os
+   19 comandos de aba e visualização; 18 passaram e o Move to Start FALHOU no CI (esperado: a aba "marca" vira a primeira),
+   enquanto o Move to End passou, o que sugere defeito do Quill. O Haiku tirou o teste sem mudar o esperado; refaça-o aqui.
+   Ver no código (`NppCommands.cpp`) se são defeito;
    corrigir, pôr caso em `app/src/SelfTestCommands.inc` e classificar em `tools/gen_cobertura.py` (dict `CLASSES`).
 2. Casos de teste de resultado dos comandos em (b) e (c) que NÃO estão na lista do Haiku (`docs/SESSAO-HAIKU.md`): busca,
    edição, os que abrem janela, arquivo, hash, macro. O resultado esperado vem do código do Notepad++, citando o trecho.
