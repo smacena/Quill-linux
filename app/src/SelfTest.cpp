@@ -1552,7 +1552,10 @@ int runSelfTest() {
             ScintillaEditBase* first = pw.currentEditor();
             first->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc\n"));
             first->send(SCI_GOTOLINE, 0, 0);
-            check(pw.triggerAction("Compare with another document"), "Compare: compara com o outro documento");
+            const bool cmpOk = pw.triggerAction("Compare with another document");
+            qWarning() << "[diag] cmp: acao=" << cmpOk << "abas=" << pw.tabCount() << "ativa=" << pw.activeIndex()
+                       << "tamPrimeiro=" << first->send(SCI_GETLENGTH, 0, 0) << "textoPrimeiro=" << QString::fromUtf8(reinterpret_cast<const char*>(first->send(SCI_GETCHARACTERPOINTER, 0, 0)), static_cast<int>(first->send(SCI_GETLENGTH, 0, 0))).replace('\n', '|');
+            check(cmpOk, "Compare: compara com o outro documento");
             const bool nd = pw.triggerAction("Next difference");
             qWarning() << "[diag] Next difference: achou=" << nd << "linha=" << first->send(SCI_LINEFROMPOSITION, first->send(SCI_GETCURRENTPOS, 0, 0), 0)
                        << "marcas0..2=" << first->send(SCI_MARKERGET, 0, 0) << first->send(SCI_MARKERGET, 1, 0) << first->send(SCI_MARKERGET, 2, 0);
