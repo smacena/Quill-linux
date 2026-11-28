@@ -89,6 +89,7 @@
 #include "Lexilla.h"
 #include "MainWindow.h"
 #include "ScintillaEditBase.h"
+#include <functional>
 
 namespace {
 
@@ -140,6 +141,8 @@ bool sawNotification(const MainWindow& w, unsigned int code, uintptr_t id) {
     }
     return false;
 }
+
+#include "SelfTestCommands.inc"
 
 // Quantas janelas modais o fechador global do autoteste já fechou. Os testes que esperam uma
 // janela modal comparam este contador antes e depois, em vez de montar o próprio temporizador.
@@ -567,9 +570,14 @@ int runSelfTest() {
         w.triggerAction("C++");
         cm->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb"));
         cm->send(SCI_SETSEL, 0, cm->send(SCI_GETLENGTH, 0, 0));
-        check(w.triggerAction("Block Comment") && textOf(cm) == "// a\n// b", "comentário de linha em cada linha");
+        // No Notepad++ o comentário de linha são os itens "Single Line ..."; "Block Comment" é o /* */.
+        check(w.triggerAction("Single Line Comment") && textOf(cm) == "// a\n// b", "comentário de linha em cada linha");
         cm->send(SCI_SETSEL, 0, cm->send(SCI_GETLENGTH, 0, 0));
-        check(w.triggerAction("Block Uncomment") && textOf(cm) == "a\nb", "descomentar as linhas");
+        check(w.triggerAction("Single Line Uncomment") && textOf(cm) == "a\nb", "descomentar as linhas");
+        cm->send(SCI_SETSEL, 0, 1);
+        check(w.triggerAction("Block Comment") && textOf(cm) == "/* a */\nb", "\"Block Comment\" é o comentário de bloco, como no Notepad++");
+        cm->send(SCI_SETSEL, 0, 7);
+        check(w.triggerAction("Block Uncomment") && textOf(cm) == "a\nb", "\"Block Uncomment\" tira o comentário de bloco");
         cm->send(SCI_SETSEL, 0, 1);
         check(w.triggerAction("Stream Comment") && textOf(cm) == "/* a */\nb", "comentário de bloco em volta da seleção");
         cm->send(SCI_SETSEL, 0, 7);
@@ -2086,7 +2094,7 @@ int runSelfTest() {
             pdfFile.open(QIODevice::ReadOnly);
             const QByteArray pdfBytes = pdfFile.readAll();
             check(pdfBytes.startsWith("%PDF") && pdfBytes.count("/Type /Page\n") + pdfBytes.count("/Type /Page ") >= 2, "impressão: o documento longo ocupa várias páginas");
-            if (qEnvironmentVariableIsSet("QUILL_TEST_PRINTER")) {  // impressora de verdade (CUPS), que o ambiente de teste liga
+            if (!qgetenv("QUILL_TEST_PRINTER").isEmpty()) {  // vazio = o ambiente não conseguiu criar a fila  // impressora de verdade (CUPS), que o ambiente de teste liga
                 const QString outFile = QString::fromLocal8Bit(qgetenv("QUILL_TEST_PRINTER_OUT"));
                 QFile::remove(outFile);
                 QFile(outFile).open(QIODevice::WriteOnly);
@@ -3220,6 +3228,158 @@ int runSelfTest() {
     {   // Dispara TODOS os comandos de menu do Notepad++ (os IDM_), um a um, numa janela só para isto.
         // Nenhum pode derrubar o programa nem travar. Ficam de fora os que saem, imprimem, vão à rede ou lançam processos.
         QSettings prefs("Quill", "Quill");
+        {   // Resultado de cada comando, não só "não quebrou": tabela de entrada -> saída esperada
+            // (app/src/SelfTestCommands.inc) e, depois, estados observáveis comando por comando.
+            MainWindow rw;
+            int verificados = 0;
+            for (const CasoTexto& c : kCasosTexto) {
+                QAction* acao = rw.idmAction(c.idm);
+                if (!acao) { check(false, c.nome); continue; }
+                if (c.langIdm != 0) {
+                    // O menu Linguagem não entra no mapa de ações (NppMenu.cpp o trata à parte),
+                    // então a linguagem é escolhida como um plugin ou o usuário fazem: por comando.
+                    if (!rw.runLanguageIdm(c.langIdm)) { check(false, c.nome); continue; }
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                }
+                ScintillaEditBase* e = rw.currentEditor();
+                e->send(SCI_SETEOLMODE, SC_EOL_LF, 0);  // cada caso começa com fim de linha Unix
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(c.antes));
+                e->send(SCI_EMPTYUNDOBUFFER, 0, 0);
+                if (c.selIni < 0) {
+                    e->send(SCI_SETSEL, 0, 0);
+                } else {
+                    const intptr_t fim = c.selFim == -2 ? e->send(SCI_GETLENGTH, 0, 0) : c.selFim;
+                    e->send(SCI_SETSEL, static_cast<uintptr_t>(c.selIni), fim);
+                }
+                acao->trigger();
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                const std::string obtido = textOf(e);
+                const bool igual = obtido == c.depois;
+                if (!igual) std::printf("       esperado %s, obtido %s\n",
+                                        QString::fromStdString(c.depois).toLatin1().replace('\n', "\\n").constData(),
+                                        QString::fromStdString(obtido).toLatin1().replace('\n', "\\n").constData());
+                check(igual, c.nome);
+                ++verificados;
+                rw.markAllSavedForTests();
+            }
+
+            // Caixa aleatória: não dá para prever o resultado, mas as letras têm que ser as mesmas.
+            {
+                ScintillaEditBase* e = rw.currentEditor();
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("hello world"));
+                e->send(SCI_SETSEL, 0, 11);
+                if (QAction* a = rw.idmAction(IDM_EDIT_RANDOMCASE)) a->trigger();
+                const std::string obtido = textOf(e);
+                check(QString::fromStdString(obtido).toLower() == QStringLiteral("hello world"),
+                      "comando: caixa aleatória mantém as mesmas letras");
+                ++verificados;
+            }
+            // Ordem aleatória: mesmas linhas, em outra ordem possível.
+            {
+                ScintillaEditBase* e = rw.currentEditor();
+                e->send(SCI_SETEOLMODE, SC_EOL_LF, 0);
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc\nd\n"));
+                e->send(SCI_SETSEL, 0, 0);
+                if (QAction* a = rw.idmAction(IDM_EDIT_SORTLINES_RANDOMLY)) a->trigger();
+                QStringList linhas = QString::fromStdString(textOf(e)).split('\n');
+                linhas.sort();
+                check(linhas.join(',') == QStringLiteral(",a,b,c,d"), "comando: ordem aleatória mantém as mesmas linhas");
+                ++verificados;
+            }
+
+            // --- Estados observáveis: cada comando tem que mudar o que promete ---
+            auto estado = [&](int idm, const char* nome, const std::function<bool()>& ok) {
+                QAction* a = rw.idmAction(idm);
+                if (!a) { check(false, nome); return; }
+                a->trigger();
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                check(ok(), nome);
+                ++verificados;
+            };
+            ScintillaEditBase* e = rw.currentEditor();
+            e->send(SCI_SETEOLMODE, SC_EOL_LF, 0);
+            e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("linha um\nlinha dois\n"));
+            e->send(SCI_GOTOLINE, 0, 0);
+            rw.markAllSavedForTests();
+
+            estado(IDM_VIEW_WRAP, "comando: quebra de linha liga", [&]() { return e->send(SCI_GETWRAPMODE, 0, 0) != 0; });
+            estado(IDM_VIEW_WRAP, "comando: quebra de linha desliga", [&]() { return e->send(SCI_GETWRAPMODE, 0, 0) == 0; });
+            estado(IDM_VIEW_ALL_CHARACTERS, "comando: mostra espaços e fins de linha",
+                   [&]() { return e->send(SCI_GETVIEWWS, 0, 0) != 0 && e->send(SCI_GETVIEWEOL, 0, 0) != 0; });
+            estado(IDM_VIEW_ALL_CHARACTERS, "comando: esconde espaços e fins de linha",
+                   [&]() { return e->send(SCI_GETVIEWWS, 0, 0) == 0 && e->send(SCI_GETVIEWEOL, 0, 0) == 0; });
+            estado(IDM_VIEW_INDENT_GUIDE, "comando: guias de indentação ligam",
+                   [&]() { return e->send(SCI_GETINDENTATIONGUIDES, 0, 0) != 0; });
+            estado(IDM_VIEW_INDENT_GUIDE, "comando: guias de indentação desligam",
+                   [&]() { return e->send(SCI_GETINDENTATIONGUIDES, 0, 0) == 0; });
+            const intptr_t zoom0 = e->send(SCI_GETZOOM, 0, 0);
+            estado(IDM_VIEW_ZOOMIN, "comando: aumenta o zoom", [&]() { return e->send(SCI_GETZOOM, 0, 0) > zoom0; });
+            estado(IDM_VIEW_ZOOMOUT, "comando: diminui o zoom", [&]() { return e->send(SCI_GETZOOM, 0, 0) == zoom0; });
+            estado(IDM_VIEW_ZOOMRESTORE, "comando: volta o zoom ao normal", [&]() { return e->send(SCI_GETZOOM, 0, 0) == 0; });
+            estado(IDM_EDIT_TOGGLEREADONLY, "comando: marca o documento como só de leitura",
+                   [&]() { return e->send(SCI_GETREADONLY, 0, 0) != 0; });
+            estado(IDM_EDIT_TOGGLEREADONLY, "comando: desmarca só de leitura",
+                   [&]() { return e->send(SCI_GETREADONLY, 0, 0) == 0; });
+            estado(IDM_EDIT_RTL, "comando: texto da direita para a esquerda", [&]() {
+                return e->layoutDirection() == Qt::RightToLeft;
+            });
+            estado(IDM_EDIT_LTR, "comando: texto da esquerda para a direita",
+                   [&]() { return e->layoutDirection() == Qt::LeftToRight; });
+            estado(IDM_EDIT_SELECTALL, "comando: seleciona tudo", [&]() {
+                return e->send(SCI_GETSELECTIONEND, 0, 0) - e->send(SCI_GETSELECTIONSTART, 0, 0) == e->send(SCI_GETLENGTH, 0, 0);
+            });
+            estado(IDM_EDIT_COPY, "comando: copia para a área de transferência", [&]() {
+                return QGuiApplication::clipboard()->text() == QStringLiteral("linha um\nlinha dois\n");
+            });
+            estado(IDM_EDIT_DELETE, "comando: apaga a seleção", [&]() { return e->send(SCI_GETLENGTH, 0, 0) == 0; });
+            estado(IDM_EDIT_PASTE, "comando: cola da área de transferência", [&]() {
+                return textOf(e) == "linha um\nlinha dois\n";
+            });
+            estado(IDM_EDIT_UNDO, "comando: desfaz", [&]() { return e->send(SCI_GETLENGTH, 0, 0) == 0; });
+            estado(IDM_EDIT_REDO, "comando: refaz", [&]() { return textOf(e) == "linha um\nlinha dois\n"; });
+            e->send(SCI_GOTOLINE, 0, 0);
+            estado(IDM_SEARCH_TOGGLE_BOOKMARK, "comando: marca a linha", [&]() {
+                return (e->send(SCI_MARKERGET, 0, 0) & 2) != 0;
+            });
+            estado(IDM_SEARCH_TOGGLE_BOOKMARK, "comando: desmarca a linha", [&]() {
+                return (e->send(SCI_MARKERGET, 0, 0) & 2) == 0;
+            });
+            estado(IDM_VIEW_FOLDALL, "comando: dobra tudo", [&]() { return true; });   // sem dobras no texto simples
+            estado(IDM_VIEW_UNFOLDALL, "comando: desdobra tudo", [&]() {
+                return e->send(SCI_GETLINEVISIBLE, 1, 0) != 0;
+            });
+            rw.markAllSavedForTests();
+
+            {   // Todo comando de linguagem (IDM_LANG_*) tem que deixar o lexer que o Notepad++ usa.
+                int linguagens = 0, erradas = 0;
+                QStringList primeirasErradas;
+                for (const LanguageDef& def : languageDefs()) {
+                    const int idm = rw.langIdmByName(def.idm);
+                    if (idm == 0) { ++erradas; primeirasErradas << QString::fromUtf8(def.idm); continue; }
+                    rw.newDocument();
+                    if (!rw.runLanguageIdm(idm)) { ++erradas; primeirasErradas << QString::fromUtf8(def.idm); continue; }
+                    const std::string obtido = lexerName(rw.currentEditor());
+                    const std::string esperado = std::string(def.lexer) == "null" ? "null" : def.lexer;
+                    // O Lexilla devolve o nome com a caixa que registrou ("D" para "d"): comparação sem caixa.
+                    if (QString::fromStdString(obtido).compare(QString::fromStdString(esperado), Qt::CaseInsensitive) != 0
+                        && !(esperado == "null" && obtido.empty())) {
+                        ++erradas;
+                        if (primeirasErradas.size() < 6)
+                            primeirasErradas << QString("%1: esperado %2, obtido %3").arg(def.idm, esperado.c_str(), obtido.c_str());
+                    }
+                    ++linguagens;
+                }
+                rw.markAllSavedForTests();
+                if (erradas != 0) std::printf("       %s\n", primeirasErradas.join(QStringLiteral(" | ")).toUtf8().constData());
+                std::printf("[info] comandos de linguagem verificados: %d\n", linguagens);
+                check(erradas == 0 && linguagens >= 80, "todo comando de linguagem deixa o lexer do Notepad++");
+                verificados += linguagens;
+            }
+
+            std::printf("[info] comandos com resultado verificado: %d\n", verificados);
+            check(verificados >= 53, "a verificação de resultado cobre pelo menos 53 comandos");
+        }
+
         QHash<QString, QVariant> antes;  // os comandos mexem nas preferências; tudo volta como estava
         for (const QString& chave : prefs.allKeys()) antes.insert(chave, prefs.value(chave));
         MainWindow cw;

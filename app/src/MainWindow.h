@@ -259,6 +259,7 @@ public:
     void applySciKeys();
     static int sciCommandId(const QString& name);
     bool runLanguageIdm(int idm);
+    int langIdmByName(const std::string& idmName) const;  // "IDM_LANG_C" -> número do comando
     QAction* idmAction(int idm) const { return idmActions_.value(idm).data(); }  // comando IDM_ do Notepad++
     QList<int> idmList() const { return idmActions_.keys(); }  // todos os IDM_ ligados a um comando
     void orderMenuBar();           // File Edit Search View Encoding Language Settings Tools Macro Run Plugins Window ?

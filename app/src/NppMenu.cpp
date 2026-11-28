@@ -89,6 +89,15 @@ bool MainWindow::runLanguageIdm(int idm) {
     return false;
 }
 
+// Número do comando de linguagem a partir do nome em menuCmdID.h, para os testes e para os plugins
+// que mandam o nome em vez do número.
+int MainWindow::langIdmByName(const std::string& idmName) const {
+    for (const IdmRow& r : kLangIdm) {
+        if (idmName == r.quill) return r.idm;
+    }
+    return 0;
+}
+
 void MainWindow::applyNppMenuLayout() {
     if (std::getenv("QUILL_NO_NPP_LAYOUT")) return;
     static const char* const kSkip[] = {"Language", "Plugins", "Window"};

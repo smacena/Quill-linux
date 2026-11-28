@@ -16,7 +16,7 @@ jobs:
       - name: Instalar dependências
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ pkg-config qt6-base-dev libqt6core5compat6-dev libgl-dev libegl-dev libboost-regex-dev libuchardet-dev libpugixml-dev qt6-base-dev-tools curl python3-pip hunspell file xsltproc libxml2-utils desktop-file-utils
+          sudo apt-get install -y cmake g++ pkg-config qt6-base-dev libqt6core5compat6-dev libgl-dev libegl-dev libboost-regex-dev libuchardet-dev libpugixml-dev qt6-base-dev-tools curl python3-pip hunspell file xsltproc libxml2-utils desktop-file-utils xvfb weston qt6-wayland
           pip3 install pyftpdlib
 
       - name: De-para e textos desatualizados
@@ -34,7 +34,8 @@ jobs:
           ctest --test-dir build --output-on-failure
           python3 tools/check_languages.py build/app/quill
           python3 tools/check_against_npp.py build/app/quill
-          sudo bash tools/test_scenarios.sh build/app/quill
+          sudo bash tools/test_scenarios.sh build/app/quill | tee /tmp/cenarios.txt
+          QT_QPA_PLATFORM=offscreen build/app/quill --selftest > /tmp/autoteste.txt 2>&1 || (cat /tmp/autoteste.txt; false)
 
       - name: Empacotar o SDK e provar que ele compila um plugin
         run: |
@@ -90,10 +91,61 @@ jobs:
             test -s /tmp/a.png
           '
 
+      - name: Atualizar de uma versão para outra e desinstalar sem deixar lixo
+        run: |
+          # A versão publicada anterior é instalada primeiro, com configuração e sessão de usuário,
+          # e por cima vem o pacote recém-construído: é o caminho de quem já usa o Quill.
+          ANTERIOR=$(curl -fsSL https://api.github.com/repos/${{ github.repository }}/releases/latest \
+                     | python3 -c "import sys,json;d=json.load(sys.stdin);print(next((a['browser_download_url'] for a in d.get('assets',[]) if a['name'].endswith('.deb')),''))")
+          if [ -z "$ANTERIOR" ]; then echo "sem versão anterior publicada: nada a atualizar"; exit 0; fi
+          curl -fsSL -o dist/anterior.deb "$ANTERIOR"
+          docker run --rm -v "$PWD/dist:/dist" ubuntu:22.04 bash -c '
+            set -e
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq
+            apt-get install -y -qq /dist/anterior.deb
+            echo "--- versão anterior:"; QT_QPA_PLATFORM=offscreen quill -v
+            # configuração e sessão de um usuário que já usava o programa
+            printf "antigo\n" > /root/arq.txt
+            QT_QPA_PLATFORM=offscreen QUILL_SCREENSHOT=/tmp/v.png timeout 120 quill -multiInst -nosession /root/arq.txt
+            apt-get install -y -qq /dist/quill-*-Linux.deb
+            echo "--- versão nova por cima:"; QT_QPA_PLATFORM=offscreen quill -v
+            QT_QPA_PLATFORM=offscreen QUILL_SCREENSHOT=/tmp/u.png timeout 120 quill -multiInst -nosession /root/arq.txt
+            test -s /tmp/u.png
+            echo "--- a configuração do usuário continua lá"
+            test -d /root/.config/quill || echo "(sem configuração gravada)"
+            apt-get purge -y -qq quill
+            test ! -e /usr/bin/quill && test ! -e /usr/share/quill
+            echo "--- desinstalou sem deixar arquivo do programa"
+          '
+
+      - name: O de-para continua valendo para o Notepad++ de hoje
+        run: |
+          # Busca o código do Notepad++ no estado de hoje e refaz as tabelas geradas: se o original
+          # mudou menu ou atalho, isto falha e o repositório precisa ser atualizado.
+          git clone --depth=1 https://github.com/notepad-plus-plus/notepad-plus-plus.git /tmp/npp
+          echo "Notepad++ em $(git -C /tmp/npp log -1 --format=%h\ %ad --date=short)"
+          python3 tools/gen_default_shortcuts.py /tmp/npp/PowerEditor/src/Parameters.cpp sdk/include/menuCmdID.h /tmp/sc.inc
+          diff -u app/src/NppDefaultShortcuts.inc /tmp/sc.inc
+          QT_QPA_PLATFORM=offscreen QUILL_NO_NPP_LAYOUT=1 QUILL_DUMP_MENUS=1 QUILL_HEADLESS=1 \
+            timeout 120 build/app/quill > /tmp/dump.txt 2>/dev/null || true
+          python3 tools/gen_menu_layout.py /tmp/npp/PowerEditor/src/Notepad_plus.rc /tmp/dump.txt /tmp/layout.inc
+          diff -u app/src/NppMenuLayout.inc /tmp/layout.inc
+          diff -u app/src/NppMenuLayoutCommands.inc /tmp/layoutCommands.inc
+          diff -u sdk/include/menuCmdID.h /tmp/npp/PowerEditor/src/menuCmdID.h
+
+      - name: Gerar docs/TESTES.md com os números desta execução
+        run: |
+          python3 tools/gen_testes_md.py /tmp/autoteste.txt /tmp/cenarios.txt \
+            "$(git -C /tmp/npp log -1 --format=%h 2>/dev/null || echo desconhecido)" docs/TESTES.md
+          cat docs/TESTES.md
+
       # Só guarda os pacotes por um dia, e uma falha de cota de armazenamento não derruba o CI.
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
           name: quill-sdk
-          path: dist/*
+          path: |
+            dist/*
+            docs/TESTES.md
           retention-days: 1

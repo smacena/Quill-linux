@@ -481,7 +481,23 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     action(lineOps, tr("Duplicate Current Line"), onEditor([](ScintillaEditBase* e) { e->send(SCI_LINEDUPLICATE, 0, 0); }));
     action(lineOps, tr("Move Line Up"), onEditor([](ScintillaEditBase* e) { e->send(SCI_MOVESELECTEDLINESUP, 0, 0); }));
     action(lineOps, tr("Move Line Down"), onEditor([](ScintillaEditBase* e) { e->send(SCI_MOVESELECTEDLINESDOWN, 0, 0); }));
-    action(lineOps, tr("Join Lines"), onEditor([](ScintillaEditBase* e) { e->send(SCI_LINESJOIN, 0, 0); }));
+    // Como o original (IDM_EDIT_JOIN_LINES): junta as linhas da seleção, e nada acontece quando a
+    // seleção fica numa linha só. O SCI_LINESJOIN age sobre o alvo, então o alvo tem que vir da
+    // seleção; sem isso o comando juntava as linhas de um alvo antigo, não as selecionadas.
+    action(lineOps, tr("Join Lines"), onEditor([](ScintillaEditBase* e) {
+        const intptr_t inicio = e->send(SCI_GETSELECTIONSTART, 0, 0);
+        const intptr_t fim = e->send(SCI_GETSELECTIONEND, 0, 0);
+        intptr_t linha1 = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(inicio), 0);
+        intptr_t linha2 = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(fim), 0);
+        // Seleção que termina no começo de uma linha não inclui essa linha, como no Notepad++.
+        if (linha1 != linha2 && e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(linha2), 0) == fim) --linha2;
+        if (linha1 == linha2) return;
+        const intptr_t de = e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(linha1), 0);
+        const intptr_t ate = e->send(SCI_GETLINEENDPOSITION, static_cast<uintptr_t>(linha2), 0);
+        e->send(SCI_SETSELECTION, static_cast<uintptr_t>(ate), de);
+        e->send(SCI_TARGETFROMSELECTION, 0, 0);
+        e->send(SCI_LINESJOIN, 0, 0);
+    }));
     action(lineOps, tr("Delete"), onEditor([](ScintillaEditBase* e) { e->send(SCI_CLEAR, 0, 0); }));
 
     // Espaços em branco.
@@ -564,10 +580,12 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     QAction* lineUncomment = edit->addAction(tr("Single Line Uncomment"));
     lineUncomment->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_K));
     connect(lineUncomment, &QAction::triggered, this, [this]() { commentLines(false); });
+    // No Notepad++, "Block Comment" (Ctrl+Shift+Q) é o comentário de bloco /* */, não o de linha:
+    // é o IDM_EDIT_STREAM_COMMENT. O comentário de linha são os itens "Single Line ...".
     QAction* blockComment = edit->addAction(tr("Block Comment"));
-    connect(blockComment, &QAction::triggered, this, [this]() { commentLines(true); });
+    connect(blockComment, &QAction::triggered, this, [this]() { commentStream(true); });
     QAction* blockUncomment = edit->addAction(tr("Block Uncomment"));
-    connect(blockUncomment, &QAction::triggered, this, [this]() { commentLines(false); });
+    connect(blockUncomment, &QAction::triggered, this, [this]() { commentStream(false); });
     QAction* setComment = edit->addAction(tr("Set Block Comment..."));
     connect(setComment, &QAction::triggered, this, [this]() { setBlockComment(); });
     QAction* changeEngine = edit->addAction(tr("Change Search Engine..."));

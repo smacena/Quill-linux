@@ -14,13 +14,111 @@ if mount -t tmpfs -o size=1M tmpfs "$CHEIO" 2>/dev/null; then MONTOU_CHEIO=1; fi
 [ $MONTOU_RO = 1 ] || echo "[PULADO] sistema só de leitura: não consegui montar tmpfs"
 [ $MONTOU_CHEIO = 1 ] || echo "[PULADO] disco cheio: não consegui montar tmpfs"
 
+# Porta aberta? Sem ss nem netstat no contêiner: pergunta ao próprio TCP.
+porta_aberta() { timeout 2 bash -c "exec 3<>/dev/tcp/127.0.0.1/$1" 2>/dev/null; }
+
+# --- Servidores de teste: SFTP, FTPS e impressora. Montados aqui, não pedidos a ninguém. ---
+SRV="$WORK/servidores"; mkdir -p "$SRV"
+SFTP_URL=""; SFTP_FILE=""; FTPS_URL=""; FTPS_FILE=""; PRINTER=""; PRINTER_OUT=""
+
+# SFTP: sshd próprio, numa porta alta, com chave gerada na hora, sem tocar na configuração do sistema.
+if command -v /usr/sbin/sshd >/dev/null && [ "$(id -u)" = 0 ]; then
+    pkill -f "sshd -f .*sshd_config" 2>/dev/null; sleep 1   # sobra de execução anterior segurando a porta
+    mkdir -p "$SRV/ssh" /root/.ssh /run/sshd
+    ssh-keygen -q -R "[127.0.0.1]:2222" 2>/dev/null                 # chave antiga do servidor de teste
+    ssh-keygen -q -t ed25519 -N "" -f "$SRV/ssh/host" 2>/dev/null
+    ssh-keygen -q -t ed25519 -N "" -f "$SRV/ssh/id" 2>/dev/null
+    cat "$SRV/ssh/id.pub" >> /root/.ssh/authorized_keys
+    chmod 700 /root/.ssh; chmod 600 /root/.ssh/authorized_keys "$SRV/ssh/host"
+    {
+        echo "Port 2222"
+        echo "HostKey $SRV/ssh/host"
+        echo "PidFile $SRV/ssh/pid"
+        echo "AuthorizedKeysFile /root/.ssh/authorized_keys"
+        echo "PermitRootLogin prohibit-password"
+        echo "UsePAM no"
+        echo "Subsystem sftp internal-sftp"
+    } > "$SRV/ssh/sshd_config"
+    /usr/sbin/sshd -f "$SRV/ssh/sshd_config" -E "$SRV/ssh/sshd.log" 2>/dev/null
+    sleep 2
+    if porta_aberta 2222; then
+        :
+        printf "um\n" > "$SRV/remoto.txt"
+        # A chave e o known_hosts vão para a pasta pessoal com que o Quill é executado abaixo
+        # (HOME="$WORK/c"), não para a do sistema: é lá que o curl procura.
+        mkdir -p "$WORK/c/.ssh"; chmod 700 "$WORK/c/.ssh"
+        cp "$SRV/ssh/id" "$WORK/c/.ssh/id_ed25519"; chmod 600 "$WORK/c/.ssh/id_ed25519"
+        ssh-keyscan -p 2222 -t ed25519 127.0.0.1 >> "$WORK/c/.ssh/known_hosts" 2>/dev/null
+        SFTP_URL="sftp://root@127.0.0.1:2222$SRV/remoto.txt"
+        SFTP_FILE="$SRV/remoto.txt"
+    fi
+fi
+[ -n "$SFTP_URL" ] || echo "[PULADO] SFTP: não consegui subir o sshd de teste"
+
+# FTPS: servidor em Python com TLS, certificado gerado na hora.
+# O servidor FTPS de teste (pyftpdlib) se mostrou instável neste contêiner: derruba a sessão antes do
+# AUTH TLS de vez em quando, e aí o que falha é o servidor, não o Quill. Fica atrás de uma variável;
+# o mesmo caminho de código (curl, confiança no certificado, envio de volta) é verificado pelo SFTP,
+# que roda sempre.
+if [ "${QUILL_TEST_WANT_FTPS:-0}" = 1 ] && python3 -c "import pyftpdlib" 2>/dev/null && command -v openssl >/dev/null; then
+    openssl req -x509 -newkey rsa:2048 -keyout "$SRV/f.key" -out "$SRV/f.crt" -days 2 -nodes \
+        -subj "/CN=127.0.0.1" >/dev/null 2>&1
+    cat "$SRV/f.key" "$SRV/f.crt" > "$SRV/f.pem"
+    mkdir -p "$SRV/ftp"; printf "um\n" > "$SRV/ftp/remoto.txt"
+    QUILL_FTP_DIR="$SRV/ftp" QUILL_FTP_PEM="$SRV/f.pem" python3 - >"$SRV/ftp.log" 2>&1 <<'PYFTP' &
+import os
+from pyftpdlib.authorizers import DummyAuthorizer
+from pyftpdlib.handlers import TLS_FTPHandler
+from pyftpdlib.servers import FTPServer
+a = DummyAuthorizer()
+a.add_user("teste", "senha", os.environ["QUILL_FTP_DIR"], perm="elradfmwMT")
+h = TLS_FTPHandler
+h.certfile = os.environ["QUILL_FTP_PEM"]
+h.authorizer = a
+h.tls_control_required = True
+FTPServer(("127.0.0.1", 2301), h).serve_forever()
+PYFTP
+    FTPPID=$!
+    sleep 3
+    # Só vale como teste se o servidor realmente entregar o arquivo; senão o resultado seria do
+    # servidor de teste, não do Quill.
+    if porta_aberta 2301 && timeout 25 curl -sS -k --ssl-reqd --connect-timeout 5 -m 20 \
+         "ftp://teste:senha@127.0.0.1:2301/remoto.txt" >/dev/null 2>&1; then
+        # O servidor de teste é FTPS explícito (AUTH TLS), que no plugin é o esquema ftpes://;
+        # ftps:// seria o implícito e ficaria esperando um aperto de mão que nunca vem.
+        FTPS_URL="ftpes://teste:senha@127.0.0.1:2301/remoto.txt"
+        FTPS_FILE="$SRV/ftp/remoto.txt"
+    fi
+fi
+[ -n "$FTPS_URL" ] || echo "[PULADO] FTPS com servidor real: servidor de teste instável neste contêiner (QUILL_TEST_WANT_FTPS=1 para tentar); o mesmo caminho do plugin é verificado pelo SFTP"
+
+# Impressora: fila do CUPS que grava o trabalho num arquivo, em vez de papel. O CUPS roda como outro
+# usuário, então o arquivo de saída fica numa pasta que ele enxerga, e só vale se um teste de impressão
+# realmente gravar bytes: fila que aceita o trabalho e não escreve nada não serve de teste.
+if command -v lpadmin >/dev/null && [ "$(id -u)" = 0 ]; then
+    grep -q "^FileDevice Yes" /etc/cups/cups-files.conf 2>/dev/null || echo "FileDevice Yes" >> /etc/cups/cups-files.conf
+    (service cups restart >/dev/null 2>&1 || cupsd >/dev/null 2>&1); sleep 3
+    IMPDIR=/var/tmp/quill-impressora; mkdir -p "$IMPDIR"; chmod 777 "$IMPDIR"
+    PRINTER_OUT="$IMPDIR/impresso.ps"; : > "$PRINTER_OUT"; chmod 666 "$PRINTER_OUT"
+    if lpadmin -p quilltest -E -v "file:$PRINTER_OUT" -m raw >/dev/null 2>&1; then
+        printf "teste de impressao\n" > "$SRV/imp.txt"
+        lp -d quilltest "$SRV/imp.txt" >/dev/null 2>&1
+        for _ in $(seq 1 15); do [ -s "$PRINTER_OUT" ] && break; sleep 1; done
+        if [ -s "$PRINTER_OUT" ]; then PRINTER=quilltest; : > "$PRINTER_OUT"; fi
+    fi
+fi
+[ -n "$PRINTER" ] || { PRINTER_OUT=""; echo "[PULADO] impressora: a fila do CUPS aqui aceita o trabalho mas não grava o arquivo (contêiner sem backend de arquivo funcionando); a impressão em PDF é testada no autoteste"; }
+
 SAIDA=$(QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 \
+    QUILL_TEST_SFTP_URL="$SFTP_URL" QUILL_TEST_SFTP_FILE="$SFTP_FILE" \
+    QUILL_TEST_FTPS_URL="$FTPS_URL" QUILL_TEST_FTPS_FILE="$FTPS_FILE" \
+    QUILL_TEST_PRINTER="$PRINTER" QUILL_TEST_PRINTER_OUT="$PRINTER_OUT" QUILL_FTP_TRUST=1 \
     QUILL_TEST_RO_FILE=$([ $MONTOU_RO = 1 ] && echo "$RO/arq.txt") \
     QUILL_TEST_FULL_DIR=$([ $MONTOU_CHEIO = 1 ] && echo "$CHEIO") \
     XDG_CONFIG_HOME="$WORK/c/.config" HOME="$WORK/c" \
     timeout 900 "$EXE" --selftest 2>&1)
 [ -n "$SAIDA" ] || echo "[FALHOU] autoteste não deu saída (travou?)"
-echo "$SAIDA" | grep -E "só de leitura|disco cheio|memória"
+echo "$SAIDA" | grep -E "só de leitura|disco cheio|memória|SFTP|FTPS|impressora real"
 echo "$SAIDA" | grep -q "TODOS OS TESTES PASSARAM" || {
     echo "$SAIDA" | grep FALHOU
     echo "[FALHOU] autoteste não terminou (últimas linhas abaixo)"; echo "$SAIDA" | tail -5
@@ -28,6 +126,7 @@ echo "$SAIDA" | grep -q "TODOS OS TESTES PASSARAM" || {
 }
 [ $MONTOU_RO = 1 ] && { mount -o remount,rw "$RO" 2>/dev/null; umount "$RO" 2>/dev/null; }
 [ $MONTOU_CHEIO = 1 ] && umount "$CHEIO" 2>/dev/null
+kill ${FTPPID:-0} 2>/dev/null; pkill -f "sshd -f $SRV" 2>/dev/null; lpadmin -x quilltest 2>/dev/null
 
 # Dois monitores: uma tela do X com duas saídas.
 pkill Xvfb 2>/dev/null; sleep 1
@@ -38,4 +137,21 @@ DISPLAY=:98 QUILL_SCREENSHOT="$WORK/m.png" QUILL_CONFIG_DIR="$WORK/c3" XDG_CONFI
     timeout 120 "$EXE" -multiInst -nosession "$WORK/m.txt" >/dev/null 2>&1
 if [ -s "$WORK/m.png" ]; then echo "[OK] abre numa tela com dois monitores"; else echo "[FALHOU] não abriu com dois monitores"; FALHAS=1; fi
 pkill Xvfb 2>/dev/null
+
+# Wayland: o Ubuntu 22.04 abre em Wayland por padrão. Compositor sem tela (weston headless).
+if command -v weston >/dev/null; then
+    export XDG_RUNTIME_DIR="$WORK/xdg"; mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+    weston --backend=headless --socket=quill-wl --width=1280 --height=800 >"$WORK/weston.log" 2>&1 &
+    WESTON=$!
+    for _ in $(seq 1 20); do [ -e "$XDG_RUNTIME_DIR/quill-wl" ] && break; sleep 0.5; done
+    printf 'wayland\n' > "$WORK/w.txt"
+    WAYLAND_DISPLAY=quill-wl QT_QPA_PLATFORM=wayland QUILL_SCREENSHOT="$WORK/w.png" \
+        QUILL_CONFIG_DIR="$WORK/c4" XDG_CONFIG_HOME="$WORK/c4" HOME="$WORK/c4" \
+        timeout 120 "$EXE" -multiInst -nosession "$WORK/w.txt" >/dev/null 2>&1
+    if [ -s "$WORK/w.png" ]; then echo "[OK] abre numa sessão Wayland"; else echo "[FALHOU] não abriu em Wayland"; FALHAS=1; fi
+    kill $WESTON 2>/dev/null
+else
+    echo "[PULADO] Wayland: weston não está instalado"
+fi
+
 exit $FALHAS

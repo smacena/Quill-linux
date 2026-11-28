@@ -49,3 +49,12 @@ Estas valem em toda sessão, sem o dono pedir de novo.
 15. **Fora do escopo, decidido pelo dono (não citar como pendência nos relatórios)**: impressora de papel
     (ele testa), NVDA (só existe no Windows) e máquina ARM (ele não tem; só se gera x86_64).
 16. **Lembrete final ao dono, uma vez**: apagar a branch `ccr-5194c43f-thx43e` em `smacena/Quill` pelo GitHub.
+17. **A resposta a "tu testou tudo?" é um arquivo, não a memória**: `docs/TESTES.md` é gerado pela
+    máquina (`tools/gen_testes_md.py`) a cada execução do CI, com o número de verificações, o de
+    comandos com resultado verificado e a lista do que ficou sem teste e por quê. Quando o dono
+    perguntar, ler o arquivo e responder com os números.
+18. **Comando só conta como pronto com o resultado conferido**, não só "não quebrou":
+    `app/src/SelfTestCommands.inc` guarda entrada -> saída esperada, comparada com o comportamento do
+    Notepad++ no código-fonte. Ao mexer num comando, acrescentar ou ajustar o caso lá.
+19. **O original muda**: o CI busca o Notepad++ do dia e refaz as tabelas geradas; se o upstream mudar
+    menu, atalho ou menuCmdID.h, o CI fica vermelho sozinho. Não esperar o dono pedir conferência.

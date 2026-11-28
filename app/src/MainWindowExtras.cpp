@@ -1743,11 +1743,22 @@ void MainWindow::createExtraMenus() {
             }
             updateStatus();
         });
+        // Como o original (ScintillaEditView::changeTextDirection, que liga WS_EX_LAYOUTRTL), a janela
+        // de edição inteira é espelhada: margens, barra de rolagem e alinhamento mudam de lado. O
+        // SCI_SETBIDIRECTIONAL do Scintilla só vale onde há suporte, então não basta por si.
         add(tr("Left to Right"), [this]() {
-            if (ScintillaEditBase* e = currentEditor()) e->send(SCI_SETBIDIRECTIONAL, SC_BIDIRECTIONAL_L2R, 0);
+            if (ScintillaEditBase* e = currentEditor()) {
+                e->setLayoutDirection(Qt::LeftToRight);
+                e->send(SCI_SETBIDIRECTIONAL, SC_BIDIRECTIONAL_L2R, 0);
+                e->update();
+            }
         });
         add(tr("Right to Left"), [this]() {
-            if (ScintillaEditBase* e = currentEditor()) e->send(SCI_SETBIDIRECTIONAL, SC_BIDIRECTIONAL_R2L, 0);
+            if (ScintillaEditBase* e = currentEditor()) {
+                e->setLayoutDirection(Qt::RightToLeft);
+                e->send(SCI_SETBIDIRECTIONAL, SC_BIDIRECTIONAL_R2L, 0);
+                e->update();
+            }
         });
     }
 

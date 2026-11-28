@@ -1508,3 +1508,13 @@ Fora do escopo (decidido pelo dono, não são pendências):
 
 Fica para o teste final do dono, no Ubuntu 22.04: o uso com a mão dele e a aparência com as fontes do sistema dele
 (aqui só existem as fontes do ambiente de desenvolvimento).
+
+## Testado em ambiente real
+
+- Resultado de 169 comandos de menu conferido contra o comportamento do Notepad++ (não só "não quebra"):
+  `app/src/SelfTestCommands.inc` e o bloco de estados no autoteste. Os números do dia ficam em
+  [docs/TESTES.md](TESTES.md), gerado pela máquina a cada execução do CI.
+- Sessão Wayland (weston sem tela) além do X11, com janela desenhada e arquivo aberto.
+- SFTP de verdade: sshd próprio na porta 2222, abrir e salvar de volta.
+- Atualizar da versão publicada anterior para a nova e desinstalar sem deixar arquivo, em contêiner limpo.
+- O de-para é refeito contra o Notepad++ do dia a cada execução do CI: menu, atalhos e menuCmdID.h.

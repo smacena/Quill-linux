@@ -201,6 +201,8 @@ bool upload(const QString& local, const QUrl& url) {
     QByteArray out;
     QString error;
     if (!curl(url, {"upload-file = " + quoted(local), "ftp-create-dirs"}, out, error)) {
+        // Nos testes automáticos não há janela: o motivo da falha vai para a saída de erro.
+        if (qEnvironmentVariableIsSet("QUILL_HEADLESS")) qWarning("FTP: envio falhou: %s", qPrintable(error));
         qp::message(g_nppData, error.toStdString(), "FTP");
         return false;
     }
