@@ -126,7 +126,7 @@ SAIDA=$(QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 \
     QUILL_TEST_RO_FILE=$([ $MONTOU_RO = 1 ] && echo "$RO/arq.txt") \
     QUILL_TEST_FULL_DIR=$([ $MONTOU_CHEIO = 1 ] && echo "$CHEIO") \
     XDG_CONFIG_HOME="$WORK/c/.config" HOME="$WORK/c" \
-    timeout 900 "$EXE" --selftest 2>&1)
+    timeout 600 "$EXE" --selftest 2>&1)
 [ -n "$SAIDA" ] || echo "[FALHOU] autoteste não deu saída (travou?)"
 echo "$SAIDA" | grep -E "só de leitura|disco cheio|memória|SFTP|FTPS|impressora real"
 echo "$SAIDA" | grep -q "TODOS OS TESTES PASSARAM" || {
@@ -179,12 +179,14 @@ if command -v weston >/dev/null; then
     # plataforma Wayland do Qt, com os widgets, o foco e os eventos reais desse ambiente.
     SAIDA_WL=$(WAYLAND_DISPLAY=quill-wl QT_QPA_PLATFORM=wayland QUILL_HEADLESS=1 \
         QUILL_CONFIG_DIR="$WORK/c5" XDG_CONFIG_HOME="$WORK/c5" HOME="$WORK/c5" \
-        timeout 900 "$EXE" --selftest 2>&1)
+        timeout 420 "$EXE" --selftest 2>&1)
+    CODIGO_WL=$?
     if echo "$SAIDA_WL" | grep -q "TODOS OS TESTES PASSARAM"; then
         echo "[OK] autoteste completo numa sessão Wayland ($(echo "$SAIDA_WL" | grep -c '^\[OK\]') verificações)"
     else
-        echo "[FALHOU] autoteste completo numa sessão Wayland"; echo "$SAIDA_WL" | grep -E "^\[FALHOU\]" | head -15
-        echo "$SAIDA_WL" | tail -3; FALHAS=1
+        echo "[FALHOU] autoteste completo numa sessão Wayland (saída $CODIGO_WL; 124 = estourou o tempo)"
+        echo "$SAIDA_WL" | grep -E "^\[FALHOU\]" | head -15
+        echo "       últimas linhas:"; echo "$SAIDA_WL" | tail -4 | cut -c1-200 | sed "s/^/       /"; FALHAS=1
     fi
     [ -n "${WESTON:-}" ] && kill "$WESTON" 2>/dev/null
 else
