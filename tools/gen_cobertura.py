@@ -359,6 +359,13 @@ cfg_sem_ref = [a for a in attrs if a.lower() not in quill_baixo]
 loc_quill = linhas_de(os.path.join(ROOT, 'app/src'), ('.cpp', '.h')) + linhas_de(os.path.join(ROOT, 'plugins'), ('.cpp', '.h'))
 loc_npp = linhas_de(os.path.join(npp, 'PowerEditor/src'), ('.cpp', '.h'))
 
+auditoria = ler(os.path.join(ROOT, 'docs/AUDITORIA.md'))
+aud_itens = []
+for cab in (r'## 2\. O que falta fazer', r'## 3\. O que está feito mas incompleto'):
+    m = re.search(r'^' + cab + r'.*?$(.*?)(?=^## |\Z)', auditoria, re.M | re.S)
+    if m:
+        aud_itens += [x.strip() for x in m.group(1).splitlines() if re.match(r'^[-*] ', x)]
+
 # ---------------------------------------------------------------- medição das classes
 nao_classificados = sorted(i for i in SE if i not in CLASSES)
 por_classe = collections.Counter(CLASSES[i][0] for i in SE if i in CLASSES)
@@ -471,7 +478,7 @@ w('- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do N
 w('\n## 5. Volume pendente: código e teste\n')
 casos = n_b + n_c
 suspeitos = len(ainda_na_lista_corrigidos) + len(nao_classificados)
-codigo_itens = len(sem_equivalente) + suspeitos + len(cfg_sem_ref) + len(lac) + len(diferencas_abertas) + len(nppm_sem) + len(nppn_sem)
+codigo_itens = len(sem_equivalente) + suspeitos + len(cfg_sem_ref) + len(lac) + len(diferencas_abertas) + len(nppm_sem) + len(nppn_sem) + len(aud_itens)
 w('### 5a. Volume de CÓDIGO que falta (medido contra o código do Notepad++)\n')
 w('| Item | Quantidade | Natureza |\n|---|---|---|')
 w('| Itens de menu do Notepad++ sem equivalente no Quill | %d | MEDIDO (`NppMenuLayout.inc.unmatched.txt`) |' % len(sem_equivalente))
@@ -481,6 +488,7 @@ w('| Opções de configuração que o Notepad++ lê (`Parameters.cpp`) e que o Q
 w('| Comandos sem efeito que podem ser defeito de código (corrigidos na medição mas ainda sem efeito, mais os não classificados) | %d | MEDIDO; só um teste de resultado diz quais são defeito |' % suspeitos)
 w('| Lacunas conhecidas em `docs/PARITY.md` | %d | MEDIDO (contagem de itens) |' % len(lac))
 w('| Diferenças abertas contra o Notepad++ (seção 2) | %d | MEDIDO |' % len(diferencas_abertas))
+w('| Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | %d | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |' % len(aud_itens))
 w('| **Itens de código a escrever ou avaliar** | **%d** | soma; as 209 opções são o maior bloco e dependem de classificação |' % codigo_itens)
 w('| Tamanho atual do código (linhas em app/src e plugins) | %d | MEDIDO, só referência |' % loc_quill)
 w('| Tamanho do código do Notepad++ (linhas em PowerEditor/src) | %d | MEDIDO, só referência (inclui o que é só de Windows) |\n' % loc_npp)
@@ -505,12 +513,21 @@ w('2. Zero diferença aberta e zero lacuna conhecida contra o Notepad++: faltam 
 w('3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **%d** a classificar (aproximação, ver 5a).' % len(cfg_sem_ref))
 w('4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **%d** suspeitos.' % suspeitos)
 w('5. Zero item de cenário sem teste: faltam **%d** (seção 3).' % n_item)
+w('6b. Itens herdados do AUDITORIA.md conferidos contra o código: faltam **%d** conferências (seção 7).' % len(aud_itens))
 w('6. API de plugins completa: faltam **%d** mensagens e **%d** notificações.' % (len(nppm_sem), len(nppn_sem)))
 w('7. CI verde com os cenários cobrados: atendido (este arquivo só é gerado depois de todas as etapas de teste passarem).\n')
 total_codigo = codigo_itens
 total_teste = casos + n_item
 total = total_codigo + total_teste
 w('**Itens de código a escrever ou avaliar: %d. Itens de teste a escrever: %d. Total: %d.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)' % (total_codigo, total_teste, total))
+
+w('\n## 7. Pendências herdadas de outros documentos\n')
+w('Esta é a lista única: o que estava solto em outros documentos vem para cá. As lacunas do `PARITY.md` estão na seção 4. '
+  'Os itens abaixo são as seções 2 e 3 do `AUDITORIA.md` (27/11), **não conferidos contra o código**: cada um precisa ser marcado como resolvido, aberto ou só do Windows.\n')
+for x in aud_itens:
+    w('- [ ] (não conferido) ' + x[2:].strip()[:260])
+if not aud_itens:
+    w('- (nenhum item encontrado)')
 
 os.makedirs(os.path.dirname(os.path.abspath(saida)), exist_ok=True)
 open(saida, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
