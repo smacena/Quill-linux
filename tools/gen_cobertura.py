@@ -320,6 +320,40 @@ m = re.search(r'^## Lacunas conhecidas\s*$(.*?)(?=^## |\Z)', parity, re.M | re.S
 if m:
     lac = [x.strip() for x in m.group(1).splitlines() if x.strip().startswith('-')]
 
+# ---------------------------------------------------------------- volume de código (medido contra o original)
+def fontes(pasta, exts):
+    txt = ''
+    for raiz, _, arqs in os.walk(pasta):
+        for a in arqs:
+            if a.endswith(exts):
+                txt += ler(os.path.join(raiz, a))
+    return txt
+
+
+def linhas_de(pasta, exts):
+    n = 0
+    for raiz, _, arqs in os.walk(pasta):
+        for a in arqs:
+            if a.endswith(exts):
+                n += ler(os.path.join(raiz, a)).count('\n')
+    return n
+
+
+msgs = ler(os.path.join(ROOT, 'sdk/include/Notepad_plus_msgs.h'))
+nppm = sorted(set(re.findall(r'#define\s+(NPPM_\w+)', msgs)))
+nppn = sorted(x for x in set(re.findall(r'#define\s+(NPPN_\w+)', msgs)) if x != 'NPPN_FIRST')
+host = ler(os.path.join(ROOT, 'app/src/PluginHost.cpp'))
+quill_src = fontes(os.path.join(ROOT, 'app/src'), ('.cpp', '.h', '.inc'))
+nppm_sem = [x for x in nppm if x not in host]
+nppn_sem = [x for x in nppn if x not in quill_src]
+
+params = ler(os.path.join(npp, 'PowerEditor/src/Parameters.cpp'))
+attrs = sorted(set(re.findall(r'Attribute\(\s*[^,()]+,\s*"([A-Za-z_][\w-]*)"', params)))
+quill_baixo = quill_src.lower()
+cfg_sem_ref = [a for a in attrs if a.lower() not in quill_baixo]
+loc_quill = linhas_de(os.path.join(ROOT, 'app/src'), ('.cpp', '.h')) + linhas_de(os.path.join(ROOT, 'plugins'), ('.cpp', '.h'))
+loc_npp = linhas_de(os.path.join(npp, 'PowerEditor/src'), ('.cpp', '.h'))
+
 # ---------------------------------------------------------------- medição das classes
 nao_classificados = sorted(i for i in SE if i not in CLASSES)
 por_classe = collections.Counter(CLASSES[i][0] for i in SE if i in CLASSES)
@@ -428,26 +462,49 @@ for x in lac:
 w('- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **%d** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.' % (n_b + n_c))
 
 # ---- 5
-w('\n## 5. Volume pendente\n')
+w('\n## 5. Volume pendente: código e teste\n')
 casos = n_b + n_c
+suspeitos = len(ainda_na_lista_corrigidos) + len(nao_classificados)
+codigo_itens = len(sem_equivalente) + suspeitos + len(cfg_sem_ref) + len(lac) + len(diferencas_abertas) + len(nppm_sem) + len(nppn_sem)
+w('### 5a. Volume de CÓDIGO que falta (medido contra o código do Notepad++)\n')
+w('| Item | Quantidade | Natureza |\n|---|---|---|')
+w('| Itens de menu do Notepad++ sem equivalente no Quill | %d | MEDIDO (`NppMenuLayout.inc.unmatched.txt`) |' % len(sem_equivalente))
+w('| Mensagens `NPPM_` da API de plugins sem tratamento (de %d) | %d | MEDIDO (nome ausente em PluginHost.cpp) |' % (len(nppm), len(nppm_sem)))
+w('| Notificações `NPPN_` nunca enviadas (de %d) | %d | MEDIDO (nome ausente no código) |' % (len(nppn), len(nppn_sem)))
+w('| Opções de configuração que o Notepad++ lê (`Parameters.cpp`) e que o Quill não referencia (de %d) | %d | MEDIDO COMO APROXIMAÇÃO: o Quill pode usar outro nome; cada uma precisa ser classificada em implementada / exclusiva do Windows / falta |' % (len(attrs), len(cfg_sem_ref)))
+w('| Comandos sem efeito que podem ser defeito de código (corrigidos na medição mas ainda sem efeito, mais os não classificados) | %d | MEDIDO; só um teste de resultado diz quais são defeito |' % suspeitos)
+w('| Lacunas conhecidas em `docs/PARITY.md` | %d | MEDIDO (contagem de itens) |' % len(lac))
+w('| Diferenças abertas contra o Notepad++ (seção 2) | %d | MEDIDO |' % len(diferencas_abertas))
+w('| **Itens de código a escrever ou avaliar** | **%d** | soma; as 209 opções são o maior bloco e dependem de classificação |' % codigo_itens)
+w('| Tamanho atual do código (linhas em app/src e plugins) | %d | MEDIDO, só referência |' % loc_quill)
+w('| Tamanho do código do Notepad++ (linhas em PowerEditor/src) | %d | MEDIDO, só referência (inclui o que é só de Windows) |\n' % loc_npp)
+if cfg_sem_ref:
+    w('Opções de configuração sem referência no Quill (lista completa):\n')
+    w(', '.join('`%s`' % a for a in cfg_sem_ref) + '\n')
+w('### 5b. Volume de TESTE que falta\n')
 w('| Item | Quantidade | Natureza |\n|---|---|---|')
 w('| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | %d | MEDIDO (contagem) |' % casos)
-w('| ... dos quais só dependem de programa externo falso (xdg-open, programa de Executar) | %d | MEDIDO (comandos pulados com motivo de programa externo) |' % sum(1 for i in C if NOME.get(i) in MOTIVO_PULADO))
+w('| ... dos quais só dependem de programa externo falso (xdg-open, programa de Executar) | %d | MEDIDO |' % sum(1 for i in C if NOME.get(i) in MOTIVO_PULADO))
 w('| Itens de menu sem IDM sem caso de teste | %d | MEDIDO |' % sem_idm)
-w('| Diferenças conhecidas a corrigir | %d | MEDIDO (seção 4: abertas + sem equivalente + lacunas do PARITY) |' % (len(diferencas_abertas) + len(sem_equivalente) + len(lac)))
 w('| Itens de cenário sem teste a resolver | %d | MEDIDO (seção 3) |' % n_item)
-w('| Defeitos que os %d casos achariam | ? | PALPITE: não é medível antes de escrever os testes. Referência desta sessão (não medida pelo CI): os casos de resultado já escritos acharam 4 defeitos reais em cerca de 170 comandos |\n' % casos)
+w('| Casos de teste para as %d opções de configuração (um por opção implementada) | até %d | MEDIDO como teto; o número real depende da classificação |' % (len(cfg_sem_ref), len(cfg_sem_ref)))
+w('| Defeitos que esses casos achariam | ? | PALPITE, não medível antes de escrever. Referência desta sessão (não medida pelo CI): os casos de resultado já escritos acharam 4 defeitos reais em cerca de 170 comandos |\n')
 
 # ---- 6
 w('## 6. "100% pronto": definição objetiva e distância\n')
-w('Definição (cada linha é verificável por este arquivo):\n')
-w('1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **%d** comandos.' % (n_b + n_c))
-w('2. Zero diferença aberta contra o Notepad++: faltam **%d** (seção 4).' % (len(diferencas_abertas) + len(sem_equivalente) + len(lac)))
-w('3. Zero item de cenário sem teste, fora o que o dono excluiu (impressora de papel, NVDA, ARM, uso real): faltam **%d** (seção 3).' % n_item)
-w('4. CI verde com os cenários cobrados: atendido (este arquivo só é gerado depois de todas as etapas de teste passarem).')
-w('5. Itens de menu sem IDM com caso próprio: faltam **%d**.\n' % sem_idm)
-total = (n_b + n_c) + (len(diferencas_abertas) + len(sem_equivalente) + len(lac)) + n_item + sem_idm
-w('**Itens que faltam para a definição: %d** (soma das linhas 1, 2, 3 e 5; podem se sobrepor, então o número real de trabalhos é igual ou menor).' % total)
+w('Definição (cada linha é verificável por este arquivo; o que o dono excluiu fica de fora: impressora de papel, NVDA, ARM, uso real):\n')
+w('1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **%d** casos de teste.' % casos)
+w('2. Zero diferença aberta e zero lacuna conhecida contra o Notepad++: faltam **%d** (diferenças %d, lacunas do PARITY %d, itens de menu sem equivalente %d).' % (
+    len(diferencas_abertas) + len(lac) + len(sem_equivalente), len(diferencas_abertas), len(lac), len(sem_equivalente)))
+w('3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **%d** a classificar (aproximação, ver 5a).' % len(cfg_sem_ref))
+w('4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **%d** suspeitos.' % suspeitos)
+w('5. Zero item de cenário sem teste: faltam **%d** (seção 3).' % n_item)
+w('6. API de plugins completa: faltam **%d** mensagens e **%d** notificações.' % (len(nppm_sem), len(nppn_sem)))
+w('7. CI verde com os cenários cobrados: atendido (este arquivo só é gerado depois de todas as etapas de teste passarem).\n')
+total_codigo = codigo_itens
+total_teste = casos + n_item
+total = total_codigo + total_teste
+w('**Itens de código a escrever ou avaliar: %d. Itens de teste a escrever: %d. Total: %d.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)' % (total_codigo, total_teste, total))
 
 os.makedirs(os.path.dirname(os.path.abspath(saida)), exist_ok=True)
 open(saida, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
@@ -459,7 +516,8 @@ print('sem efeito observavel: %d | classificados: %d | nao classificados: %d | p
     len(SE), len(SE) - len(nao_classificados), len(nao_classificados), dict(por_classe)))
 print('saíram da lista apos correcoes: %d | corrigidos mas ainda sem efeito: %s' % (len(saiu_da_lista), ainda_na_lista_corrigidos))
 print('cenarios sem teste: %d | diferencas abertas: %d | sem equivalente: %d | lacunas PARITY: %d' % (n_item, len(diferencas_abertas), len(sem_equivalente), len(lac)))
-print('casos a escrever: %d | itens que faltam (definição): %d' % (casos, total))
+print('CODIGO: %d itens (opcoes de config sem referencia %d de %d; NPPM sem tratamento %d de %d; NPPN sem uso %d de %d; suspeitos %d; lacunas %d) | TESTE: %d itens (casos %d + cenarios %d) | TOTAL %d' % (total_codigo, len(cfg_sem_ref), len(attrs), len(nppm_sem), len(nppm), len(nppn_sem), len(nppn), suspeitos, len(lac), total_teste, casos, n_item, total))
+print('linhas: quill %d | notepad++ %d' % (loc_quill, loc_npp))
 print('ambiente: %s' % (amb.group(1) if amb else '-'))
 print('wayland: %s' % amb_txt)
 if nao_classificados:

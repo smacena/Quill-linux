@@ -166,17 +166,20 @@ jobs:
         run: |
           python3 tools/gen_cobertura.py /tmp/autoteste.txt /tmp/cenarios.txt /tmp/diag /tmp/npp docs/COBERTURA.md
 
-      - name: Gravar docs/COBERTURA.md no repositório
+      - name: Gravar docs/COBERTURA.md e docs/TESTES.md no repositório
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         continue-on-error: true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/COBERTURA.md
-          if ! git diff --cached --quiet; then
-            git commit -m "docs: COBERTURA.md gerado pelo CI [skip ci]"
-            for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
-          fi
+          git add docs/COBERTURA.md docs/TESTES.md
+          if git diff --cached --quiet; then echo "documentos sem mudança"; exit 0; fi
+          git commit -m "docs: COBERTURA.md e TESTES.md gerados pelo CI [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin main && git push origin HEAD:main && { echo "gravado"; exit 0; }
+            sleep 5
+          done
+          echo "NAO CONSEGUI GRAVAR os documentos no repositório"; exit 1
 
       # Só guarda os pacotes por um dia, e uma falha de cota de armazenamento não derruba o CI.
       - uses: actions/upload-artifact@v4
