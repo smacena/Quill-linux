@@ -3473,6 +3473,10 @@ int runSelfTest() {
             estado(IDM_VIEW_UNFOLDALL, "comando: desdobra tudo", [&]() {
                 return e->send(SCI_GETLINEVISIBLE, 1, 0) != 0;
             });
+            estado(IDM_VIEW_TAB_SPACE, "comando: mostra espaços e tabs ao disparar", [&]() { return e->send(SCI_GETVIEWWS, 0, 0) != 0; });
+            estado(IDM_VIEW_TAB_SPACE, "comando: esconde espaços e tabs ao disparar de novo", [&]() { return e->send(SCI_GETVIEWWS, 0, 0) == 0; });
+            estado(IDM_VIEW_EOL, "comando: mostra o fim de linha ao disparar", [&]() { return e->send(SCI_GETVIEWEOL, 0, 0) != 0; });
+            estado(IDM_VIEW_EOL, "comando: esconde o fim de linha ao disparar de novo", [&]() { return e->send(SCI_GETVIEWEOL, 0, 0) == 0; });
             rw.markAllSavedForTests();
 
             {   // Todo comando de linguagem (IDM_LANG_*) tem que deixar o lexer que o Notepad++ usa.
@@ -3502,6 +3506,58 @@ int runSelfTest() {
                 std::printf("[info] comandos de linguagem verificados: %d\n", linguagens);
                 check(erradas == 0 && linguagens >= 80, "todo comando de linguagem deixa o lexer do Notepad++");
                 verificados += linguagens;
+            }
+
+            {   // Navegação entre abas (aba ativa depois do comando, conforme o Notepad++).
+                MainWindow tw;
+                while (tw.documentCount() < 10) tw.newDocument();
+                auto vai = [&](int idm, int daAba, int esperada, const char* nome) {
+                    QAction* a = tw.idmAction(idm);
+                    if (!a) { check(false, nome); return; }
+                    tw.activateIndex(daAba);
+                    a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    const bool ok = tw.activeIndex() == esperada;
+                    check(ok, nome);
+                    if (ok) g_cobA.insert(idm);
+                    ++verificados;
+                };
+                vai(IDM_VIEW_TAB1, 9, 0, "comando: vai para a 1ª aba");
+                vai(IDM_VIEW_TAB2, 9, 1, "comando: vai para a 2ª aba");
+                vai(IDM_VIEW_TAB3, 9, 2, "comando: vai para a 3ª aba");
+                vai(IDM_VIEW_TAB4, 9, 3, "comando: vai para a 4ª aba");
+                vai(IDM_VIEW_TAB5, 9, 4, "comando: vai para a 5ª aba");
+                vai(IDM_VIEW_TAB6, 9, 5, "comando: vai para a 6ª aba");
+                vai(IDM_VIEW_TAB7, 9, 6, "comando: vai para a 7ª aba");
+                vai(IDM_VIEW_TAB8, 9, 7, "comando: vai para a 8ª aba");
+                vai(IDM_VIEW_TAB9, 9, 8, "comando: vai para a 9ª aba");
+                vai(IDM_VIEW_TAB_START, 5, 0, "comando: vai para a primeira aba (Início)");
+                vai(IDM_VIEW_TAB_END, 5, 9, "comando: vai para a última aba (Fim)");
+                vai(IDM_VIEW_TAB_NEXT, 3, 4, "comando: aba seguinte");
+                vai(IDM_VIEW_TAB_PREV, 3, 2, "comando: aba anterior");
+                tw.markAllSavedForTests();
+            }
+
+            {   // Mover a aba: a aba "marca" (com texto próprio) muda de posição; cada caso usa uma janela nova.
+                auto move = [&](int idm, int esperada, const char* nome) {
+                    MainWindow mw;
+                    while (mw.documentCount() < 10) mw.newDocument();
+                    QAction* a = mw.idmAction(idm);
+                    if (!a) { check(false, nome); return; }
+                    mw.activateIndex(4);
+                    mw.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("marca"));
+                    a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    const bool ok = mw.activeIndex() == esperada && textOf(mw.currentEditor()) == "marca";
+                    check(ok, nome);
+                    if (ok) g_cobA.insert(idm);
+                    ++verificados;
+                    mw.markAllSavedForTests();
+                };
+                move(IDM_VIEW_GOTO_START, 0, "comando: Move to Start leva a aba para o início");
+                move(IDM_VIEW_GOTO_END, 9, "comando: Move to End leva a aba para o fim");
+                move(IDM_VIEW_TAB_MOVEFORWARD, 5, "comando: aba avança uma posição");
+                move(IDM_VIEW_TAB_MOVEBACKWARD, 3, "comando: aba recua uma posição");
             }
 
             std::printf("[info] comandos com resultado verificado: %d\n", verificados);
