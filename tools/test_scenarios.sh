@@ -41,16 +41,20 @@ if command -v /usr/sbin/sshd >/dev/null && [ "$(id -u)" = 0 ]; then
     } > "$SRV/ssh/sshd_config"
     /usr/sbin/sshd -f "$SRV/ssh/sshd_config" -E "$SRV/ssh/sshd.log" 2>/dev/null
     sleep 2
+    # Só entra no teste se o servidor realmente entregar o arquivo pelo curl do sistema: assim, o que
+    # o teste medir é o Quill, não um servidor meio de pé.
     if porta_aberta 2222; then
-        :
         printf "um\n" > "$SRV/remoto.txt"
         # A chave e o known_hosts vão para a pasta pessoal com que o Quill é executado abaixo
         # (HOME="$WORK/c"), não para a do sistema: é lá que o curl procura.
         mkdir -p "$WORK/c/.ssh"; chmod 700 "$WORK/c/.ssh"
         cp "$SRV/ssh/id" "$WORK/c/.ssh/id_ed25519"; chmod 600 "$WORK/c/.ssh/id_ed25519"
         ssh-keyscan -p 2222 -t ed25519 127.0.0.1 >> "$WORK/c/.ssh/known_hosts" 2>/dev/null
-        SFTP_URL="sftp://root@127.0.0.1:2222$SRV/remoto.txt"
-        SFTP_FILE="$SRV/remoto.txt"
+        if HOME="$WORK/c" timeout 25 curl -sS --connect-timeout 5 -m 20 \
+             "sftp://root@127.0.0.1:2222$SRV/remoto.txt" >/dev/null 2>&1; then
+            SFTP_URL="sftp://root@127.0.0.1:2222$SRV/remoto.txt"
+            SFTP_FILE="$SRV/remoto.txt"
+        fi
     fi
 fi
 [ -n "$SFTP_URL" ] || echo "[PULADO] SFTP: não consegui subir o sshd de teste"

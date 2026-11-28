@@ -1436,6 +1436,11 @@ int runSelfTest() {
             addr->send(SCI_SELECTALL, 0, 0);
             pw.triggerAction("Open remote file...");
             ScintillaEditBase* remote = pw.currentEditor();
+            if (!remote) {  // sem aba nenhuma: falha de verdade, mas o teste não pode cair junto
+                check(false, (std::string(kind) + ": o arquivo remoto abre com o conteúdo do servidor").c_str());
+                check(false, (std::string(kind) + ": salvar envia o arquivo de volta ao servidor").c_str());
+                continue;
+            }
             const intptr_t n = remote->send(SCI_GETLENGTH, 0, 0);
             std::vector<char> buf(static_cast<size_t>(n) + 1, '\0');
             remote->send(SCI_GETTEXT, static_cast<uintptr_t>(n) + 1, reinterpret_cast<intptr_t>(buf.data()));
@@ -1447,6 +1452,19 @@ int runSelfTest() {
             check(onServer.readAll() == QByteArray("um\ndois\n"), (std::string(kind) + ": salvar envia o arquivo de volta ao servidor").c_str());
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);
+        }
+
+        {   // Servidor remoto que não responde: o programa avisa e continua de pé, nunca cai.
+            const int abasAntes = pw.tabCount();
+            ScintillaEditBase* ruim = pw.newDocument();
+            ruim->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("sftp://ninguem@127.0.0.1:1/nao/existe.txt"));
+            ruim->send(SCI_SELECTALL, 0, 0);
+            pw.triggerAction("Open remote file...");
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+            check(pw.currentEditor() != nullptr && pw.tabCount() >= abasAntes,
+                  "servidor remoto que não responde: o programa continua de pé");
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
         }
