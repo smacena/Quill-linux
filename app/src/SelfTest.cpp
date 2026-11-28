@@ -4,7 +4,6 @@
 #include "SelfTest.h"
 
 #include <QAction>
-#include <QDebug>
 #include <QFont>
 #include <QFontInfo>
 #include <QApplication>
@@ -1542,24 +1541,18 @@ int runSelfTest() {
         }
         {   // Compare: dois documentos abertos, e documento contra o arquivo salvo
             // Cria os dois documentos aqui (o estado deixado pelos blocos anteriores não entra na conta).
-            const int antesCmp = pw.tabCount();
+            // O plugin compara direto só com duas abas; com mais, abre uma escolha (no autoteste, cancelada).
+            while (pw.tabCount() > 1) { pw.markAllSavedForTests(); pw.closeTab(pw.tabCount() - 1); }
             pw.newDocument();
-            pw.newDocument();
-            check(pw.tabCount() == antesCmp + 2, "Compare: dois documentos abertos para comparar");
-            pw.activateIndex(antesCmp + 1);
+            check(pw.tabCount() == 2, "Compare: dois documentos abertos para comparar");
+            pw.activateIndex(1);
             pw.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nx\nc\n"));
-            pw.activateIndex(antesCmp);
+            pw.activateIndex(0);
             ScintillaEditBase* first = pw.currentEditor();
             first->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc\n"));
             first->send(SCI_GOTOLINE, 0, 0);
-            const bool cmpOk = pw.triggerAction("Compare with another document");
-            qWarning() << "[diag] cmp: acao=" << cmpOk << "abas=" << pw.tabCount() << "ativa=" << pw.activeIndex()
-                       << "tamPrimeiro=" << first->send(SCI_GETLENGTH, 0, 0) << "textoPrimeiro=" << QString::fromUtf8(reinterpret_cast<const char*>(first->send(SCI_GETCHARACTERPOINTER, 0, 0)), static_cast<int>(first->send(SCI_GETLENGTH, 0, 0))).replace('\n', '|');
-            check(cmpOk, "Compare: compara com o outro documento");
-            const bool nd = pw.triggerAction("Next difference");
-            qWarning() << "[diag] Next difference: achou=" << nd << "linha=" << first->send(SCI_LINEFROMPOSITION, first->send(SCI_GETCURRENTPOS, 0, 0), 0)
-                       << "marcas0..2=" << first->send(SCI_MARKERGET, 0, 0) << first->send(SCI_MARKERGET, 1, 0) << first->send(SCI_MARKERGET, 2, 0);
-            check(nd && first->send(SCI_LINEFROMPOSITION, first->send(SCI_GETCURRENTPOS, 0, 0), 0) == 1,
+            check(pw.triggerAction("Compare with another document"), "Compare: compara com o outro documento");
+            check(pw.triggerAction("Next difference") && first->send(SCI_LINEFROMPOSITION, first->send(SCI_GETCURRENTPOS, 0, 0), 0) == 1,
                   "Compare: 'Next difference' vai à linha diferente");
             first->send(SCI_GOTOLINE, 2, 0);
             check(pw.triggerAction("Previous difference") && first->send(SCI_LINEFROMPOSITION, first->send(SCI_GETCURRENTPOS, 0, 0), 0) == 1,
@@ -1588,7 +1581,7 @@ int runSelfTest() {
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
             pw.markAllSavedForTests();
-            while (pw.tabCount() > antesCmp) { pw.markAllSavedForTests(); pw.closeTab(pw.tabCount() - 1); }
+            while (pw.tabCount() > 1) { pw.markAllSavedForTests(); pw.closeTab(pw.tabCount() - 1); }
         }
         {   // NPPM_MSGTOPLUGIN entrega a mensagem ao messageProc do plugin de destino (FTP, que acompanha o Quill).
             CommunicationInfo ci{};
