@@ -27,16 +27,33 @@ jobs:
           python3 sdk/tools/make_docs.py
           git diff --exit-code -- sdk/docs
 
-      - name: Compilar e testar
+      # Cada parte é uma etapa com limite de tempo: se uma travar, o GitHub a encerra e o nome da etapa
+      # já diz onde foi (antes, tudo ficava numa etapa só e uma trava segurava o job por meia hora).
+      - name: Compilar
+        timeout-minutes: 15
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build -j "$(nproc)"
-          ctest --test-dir build --output-on-failure
+
+      - name: ctest (autoteste e plugins)
+        timeout-minutes: 8
+        run: ctest --test-dir build --output-on-failure --timeout 400
+
+      - name: Idiomas e menus contra o Notepad++
+        timeout-minutes: 5
+        run: |
           python3 tools/check_languages.py build/app/quill
           python3 tools/check_against_npp.py build/app/quill
+
+      - name: Cenários de sistema (Wayland, SFTP, FTPS, impressora, disco, monitores)
+        timeout-minutes: 14
+        run: |
           set -o pipefail   # sem isto o "| tee" devolve sempre sucesso e esconde a falha dos cenários
           sudo QUILL_TEST_WANT_FTPS=1 bash tools/test_scenarios.sh build/app/quill | tee /tmp/cenarios.txt
-          QT_QPA_PLATFORM=offscreen build/app/quill --selftest > /tmp/autoteste.txt 2>&1 || (cat /tmp/autoteste.txt; false)
+
+      - name: Autoteste para o docs/TESTES.md
+        timeout-minutes: 6
+        run: QT_QPA_PLATFORM=offscreen build/app/quill --selftest > /tmp/autoteste.txt 2>&1 || (tail -40 /tmp/autoteste.txt; false)
 
       - name: Empacotar o SDK e provar que ele compila um plugin
         run: |
