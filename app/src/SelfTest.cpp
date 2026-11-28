@@ -817,8 +817,9 @@ int runSelfTest() {
         std::fprintf(stderr, "[diag] clipboard: acao=%d tamanho=%lld ultimo=%d igual=%d\n", copiouLink, static_cast<long long>(copiado.size()),
                      copiado.isEmpty() ? -1 : copiado.back().unicode(), copiado == QStringLiteral("https://x.io/a"));
     }
-    check(copiouLink && QGuiApplication::clipboard()->text() == "https://x.io/a",
-          "Copiar o link sob o cursor");
+    const bool okLink = copiouLink && QGuiApplication::clipboard()->text() == "https://x.io/a";
+    std::printf("[diag] okLink=%d copiouLink=%d\n", okLink, copiouLink);  // stdout, mesma ordem da verificação
+    check(okLink, "Copiar o link sob o cursor");
 
     w.triggerAction("Set All Documents Read-Only");
     check(ex->send(SCI_GETREADONLY, 0, 0) == 1, "todos os documentos somente leitura");
