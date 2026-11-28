@@ -703,9 +703,13 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     edit->addSeparator();
     QAction* readOnly = action(edit, tr("Read-Only"), [this]() {
         if (ScintillaEditBase* e = currentEditor()) {
+            qWarning() << "[diag] RO: antes de setReadOnlyCurrent";
             setReadOnlyCurrent(e->send(SCI_GETREADONLY, 0, 0) == 0);  // avisa os plugins e atualiza o título e a aba
+            qWarning() << "[diag] RO: antes de updateTab";
             updateTab(e);
+            qWarning() << "[diag] RO: antes de setTitleSuffix";
             setTitleSuffix(titleSuffix_);
+            qWarning() << "[diag] RO: fim";
         }
     });
     readOnly->setCheckable(true);
