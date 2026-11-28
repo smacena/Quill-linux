@@ -195,6 +195,15 @@ ROTULO = {'L': 'legítimo (falta precondição)', 'M': 'lacuna da medição (est
           'A': 'artefato da medição, corrigido', 'DC': 'diferença contra o Notepad++, corrigida',
           'DA': 'diferença contra o Notepad++, ABERTA', 'N': 'NÃO CLASSIFICADO'}
 
+# IDMs que o Quill liga a uma ação mas que não são folha própria do menu do Notepad++ (atalhos, repetições,
+# comandos só de plugin): também são comandos e entram na lista.
+idm_caminho = {}
+for cam, i in caminho_idm.items():
+    idm_caminho.setdefault(i, cam)
+com_folha = {i for _, _, i in folhas if i}
+for i in sorted((set(idm_caminho) | A | B | C | D) - com_folha):
+    folhas.append(('(sem item próprio no menu) ' + idm_caminho.get(i, NOME.get(i, str(i))), NOME.get(i, str(i)), i))
+
 # ---------------------------------------------------------------- estados
 def estado(idm, nome_idm):
     if idm is None:
@@ -329,7 +338,7 @@ w('- Ambiente do autoteste: `%s`\n' % (amb.group(1) if amb else 'sem medição')
 
 w('## Números\n')
 w('| Medida | Valor |\n|---|---|')
-w('| Itens de menu do Notepad++ no Quill (folhas) | %d |' % len(folhas))
+w('| Itens da lista (folhas do menu do Notepad++ mais IDMs ligados sem folha própria) | %d |' % len(folhas))
 w('| ... com IDM ligado (comandos distintos) | %d |' % len(idm_unicos))
 w('| ... sem IDM (dinâmicos, de plugin, de lista, de barra) | %d |' % sem_idm)
 w('| Comandos distintos em (a) resultado conferido | %d |' % n_a)
@@ -444,7 +453,7 @@ os.makedirs(os.path.dirname(os.path.abspath(saida)), exist_ok=True)
 open(saida, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
 
 print('=== COBERTURA (resumo) ===')
-print('itens de menu: %d | com IDM: %d | sem IDM: %d' % (len(folhas), len(idm_unicos), sem_idm))
+print('itens da lista: %d | com IDM: %d | sem IDM: %d' % (len(folhas), len(idm_unicos), sem_idm))
 print('(a) resultado conferido: %d | (b) so disparado: %d | (c) pulado/desligado/sem acao: %d' % (n_a, n_b, n_c))
 print('sem efeito observavel: %d | classificados: %d | nao classificados: %d | por classe: %s' % (
     len(SE), len(SE) - len(nao_classificados), len(nao_classificados), dict(por_classe)))

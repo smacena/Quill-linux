@@ -157,6 +157,7 @@ bool sawNotification(const MainWindow& w, unsigned int code, uintptr_t id) {
 // docs/COBERTURA.md. A = resultado conferido (tabelas deste arquivo), B = disparado no varrimento,
 // C = pulado de propósito, D = desligado no momento, SE = disparado e sem efeito observável.
 std::set<int> g_cobA, g_cobB, g_cobC, g_cobD, g_cobSE;
+bool g_areaIdaVolta = true;  // medido no começo do autoteste: a área de transferência funciona neste ambiente?
 std::atomic<int> g_comandoAtual{0};
 std::atomic<long long> g_comandoDesde{0};
 long long agoraMs() {
@@ -208,6 +209,7 @@ int runSelfTest() {
         QGuiApplication::clipboard()->setText(QStringLiteral("quill-ida-e-volta"));
         QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
         const bool volta = QGuiApplication::clipboard()->text() == QStringLiteral("quill-ida-e-volta");
+        g_areaIdaVolta = volta;
         int teclados = 0;
         for (const QInputDevice* dev : QInputDevice::devices())
             if (dev->type() == QInputDevice::DeviceType::Keyboard) ++teclados;
@@ -3558,7 +3560,10 @@ int runSelfTest() {
         // Trava de regressão: no documento de teste, 162 comandos não mudam nada observável (a maioria precisa
         // de arquivo no disco, segunda vista, linguagem com comentário ou resultado de busca). Esse número
         // só pode cair: um comando que passe a não fazer nada derruba o teste.
-        check(semEfeito.size() <= 162, "comandos sem efeito observável não aumentam (no máximo 162)");
+        // Sem área de transferência (Wayland sem teclado) os comandos de copiar e colar também ficam sem
+        // efeito: 3 a mais, medidos no CI (165 contra 162).
+        const int limiteSemEfeito = g_areaIdaVolta ? 162 : 165;
+        check(static_cast<int>(semEfeito.size()) <= limiteSemEfeito, "comandos sem efeito observável não aumentam");
         if (QWidget* modal = QApplication::activeModalWidget()) modal->close();
         QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
         std::printf("[info] comandos disparados: %d (desligados no momento: %d, janelas modais fechadas: %d)\n",

@@ -5,7 +5,7 @@ on:
   pull_request:
 
 permissions:
-  contents: read
+  contents: write   # só para o CI gravar docs/COBERTURA.md de volta (commit com [skip ci])
 
 jobs:
   build-and-test:
@@ -160,6 +160,23 @@ jobs:
           echo "=== resumo para leitura rápida ==="
           grep -A4 -E "Wayland|SFTP|FTPS|impressora|PULADO|FALHOU" /tmp/cenarios.txt | cut -c1-300 | head -40
           grep -E "sem efeito observável|comandos com resultado" /tmp/autoteste.txt | cut -c1-9000
+
+      - name: Gerar docs/COBERTURA.md (medido pelo autoteste e pelos cenários)
+        continue-on-error: true   # documento: se o gerador falhar, a release não fica refém dele
+        run: |
+          python3 tools/gen_cobertura.py /tmp/autoteste.txt /tmp/cenarios.txt /tmp/diag /tmp/npp docs/COBERTURA.md
+
+      - name: Gravar docs/COBERTURA.md no repositório
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/COBERTURA.md
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: COBERTURA.md gerado pelo CI [skip ci]"
+            for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
+          fi
 
       # Só guarda os pacotes por um dia, e uma falha de cota de armazenamento não derruba o CI.
       - uses: actions/upload-artifact@v4
