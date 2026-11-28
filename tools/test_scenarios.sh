@@ -38,6 +38,7 @@ if command -v /usr/sbin/sshd >/dev/null && [ "$(id -u)" = 0 ]; then
         echo "PermitRootLogin prohibit-password"
         echo "UsePAM no"
         echo "Subsystem sftp internal-sftp"
+        echo "LogLevel VERBOSE"
     } > "$SRV/ssh/sshd_config"
     /usr/sbin/sshd -f "$SRV/ssh/sshd_config" -E "$SRV/ssh/sshd.log" 2>/dev/null
     sleep 2
@@ -125,6 +126,7 @@ echo "$SAIDA" | grep -E "só de leitura|disco cheio|memória|SFTP|FTPS|impressor
 echo "$SAIDA" | grep -q "TODOS OS TESTES PASSARAM" || {
     echo "$SAIDA" | grep FALHOU
     echo "[FALHOU] autoteste não terminou (últimas linhas abaixo)"; echo "$SAIDA" | tail -5
+    echo "[diag] log do sshd de teste:"; tail -n 25 "$SRV/ssh/sshd.log" 2>/dev/null | cut -c1-200
     # Pilha da queda: roda de novo sob gdb (só na falha) para mostrar a linha que cai.
     if command -v gdb >/dev/null 2>&1; then
         BT=$(correr_autoteste "gdb -q -batch -ex run -ex bt --args")
