@@ -116,12 +116,19 @@ if command -v lpadmin >/dev/null && [ "$(id -u)" = 0 ]; then
     fi
     if [ -n "$FILA" ]; then
         printf "teste de impressao\n" > "$SRV/imp.txt"
-        mkdir -p /var/spool/cups-pdf; PRINTER_OUT=/var/spool/cups-pdf
-        find "$PRINTER_OUT" -type f -name '*.pdf' -delete 2>/dev/null
+        # O cups-pdf da Debian grava em ${HOME}/PDF de quem imprime (para o root, /root/PDF), não em
+        # /var/spool/cups-pdf: o CI anterior mostrou o trabalho concluído e as pastas do spool vazias.
+        SAIDAS_PDF="/var/spool/cups-pdf /root/PDF ${HOME:-/root}/PDF"
+        achar_pdf() { for d in $SAIDAS_PDF; do [ -d "$d" ] && find "$d" -type f -name '*.pdf' -size +0 2>/dev/null | head -1 | grep -q . && { echo "$d"; return 0; }; done; return 1; }
+        for d in $SAIDAS_PDF; do [ -d "$d" ] && find "$d" -type f -name '*.pdf' -delete 2>/dev/null; done
         lp -d "$FILA" "$SRV/imp.txt" >/dev/null 2>&1
-        for _ in $(seq 1 20); do [ -n "$(find "$PRINTER_OUT" -type f -name '*.pdf' -size +0 2>/dev/null | head -1)" ] && break; sleep 1; done
-        if [ -n "$(find "$PRINTER_OUT" -type f -name '*.pdf' -size +0 2>/dev/null | head -1)" ]; then
-            PRINTER=$FILA; find "$PRINTER_OUT" -type f -name '*.pdf' -delete 2>/dev/null
+        for _ in $(seq 1 20); do achar_pdf >/dev/null && break; sleep 1; done
+        if DIR_PDF=$(achar_pdf); then
+            PRINTER=$FILA; PRINTER_OUT=$DIR_PDF
+            echo "[info] impressora: o cups-pdf gravou o PDF em $DIR_PDF"
+            find "$DIR_PDF" -type f -name '*.pdf' -delete 2>/dev/null
+        else
+            ls -la /root/PDF 2>&1 | head -5 > "$WORK/pdf-root.txt"
         fi
     fi
 fi
@@ -235,7 +242,7 @@ cp "$WORK/weston.log" /tmp/diag/weston.log 2>/dev/null
 cp "$SRV/ssh/curl.err" /tmp/diag/sftp-curl.err 2>/dev/null
 cp "$SRV/ssh/curl-v.err" /tmp/diag/sftp-curl-v.err 2>/dev/null
 cp "$SRV/ssh/sshd.log" /tmp/diag/sshd.log 2>/dev/null
-{ echo "--- lpstat -t"; lpstat -t 2>&1 | head -12; echo "--- trabalhos concluídos"; lpstat -W completed -o 2>&1 | head -5
+{ echo "--- /root/PDF"; ls -la /root/PDF 2>&1 | head -6; echo "--- lpstat -t"; lpstat -t 2>&1 | head -12; echo "--- trabalhos concluídos"; lpstat -W completed -o 2>&1 | head -5
   echo "--- cups-pdf_log"; tail -12 /var/log/cups/cups-pdf_log 2>&1
   echo "--- error_log (sem DBus/colord)"; grep -v "CreateProfile\|CreateDevice\|deprecated" /var/log/cups/error_log | tail -12; } > /tmp/diag/cups.txt 2>&1
 chmod -R a+rX /tmp/diag 2>/dev/null
