@@ -1540,10 +1540,14 @@ int runSelfTest() {
             while (pw.tabCount() > antesHex) { pw.markAllSavedForTests(); pw.closeTab(pw.tabCount() - 1); }
         }
         {   // Compare: dois documentos abertos, e documento contra o arquivo salvo
-            check(pw.tabCount() == 2, "Compare: dois documentos abertos para comparar");
-            pw.activateIndex(1);
+            // Cria os dois documentos aqui (o estado deixado pelos blocos anteriores não entra na conta).
+            const int antesCmp = pw.tabCount();
+            pw.newDocument();
+            pw.newDocument();
+            check(pw.tabCount() == antesCmp + 2, "Compare: dois documentos abertos para comparar");
+            pw.activateIndex(antesCmp + 1);
             pw.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nx\nc\n"));
-            pw.activateIndex(0);
+            pw.activateIndex(antesCmp);
             ScintillaEditBase* first = pw.currentEditor();
             first->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc\n"));
             first->send(SCI_GOTOLINE, 0, 0);
@@ -1577,6 +1581,7 @@ int runSelfTest() {
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
             pw.markAllSavedForTests();
+            while (pw.tabCount() > antesCmp) { pw.markAllSavedForTests(); pw.closeTab(pw.tabCount() - 1); }
         }
         {   // NPPM_MSGTOPLUGIN entrega a mensagem ao messageProc do plugin de destino (FTP, que acompanha o Quill).
             CommunicationInfo ci{};
@@ -1637,6 +1642,8 @@ int runSelfTest() {
             while (pw.tabCount() > antesSpell) { pw.markAllSavedForTests(); pw.closeTab(pw.tabCount() - 1); }
         }
         {   // Exec: roda o texto selecionado e põe o resultado num documento novo
+            const int antesExec = pw.tabCount();
+            ScintillaEditBase* pe = pw.newDocument();  // documento próprio deste bloco
             pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("printf abc\necho def"));
             pe->send(SCI_SELECTALL, 0, 0);
             const int before = pw.tabCount();
@@ -1647,6 +1654,7 @@ int runSelfTest() {
             check(std::string(rb.data()) == "abc\ndef\n", "Exec: a saída do comando e do echo");
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
+            while (pw.tabCount() > antesExec) { pw.markAllSavedForTests(); pw.closeTab(pw.tabCount() - 1); }
         }
         {   // FTP (com file://): baixa, abre, e devolve o arquivo ao salvar
             QDir().mkpath(d + "/remote");
