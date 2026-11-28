@@ -42,6 +42,19 @@ if shutil.which("desktop-file-validate"):
 else:
     print("(desktop-file-validate não instalado: conferência do .desktop ignorada)")
 
+# 1c. Buffers do SCI_GETTEXTRANGEFULL: o Scintilla grava o terminador no fim do intervalo, então a alocação
+# precisa de um byte a mais. Um buffer sem o "+ 1" corrompe a memória (já derrubou o programa uma vez).
+for src in sorted(glob.glob("app/src/*.cpp") + glob.glob("plugins/**/*.cpp", recursive=True)):
+    linhas = read(src).splitlines()
+    for n, linha in enumerate(linhas):
+        if "SCI_GETTEXTRANGEFULL" not in linha:
+            continue
+        anteriores = [c for c in linhas[max(0, n - 12):n] if re.search(r"(QByteArray|std::string|std::vector<char>)\s+\w+\(", c)]
+        if not anteriores:
+            problems.append(f"{src}:{n + 1}: não achei a alocação do buffer do SCI_GETTEXTRANGEFULL")
+        elif "+ 1" not in anteriores[-1] and "+1" not in anteriores[-1]:
+            problems.append(f"{src}:{n + 1}: buffer do SCI_GETTEXTRANGEFULL sem o byte do terminador: {anteriores[-1].strip()}")
+
 # 2. Versão igual em todos os lugares.
 ver = re.search(r'STRING "([\d.]+)"', read("sdk/include/QuillSdkVersion.h")).group(1)
 for f, pat in (("CMakeLists.txt", r'CPACK_PACKAGE_VERSION "([\d.]+)"'), ("sdk/CMakeLists.txt", r"VERSION ([\d.]+) LANGUAGES"),

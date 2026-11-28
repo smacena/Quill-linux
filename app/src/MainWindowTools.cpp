@@ -582,13 +582,13 @@ void MainWindow::createExtraPanels() {
         // O achado vem em posições do texto (UTF-16); o editor conta bytes UTF-8.
         const intptr_t lineStart = e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line - 1), 0);
         const intptr_t lineEnd = e->send(SCI_GETLINEENDPOSITION, static_cast<uintptr_t>(line - 1), 0);
-        QByteArray bytes(static_cast<int>(lineEnd - lineStart), '\0');
+        QByteArray bytes(static_cast<int>(lineEnd - lineStart) + 1, '\0');  // +1: terminador do Scintilla
         Sci_TextRangeFull range{};
         range.chrg.cpMin = lineStart;
         range.chrg.cpMax = lineEnd;
         range.lpstrText = bytes.data();
         e->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
-        const QString text = QString::fromUtf8(bytes);
+        const QString text = QString::fromUtf8(bytes.constData());
         const intptr_t from = lineStart + text.left(start).toUtf8().size();
         const intptr_t to = from + text.mid(start, length).toUtf8().size();
         e->send(SCI_SETSEL, static_cast<uintptr_t>(from), to);
@@ -1402,12 +1402,13 @@ void MainWindow::updateCallTip(ScintillaEditBase* editor, const Apis::Api& api, 
     const intptr_t caret = editor->send(SCI_GETCURRENTPOS, 0, 0);
     const intptr_t line = editor->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(caret), 0);
     const intptr_t lineStart = editor->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line), 0);
-    std::string text(static_cast<size_t>(caret - lineStart), '\0');
+    std::string text(static_cast<size_t>(caret - lineStart) + 1, '\0');  // +1: terminador do Scintilla
     Sci_TextRangeFull range{};
     range.chrg.cpMin = lineStart;
     range.chrg.cpMax = caret;
     range.lpstrText = text.data();
     editor->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
+    text.resize(static_cast<size_t>(caret - lineStart));
     int depth = 0;
     int param = 0;
     size_t open = std::string::npos;
@@ -2778,12 +2779,13 @@ void MainWindow::pathCompletion() {
     const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
     const intptr_t line = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(caret), 0);
     const intptr_t lineStart = e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line), 0);
-    std::string text(static_cast<size_t>(caret - lineStart), '\0');
+    std::string text(static_cast<size_t>(caret - lineStart) + 1, '\0');  // +1: terminador do Scintilla
     Sci_TextRangeFull range{};
     range.chrg.cpMin = lineStart;
     range.chrg.cpMax = caret;
     range.lpstrText = text.data();
     e->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
+    text.resize(static_cast<size_t>(caret - lineStart));
     size_t start = text.size();
     while (start > 0 && !std::isspace(static_cast<unsigned char>(text[start - 1])) && text[start - 1] != '"' && text[start - 1] != '\'' &&
            text[start - 1] != '<' && text[start - 1] != '(') {

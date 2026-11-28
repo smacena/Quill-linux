@@ -154,12 +154,13 @@ void suggest() {
     const LRESULT start = qp::sci(view, SCI_WORDSTARTPOSITION, static_cast<WPARAM>(caret), 1);
     const LRESULT end = qp::sci(view, SCI_WORDENDPOSITION, static_cast<WPARAM>(caret), 1);
     if (end <= start) return;
-    std::string word(static_cast<size_t>(end - start), '\0');
+    std::string word(static_cast<size_t>(end - start) + 1, '\0');  // +1: terminador do Scintilla
     Sci_TextRangeFull range{};
     range.chrg.cpMin = start;
     range.chrg.cpMax = end;
     range.lpstrText = word.data();
     qp::sci(view, SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<LPARAM>(&range));
+    word.resize(static_cast<size_t>(end - start));
     QByteArray out;
     if (!run({"-a"}, QByteArray::fromStdString(word) + "\n", out)) return;
     // Linhas do modo -a: "*" certo, "& palavra n offset: s1, s2", "# palavra offset" sem sugestão.

@@ -316,7 +316,11 @@ int main(int argc, char* argv[]) {
                 if (a->isSeparator()) continue;
                 const QString name = path + "/" + QString(a->text()).remove('&');
                 if (a->menu()) dump(a->menu(), name);
-                else std::printf("%s\t%s\n", name.toUtf8().constData(), a->shortcut().toString().toUtf8().constData());
+                else {  // todos os atalhos da ação, não só o primeiro: o Quill mantém o antigo ao lado do do Notepad++
+                    QStringList teclas;
+                    for (const QKeySequence& seq : a->shortcuts()) teclas << seq.toString();
+                    std::printf("%s\t%s\n", name.toUtf8().constData(), teclas.join('\t').toUtf8().constData());
+                }
             }
         };
         for (QAction* top : window.menuBar()->actions()) if (top->menu()) dump(top->menu(), QString(top->text()).remove('&'));

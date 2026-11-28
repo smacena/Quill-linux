@@ -8,6 +8,7 @@
 
 #include <QColor>
 #include <QHash>
+#include <QPointer>
 #include <QStringList>
 #include <QFileSystemWatcher>
 #include <QString>
@@ -133,7 +134,7 @@ private:
     PluginManager* plugins_ = nullptr;
     QMenu* pluginsMenu_ = nullptr;
     std::map<ScintillaEditBase*, int> tabColorIds_;  // cor da aba, por documento
-    std::map<int, QAction*> pluginCmdActions_;  // cmdID do plugin (FuncItem::_cmdID) -> ação do menu
+    std::map<int, QPointer<QAction>> pluginCmdActions_;  // cmdID do plugin (FuncItem::_cmdID) -> ação do menu (QPointer: o menu pode ser refeito)
     std::vector<Udl::UserLanguage> userLanguages_;  // definições da pasta do usuário (carregadas ao abrir arquivos)
     QMenu* userLangMenu_ = nullptr;                 // Linguagem > User Defined Language
     void createUserLanguageMenu(QMenu* lang);
@@ -246,7 +247,7 @@ public:
     void printNow();               // imprime na impressora padrão, sem janela
     void applyAccessibleNames();   // nomes para leitores de tela nos painéis e barras
     bool writeSessionXml(const QString& path, const QString& backupDir);
-    QHash<int, QAction*> idmActions_;
+    QHash<int, QPointer<QAction>> idmActions_;  // QPointer: menus refeitos apagam ações, e o ponteiro não pode ficar pendurado
     bool pluginHideAll_ = false;
     QList<bool> pluginButtonHidden_;
     int pluginButtonCount_ = 0;
@@ -257,7 +258,8 @@ public:
     void applySciKeys();
     static int sciCommandId(const QString& name);
     bool runLanguageIdm(int idm);
-    QAction* idmAction(int idm) const { return idmActions_.value(idm); }  // comando IDM_ do Notepad++
+    QAction* idmAction(int idm) const { return idmActions_.value(idm).data(); }  // comando IDM_ do Notepad++
+    QList<int> idmList() const { return idmActions_.keys(); }  // todos os IDM_ ligados a um comando
     void orderMenuBar();           // File Edit Search View Encoding Language Settings Tools Macro Run Plugins Window ?
     void applyNppMenuLayout();                       // menus na estrutura e nos nomes do Notepad++
     static QString commandKey(const QAction* action);  // texto original do comando (antes dos nomes do Notepad++)

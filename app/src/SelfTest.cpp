@@ -67,6 +67,8 @@
 
 #include <iconv.h>
 
+#include <QHash>
+#include <QSet>
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -3067,6 +3069,46 @@ int runSelfTest() {
         e->send(SCI_CALLTIPCANCEL, 0, 0);
         w.markAllSavedForTests();
         w.closeTab(w.tabCount() - 1);
+    }
+
+    {   // Dispara TODOS os comandos de menu do Notepad++ (os IDM_), um a um, numa janela só para isto.
+        // Nenhum pode derrubar o programa nem travar. Ficam de fora os que saem, imprimem, vão à rede ou lançam processos.
+        QSettings prefs("Quill", "Quill");
+        QHash<QString, QVariant> antes;  // os comandos mexem nas preferências; tudo volta como estava
+        for (const QString& chave : prefs.allKeys()) antes.insert(chave, prefs.value(chave));
+        MainWindow cw;
+        const QSet<int> pular = {IDM_FILE_EXIT, IDM_FILE_PRINTNOW, IDM_UPDATE_NPP, IDM_HOMESWEETHOME, IDM_PROJECTPAGE,
+                                 IDM_ONLINEDOCUMENT, IDM_FORUM, IDM_CMDLINEARGUMENTS, IDM_EXECUTE};
+        QTimer fechaModais;  // qualquer janela modal que aparecer é fechada na hora
+        int modais = 0;
+        QObject::connect(&fechaModais, &QTimer::timeout, [&modais]() {
+            if (QWidget* modal = QApplication::activeModalWidget()) { ++modais; modal->close(); }
+        });
+        fechaModais.start(20);
+        int disparados = 0;
+        int desligados = 0;
+        QList<int> todos = cw.idmList();
+        std::sort(todos.begin(), todos.end());
+        for (const int idm : todos) {
+            if (pular.contains(idm)) continue;
+            QAction* comando = cw.idmAction(idm);
+            if (!comando) continue;
+            if (!comando->isEnabled()) { ++desligados; continue; }
+            if (std::getenv("QUILL_DEBUG_IDM")) std::fprintf(stderr, "IDM %d: %s\n", idm, qPrintable(comando->text()));
+            comando->trigger();
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            ++disparados;
+        }
+        fechaModais.stop();
+        if (QWidget* modal = QApplication::activeModalWidget()) modal->close();
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        std::printf("[info] comandos disparados: %d (desligados no momento: %d, janelas modais fechadas: %d)\n", disparados, desligados, modais);
+        check(disparados >= 350, "todos os comandos de menu do Notepad++ foram disparados");
+        check(cw.menuBar() != nullptr && cw.documentCount() >= 1, "o programa continua de pé depois de disparar todos os comandos");
+        cw.markAllSavedForTests();
+        prefs.clear();
+        for (auto it = antes.constBegin(); it != antes.constEnd(); ++it) prefs.setValue(it.key(), it.value());
+        prefs.sync();
     }
 
     std::printf("%s (%d falha(s))\n", g_failed == 0 ? "TODOS OS TESTES PASSARAM" : "HOUVE FALHAS", g_failed);

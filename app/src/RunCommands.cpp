@@ -51,15 +51,15 @@ QString MainWindow::expandRunVariables(QString text) const {
         const intptr_t end = e->send(SCI_WORDENDPOSITION, pos, 1);
         if (e->send(SCI_GETSELECTIONEMPTY, 0, 0) == 0) {
             const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0), t = e->send(SCI_GETSELECTIONEND, 0, 0);
-            QByteArray buf(static_cast<int>(t - s), 0);
+            QByteArray buf(static_cast<int>(t - s) + 1, 0);  // +1: terminador do Scintilla
             Sci_TextRangeFull range{{s, t}, buf.data()};
             e->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
-            word = QString::fromUtf8(buf);
+            word = QString::fromUtf8(buf.constData());
         } else if (end > start) {
-            QByteArray buf(static_cast<int>(end - start), 0);
+            QByteArray buf(static_cast<int>(end - start) + 1, 0);  // +1: terminador do Scintilla
             Sci_TextRangeFull range{{start, end}, buf.data()};
             e->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
-            word = QString::fromUtf8(buf);
+            word = QString::fromUtf8(buf.constData());
         }
         line = static_cast<int>(e->send(SCI_LINEFROMPOSITION, pos, 0)) + 1;
         column = static_cast<int>(e->send(SCI_GETCOLUMN, pos, 0)) + 1;

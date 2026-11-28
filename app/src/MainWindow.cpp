@@ -1187,13 +1187,14 @@ void MainWindow::updateTab(ScintillaEditBase* editor) {
                                                     : tr("Untitled %1").arg(doc.untitled);
     if (doc.path.empty() && doc.untitledName.empty() && Prefs::flag("firstLineTabName") && editor->send(SCI_GETLENGTH, 0, 0) > 0) {
         const intptr_t end = editor->send(SCI_GETLINEENDPOSITION, 0, 0);
-        QByteArray first(static_cast<int>(qMin<intptr_t>(end, 40)), '\0');
+        const int wanted = static_cast<int>(qMin<intptr_t>(end, 40));
+        QByteArray first(wanted + 1, '\0');  // +1: o Scintilla grava o terminador no fim do intervalo pedido
         Sci_TextRangeFull range{};
         range.chrg.cpMin = 0;
-        range.chrg.cpMax = static_cast<intptr_t>(first.size());
+        range.chrg.cpMax = wanted;
         range.lpstrText = first.data();
         editor->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
-        const QString line = QString::fromUtf8(first).trimmed();
+        const QString line = QString::fromUtf8(first.constData()).trimmed();
         if (!line.isEmpty()) name = line;
     }
     if (doc.dirty) name += "*";
@@ -1948,7 +1949,7 @@ void MainWindow::addPluginMenuItems() {
 
 QAction* MainWindow::pluginCommandAction(int cmdId) const {
     const auto it = pluginCmdActions_.find(cmdId);
-    return it == pluginCmdActions_.end() ? nullptr : it->second;
+    return it == pluginCmdActions_.end() ? nullptr : it->second.data();
 }
 
 void MainWindow::notifyPlugins(unsigned int code, uintptr_t idFrom) {
