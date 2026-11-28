@@ -4,6 +4,7 @@
 #include "SelfTest.h"
 
 #include <QAction>
+#include <QDebug>
 #include <QFont>
 #include <QFontInfo>
 #include <QApplication>
@@ -1552,7 +1553,10 @@ int runSelfTest() {
             first->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc\n"));
             first->send(SCI_GOTOLINE, 0, 0);
             check(pw.triggerAction("Compare with another document"), "Compare: compara com o outro documento");
-            check(pw.triggerAction("Next difference") && first->send(SCI_LINEFROMPOSITION, first->send(SCI_GETCURRENTPOS, 0, 0), 0) == 1,
+            const bool nd = pw.triggerAction("Next difference");
+            qWarning() << "[diag] Next difference: achou=" << nd << "linha=" << first->send(SCI_LINEFROMPOSITION, first->send(SCI_GETCURRENTPOS, 0, 0), 0)
+                       << "marcas0..2=" << first->send(SCI_MARKERGET, 0, 0) << first->send(SCI_MARKERGET, 1, 0) << first->send(SCI_MARKERGET, 2, 0);
+            check(nd && first->send(SCI_LINEFROMPOSITION, first->send(SCI_GETCURRENTPOS, 0, 0), 0) == 1,
                   "Compare: 'Next difference' vai à linha diferente");
             first->send(SCI_GOTOLINE, 2, 0);
             check(pw.triggerAction("Previous difference") && first->send(SCI_LINEFROMPOSITION, first->send(SCI_GETCURRENTPOS, 0, 0), 0) == 1,
