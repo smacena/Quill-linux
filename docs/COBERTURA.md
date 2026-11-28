@@ -16,10 +16,10 @@ Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cená
 | Comandos distintos em (a) resultado conferido | 162 |
 | Comandos distintos em (b) só disparado sem quebrar | 308 |
 | Comandos distintos em (c) pulado, desligado ou sem ação | 33 |
-| Disparados sem efeito observável | 156 |
+| Disparados sem efeito observável | 157 |
 | ... classificados | 155 |
-| ... NÃO classificados | 1 |
-| Cenários sem teste nesta execução | 3 |
+| ... NÃO classificados | 2 |
+| Cenários sem teste nesta execução | 1 |
 | Testes de área de transferência aceitos como não aplicáveis no Wayland | 15 |
 
 ## 1. Todos os comandos de menu
@@ -115,7 +115,7 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 42023 IDM_EDIT_STREAM_COMMENT | Edit > Comment/Uncomment > Block Comment | (a) |  |  |
 | 42047 IDM_EDIT_STREAM_UNCOMMENT | Edit > Comment/Uncomment > Block Uncomment | (a) |  |  |
 | 50000 IDM_EDIT_AUTOCOMPLETE | Edit > Auto-Completion > Function Completion | (b) | edita texto, linha, área de transferência ou seleção. | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
-| 50001 IDM_EDIT_AUTOCOMPLETE_CURRENTFILE | Edit > Auto-Completion > Word Completion | (b) | edita texto, linha, área de transferência ou seleção. | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
+| 50001 IDM_EDIT_AUTOCOMPLETE_CURRENTFILE | Edit > Auto-Completion > Word Completion | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
 | 50002 IDM_EDIT_FUNCCALLTIP | Edit > Auto-Completion > Function Parameters Hint | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
 | 50010 IDM_EDIT_FUNCCALLTIP_PREVIOUS | Edit > Auto-Completion > Function Parameters Previous Hint | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
 | 50011 IDM_EDIT_FUNCCALLTIP_NEXT | Edit > Auto-Completion > Function Parameters Next Hint | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
@@ -532,7 +532,7 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 48016 IDM_SETTING_SHORTCUT_MAPPER_MACRO | (sem item próprio no menu) Settings/Shortcut Mapper (Macros)... | (b) | não classificado pelo gerador. | a definir |
 | 48017 IDM_SETTING_SHORTCUT_MAPPER_RUN | (sem item próprio no menu) Settings/Shortcut Mapper (Run Commands)... | (b) | não classificado pelo gerador. | a definir |
 
-## 2. Comandos disparados que não mudaram nada observável (156)
+## 2. Comandos disparados que não mudaram nada observável (157)
 
 Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondição no documento de teste (dita); **lacuna da medição** = o efeito é um estado que a impressão digital não lê, então precisa de teste de resultado; **artefato corrigido** = a medição não via o efeito e foi consertada, o comando deve SAIR desta lista; **diferença** = comportamento diferente do Notepad++, com o trecho dele.
 
@@ -543,7 +543,7 @@ Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondi�
 | artefato da medição, corrigido | 14 |
 | diferença contra o Notepad++, corrigida | 0 |
 | diferença contra o Notepad++, ABERTA | 0 |
-| NÃO CLASSIFICADO | 1 |
+| NÃO CLASSIFICADO | 2 |
 
 | IDM | Comando | Classe | Explicação / precondição | Código do Notepad++ |
 |---|---|---|---|---|
@@ -699,6 +699,7 @@ Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondi�
 | 48008 IDM_SETTING_TRAYICON | (sem item próprio no menu) Settings/System Tray Icon | lacuna da medição (estado não lido) | o efeito é um estado (símbolo de quebra, aba fixada, caracteres de controle, bandeja, sessão) que a impressão digital não lê |  |
 | 48010 IDM_SETTING_REMEMBER_LAST_SESSION | (sem item próprio no menu) Settings/Remember Last Session | lacuna da medição (estado não lido) | o efeito é um estado (símbolo de quebra, aba fixada, caracteres de controle, bandeja, sessão) que a impressão digital não lê |  |
 | 48014 IDM_SETTING_OPENPLUGINSDIR | (sem item próprio no menu) Settings/Open Plugins Folder | legítimo (falta precondição) | abre o gerenciador de arquivos externo |  |
+| 50001 IDM_EDIT_AUTOCOMPLETE_CURRENTFILE | Edit > Auto-Completion > Word Completion | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
 | 50002 IDM_EDIT_FUNCCALLTIP | Edit > Auto-Completion > Function Parameters Hint | legítimo (falta precondição) | não há chamada de função com dica no cursor |  |
 | 50006 IDM_EDIT_AUTOCOMPLETE_PATH | Edit > Auto-Completion > Path Completion | legítimo (falta precondição) | o texto sob o cursor não é um caminho |  |
 | 50010 IDM_EDIT_FUNCCALLTIP_PREVIOUS | Edit > Auto-Completion > Function Parameters Previous Hint | legítimo (falta precondição) | não há chamada de função com dica no cursor |  |
@@ -711,23 +712,6 @@ Corrigidos mas AINDA sem efeito (a correção não bastou): 43022, 43024, 43026,
 ## 3. O que ficou sem teste, com a causa
 
 Causa **confirmada** = aparece na evidência gravada pelo CI (abaixo de cada item). Solução marcada como candidata não foi executada.
-
-### Impressão numa fila CUPS
-
-Evidência (`lpstat`, spool do cups-pdf e error_log):
-
-    --- lpstat -t
-    scheduler is running
-    system default destination: PDF
-    device for PDF: cups-pdf:/
-    PDF accepting requests since Sat Nov 28 18:09:20 2026
-    printer PDF is idle.  enabled since Sat Nov 28 18:09:20 2026
-    --- trabalhos concluídos
-    PDF-1                   root              1024   Sat Nov 28 18:09:20 2026
-    --- cups-pdf_log
-    --- error_log (sem DBus/colord)
-
-Causa: NÃO confirmada. A evidência anterior mostrou só as pastas de saída do cups-pdf vazias e avisos de DBus sem relação; o CI agora grava também `lpstat -t`, os trabalhos concluídos e o `cups-pdf_log`, que dizem se o trabalho foi aceito, filtrado ou recusado. Mudança que resolve: a definir com essa evidência.
 
 ### Área de transferência dentro do Wayland sem teclado (15 testes)
 
@@ -777,10 +761,10 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
 | Mensagens `NPPM_` da API de plugins sem tratamento (de 118) | 0 | MEDIDO (nome ausente em PluginHost.cpp) |
 | Notificações `NPPN_` nunca enviadas (de 32) | 0 | MEDIDO (nome ausente no código) |
 | Opções de configuração que o Notepad++ lê (`Parameters.cpp`) e que o Quill não referencia (de 357) | 209 | MEDIDO COMO APROXIMAÇÃO: o Quill pode usar outro nome; cada uma precisa ser classificada em implementada / exclusiva do Windows / falta |
-| Comandos sem efeito que podem ser defeito de código (corrigidos na medição mas ainda sem efeito, mais os não classificados) | 15 | MEDIDO; só um teste de resultado diz quais são defeito |
+| Comandos sem efeito que podem ser defeito de código (corrigidos na medição mas ainda sem efeito, mais os não classificados) | 16 | MEDIDO; só um teste de resultado diz quais são defeito |
 | Lacunas conhecidas em `docs/PARITY.md` | 18 | MEDIDO (contagem de itens) |
 | Diferenças abertas contra o Notepad++ (seção 2) | 0 | MEDIDO |
-| **Itens de código a escrever ou avaliar** | **246** | soma; as 209 opções são o maior bloco e dependem de classificação |
+| **Itens de código a escrever ou avaliar** | **247** | soma; as 209 opções são o maior bloco e dependem de classificação |
 | Tamanho atual do código (linhas em app/src e plugins) | 25521 | MEDIDO, só referência |
 | Tamanho do código do Notepad++ (linhas em PowerEditor/src) | 159878 | MEDIDO, só referência (inclui o que é só de Windows) |
 
@@ -795,7 +779,7 @@ Opções de configuração sem referência no Quill (lista completa):
 | Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 341 | MEDIDO (contagem) |
 | ... dos quais só dependem de programa externo falso (xdg-open, programa de Executar) | 13 | MEDIDO |
 | Itens de menu sem IDM sem caso de teste | 0 | MEDIDO |
-| Itens de cenário sem teste a resolver | 2 | MEDIDO (seção 3) |
+| Itens de cenário sem teste a resolver | 1 | MEDIDO (seção 3) |
 | Casos de teste para as 209 opções de configuração (um por opção implementada) | até 209 | MEDIDO como teto; o número real depende da classificação |
 | Defeitos que esses casos achariam | ? | PALPITE, não medível antes de escrever. Referência desta sessão (não medida pelo CI): os casos de resultado já escritos acharam 4 defeitos reais em cerca de 170 comandos |
 
@@ -806,9 +790,9 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **341** casos de teste.
 2. Zero diferença aberta e zero lacuna conhecida contra o Notepad++: faltam **22** (diferenças 0, lacunas do PARITY 18, itens de menu sem equivalente 4).
 3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **209** a classificar (aproximação, ver 5a).
-4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **15** suspeitos.
-5. Zero item de cenário sem teste: faltam **2** (seção 3).
+4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **16** suspeitos.
+5. Zero item de cenário sem teste: faltam **1** (seção 3).
 6. API de plugins completa: faltam **0** mensagens e **0** notificações.
 7. CI verde com os cenários cobrados: atendido (este arquivo só é gerado depois de todas as etapas de teste passarem).
 
-**Itens de código a escrever ou avaliar: 246. Itens de teste a escrever: 343. Total: 589.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
+**Itens de código a escrever ou avaliar: 247. Itens de teste a escrever: 342. Total: 589.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)

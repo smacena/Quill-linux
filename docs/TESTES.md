@@ -14,6 +14,7 @@ Arquivo gerado pela máquina em cada execução do CI (`tools/gen_testes_md.py`)
 - SFTP: salvar envia o arquivo de volta ao servidor
 - FTPS: o arquivo remoto abre com o conteúdo do servidor
 - FTPS: salvar envia o arquivo de volta ao servidor
+- impressão em impressora real (CUPS): enviou o trabalho
 - arquivo em sistema só de leitura abre
 - gravar em sistema só de leitura falha com aviso
 - gravar com o disco cheio falha com aviso
@@ -27,9 +28,7 @@ Arquivo gerado pela máquina em cada execução do CI (`tools/gen_testes_md.py`)
 
 ## Não testado nesta execução
 
-- impressão em impressora real: sem QUILL_TEST_PRINTER
 - sistema de arquivos só de leitura: sem QUILL_TEST_RO_FILE
-- impressora: o CUPS não gerou arquivo para um trabalho de teste (fila: PDF); a impressão em PDF é testada no autoteste
 - área de transferência no Wayland: o weston sem tela não tem teclado nem foco (testada no X11)
 
 ## Fora de alcance aqui (decidido pelo dono)
