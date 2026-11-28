@@ -1,5 +1,7 @@
 # O que está testado
 
+> Resumo gerado pelo CI. A lista de pendências é `docs/COBERTURA.md`; este arquivo só mostra o que a execução mediu.
+
 Arquivo gerado pela máquina em cada execução do CI (`tools/gen_testes_md.py`). Não editar à mão: o que vale é o que a execução mediu.
 
 - Data da execução: 2026-11-28
