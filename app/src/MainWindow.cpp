@@ -5,6 +5,7 @@
 #include "Accessibility.h"
 #include "Translations.h"
 #include <QApplication>
+#include <QDebug>
 #include <QPainter>
 #include "WrapTabBar.h"
 #include <QToolTip>
@@ -1210,6 +1211,11 @@ void MainWindow::updateTab(ScintillaEditBase* editor) {
     QTabWidget* tabsHere = tabsOf(editor);
     const int index = tabsHere->indexOf(editor);
     if (index < 0) return;
+    // docs_.at() lançaria exceção aqui e derrubaria o programa (core dump); um editor sem documento é um erro registrado.
+    if (docs_.count(editor) == 0) {
+        qWarning() << "[diag] updateTab: editor sem documento registrado";
+        return;
+    }
     const Document& doc = docs_.at(editor);
     QString name = !doc.path.empty()                ? QFileInfo(QString::fromStdString(doc.path)).fileName()
                    : !doc.untitledName.empty()      ? QString::fromStdString(doc.untitledName)
