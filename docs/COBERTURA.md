@@ -1,11 +1,11 @@
 # Cobertura medida do Quill
 
-> **Resumo em linguagem simples.** Faltam **612 itens** para o Quill ficar completo pela definição do dono: **270 de código** e **342 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **162 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
+> **Resumo em linguagem simples.** Faltam **594 itens** para o Quill ficar completo pela definição do dono: **270 de código** e **324 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **180 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
 
 Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cenários mediram nesta execução. Não editar à mão. Onde há texto de classificação (motivos, precondições) ele é escrito à mão e está dito; os números são contagens.
 
 - Data: 2026-11-28
-- Autoteste: **710 verificações passaram**, 0 falharam
+- Autoteste: **730 verificações passaram**, 0 falharam
 - Ambiente do autoteste: `plataforma=offscreen teclados=0 janela_ativa=1 area_ida_volta=1`
 
 ## Números
@@ -15,8 +15,8 @@ Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cená
 | Itens da lista (folhas do menu do Notepad++ mais IDMs ligados sem folha própria) | 503 |
 | ... com IDM ligado (comandos distintos) | 503 |
 | ... sem IDM (dinâmicos, de plugin, de lista, de barra) | 0 |
-| Comandos distintos em (a) resultado conferido | 162 |
-| Comandos distintos em (b) só disparado sem quebrar | 308 |
+| Comandos distintos em (a) resultado conferido | 180 |
+| Comandos distintos em (b) só disparado sem quebrar | 290 |
 | Comandos distintos em (c) pulado, desligado ou sem ação | 33 |
 | Disparados sem efeito observável | 156 |
 | ... classificados | 155 |
@@ -234,8 +234,8 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 44101 IDM_VIEW_IN_CHROME | View > View Current File in > Chrome | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
 | 44102 IDM_VIEW_IN_EDGE | View > View Current File in > Edge | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
 | 44103 IDM_VIEW_IN_IE | View > View Current File in > Default Browser | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44025 IDM_VIEW_TAB_SPACE | View > Show Symbol > Show Space and Tab | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44026 IDM_VIEW_EOL | View > Show Symbol > Show End of Line | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
+| 44025 IDM_VIEW_TAB_SPACE | View > Show Symbol > Show Space and Tab | (a) |  |  |
+| 44026 IDM_VIEW_EOL | View > Show Symbol > Show End of Line | (a) |  |  |
 | 44130 IDM_VIEW_NPC | View > Show Symbol > Show Non-Printing Characters | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
 | 44131 IDM_VIEW_NPC_CCUNIEOL | View > Show Symbol > Show Control Characters  Unicode EOL | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
 | 44019 IDM_VIEW_ALL_CHARACTERS | View > Show Symbol > Show All Characters | (a) |  |  |
@@ -249,23 +249,23 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 10002 IDM_VIEW_CLONE_TO_ANOTHER_VIEW | View > Move/Clone Current Document > Clone to Other View | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
 | 10003 IDM_VIEW_GOTO_NEW_INSTANCE | View > Move/Clone Current Document > Move to New Instance | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
 | 10004 IDM_VIEW_LOAD_IN_NEW_INSTANCE | View > Move/Clone Current Document > Open in New Instance | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44086 IDM_VIEW_TAB1 | View > Tab > 1st Tab | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44087 IDM_VIEW_TAB2 | View > Tab > 2nd Tab | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44088 IDM_VIEW_TAB3 | View > Tab > 3rd Tab | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44089 IDM_VIEW_TAB4 | View > Tab > 4th Tab | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44090 IDM_VIEW_TAB5 | View > Tab > 5th Tab | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44091 IDM_VIEW_TAB6 | View > Tab > 6th Tab | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44092 IDM_VIEW_TAB7 | View > Tab > 7th Tab | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44093 IDM_VIEW_TAB8 | View > Tab > 8th Tab | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44094 IDM_VIEW_TAB9 | View > Tab > 9th Tab | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44116 IDM_VIEW_TAB_START | View > Tab > First Tab | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44117 IDM_VIEW_TAB_END | View > Tab > Last Tab | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44095 IDM_VIEW_TAB_NEXT | View > Tab > Next Tab | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44096 IDM_VIEW_TAB_PREV | View > Tab > Previous Tab | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
+| 44086 IDM_VIEW_TAB1 | View > Tab > 1st Tab | (a) |  |  |
+| 44087 IDM_VIEW_TAB2 | View > Tab > 2nd Tab | (a) |  |  |
+| 44088 IDM_VIEW_TAB3 | View > Tab > 3rd Tab | (a) |  |  |
+| 44089 IDM_VIEW_TAB4 | View > Tab > 4th Tab | (a) |  |  |
+| 44090 IDM_VIEW_TAB5 | View > Tab > 5th Tab | (a) |  |  |
+| 44091 IDM_VIEW_TAB6 | View > Tab > 6th Tab | (a) |  |  |
+| 44092 IDM_VIEW_TAB7 | View > Tab > 7th Tab | (a) |  |  |
+| 44093 IDM_VIEW_TAB8 | View > Tab > 8th Tab | (a) |  |  |
+| 44094 IDM_VIEW_TAB9 | View > Tab > 9th Tab | (a) |  |  |
+| 44116 IDM_VIEW_TAB_START | View > Tab > First Tab | (a) |  |  |
+| 44117 IDM_VIEW_TAB_END | View > Tab > Last Tab | (a) |  |  |
+| 44095 IDM_VIEW_TAB_NEXT | View > Tab > Next Tab | (a) |  |  |
+| 44096 IDM_VIEW_TAB_PREV | View > Tab > Previous Tab | (a) |  |  |
 | 10005 IDM_VIEW_GOTO_START | View > Tab > Move to Start | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 10006 IDM_VIEW_GOTO_END | View > Tab > Move to End | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44098 IDM_VIEW_TAB_MOVEFORWARD | View > Tab > Move Tab Forward | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44099 IDM_VIEW_TAB_MOVEBACKWARD | View > Tab > Move Tab Backward | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
+| 10006 IDM_VIEW_GOTO_END | View > Tab > Move to End | (a) |  |  |
+| 44098 IDM_VIEW_TAB_MOVEFORWARD | View > Tab > Move Tab Forward | (a) |  |  |
+| 44099 IDM_VIEW_TAB_MOVEBACKWARD | View > Tab > Move Tab Backward | (a) |  |  |
 | 44111 IDM_VIEW_TAB_COLOUR_1 | View > Tab > Apply Color 1 | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
 | 44112 IDM_VIEW_TAB_COLOUR_2 | View > Tab > Apply Color 2 | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
 | 44113 IDM_VIEW_TAB_COLOUR_3 | View > Tab > Apply Color 3 | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
@@ -750,7 +750,7 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
   - Impressora de papel: o dono testa na máquina dele. Aqui a impressão foi testada com o CUPS (saída em arquivo PostScript) e em PDF.
   - NVDA: existe só no Windows; este programa é para Linux. O leitor de tela do Linux (Orca) é testado a cada mudança.
   - Máquina ARM: o dono não tem. Só é gerado pacote x86_64.
-- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **341** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
+- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **323** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
 
 ## 5. Volume pendente: código e teste
 
@@ -767,7 +767,7 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
 | Diferenças abertas contra o Notepad++ (seção 2) | 0 | MEDIDO |
 | Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | 24 | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |
 | **Itens de código a escrever ou avaliar** | **270** | soma; as 209 opções são o maior bloco e dependem de classificação |
-| Tamanho atual do código (linhas em app/src e plugins) | 25553 | MEDIDO, só referência |
+| Tamanho atual do código (linhas em app/src e plugins) | 25608 | MEDIDO, só referência |
 | Tamanho do código do Notepad++ (linhas em PowerEditor/src) | 159878 | MEDIDO, só referência (inclui o que é só de Windows) |
 
 Opções de configuração sem referência no Quill (lista completa):
@@ -778,7 +778,7 @@ Opções de configuração sem referência no Quill (lista completa):
 
 | Item | Quantidade | Natureza |
 |---|---|---|
-| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 341 | MEDIDO (contagem) |
+| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 323 | MEDIDO (contagem) |
 | ... dos quais só dependem de programa externo falso (xdg-open, programa de Executar) | 13 | MEDIDO |
 | Itens de menu sem IDM sem caso de teste | 0 | MEDIDO |
 | Itens de cenário sem teste a resolver | 1 | MEDIDO (seção 3) |
@@ -789,7 +789,7 @@ Opções de configuração sem referência no Quill (lista completa):
 
 Definição (cada linha é verificável por este arquivo; o que o dono excluiu fica de fora: impressora de papel, NVDA, ARM, uso real):
 
-1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **341** casos de teste.
+1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **323** casos de teste.
 2. Zero diferença aberta e zero lacuna conhecida contra o Notepad++: faltam **22** (diferenças 0, lacunas do PARITY 18, itens de menu sem equivalente 4).
 3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **209** a classificar (aproximação, ver 5a).
 4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **15** suspeitos.
@@ -802,7 +802,7 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 
 **Regra de integridade do zero:** o número só vale se ninguém tirou itens da contagem. Por isso: (1) toda mudança em `tools/gen_cobertura.py` que REDUZA o que ele conta precisa de aprovação do dono; (2) toda classificação "só do Windows", "fora de escopo" ou "legítimo" cita o trecho do código do Notepad++ que a justifica; (3) o arquivo só vale se gerado pelo CI, nunca editado à mão.
 
-**Itens de código a escrever ou avaliar: 270. Itens de teste a escrever: 342. Total: 612.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
+**Itens de código a escrever ou avaliar: 270. Itens de teste a escrever: 324. Total: 594.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
 
 ## 7. Pendências herdadas de outros documentos
 
