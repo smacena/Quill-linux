@@ -595,6 +595,16 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
         }
     });
 
+    // Como no Notepad++, "Function Completion" é um comando próprio: completa só com os nomes da linguagem
+    // (arquivos de API), sem as palavras do documento.
+    QAction* functionCompletion = edit->addAction(tr("Function Completion"));
+    connect(functionCompletion, &QAction::triggered, this, [this]() {
+        if (ScintillaEditBase* e = currentEditor()) {
+            const Apis::Api* api = docs_.count(e) ? Apis::load(Apis::keyForLanguage(docs_[e].language)) : nullptr;
+            if (api) FindOps::autoCompleteWords(e, api, false);  // false: sem as palavras do documento
+        }
+    });
+
     QAction* hint = edit->addAction(tr("Function Parameters Hint"));
     hint->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Space));
     connect(hint, &QAction::triggered, this, [this]() { functionHint(0); });
@@ -1448,13 +1458,17 @@ void MainWindow::createViewMenu() {
     act(tr("Next Tab"), QKeySequence(Qt::CTRL | Qt::Key_Tab), [this]() { switchTabByUse(true); });
     act(tr("Previous Tab"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Tab), [this]() { switchTabByUse(false); });
     act(tr("Move to First Tab"), QKeySequence(), [this]() { if (tabs_->count()) tabs_->setCurrentIndex(0); });
+    // Como no Notepad++: "1st Tab".."9th Tab" vão para a aba daquele número; "First Tab" e "Last Tab" são comandos
+    // à parte, que vão para a primeira e para a última, qualquer que seja a quantidade de abas.
     for (int i = 1; i <= 9; ++i) {
-        act(i == 9 ? tr("Switch to Last Tab") : tr("Switch to Tab %1").arg(i), QKeySequence(Qt::ALT | (Qt::Key_1 + i - 1)), [this, i]() {
+        act(tr("Switch to Tab %1").arg(i), QKeySequence(Qt::ALT | (Qt::Key_1 + i - 1)), [this, i]() {
             const int n = tabs_->count();
             if (n == 0) return;
-            tabs_->setCurrentIndex(i == 9 ? n - 1 : std::min(i - 1, n - 1));
+            tabs_->setCurrentIndex(std::min(i - 1, n - 1));
         });
     }
+    act(tr("Switch to First Tab"), QKeySequence(), [this]() { if (tabs_->count()) tabs_->setCurrentIndex(0); });
+    act(tr("Switch to Last Tab"), QKeySequence(), [this]() { if (tabs_->count()) tabs_->setCurrentIndex(tabs_->count() - 1); });
     act(tr("Move Tab Forward"), QKeySequence(), [this]() {
         const int i = tabs_->currentIndex();
         if (i >= 0 && i + 1 < tabs_->count()) tabs_->tabBar()->moveTab(i, i + 1);

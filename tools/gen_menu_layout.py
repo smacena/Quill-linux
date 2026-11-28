@@ -124,10 +124,10 @@ BY_TEXT.update({
  ('zoom in (ctrl+mouse wheel up)', 'zoom'): 'View/Zoom In', ('zoom out (ctrl+mouse wheel down)', 'zoom'): 'View/Zoom Out', ('synchronize across views', 'zoom'): 'View/Synchronize Zoom',
  ('show indent guide', 'show symbol'): 'View/Indent Guide', ('show wrap symbol', 'show symbol'): 'View/Wrap Symbol',
  ('hide lines', 'view'): 'View/Hide Selected Lines', ('fold current level', 'view'): 'View/Folding/Fold Current', ('unfold current level', 'view'): 'View/Folding/Unfold Current',
- ('first tab', 'tab'): 'View/Move to First Tab', ('last tab', 'tab'): 'View/Switch to Last Tab', ('move to start', 'tab'): 'View/Move to First Tab',
- ('convert to ansi', 'encoding'): 'Format/Encode in/Unicode and ANSI/ANSI', ('convert to utf-8', 'encoding'): 'Format/Encode in/Unicode and ANSI/UTF-8',
- ('convert to utf-8-bom', 'encoding'): 'Format/Encode in/Unicode and ANSI/UTF-8 BOM', ('convert to utf-16 be bom', 'encoding'): 'Format/Encode in/Unicode and ANSI/UTF-16 BE BOM',
- ('convert to utf-16 le bom', 'encoding'): 'Format/Encode in/Unicode and ANSI/UTF-16 LE BOM',
+ ('first tab', 'tab'): 'View/Switch to First Tab', ('last tab', 'tab'): 'View/Switch to Last Tab', ('move to start', 'tab'): 'View/Move to First Tab',
+ ('convert to ansi', 'encoding'): 'Format/Convert to/ANSI', ('convert to utf-8', 'encoding'): 'Format/Convert to/UTF-8',
+ ('convert to utf-8-bom', 'encoding'): 'Format/Convert to/UTF-8 BOM', ('convert to utf-16 be bom', 'encoding'): 'Format/Convert to/UTF-16 BE BOM',
+ ('convert to utf-16 le bom', 'encoding'): 'Format/Convert to/UTF-16 LE BOM',
  ('ansi', 'encoding'): 'Format/Encode in/Unicode and ANSI/ANSI', ('utf-8', 'encoding'): 'Format/Encode in/Unicode and ANSI/UTF-8', ('utf-8-bom', 'encoding'): 'Format/Encode in/Unicode and ANSI/UTF-8 BOM',
  ('utf-16 be bom', 'encoding'): 'Format/Encode in/Unicode and ANSI/UTF-16 BE BOM', ('utf-16 le bom', 'encoding'): 'Format/Encode in/Unicode and ANSI/UTF-16 LE BOM',
  ('import plugin(s)', 'import'): 'Settings/Import Plugin...',
@@ -138,7 +138,7 @@ BY_TEXT.update({
  ('function parameters next hint', 'auto-completion'): 'Edit/Function Parameters Next Hint', ('path completion', 'auto-completion'): 'Edit/Path Completion',
  ('print now', 'file'): 'File/Print Now', ('move to end', 'tab'): 'View/Move Tab to End',
  ('reverse line order', 'line operations'): 'Edit/Sort Lines/Reverse Order', ('randomize line order', 'line operations'): 'Edit/Sort Lines/Randomly',
- ('function completion', 'auto-completion'): 'Edit/Autocomplete Word', ('trim both and eol to space', 'blank operations'): 'Edit/Trim All Spaces',
+ ('function completion', 'auto-completion'): 'Edit/Function Completion', ('trim both and eol to space', 'blank operations'): 'Edit/Trim All Spaces',
  ('redact selection \u2588 (shift: \u25cf)', 'on selection'): 'Edit/Redact Selection',
  ('find mark style', 'jump up'): 'Search/Go to Previous Mark (Default)', ('find mark style', 'jump down'): 'Search/Go to Next Mark (Default)',
  ('folder as workspace', 'view'): 'View/File Browser',
@@ -163,7 +163,7 @@ def family(parent, text):
     if parent == 'copy styled text' and t == 'all styles': return 'Search/Copy All Styles Text to Clipboard'
     if parent == 'tab' and t.endswith(' tab') and ORD.get(t[:-4]): n2 = ORD[t[:-4]]; return 'View/Switch to Tab %d' % n2
     if parent == 'tab' and t in ('6th tab','7th tab','8th tab'): return 'View/Switch to Tab %s' % t[0]
-    if parent == 'tab' and t == '9th tab': return 'View/Switch to Last Tab'
+    if parent == 'tab' and t == '9th tab': return 'View/Switch to Tab 9'
     if parent == 'tab' and n: return 'View/Switch to Tab %d' % n if n <= 8 else None
     if parent == 'tab' and t.startswith('apply color '): return 'View/Tab Colour/Colour %s' % t[-1]
     if parent == 'fold level' and t.isdigit(): return 'View/Folding/Fold Level %s' % t

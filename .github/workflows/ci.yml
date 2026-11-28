@@ -33,6 +33,7 @@ jobs:
           cmake --build build -j "$(nproc)"
           ctest --test-dir build --output-on-failure
           python3 tools/check_languages.py build/app/quill
+          python3 tools/check_against_npp.py build/app/quill
 
       - name: Empacotar o SDK
         run: sh sdk/tools/package.sh

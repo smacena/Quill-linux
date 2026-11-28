@@ -1,0 +1,4 @@
+search/copy styled text | Find Mark Style [IDM_SEARCH_MARKEDTOCLIP]
+ | ＋ [IDM_FILE_NEW]
+▼ | Recent Window [IDM_DROPLIST_LIST]
+ | ✕ [IDM_FILE_CLOSE]
