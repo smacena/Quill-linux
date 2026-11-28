@@ -24,7 +24,12 @@ Estas valem em toda sessão, sem o dono pedir de novo.
 
 1. **Montar sozinho todo ambiente de teste**: servidores (SFTP, FTPS), Ubuntu 22.04 limpo (debootstrap), tela virtual (Xvfb), leitor de tela (Orca), impressora virtual (CUPS), rede e o que mais for preciso. "Não tenho o ambiente" nunca é motivo. Só fica sem teste o que for fisicamente impossível aqui (papel, hardware, Windows), e isso é dito no relatório.
 2. **Antes de dizer que algo está pronto**, rodar tudo: `tools/depara.py`, `tools/check_languages.py`, o autoteste, o CI verde e a busca por textos desatualizados. Se achar diferença, corrigir antes de relatar.
-2b. **Compilar e rodar o autoteste no próprio Ubuntu 22.04** (chroot com debootstrap) antes de enviar.
+2b. **O envio é barrado pela máquina, não pela memória**: `.git/hooks/pre-push` compila e roda o autoteste
+    no Ubuntu 22.04 (chroot em `/tmp/jammy`) antes de cada `git push`, e cancela o envio se reprovar.
+    Se o chroot não existir (contêiner novo), recrie com `debootstrap --variant=minbase jammy /tmp/jammy`,
+    instale as dependências do CI e copie o repositório para `/tmp/jammy/src`. O gancho fica fora do Git,
+    então reinstale-o a cada sessão nova a partir desta descrição.
+2c. **Compilar e rodar o autoteste no próprio Ubuntu 22.04** (chroot com debootstrap) antes de enviar.
     O ambiente aqui é 24.04 com Qt 6.4; o alvo é 22.04 com Qt 6.2, que recusa código que o 6.4 aceita
     e se comporta diferente em conversão de codificação. Já aconteceu duas vezes.
 3. **Testar o que o dono vai usar**: o `.deb` e o AppImage instalados num Ubuntu 22.04 limpo, não só o build do desenvolvimento.

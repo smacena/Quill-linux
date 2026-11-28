@@ -35,8 +35,10 @@ jobs:
           python3 tools/check_languages.py build/app/quill
           python3 tools/check_against_npp.py build/app/quill
 
-      - name: Empacotar o SDK
-        run: sh sdk/tools/package.sh
+      - name: Empacotar o SDK e provar que ele compila um plugin
+        run: |
+          sh sdk/tools/package.sh
+          bash tools/test_sdk.sh build/app/quill
 
       - name: Empacotar o Quill (.tar.gz e .deb)
         run: |
