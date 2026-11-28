@@ -141,10 +141,21 @@ bool sawNotification(const MainWindow& w, unsigned int code, uintptr_t id) {
     return false;
 }
 
+// Quantas janelas modais o fechador global do autoteste já fechou. Os testes que esperam uma
+// janela modal comparam este contador antes e depois, em vez de montar o próprio temporizador.
+int modaisFechados = 0;
+
 }  // namespace
 
 int runSelfTest() {
     qputenv("QUILL_HEADLESS", "1");
+    // Rede de segurança do autoteste inteiro: qualquer janela modal que escape de um guarda de
+    // QUILL_HEADLESS é fechada na hora, em vez de travar o teste até o tempo limite do CI.
+    QTimer fechaModaisGlobal;
+    QObject::connect(&fechaModaisGlobal, &QTimer::timeout, []() {
+        if (QWidget* modal = QApplication::activeModalWidget()) { ++modaisFechados; modal->close(); }
+    });
+    fechaModaisGlobal.start(20);
     QTemporaryDir dir;
     if (!dir.isValid()) return 1;
     const QString d = dir.path();
@@ -1006,16 +1017,10 @@ int runSelfTest() {
         mc->send(SCI_SETSEL, 0, 3);
         check(quill_host_send_message(nullptr, NPPM_MENUCOMMAND, 0, IDM_EDIT_UPPERCASE) == TRUE, "NPPM_MENUCOMMAND: IDM_EDIT_UPPERCASE");
         check(mc->send(SCI_GETCHARAT, 0, 0) == 'A', "NPPM_MENUCOMMAND executa o comando de menu");
-        {   // "Abrir..." da bandeja: abre a janela de arquivos; um temporizador a fecha, para o teste não travar
-            QTimer closer;
-            int seen = 0;
-            QObject::connect(&closer, &QTimer::timeout, [&]() {
-                if (QWidget* modal = QApplication::activeModalWidget()) { ++seen; modal->close(); }
-            });
-            closer.start(50);
+        {   // "Abrir..." da bandeja: abre a janela de arquivos; o fechador global a fecha, para o teste não travar
+            const int antesModais = modaisFechados;
             const bool handled = quill_host_send_message(nullptr, NPPM_MENUCOMMAND, 0, IDM_SYSTRAYPOPUP_OPENFILE) == TRUE;
-            closer.stop();
-            check(handled && seen >= 1, "NPPM_MENUCOMMAND: IDM_SYSTRAYPOPUP_OPENFILE abre a janela de arquivos");
+            check(handled && modaisFechados > antesModais, "NPPM_MENUCOMMAND: IDM_SYSTRAYPOPUP_OPENFILE abre a janela de arquivos");
         }
         check(quill_host_send_message(nullptr, NPPM_MENUCOMMAND, 0, IDM_LANG_PYTHON) == TRUE && [&]() { char lex[32] = {0}; mc->send(SCI_GETLEXERLANGUAGE, 0, reinterpret_cast<intptr_t>(lex)); return std::string(lex) == "python"; }(),
               "NPPM_MENUCOMMAND: IDM_LANG_PYTHON troca a linguagem");
@@ -3220,12 +3225,7 @@ int runSelfTest() {
         MainWindow cw;
         const QSet<int> pular = {IDM_FILE_EXIT, IDM_FILE_PRINTNOW, IDM_UPDATE_NPP, IDM_HOMESWEETHOME, IDM_PROJECTPAGE,
                                  IDM_ONLINEDOCUMENT, IDM_FORUM, IDM_CMDLINEARGUMENTS, IDM_EXECUTE};
-        QTimer fechaModais;  // qualquer janela modal que aparecer é fechada na hora
-        int modais = 0;
-        QObject::connect(&fechaModais, &QTimer::timeout, [&modais]() {
-            if (QWidget* modal = QApplication::activeModalWidget()) { ++modais; modal->close(); }
-        });
-        fechaModais.start(20);
+        const int modaisAntes = modaisFechados;  // o fechador global do autoteste já cuida das modais
         int disparados = 0;
         int desligados = 0;
         QList<int> todos = cw.idmList();
@@ -3240,10 +3240,10 @@ int runSelfTest() {
             QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
             ++disparados;
         }
-        fechaModais.stop();
         if (QWidget* modal = QApplication::activeModalWidget()) modal->close();
         QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
-        std::printf("[info] comandos disparados: %d (desligados no momento: %d, janelas modais fechadas: %d)\n", disparados, desligados, modais);
+        std::printf("[info] comandos disparados: %d (desligados no momento: %d, janelas modais fechadas: %d)\n",
+                    disparados, desligados, modaisFechados - modaisAntes);
         check(disparados >= 350, "todos os comandos de menu do Notepad++ foram disparados");
         check(cw.menuBar() != nullptr && cw.documentCount() >= 1, "o programa continua de pé depois de disparar todos os comandos");
         cw.markAllSavedForTests();

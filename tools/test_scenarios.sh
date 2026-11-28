@@ -18,9 +18,14 @@ SAIDA=$(QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 \
     QUILL_TEST_RO_FILE=$([ $MONTOU_RO = 1 ] && echo "$RO/arq.txt") \
     QUILL_TEST_FULL_DIR=$([ $MONTOU_CHEIO = 1 ] && echo "$CHEIO") \
     XDG_CONFIG_HOME="$WORK/c/.config" HOME="$WORK/c" \
-    timeout 1800 "$EXE" --selftest 2>&1)
+    timeout 900 "$EXE" --selftest 2>&1)
+[ -n "$SAIDA" ] || echo "[FALHOU] autoteste não deu saída (travou?)"
 echo "$SAIDA" | grep -E "só de leitura|disco cheio|memória"
-echo "$SAIDA" | grep -q "TODOS OS TESTES PASSARAM" || { echo "$SAIDA" | grep FALHOU; FALHAS=1; }
+echo "$SAIDA" | grep -q "TODOS OS TESTES PASSARAM" || {
+    echo "$SAIDA" | grep FALHOU
+    echo "[FALHOU] autoteste não terminou (últimas linhas abaixo)"; echo "$SAIDA" | tail -5
+    FALHAS=1
+}
 [ $MONTOU_RO = 1 ] && { mount -o remount,rw "$RO" 2>/dev/null; umount "$RO" 2>/dev/null; }
 [ $MONTOU_CHEIO = 1 ] && umount "$CHEIO" 2>/dev/null
 

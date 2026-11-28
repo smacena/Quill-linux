@@ -1031,7 +1031,8 @@ bool MainWindow::saveEditor(ScintillaEditBase* editor, const std::string& path) 
     }
     std::string error;
     if (!writeTextFile(path, out, error)) {
-        QMessageBox::warning(this, tr("Quill"), QString::fromStdString(error));
+        // Em teste não abre janela: um aviso modal travaria o autoteste (sistema só de leitura, disco cheio).
+        if (!qEnvironmentVariableIsSet("QUILL_HEADLESS")) QMessageBox::warning(this, tr("Quill"), QString::fromStdString(error));
         return false;
     }
     doc.path = path;
