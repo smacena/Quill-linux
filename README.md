@@ -7,6 +7,8 @@ Editor de texto e código para Linux com o comportamento do Notepad++: abas, dua
 Na página de releases do repositório:
 
 - **AppImage**: roda em qualquer Linux atual, sem instalar. `chmod +x Quill-*.AppImage && ./Quill-*.AppImage`
+  Ele traz o Qt e os plugins dentro de si; do sistema usa só a pilha gráfica e de fontes que todo desktop tem
+  (EGL/GL, X11/xcb, fontconfig, freetype, harfbuzz). Num servidor sem ambiente gráfico, instale esses pacotes antes.
 - **.deb**: Ubuntu 22.04 ou mais novo (`sudo apt install ./quill-*.deb`).
 - **.tar.gz**: instalação manual. `packaging/install-user.sh` instala para o usuário, sem root.
 - **quill-sdk**: SDK para escrever plugins (manual em `sdk/docs/MANUAL.md`).

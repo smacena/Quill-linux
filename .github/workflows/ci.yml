@@ -75,7 +75,8 @@ jobs:
             export DEBIAN_FRONTEND=noninteractive
             apt-get update -qq
             # só a pilha gráfica do sistema (todo desktop tem); nenhum pacote do Qt
-            apt-get install -y -qq libegl1 libgl1 libopengl0 libglx0 libxkbcommon0 libfontconfig1 libdbus-1-3
+            # A pilha gráfica e de fontes do sistema, presente em qualquer desktop; o AppImage traz o resto (Qt incluso).
+            apt-get install -y -qq libegl1 libgl1 libopengl0 libglx0 libx11-6 libx11-xcb1 libxcb1 libice6 libsm6 libfontconfig1 libfreetype6 libharfbuzz0b libdbus-1-3
             test "$(dpkg -l | grep -c qt6)" = "0"
             echo "--- AppImage sem nenhum Qt instalado:"
             export APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen
