@@ -1639,8 +1639,10 @@ int runSelfTest() {
             QDir().mkpath(d + "/remote");
             writeBytes(d + "/remote/r.txt", std::string("remote\n"));
             const std::string url = ("file://" + d + "/remote/r.txt").toStdString();
-            pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(url.c_str()));
-            pe->send(SCI_SELECTALL, 0, 0);
+            // Documento próprio: "pe" pode ter sido fechado antes (usá-lo depois era acesso a memória liberada).
+            ScintillaEditBase* pf = pw.newDocument();
+            pf->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(url.c_str()));
+            pf->send(SCI_SELECTALL, 0, 0);
             const int before = pw.tabCount();
             check(pw.triggerAction("Open remote file...") && pw.tabCount() == before + 1, "FTP: abre o arquivo remoto");
             ScintillaEditBase* remote = pw.currentEditor();
@@ -1653,10 +1655,13 @@ int runSelfTest() {
             after.open(QIODevice::ReadOnly);
             check(after.readAll() == "changed\n", "FTP: ao salvar, o arquivo volta ao servidor");
             pw.markAllSavedForTests();
-            pw.closeTab(pw.tabCount() - 1);
+            pw.closeTab(pw.tabCount() - 1);  // o arquivo remoto
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);  // o documento do endereço
         }
         {   // Explorer e Markdown Viewer: abrem sem erro
-            pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("# Titulo\n\ntexto **forte**\n"));
+            ScintillaEditBase* pm = pw.newDocument();  // documento próprio, como no bloco do FTP
+            pm->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("# Titulo\n\ntexto **forte**\n"));
             check(pw.triggerAction("Show Explorer"), "Explorer: abre a janela");
             check(pw.triggerAction("Show preview"), "Markdown Viewer: abre a visualização");
             const int before = pw.tabCount();
@@ -1666,7 +1671,9 @@ int runSelfTest() {
             html->send(SCI_GETTEXT, hb2.size(), reinterpret_cast<intptr_t>(hb2.data()));
             check(std::string(hb2.data()).find("Titulo") != std::string::npos, "Markdown Viewer: o HTML tem o título");
             pw.markAllSavedForTests();
-            pw.closeTab(pw.tabCount() - 1);
+            pw.closeTab(pw.tabCount() - 1);  // a exportação
+            pw.markAllSavedForTests();
+            pw.closeTab(pw.tabCount() - 1);  // o documento Markdown
         }
         {   // Gerenciador de plugins: catálogo, equivalentes e plugin desativado
             const QByteArray json = R"({"npp-plugins":[{"display-name":"Mime tools","version":"3.2","description":"x"},{"display-name":"Foo","version":"1"}]})";
