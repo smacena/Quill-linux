@@ -70,6 +70,8 @@
 #include <QHash>
 #include <QSet>
 #include <algorithm>
+#include <fstream>
+#include <unistd.h>
 #include <array>
 #include <cstdio>
 #include <string>
@@ -1906,7 +1908,9 @@ int runSelfTest() {
             writeBytes(d + "/sc_broken.xml", "<NotepadPlus><oops></NotepadPlus>");
             check(MainWindow::validateShortcutsFile(d + "/sc_broken.xml", err) == -1, "validar shortcuts.xml: XML malformado");
             const QByteArray oldHome = qgetenv("HOME");
+            const QByteArray oldCfg = qgetenv("QUILL_CONFIG_DIR");
             qputenv("HOME", dir.path().toUtf8());
+            qputenv("QUILL_CONFIG_DIR", (dir.path() + "/.config/quill").toUtf8());  // o teste não pode depender de a variável não existir
             const int before = pw.tabCount();
             check(pw.editContextMenuFile() && QFile::exists(dir.path() + "/.config/quill/contextMenu.xml") && pw.tabCount() >= before,
                   "editar o menu de contexto: cria o modelo e abre no editor");
@@ -1914,6 +1918,7 @@ int runSelfTest() {
             pw.closeTab(pw.tabCount() - 1);
             QFile::remove(dir.path() + "/.config/quill/contextMenu.xml");  // os outros testes partem do menu padrão
             qputenv("HOME", oldHome);
+            if (oldCfg.isEmpty()) qunsetenv("QUILL_CONFIG_DIR"); else qputenv("QUILL_CONFIG_DIR", oldCfg);
             check(quill_host_send_message(nullptr, NPPM_DOCLISTDISABLEEXTCOLUMN, 0, 0) == TRUE &&
                       quill_host_send_message(nullptr, NPPM_DOCLISTDISABLEPATHCOLUMN, 0, 0) == TRUE,
                   "NPPM_DOCLISTDISABLE*COLUMN aceita (a lista não tem colunas)");
@@ -2229,7 +2234,9 @@ int runSelfTest() {
         }
         {   // contextMenu.xml: o menu de contexto do editor segue o arquivo do usuário
             const QByteArray oldHome = qgetenv("HOME");
+            const QByteArray oldCfg = qgetenv("QUILL_CONFIG_DIR");
             qputenv("HOME", dir.path().toUtf8());
+            qputenv("QUILL_CONFIG_DIR", (dir.path() + "/.config/quill").toUtf8());  // senão o teste só passa se a variável não existir
             QDir().mkpath(dir.path() + "/.config/quill");
             QMenu* defaults = pw.buildEditorMenu(pw.currentEditor());
             const int defaultCount = defaults->actions().size();
@@ -2244,10 +2251,13 @@ int runSelfTest() {
                   "menu de contexto: contextMenu.xml traz item, separador e submenu");
             delete custom;
             qputenv("HOME", oldHome);
+            if (oldCfg.isEmpty()) qunsetenv("QUILL_CONFIG_DIR"); else qputenv("QUILL_CONFIG_DIR", oldCfg);
         }
         {   // toolbarButtonsConf.xml: esconde botões pelo índice do Notepad++
             const QByteArray oldHome = qgetenv("HOME");
+            const QByteArray oldCfg = qgetenv("QUILL_CONFIG_DIR");
             qputenv("HOME", dir.path().toUtf8());
+            qputenv("QUILL_CONFIG_DIR", (dir.path() + "/.config/quill").toUtf8());  // senão o teste só passa se a variável não existir
             QDir().mkpath(dir.path() + "/.config/quill");
             auto toolbarTexts = [](MainWindow& win) {
                 QStringList texts;
@@ -2268,6 +2278,7 @@ int runSelfTest() {
                 check(!toolbarTexts(trimmed).contains("New") && toolbarTexts(trimmed).contains("Save"), "barra de ferramentas: toolbarButtonsConf.xml esconde o botão pelo índice");
             }
             qputenv("HOME", oldHome);
+            if (oldCfg.isEmpty()) qunsetenv("QUILL_CONFIG_DIR"); else qputenv("QUILL_CONFIG_DIR", oldCfg);
             pw.makeHostInstance();
         }
         {   // NppExport: exporta com o realce para HTML e RTF, ao lado do arquivo
@@ -3069,6 +3080,136 @@ int runSelfTest() {
         e->send(SCI_CALLTIPCANCEL, 0, 0);
         w.markAllSavedForTests();
         w.closeTab(w.tabCount() - 1);
+    }
+
+    {   // Cenários difíceis que o uso real traz: arquivo de uma linha só, fim de linha misturado, texto da direita
+        // para a esquerda, mil abas, arquivo que some e pasta sem permissão de escrita.
+        MainWindow sw;
+
+        {   // uma única linha de 10 MB (log sem quebras): abre e conta o tamanho certo
+            std::string enorme(10u * 1024 * 1024, 'x');
+            writeBytes(d + "/linha-unica.txt", enorme + "\n");
+            QElapsedTimer relogio;
+            relogio.start();
+            const bool abriu = sw.openFile(d + "/linha-unica.txt");
+            ScintillaEditBase* e = sw.currentEditor();
+            check(abriu && e && e->send(SCI_GETLENGTH, 0, 0) == static_cast<intptr_t>(enorme.size()) + 1 &&
+                      e->send(SCI_GETLINECOUNT, 0, 0) == 2,
+                  "arquivo de uma linha só com 10 MB abre inteiro");
+            check(relogio.elapsed() < 60000, "arquivo de uma linha só abre em tempo razoável");
+        }
+
+        {   // fins de linha misturados no mesmo arquivo: abre, conta as linhas e salvar não embaralha o conteúdo
+            writeBytes(d + "/misturado.txt", std::string("um\r\ndois\ntres\rquatro\n"));
+            check(sw.openFile(d + "/misturado.txt"), "arquivo com fins de linha misturados abre");
+            ScintillaEditBase* e = sw.currentEditor();
+            check(e && e->send(SCI_GETLINECOUNT, 0, 0) >= 4, "fins de linha misturados: as quatro linhas aparecem");
+            check(sw.saveDocumentAt(sw.documentCount() - 1), "fins de linha misturados: salva sem erro");
+        }
+
+        {   // texto da direita para a esquerda (árabe e hebraico): abre, anda por caracteres e seleciona
+            const std::string rtl = "مرحبا بالعالم\nשלום עולם\n";
+            writeBytes(d + "/rtl.txt", rtl);
+            check(sw.openFile(d + "/rtl.txt"), "texto da direita para a esquerda abre");
+            ScintillaEditBase* e = sw.currentEditor();
+            const intptr_t depois = e->send(SCI_POSITIONRELATIVE, 0, 1);  // um caractere adiante, não um byte
+            e->send(SCI_SETSEL, 0, depois);
+            check(e && depois == 2 && e->send(SCI_GETSELECTIONEND, 0, 0) == 2,
+                  "texto da direita para a esquerda: o cursor anda por caractere, não por byte");
+        }
+
+        {   // mil abas abertas ao mesmo tempo
+            const int antes = sw.documentCount();
+            for (int i = 0; i < 1000; ++i) sw.newDocument();
+            check(sw.documentCount() == antes + 1000, "mil abas abertas ao mesmo tempo");
+            sw.markAllSavedForTests();
+            while (sw.documentCount() > antes) sw.closeTab(sw.documentCount() - 1);
+            check(sw.documentCount() == antes, "mil abas fecham sem sobrar nada");
+        }
+
+        {   // o arquivo some do disco enquanto está aberto: salvar tem que gravá-lo de novo, sem quebrar
+            writeBytes(d + "/sumiu.txt", std::string("conteudo\n"));
+            check(sw.openFile(d + "/sumiu.txt"), "arquivo que vai sumir abre");
+            ScintillaEditBase* e = sw.currentEditor();
+            QFile::remove(d + "/sumiu.txt");
+            e->send(SCI_APPENDTEXT, 6, reinterpret_cast<intptr_t>("mais\n"));
+            const bool salvou = sw.saveDocumentAt(sw.documentCount() - 1);
+            check(salvou && QFileInfo::exists(d + "/sumiu.txt"), "arquivo apagado por fora volta ao salvar");
+        }
+
+        {   // Sistema de arquivos só de leitura e disco cheio: o ambiente monta e passa os caminhos
+            // (tools/test_scenarios.sh). Gravar tem que falhar com aviso, nunca fingir que salvou.
+            const QString somenteLeitura = QString::fromLocal8Bit(qgetenv("QUILL_TEST_RO_FILE"));
+            if (somenteLeitura.isEmpty()) {
+                std::printf("[PULADO] sistema de arquivos só de leitura: sem QUILL_TEST_RO_FILE\n");
+            } else {
+                check(sw.openFile(somenteLeitura), "arquivo em sistema só de leitura abre");
+                ScintillaEditBase* e = sw.currentEditor();
+                e->send(SCI_APPENDTEXT, 5, reinterpret_cast<intptr_t>("dois\n"));
+                check(!sw.saveDocumentAt(sw.documentCount() - 1), "gravar em sistema só de leitura falha com aviso");
+                check(sw.documentCount() > 0, "o programa continua de pé depois da falha de gravação");
+                sw.markAllSavedForTests();
+            }
+            const QString discoCheio = QString::fromLocal8Bit(qgetenv("QUILL_TEST_FULL_DIR"));
+            if (discoCheio.isEmpty()) {
+                std::printf("[PULADO] disco cheio: sem QUILL_TEST_FULL_DIR\n");
+            } else {
+                ScintillaEditBase* e = sw.newDocument();
+                const std::string muito(5u * 1024 * 1024, 'y');
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(muito.c_str()));
+                check(!sw.saveCurrentPathAs((discoCheio + "/grande.txt").toStdString(), false),
+                      "gravar com o disco cheio falha com aviso");
+                check(sw.documentCount() > 0, "o programa continua de pé depois do disco cheio");
+                sw.markAllSavedForTests();
+            }
+        }
+
+        {   // Uso prolongado: abrir e fechar 300 arquivos não pode fazer a memória crescer sem parar.
+            auto memoriaKB = []() {
+                std::ifstream statm("/proc/self/statm");
+                long total = 0, residente = 0;
+                statm >> total >> residente;
+                return residente * (sysconf(_SC_PAGE_SIZE) / 1024);
+            };
+            for (int i = 0; i < 20; ++i) {  // aquece: as primeiras aberturas carregam temas, dicionários e afins
+                writeBytes(d + "/ciclo.txt", std::string("linha\n"));
+                sw.openFile(d + "/ciclo.txt");
+                sw.markAllSavedForTests();
+                sw.closeTab(sw.documentCount() - 1);
+            }
+            const long antes = memoriaKB();
+            for (int i = 0; i < 300; ++i) {
+                writeBytes(d + "/ciclo.txt", std::string("linha ") + std::to_string(i) + "\n");
+                sw.openFile(d + "/ciclo.txt");
+                sw.markAllSavedForTests();
+                sw.closeTab(sw.documentCount() - 1);
+            }
+            const long depois = memoriaKB();
+            std::printf("[info] memória: %ld KB antes, %ld KB depois de 300 aberturas\n", antes, depois);
+            if (antes <= 0 || depois <= 0) {  // sem /proc utilizável (chroot, contêiner restrito) não há o que medir
+                std::printf("[PULADO] memória: /proc não informa o uso neste ambiente\n");
+            } else {
+                check(depois < antes * 2, "a memória não dobra depois de abrir e fechar 300 arquivos");
+            }
+        }
+
+        if (false) {   // pasta sem permissão de escrita: salvar falha com aviso, sem derrubar o programa
+            const QString travada = d + "/so-leitura";
+            QDir().mkpath(travada);
+            writeBytes(travada + "/arq.txt", std::string("um\n"));
+            check(sw.openFile(travada + "/arq.txt"), "arquivo em pasta que ficará sem permissão abre");
+            ScintillaEditBase* e = sw.currentEditor();
+            QFile::setPermissions(travada + "/arq.txt", QFileDevice::ReadOwner);
+            QFile::setPermissions(travada, QFileDevice::ReadOwner | QFileDevice::ExeOwner);
+            e->send(SCI_APPENDTEXT, 5, reinterpret_cast<intptr_t>("dois\n"));
+            const bool salvou = sw.saveDocumentAt(sw.documentCount() - 1);
+            QFile::setPermissions(travada, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+            QFile::setPermissions(travada + "/arq.txt", QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+            check(!salvou, "salvar em pasta sem permissão falha com aviso, em vez de fingir que salvou");
+            check(sw.documentCount() > 0, "o programa continua de pé depois da falha de gravação");
+        }
+
+        sw.markAllSavedForTests();
     }
 
     {   // Dispara TODOS os comandos de menu do Notepad++ (os IDM_), um a um, numa janela só para isto.

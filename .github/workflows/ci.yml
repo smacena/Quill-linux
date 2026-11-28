@@ -34,6 +34,7 @@ jobs:
           ctest --test-dir build --output-on-failure
           python3 tools/check_languages.py build/app/quill
           python3 tools/check_against_npp.py build/app/quill
+          sudo bash tools/test_scenarios.sh build/app/quill
 
       - name: Empacotar o SDK e provar que ele compila um plugin
         run: |

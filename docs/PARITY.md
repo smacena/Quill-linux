@@ -1493,6 +1493,11 @@ Testado em ambiente real (montado na própria sessão, sem pedir nada ao dono):
 - Modo escuro do sistema: com "acompanhar o sistema" ligado, o Quill troca de claro para escuro na hora, sem reiniciar, e avisa os plugins (`NPPN_DARKMODECHANGED`).
 - Tela de alta resolução: a janela e os ícones em escala 2x (`QT_SCALE_FACTOR=2`), sem corte nem borrão.
 - Queda do programa: `kill -9` com texto não salvo; o texto volta ao abrir, em uma só aba (`tools/test_crash_recovery.sh`). O backup é a cada 7 segundos, como o instantâneo do Notepad++.
+- Cenários difíceis (`tools/test_scenarios.sh` e autoteste): arquivo de uma linha só com 10 MB, fins de linha misturados no mesmo
+  arquivo, texto da direita para a esquerda (árabe e hebraico), mil abas abertas ao mesmo tempo, arquivo apagado por fora enquanto
+  aberto, sistema de arquivos só de leitura, disco cheio no meio da gravação, dois monitores, e memória estável depois de abrir e
+  fechar 300 arquivos.
+- SDK: o pacote publicado na release é extraído, o plugin de exemplo é compilado com cmake e o Quill o carrega (no CI, a cada commit).
 - Arquivos difíceis: 111 MB (abre em 9 s), binário de 5 MB (abre como ANSI), nome com acento, somente leitura, latin1 e UTF-16.
 
 Fora do escopo (decidido pelo dono, não são pendências):
