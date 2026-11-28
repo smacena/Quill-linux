@@ -9,6 +9,7 @@ O dono autorizou o desenvolvimento do projeto inteiro, até o produto final (100
 - Não pedir confirmação entre blocos.
 - Ao fim de cada bloco: commit, push, atualizar `docs/PARITY.md` e relatar ao dono o que foi feito e o que falta. Depois seguir para o próximo bloco.
 - Parar e perguntar só quando uma decisão fechada precisar mudar, ou quando houver um bloqueio que impeça de continuar.
+- Limite por sessão: cada sessão faz no máximo 2 blocos. Ao concluir o segundo, escreve o relatório e para, sem começar o próximo. O próximo bloco começa numa nova sessão, a partir do `docs/PARITY.md`.
 - Ações destrutivas (apagar branches ou repositórios, forçar push, reescrever histórico) continuam exigindo autorização explícita do dono.
 - O dono testa somente o produto final, no Ubuntu 22.04. Não há teste por bloco pedido ao dono.
 
