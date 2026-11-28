@@ -767,7 +767,7 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
 | Diferenças abertas contra o Notepad++ (seção 2) | 0 | MEDIDO |
 | Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | 24 | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |
 | **Itens de código a escrever ou avaliar** | **270** | soma; as 209 opções são o maior bloco e dependem de classificação |
-| Tamanho atual do código (linhas em app/src e plugins) | 25608 | MEDIDO, só referência |
+| Tamanho atual do código (linhas em app/src e plugins) | 25614 | MEDIDO, só referência |
 | Tamanho do código do Notepad++ (linhas em PowerEditor/src) | 159878 | MEDIDO, só referência (inclui o que é só de Windows) |
 
 Opções de configuração sem referência no Quill (lista completa):
@@ -848,3 +848,15 @@ Cada linha diz por que não é medido, como passaria a ser e se conta para o "co
 | Outras distribuições e versões além do Ubuntu 22.04 | o CI só roda o Ubuntu 22.04 | acrescentar contêineres (24.04, Fedora, Debian) ao CI | NÃO: excluído pelo dono |
 | Desempenho em máquina fraca e arquivos muito grandes | o runner do CI é rápido e o teste de 10 MB só mede que abre | limite de tempo por operação no CI | NÃO: excluído pelo dono |
 | NVDA e ARM | NVDA só existe no Windows; só se gera x86_64 | — | NÃO: excluído pelo dono |
+
+## 9. Fase 2 (segunda temporada): caçar defeitos sem teste de resultado
+
+**Não conta para o zero da Fase 1.** Só começa quando a seção 6 mostrar 0 itens. O que os sanitizadores e os testes de estresse acharem entra numa lista própria desta seção, para a definição de pronto da Fase 1 não mudar no meio do caminho.
+
+| Técnica | O que acharia | Como entraria no CI | Custo |
+|---|---|---|---|
+| AddressSanitizer e UBSan rodando o autoteste | uso de memória liberada, estouro de buffer, comportamento indefinido (como o editor já fechado do autoteste) | passo novo no CI: compilar com `-fsanitize=address,undefined` e rodar o autoteste | CI mais lento; NÃO medido quantos defeitos acharia |
+| Teste de estresse | vazamento e lentidão ao abrir e fechar 5000 vezes, 100 MB num arquivo, mil abas | casos no autoteste com limite de memória e de tempo | médio |
+| Arquivos aleatórios (fuzzing simples) | queda ao abrir bytes inválidos, codificações quebradas, linhas gigantes | gerar arquivos aleatórios e abrir cada um, exigindo que o programa continue de pé | baixo |
+| Queda e recuperação em laço | perda de sessão depois de `kill -9` em momentos diferentes | repetir o teste de queda com atrasos aleatórios | baixo |
+| Wayland com teclado virtual | os 15 testes de área de transferência que hoje não rodam lá (seção 3) | compositor com assento e teclado virtual | médio |
