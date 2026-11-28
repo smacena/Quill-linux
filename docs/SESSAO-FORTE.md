@@ -26,6 +26,9 @@ o que ele conta exige aprovação do dono.
 5. Qualquer CI vermelho que o Haiku não consiga resolver (ele para e avisa).
 6. Para codificação (Codificar em X / Converter para X): gerar os casos por script a partir da tabela do Notepad++,
    em vez de escrever à mão.
+7. Defeitos achados pelo dono no uso real: `docs/DEFEITOS-DO-DONO.md` (7 itens: arrastar e soltar, Compare lado a lado,
+   Normal text duplicado, teste de plugins, português com inglês, linguagem sem tique, .js sem cores). Cada um vira bloco
+   com teste permanente; o gerador os conta na seção 7 do COBERTURA.
 
 ## Fase 2 (só depois do zero)
 Quando o `COBERTURA.md` mostrar 0 itens, começa a segunda temporada (seção 9 do arquivo): AddressSanitizer e UBSan no CI, testes de
