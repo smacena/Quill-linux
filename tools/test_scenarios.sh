@@ -52,13 +52,13 @@ if command -v /usr/sbin/sshd >/dev/null && [ "$(id -u)" = 0 ]; then
         cp "$SRV/ssh/id" "$WORK/c/.ssh/id_ed25519"; chmod 600 "$WORK/c/.ssh/id_ed25519"
         ssh-keyscan -p 2222 -t ed25519 127.0.0.1 >> "$WORK/c/.ssh/known_hosts" 2>/dev/null
         if HOME="$WORK/c" timeout 25 curl -sS --connect-timeout 5 -m 20 \
-             "sftp://root@127.0.0.1:2222$SRV/remoto.txt" >/dev/null 2>&1; then
+             "sftp://root@127.0.0.1:2222$SRV/remoto.txt" >/dev/null 2>"$SRV/ssh/curl.err"; then
             SFTP_URL="sftp://root@127.0.0.1:2222$SRV/remoto.txt"
             SFTP_FILE="$SRV/remoto.txt"
         fi
     fi
 fi
-[ -n "$SFTP_URL" ] || { echo "[PULADO] SFTP: não consegui subir o sshd de teste"; cat "$SRV/ssh/sshd.log" "$SRV/ssh/sshd.out" 2>/dev/null | tail -4 | sed "s/^/       /"; }
+[ -n "$SFTP_URL" ] || { echo "[PULADO] SFTP: não consegui subir o sshd de teste"; cat "$SRV/ssh/curl.err" "$SRV/ssh/sshd.log" 2>/dev/null | tail -4 | cut -c1-200 | sed "s/^/       /"; }
 
 # FTPS: servidor em Python com TLS, certificado gerado na hora.
 # O servidor FTPS de teste (pyftpdlib) se mostrou instável neste contêiner: derruba a sessão antes do
@@ -119,14 +119,15 @@ if command -v lpadmin >/dev/null && [ "$(id -u)" = 0 ]; then
 fi
 [ -n "$PRINTER" ] || { PRINTER_OUT=""; echo "[PULADO] impressora: o CUPS não gerou arquivo para um trabalho de teste (fila: ${FILA:-nenhuma}); a impressão em PDF é testada no autoteste"; }
 
-SAIDA=$(QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 \
+QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 \
     QUILL_TEST_SFTP_URL="$SFTP_URL" QUILL_TEST_SFTP_FILE="$SFTP_FILE" \
     QUILL_TEST_FTPS_URL="$FTPS_URL" QUILL_TEST_FTPS_FILE="$FTPS_FILE" \
     QUILL_TEST_PRINTER="$PRINTER" QUILL_TEST_PRINTER_OUT="$PRINTER_OUT" QUILL_FTP_TRUST=1 \
     QUILL_TEST_RO_FILE=$([ $MONTOU_RO = 1 ] && echo "$RO/arq.txt") \
     QUILL_TEST_FULL_DIR=$([ $MONTOU_CHEIO = 1 ] && echo "$CHEIO") \
     XDG_CONFIG_HOME="$WORK/c/.config" HOME="$WORK/c" \
-    timeout 600 "$EXE" --selftest 2>&1)
+    timeout -k 10 600 "$EXE" --selftest >"$WORK/autoteste.txt" 2>&1 </dev/null
+SAIDA=$(cat "$WORK/autoteste.txt")
 [ -n "$SAIDA" ] || echo "[FALHOU] autoteste não deu saída (travou?)"
 echo "$SAIDA" | grep -E "só de leitura|disco cheio|memória|SFTP|FTPS|impressora real"
 echo "$SAIDA" | grep -q "TODOS OS TESTES PASSARAM" || {
@@ -147,7 +148,7 @@ Xvfb :98 +xinerama -screen 0 1280x800x24 -screen 1 1024x768x24 >/dev/null 2>&1 &
 sleep 3
 printf 'dois monitores\n' > "$WORK/m.txt"
 DISPLAY=:98 QUILL_SCREENSHOT="$WORK/m.png" QUILL_CONFIG_DIR="$WORK/c3" XDG_CONFIG_HOME="$WORK/c3" HOME="$WORK/c3" \
-    timeout 120 "$EXE" -multiInst -nosession "$WORK/m.txt" >/dev/null 2>&1
+    timeout -k 10 120 "$EXE" -multiInst -nosession "$WORK/m.txt" >/dev/null 2>&1 </dev/null
 if [ -s "$WORK/m.png" ]; then echo "[OK] abre numa tela com dois monitores"; else echo "[FALHOU] não abriu com dois monitores"; FALHAS=1; fi
 pkill Xvfb 2>/dev/null
 
@@ -173,20 +174,21 @@ if command -v weston >/dev/null; then
     printf 'wayland\n' > "$WORK/w.txt"
     WAYLAND_DISPLAY=quill-wl QT_QPA_PLATFORM=wayland QUILL_SCREENSHOT="$WORK/w.png" \
         QUILL_CONFIG_DIR="$WORK/c4" XDG_CONFIG_HOME="$WORK/c4" HOME="$WORK/c4" \
-        timeout 120 "$EXE" -multiInst -nosession "$WORK/w.txt" >/dev/null 2>&1
+        timeout -k 10 120 "$EXE" -multiInst -nosession "$WORK/w.txt" >/dev/null 2>&1 </dev/null
     if [ -s "$WORK/w.png" ]; then echo "[OK] abre numa sessão Wayland"; else echo "[FALHOU] não abriu em Wayland"; FALHAS=1; fi
     # Usar o programa dentro do Wayland, não só abrir a janela: o autoteste inteiro roda com a
     # plataforma Wayland do Qt, com os widgets, o foco e os eventos reais desse ambiente.
-    SAIDA_WL=$(WAYLAND_DISPLAY=quill-wl QT_QPA_PLATFORM=wayland QUILL_HEADLESS=1 \
+    WAYLAND_DISPLAY=quill-wl QT_QPA_PLATFORM=wayland QUILL_HEADLESS=1 \
         QUILL_CONFIG_DIR="$WORK/c5" XDG_CONFIG_HOME="$WORK/c5" HOME="$WORK/c5" \
-        timeout 420 "$EXE" --selftest 2>&1)
+        timeout -k 10 420 "$EXE" --selftest >"$WORK/wayland.txt" 2>&1 </dev/null
     CODIGO_WL=$?
+    SAIDA_WL=$(cat "$WORK/wayland.txt")
     if echo "$SAIDA_WL" | grep -q "TODOS OS TESTES PASSARAM"; then
         echo "[OK] autoteste completo numa sessão Wayland ($(echo "$SAIDA_WL" | grep -c '^\[OK\]') verificações)"
     else
         echo "[FALHOU] autoteste completo numa sessão Wayland (saída $CODIGO_WL; 124 = estourou o tempo)"
         echo "$SAIDA_WL" | grep -E "^\[FALHOU\]" | head -15
-        echo "       últimas linhas:"; echo "$SAIDA_WL" | tail -4 | cut -c1-200 | sed "s/^/       /"; FALHAS=1
+        echo "       últimas linhas:"; echo "$SAIDA_WL" | tail -8 | cut -c1-200 | sed "s/^/       /"; FALHAS=1
     fi
     [ -n "${WESTON:-}" ] && kill "$WESTON" 2>/dev/null
 else
