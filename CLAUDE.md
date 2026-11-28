@@ -12,6 +12,8 @@ O dono autorizou o desenvolvimento do projeto inteiro, até o produto final (100
 - Limite por sessão: cada sessão faz no máximo 2 blocos. Ao concluir o segundo, escreve o relatório e para, sem começar o próximo. O próximo bloco começa numa nova sessão, a partir do `docs/PARITY.md`.
 - Ações destrutivas (apagar branches ou repositórios, forçar push, reescrever histórico) continuam exigindo autorização explícita do dono.
 - O dono testa somente o produto final, no Ubuntu 22.04. Não há teste por bloco pedido ao dono.
+- **Bloco de trabalho** = um grupo fechado de itens do `docs/COBERTURA.md` da mesma categoria (por exemplo, os 14 comandos suspeitos de defeito, ou até 30 casos de teste de resultado do mesmo grupo), feito, validado pelo CI, commitado e relatado. (Tamanho de 30 casos aprovado pelo dono.)
+- **A lista única de pendências é o `docs/COBERTURA.md`** (gerado pelo CI). O Quill está completo quando ele mostrar 0 itens, contando os defeitos que os testes novos acharem. Mudança em `tools/gen_cobertura.py` que REDUZA o que ele conta precisa de aprovação do dono; toda classificação "só do Windows" ou "fora de escopo" cita o trecho do código do Notepad++.
 - Juntar várias correções num commit só e ler só a linha final do CI, não o log. Se faltar o motivo, aumente um pouco o trecho do log, sem ler tudo.
 
 ## Regra de conclusão

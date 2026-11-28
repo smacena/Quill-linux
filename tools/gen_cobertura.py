@@ -376,6 +376,7 @@ ainda_na_lista_corrigidos = sorted(i for i, c in CLASSES.items() if c[0] in ('A'
 out = []
 w = out.append
 w('# Cobertura medida do Quill\n')
+w('@@RESUMO@@')
 w('Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cenários mediram nesta execução. '
   'Não editar à mão. Onde há texto de classificação (motivos, precondições) ele é escrito à mão e está dito; os números são contagens.\n')
 w('- Data: %s' % datetime.date.today().isoformat())
@@ -519,6 +520,12 @@ w('7. CI verde com os cenários cobrados: atendido (este arquivo só é gerado d
 total_codigo = codigo_itens
 total_teste = casos + n_item
 total = total_codigo + total_teste
+w('**Definição do dono (oficial):** o Quill está COMPLETO quando este arquivo, gerado pelo CI, mostrar **0 itens**, '
+  'contando como itens os defeitos que os testes novos acharem (eles entram aqui como itens novos e precisam ser corrigidos). '
+  'Ficam de fora, por decisão do dono: uso real, aparência, hardware (impressora de papel), outras distribuições, NVDA e ARM (seção 8).\n')
+w('**Regra de integridade do zero:** o número só vale se ninguém tirou itens da contagem. Por isso: (1) toda mudança em `tools/gen_cobertura.py` '
+  'que REDUZA o que ele conta precisa de aprovação do dono; (2) toda classificação "só do Windows", "fora de escopo" ou "legítimo" cita o trecho do '
+  'código do Notepad++ que a justifica; (3) o arquivo só vale se gerado pelo CI, nunca editado à mão.\n')
 w('**Itens de código a escrever ou avaliar: %d. Itens de teste a escrever: %d. Total: %d.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)' % (total_codigo, total_teste, total))
 
 w('\n## 7. Pendências herdadas de outros documentos\n')
@@ -529,8 +536,28 @@ for x in aud_itens:
 if not aud_itens:
     w('- (nenhum item encontrado)')
 
+w('\n## 8. O que este arquivo NÃO mede\n')
+w('Cada linha diz por que não é medido, como passaria a ser e se conta para o "completo" da definição do dono.\n')
+w('| O que não é medido | Por quê | Como passaria a ser medido | Conta para o "completo"? |\n|---|---|---|---|')
+for a, b, c, d in [
+    ('Defeitos que os 341 casos de teste ainda vão achar', 'só aparecem quando o teste de resultado existe', 'escrever os casos (seção 5b); cada defeito achado vira item novo aqui', 'SIM: entram como itens e precisam ser corrigidos'),
+    ('As %d opções de configuração do Notepad++' % len(cfg_sem_ref), 'medidas por aproximação: o Quill pode usar outro nome para a mesma opção', 'classificar uma a uma em implementada, só do Windows (citando o código) ou falta', 'SIM'),
+    ('Itens do AUDITORIA.md (seção 7)', 'nunca foram conferidos contra o código', 'conferir um a um e marcar aberto, resolvido ou só do Windows', 'SIM'),
+    ('Uso real do programa pelo dono', 'não é automatizável', 'manual de aceitação para o dono (a escrever)', 'NÃO: excluído pelo dono'),
+    ('Aparência e alinhamento visual', 'o autoteste confere estado, não pixels', 'capturas de tela comparadas com referência (QUILL_SCREENSHOT existe)', 'NÃO: excluído pelo dono'),
+    ('Hardware: impressora de papel, telas de alta resolução, teclado real no Wayland', 'o CI não tem o equipamento', 'teste manual pelo dono, com roteiro', 'NÃO: excluído pelo dono (papel); Wayland com teclado virtual é a solução candidata da seção 3'),
+    ('Outras distribuições e versões além do Ubuntu 22.04', 'o CI só roda o Ubuntu 22.04', 'acrescentar contêineres (24.04, Fedora, Debian) ao CI', 'NÃO: excluído pelo dono'),
+    ('Desempenho em máquina fraca e arquivos muito grandes', 'o runner do CI é rápido e o teste de 10 MB só mede que abre', 'limite de tempo por operação no CI', 'NÃO: excluído pelo dono'),
+    ('NVDA e ARM', 'NVDA só existe no Windows; só se gera x86_64', '—', 'NÃO: excluído pelo dono')]:
+    w('| %s | %s | %s | %s |' % (a, b, c, d))
+
 os.makedirs(os.path.dirname(os.path.abspath(saida)), exist_ok=True)
-open(saida, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+resumo = ('> **Resumo em linguagem simples.** Faltam **%d itens** para o Quill ficar completo pela definição do dono: **%d de código** e **%d de teste** '
+          '(se sobrepõem, então o real é igual ou menor). Hoje **%d de %d comandos de menu** têm o resultado conferido contra o Notepad++. '
+          'O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.\n' % (
+              total, total_codigo, total_teste, n_a, len(idm_unicos)))
+texto_final = '\n'.join(out).replace('@@RESUMO@@', resumo) + '\n'
+open(saida, 'w', encoding='utf-8').write(texto_final)
 
 print('=== COBERTURA (resumo) ===')
 print('itens da lista: %d | com IDM: %d | sem IDM: %d' % (len(folhas), len(idm_unicos), sem_idm))
