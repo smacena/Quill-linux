@@ -23,7 +23,7 @@ SFTP_URL=""; SFTP_FILE=""; FTPS_URL=""; FTPS_FILE=""; PRINTER=""; PRINTER_OUT=""
 
 # SFTP: sshd próprio, numa porta alta, com chave gerada na hora, sem tocar na configuração do sistema.
 if command -v /usr/sbin/sshd >/dev/null && [ "$(id -u)" = 0 ]; then
-    pkill -f "sshd -f .*sshd_config" 2>/dev/null; sleep 1   # sobra de execução anterior segurando a porta
+    pkill -f "sshd -f /tmp/tmp\..*/servidores/ssh/sshd_config" 2>/dev/null; sleep 1  # sobra de execução anterior
     mkdir -p "$SRV/ssh" /root/.ssh /run/sshd
     ssh-keygen -q -R "[127.0.0.1]:2222" 2>/dev/null                 # chave antiga do servidor de teste
     ssh-keygen -q -t ed25519 -N "" -f "$SRV/ssh/host" 2>/dev/null
@@ -57,7 +57,7 @@ if command -v /usr/sbin/sshd >/dev/null && [ "$(id -u)" = 0 ]; then
         fi
     fi
 fi
-[ -n "$SFTP_URL" ] || echo "[PULADO] SFTP: não consegui subir o sshd de teste"
+[ -n "$SFTP_URL" ] || { echo "[PULADO] SFTP: não consegui subir o sshd de teste"; [ -s "$SRV/ssh/sshd.log" ] && tail -3 "$SRV/ssh/sshd.log" | sed "s/^/       /"; }
 
 # FTPS: servidor em Python com TLS, certificado gerado na hora.
 # O servidor FTPS de teste (pyftpdlib) se mostrou instável neste contêiner: derruba a sessão antes do
@@ -130,7 +130,10 @@ echo "$SAIDA" | grep -q "TODOS OS TESTES PASSARAM" || {
 }
 [ $MONTOU_RO = 1 ] && { mount -o remount,rw "$RO" 2>/dev/null; umount "$RO" 2>/dev/null; }
 [ $MONTOU_CHEIO = 1 ] && umount "$CHEIO" 2>/dev/null
-kill ${FTPPID:-0} 2>/dev/null; pkill -f "sshd -f $SRV" 2>/dev/null; lpadmin -x quilltest 2>/dev/null
+# "kill 0" mandaria o sinal para o grupo inteiro (o próprio script e, no CI, o job):
+# só mata o servidor de FTP se ele realmente subiu.
+[ -n "${FTPPID:-}" ] && kill "$FTPPID" 2>/dev/null
+pkill -f "sshd -f $SRV" 2>/dev/null; lpadmin -x quilltest 2>/dev/null
 
 # Dois monitores: uma tela do X com duas saídas.
 pkill Xvfb 2>/dev/null; sleep 1
@@ -153,7 +156,7 @@ if command -v weston >/dev/null; then
         QUILL_CONFIG_DIR="$WORK/c4" XDG_CONFIG_HOME="$WORK/c4" HOME="$WORK/c4" \
         timeout 120 "$EXE" -multiInst -nosession "$WORK/w.txt" >/dev/null 2>&1
     if [ -s "$WORK/w.png" ]; then echo "[OK] abre numa sessão Wayland"; else echo "[FALHOU] não abriu em Wayland"; FALHAS=1; fi
-    kill $WESTON 2>/dev/null
+    [ -n "${WESTON:-}" ] && kill "$WESTON" 2>/dev/null
 else
     echo "[PULADO] Wayland: weston não está instalado"
 fi
