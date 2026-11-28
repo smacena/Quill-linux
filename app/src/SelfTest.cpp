@@ -1451,13 +1451,17 @@ int runSelfTest() {
             pw.closeTab(pw.tabCount() - 1);
         }
 
+        // Cada caso usa um documento próprio, fechado no fim (o "pe" de antes pode já ter sido fechado).
         auto run = [&](const char* item, const char* input, const char* expected, const char* label) {
-            pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(input));
-            pe->send(SCI_SELECTALL, 0, 0);
+            const int antes = pw.tabCount();
+            ScintillaEditBase* e = pw.newDocument();
+            e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(input));
+            e->send(SCI_SELECTALL, 0, 0);
             const bool found = pw.triggerAction(item);
-            std::vector<char> buf(static_cast<size_t>(pe->send(SCI_GETLENGTH, 0, 0)) + 1, '\0');
-            pe->send(SCI_GETTEXT, buf.size(), reinterpret_cast<intptr_t>(buf.data()));
+            std::vector<char> buf(static_cast<size_t>(e->send(SCI_GETLENGTH, 0, 0)) + 1, '\0');
+            e->send(SCI_GETTEXT, buf.size(), reinterpret_cast<intptr_t>(buf.data()));
             check(found && std::string(buf.data()) == expected, label);
+            while (pw.tabCount() > antes) { pw.markAllSavedForTests(); pw.closeTab(pw.tabCount() - 1); }
         };
         run("Base64 Encode with padding", "Hello", "SGVsbG8=", "MIME Tools: Base64 Encode");
         run("Base64 Decode", "SGVsbG8=", "Hello", "MIME Tools: Base64 Decode");
@@ -1476,6 +1480,8 @@ int runSelfTest() {
             writeBytes(d + "/t.xsl", std::string("<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:output method=\"text\"/>"
                                                   "<xsl:template match=\"/a\">valor=<xsl:value-of select=\"b\"/></xsl:template></xsl:stylesheet>"));
             qputenv("QUILL_XMLTOOLS_FILE", (d + "/t.xsl").toLocal8Bit());
+            const int antesXsl = pw.tabCount();
+            ScintillaEditBase* pe = pw.newDocument();  // documento próprio deste bloco
             pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("<a><b>42</b></a>"));
             pe->send(SCI_SELECTALL, 0, 0);
             const int before = pw.tabCount();
@@ -1487,6 +1493,7 @@ int runSelfTest() {
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
             qunsetenv("QUILL_XMLTOOLS_FILE");
+            while (pw.tabCount() > antesXsl) { pw.markAllSavedForTests(); pw.closeTab(pw.tabCount() - 1); }
         }
         {   // Hex Editor com arquivo binário: os bytes crus (00, FF) aparecem e voltam ao disco.
             writeBytes(d + "/bin.dat", std::string("\x00\xFF\x41\x80", 4));
@@ -1512,6 +1519,8 @@ int runSelfTest() {
             pw.closeTab(pw.tabCount() - 1);
         }
         {   // Hex Editor: despeja o texto em um documento novo e converte de volta
+            const int antesHex = pw.tabCount();
+            ScintillaEditBase* pe = pw.newDocument();  // documento próprio deste bloco
             pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("Hi"));
             pe->send(SCI_SELECTALL, 0, 0);
             const int before = pw.tabCount();
@@ -1528,6 +1537,7 @@ int runSelfTest() {
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
             pw.closeTab(pw.tabCount() - 1);
+            while (pw.tabCount() > antesHex) { pw.markAllSavedForTests(); pw.closeTab(pw.tabCount() - 1); }
         }
         {   // Compare: dois documentos abertos, e documento contra o arquivo salvo
             check(pw.tabCount() == 2, "Compare: dois documentos abertos para comparar");
@@ -1615,6 +1625,8 @@ int runSelfTest() {
         if (QFile::exists("/usr/bin/hunspell") && QFile::exists("/usr/share/hunspell/en_US.dic")) {  // Spell Check, se o Hunspell estiver instalado
             QSettings spell("Quill", "Quill");
             spell.setValue("spellcheck/dictionaries", "en_US");
+            const int antesSpell = pw.tabCount();
+            ScintillaEditBase* pe = pw.newDocument();  // documento próprio deste bloco
             pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("good wrold here"));
             pe->send(SCI_GOTOPOS, 0, 0);
             check(pw.triggerAction("Check document"), "Spell Check: verifica o documento");
@@ -1622,6 +1634,7 @@ int runSelfTest() {
             pe->send(SCI_GOTOPOS, 15, 0);
             check(pw.triggerAction("Previous misspelled word") && pe->send(SCI_GETCURRENTPOS, 0, 0) == 5, "Spell Check: volta à palavra errada");
             spell.remove("spellcheck/dictionaries");
+            while (pw.tabCount() > antesSpell) { pw.markAllSavedForTests(); pw.closeTab(pw.tabCount() - 1); }
         }
         {   // Exec: roda o texto selecionado e põe o resultado num documento novo
             pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("printf abc\necho def"));
