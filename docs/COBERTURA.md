@@ -764,7 +764,8 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
 | Comandos sem efeito que podem ser defeito de código (corrigidos na medição mas ainda sem efeito, mais os não classificados) | 16 | MEDIDO; só um teste de resultado diz quais são defeito |
 | Lacunas conhecidas em `docs/PARITY.md` | 18 | MEDIDO (contagem de itens) |
 | Diferenças abertas contra o Notepad++ (seção 2) | 0 | MEDIDO |
-| **Itens de código a escrever ou avaliar** | **247** | soma; as 209 opções são o maior bloco e dependem de classificação |
+| Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | 24 | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |
+| **Itens de código a escrever ou avaliar** | **271** | soma; as 209 opções são o maior bloco e dependem de classificação |
 | Tamanho atual do código (linhas em app/src e plugins) | 25521 | MEDIDO, só referência |
 | Tamanho do código do Notepad++ (linhas em PowerEditor/src) | 159878 | MEDIDO, só referência (inclui o que é só de Windows) |
 
@@ -792,7 +793,37 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **209** a classificar (aproximação, ver 5a).
 4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **16** suspeitos.
 5. Zero item de cenário sem teste: faltam **1** (seção 3).
+6b. Itens herdados do AUDITORIA.md conferidos contra o código: faltam **24** conferências (seção 7).
 6. API de plugins completa: faltam **0** mensagens e **0** notificações.
 7. CI verde com os cenários cobrados: atendido (este arquivo só é gerado depois de todas as etapas de teste passarem).
 
-**Itens de código a escrever ou avaliar: 247. Itens de teste a escrever: 342. Total: 589.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
+**Itens de código a escrever ou avaliar: 271. Itens de teste a escrever: 342. Total: 613.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
+
+## 7. Pendências herdadas de outros documentos
+
+Esta é a lista única: o que estava solto em outros documentos vem para cá. As lacunas do `PARITY.md` estão na seção 4. Os itens abaixo são as seções 2 e 3 do `AUDITORIA.md` (27/11), **não conferidos contra o código**: cada um precisa ser marcado como resolvido, aberto ou só do Windows.
+
+- [ ] (não conferido) Barra de abas (17 opções: ocultar, vertical, cores, fechar com botão do meio...)
+- [ ] (não conferido) Editor (24 + 14 opções: espessura do cursor, linha atual, quebra, margens...)
+- [ ] (não conferido) Modo escuro com cores personalizáveis (25)
+- [ ] (não conferido) Margens, borda e régua (22), Novo documento (15), Barra de ferramentas (20)
+- [ ] (não conferido) Impressão (35: cabeçalho, rodapé, margens, cores)
+- [ ] (não conferido) Backup (13), Autocompletar (20), Pesquisa (10), Diversos (34), Desempenho (10)
+- [ ] (não conferido) Associação de arquivos, tamanho de tabulação por linguagem
+- [ ] (não conferido) Restaurar documentos não salvos ao reabrir (hot exit). Hoje só há a cópia de segurança e um comando manual.
+- [ ] (não conferido) Fechar automaticamente parênteses, colchetes, chaves e aspas.
+- [ ] (não conferido) Destacar a tag correspondente em HTML/XML.
+- [ ] (não conferido) Lista de funções: o original usa 48 arquivos de regras (`functionList`); o Quill usa regras próprias, mais pobres.
+- [ ] (não conferido) Duas vistas reais (dividir a janela, mover e clonar documentos entre vistas). O Quill tem um painel
+- [ ] (não conferido) Janela "Windows..." (lista e ordena as abas), Ctrl+Tab por ordem de uso, painel de caracteres ASCII.
+- [ ] (não conferido) Salvar e restaurar o tamanho e a posição da janela.
+- [ ] (não conferido) Diálogo de linguagem definida pelo usuário completo (pastas, 8 delimitadores, 8 grupos de palavras).
+- [ ] (não conferido) Menu Linguagem em submenus por letra; menu Codificação por conjuntos de caracteres.
+- [ ] (não conferido) Selecionar e localizar o próximo, comentar/descomentar linha única (alternar), selecionar entre chaves,
+- [ ] (não conferido) Cores das abas pelo menu, impressão com cabeçalho e rodapé, dicas de mouse sobre trechos, comparar
+- [ ] (não conferido) Verificação visual do conjunto: só vi a janela principal, Preferências e Localizar em captura de tela.
+- [ ] (não conferido) Plugins: são equivalentes feitos para o Quill, não os plugins originais (que são DLLs do Windows).
+- [ ] (não conferido) Regex: o mesmo motor do Notepad++ (Boost, sintaxe ECMAScript) no editor E na busca em arquivos (corrigido; antes a busca em arquivos usava o QRegularExpression
+- [ ] (não conferido) Dobras, indentação automática e palavras-chave foram feitas no fim; falta ajuste fino por linguagem.
+- [ ] (não conferido) Muitas mensagens para plugins (`NPPM_`) respondem só ao básico.
+- [ ] (não conferido) Idiomas da interface: só inglês e português, por decisão do dono.
