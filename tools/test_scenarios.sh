@@ -183,8 +183,32 @@ if command -v weston >/dev/null; then
         timeout -k 10 420 "$EXE" --selftest >"$WORK/wayland.txt" 2>&1 </dev/null
     CODIGO_WL=$?
     SAIDA_WL=$(cat "$WORK/wayland.txt")
+    # O weston sem tela não tem teclado nem foco, e no Wayland só a janela com foco usa a área de
+    # transferência: estes 14 testes não se aplicam a esse compositor (passam no X11). Só eles são
+    # aceitos aqui, por nome; qualquer outra falha derruba o passo.
+    cat > "$WORK/area-de-transferencia.txt" <<'AREA'
+copiar as linhas marcadas não altera o texto
+recortar copia as linhas marcadas e as apaga
+copiar o texto marcado com o estilo 1
+colar nas linhas marcadas, na ordem
+Copiar o nome do arquivo atual
+Copiar o link sob o cursor
+preferências: copiar sem seleção copia a linha
+NppExport copia o HTML para a área de transferência
+colar conteúdo HTML
+colar conteúdo RTF
+comando: copia para a área de transferência
+comando: cola da área de transferência
+comando: desfaz
+comando: refaz
+AREA
+    FALHAS_WL=$(echo "$SAIDA_WL" | grep -E "^\[FALHOU\]" | grep -vFf "$WORK/area-de-transferencia.txt")
+    N_AREA=$(echo "$SAIDA_WL" | grep -E "^\[FALHOU\]" | grep -cFf "$WORK/area-de-transferencia.txt")
     if echo "$SAIDA_WL" | grep -q "TODOS OS TESTES PASSARAM"; then
         echo "[OK] autoteste completo numa sessão Wayland ($(echo "$SAIDA_WL" | grep -c '^\[OK\]') verificações)"
+    elif [ -z "$FALHAS_WL" ] && echo "$SAIDA_WL" | grep -q "HOUVE FALHAS"; then
+        echo "[OK] autoteste completo numa sessão Wayland ($(echo "$SAIDA_WL" | grep -c '^\[OK\]') verificações; $N_AREA da área de transferência não se aplicam ao weston sem teclado)"
+        echo "[PULADO] área de transferência no Wayland: o weston sem tela não tem teclado nem foco (testada no X11)"
     else
         echo "[FALHOU] autoteste completo numa sessão Wayland (saída $CODIGO_WL; 124 = estourou o tempo)"
         echo "$SAIDA_WL" | grep -E "^\[FALHOU\]" | head -15
