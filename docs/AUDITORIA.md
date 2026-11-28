@@ -1,6 +1,6 @@
 # Auditoria: Quill para Linux contra o Notepad++ original
 
-> **Esta NÃO é a lista de pendências.** A única lista viva do que falta para o Quill ficar 100% pronto é [`docs/COBERTURA.md`](COBERTURA.md), gerada e medida pelo CI a cada commit. Este documento é **histórico** (auditoria de 27/11): as lacunas dele que ainda valem, como as Preferências (cerca de 350 controles no Notepad++ contra cerca de 34 no Quill), estão medidas no `COBERTURA.md` (opções de configuração sem referência no Quill).
+> **Esta NÃO é a lista medida de pendências** (essa é [`docs/COBERTURA.md`](COBERTURA.md), gerada pelo CI). Os itens da seção 2 deste documento **NÃO foram conferidos contra o código**: podem estar abertos e, fora as Preferências (cerca de 350 controles no Notepad++ contra cerca de 34 no Quill, medidas lá como opções de configuração sem referência), **não estão contados** no COBERTURA. Conferir um a um é trabalho pendente.
 
 > Este documento registra duas conferências. A primeira (seções 1 em diante) foi feita no começo do desenvolvimento e **todas as lacunas que ela lista foram corrigidas**; as contagens da seção 1 são daquele momento. A segunda, a mais recente, está no fim do arquivo.
 
