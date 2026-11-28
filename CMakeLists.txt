@@ -17,7 +17,7 @@ add_subdirectory(plugins)
 
 # Pacotes: .tar.gz (instalação universal) e .deb. Gere com `cpack` na pasta de build.
 set(CPACK_PACKAGE_NAME "quill")
-set(CPACK_PACKAGE_VERSION "0.1.2")
+set(CPACK_PACKAGE_VERSION "0.1.3")
 set(CPACK_PACKAGE_VENDOR "smacena")
 set(CPACK_PACKAGE_CONTACT "smacena <18728827+smacena@users.noreply.github.com>")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Quill: editor de texto e código com o comportamento do Notepad++")

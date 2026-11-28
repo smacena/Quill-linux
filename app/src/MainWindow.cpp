@@ -469,11 +469,16 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
             if (ScintillaEditBase* e = currentEditor()) EditOps::transformSelection(e, fn);
         };
     };
-    auto copyToClipboard = [this](auto text) {
-        return [this, text]() {
+    // Como o original (IDM_EDIT_FULLPATHTOCLIP e FILENAMETOCLIP): num documento sem título o "caminho"
+    // é o nome do buffer, "new 1", e é isso que vai para a área de transferência. A pasta de "new 1"
+    // é vazia, então esse comando não copia nada quando o documento não tem arquivo.
+    auto copyToClipboard = [this](auto text, bool needsFile = false) {
+        return [this, text, needsFile]() {
             const Document* doc = currentEditor() ? documentFor(currentEditor()) : nullptr;
-            if (!doc || doc->path.empty()) return;
-            QGuiApplication::clipboard()->setText(text(QString::fromStdString(doc->path)));
+            if (!doc) return;
+            if (doc->path.empty() && needsFile) return;
+            const QString p = doc->path.empty() ? tr("new %1").arg(doc->untitled) : QString::fromStdString(doc->path);
+            QGuiApplication::clipboard()->setText(text(p));
         };
     };
 
@@ -698,7 +703,7 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     QMenu* copy = edit->addMenu(tr("Copy to Clipboard"));
     action(copy, tr("Current Filename"), copyToClipboard([](QString p) { return QFileInfo(p).fileName(); }));
     action(copy, tr("Current Full File Path"), copyToClipboard([](QString p) { return p; }));
-    action(copy, tr("Current Dir. Path"), copyToClipboard([](QString p) { return QFileInfo(p).absolutePath(); }));
+    action(copy, tr("Current Dir. Path"), copyToClipboard([](QString p) { return QFileInfo(p).absolutePath(); }, true));
 
     edit->addSeparator();
     QAction* readOnly = action(edit, tr("Read-Only"), [this]() {

@@ -201,6 +201,7 @@ comando: copia para a área de transferência
 comando: cola da área de transferência
 comando: desfaz
 comando: refaz
+comando: copia o nome do documento sem título
 AREA
     FALHAS_WL=$(echo "$SAIDA_WL" | grep -E "^\[FALHOU\]" | grep -vFf "$WORK/area-de-transferencia.txt")
     N_AREA=$(echo "$SAIDA_WL" | grep -E "^\[FALHOU\]" | grep -cFf "$WORK/area-de-transferencia.txt")

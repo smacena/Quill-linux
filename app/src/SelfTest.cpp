@@ -3393,6 +3393,9 @@ int runSelfTest() {
             estado(IDM_EDIT_SELECTALL, "comando: seleciona tudo", [&]() {
                 return e->send(SCI_GETSELECTIONEND, 0, 0) - e->send(SCI_GETSELECTIONSTART, 0, 0) == e->send(SCI_GETLENGTH, 0, 0);
             });
+            estado(IDM_EDIT_FILENAMETOCLIP, "comando: copia o nome do documento sem título (new N), como o Notepad++", [&]() {
+                return QGuiApplication::clipboard()->text().startsWith(QStringLiteral("new "));
+            });
             estado(IDM_EDIT_COPY, "comando: copia para a área de transferência", [&]() {
                 return QGuiApplication::clipboard()->text() == QStringLiteral("linha um\nlinha dois\n");
             });
@@ -3473,13 +3476,22 @@ int runSelfTest() {
                                 SCI_GETMARGINWIDTHN, SCI_GETCARETLINEVISIBLE, SCI_GETSCROLLWIDTH, SCI_GETSELECTIONMODE})
                     f += QString::number(static_cast<long long>(e->send(msg, 0, 0))) + ',';
                 f += QString::fromStdString(lexerName(e)) + '|';
-                f += QString::number(static_cast<long long>(e->send(SCI_MARKERNEXT, 0, 0xFFFFFFFF))) + '|';
-                f += QString::number(static_cast<long long>(e->send(SCI_GETLINEVISIBLE, 0, 0))) + '|';
+                // Marcadores de favorito por linha (o histórico de alterações também põe marcadores, e o
+                // primeiro marcador de qualquer tipo é sempre o mesmo), indicadores de estilo e linhas visíveis.
+                const intptr_t linhas = e->send(SCI_GETLINECOUNT, 0, 0);
+                for (intptr_t ln = 0; ln < linhas; ++ln)
+                    f += QString::number(static_cast<long long>(e->send(SCI_MARKERGET, static_cast<uintptr_t>(ln), 0) & 2)) +
+                         QString::number(static_cast<long long>(e->send(SCI_GETLINEVISIBLE, static_cast<uintptr_t>(ln), 0)));
+                for (int ind = 0; ind < 32; ++ind)
+                    f += QString::number(static_cast<long long>(e->send(SCI_INDICATOREND, static_cast<uintptr_t>(ind), 0))) + ',';
+                f += '|';
             }
             if (const TextFile* fm = cw.formatAt(cw.activeIndex()))
                 f += QString::fromStdString(fm->encoding) + (fm->bom ? 'B' : 'b') + QString::number(static_cast<int>(fm->eol)) + '|';
             for (QWidget* w : QApplication::topLevelWidgets()) if (w->isVisible()) f += w->metaObject()->className() + QString(",");
-            for (QDockWidget* d : cw.findChildren<QDockWidget*>()) f += (d->isVisible() ? '1' : '0');
+            // A janela principal do teste nunca é mostrada, então isVisible() dos painéis é sempre falso:
+            // o que muda ao abrir ou fechar um painel é o estado "escondido" explícito.
+            for (QDockWidget* d : cw.findChildren<QDockWidget*>()) f += (d->isHidden() ? '0' : '1');
             f += '|' + QGuiApplication::clipboard()->text() + '|';
             for (const QString& chave : prefs.allKeys()) f += chave + '=' + prefs.value(chave).toString() + ';';
             return f;
@@ -3516,6 +3528,10 @@ int runSelfTest() {
         }
         std::printf("[info] comandos sem efeito observável (%d): %s\n", static_cast<int>(semEfeito.size()),
                     semEfeito.join(QStringLiteral(" | ")).toUtf8().constData());
+        // Trava de regressão: no documento de teste, 162 comandos não mudam nada observável (a maioria precisa
+        // de arquivo no disco, segunda vista, linguagem com comentário ou resultado de busca). Esse número
+        // só pode cair: um comando que passe a não fazer nada derruba o teste.
+        check(semEfeito.size() <= 162, "comandos sem efeito observável não aumentam (no máximo 162)");
         if (QWidget* modal = QApplication::activeModalWidget()) modal->close();
         QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
         std::printf("[info] comandos disparados: %d (desligados no momento: %d, janelas modais fechadas: %d)\n",
