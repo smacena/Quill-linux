@@ -109,19 +109,27 @@ if command -v lpadmin >/dev/null && [ "$(id -u)" = 0 ]; then
 fi
 [ -n "$PRINTER" ] || { PRINTER_OUT=""; echo "[PULADO] impressora: a fila do CUPS aqui aceita o trabalho mas não grava o arquivo (contêiner sem backend de arquivo funcionando); a impressão em PDF é testada no autoteste"; }
 
-SAIDA=$(QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 \
+correr_autoteste() {
+QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 \
     QUILL_TEST_SFTP_URL="$SFTP_URL" QUILL_TEST_SFTP_FILE="$SFTP_FILE" \
     QUILL_TEST_FTPS_URL="$FTPS_URL" QUILL_TEST_FTPS_FILE="$FTPS_FILE" \
     QUILL_TEST_PRINTER="$PRINTER" QUILL_TEST_PRINTER_OUT="$PRINTER_OUT" QUILL_FTP_TRUST=1 \
     QUILL_TEST_RO_FILE=$([ $MONTOU_RO = 1 ] && echo "$RO/arq.txt") \
     QUILL_TEST_FULL_DIR=$([ $MONTOU_CHEIO = 1 ] && echo "$CHEIO") \
     XDG_CONFIG_HOME="$WORK/c/.config" HOME="$WORK/c" \
-    timeout 900 "$EXE" --selftest 2>&1)
+    timeout 900 $1 "$EXE" --selftest 2>&1
+}
+SAIDA=$(correr_autoteste "")
 [ -n "$SAIDA" ] || echo "[FALHOU] autoteste não deu saída (travou?)"
 echo "$SAIDA" | grep -E "só de leitura|disco cheio|memória|SFTP|FTPS|impressora real"
 echo "$SAIDA" | grep -q "TODOS OS TESTES PASSARAM" || {
     echo "$SAIDA" | grep FALHOU
     echo "[FALHOU] autoteste não terminou (últimas linhas abaixo)"; echo "$SAIDA" | tail -5
+    # Pilha da queda: roda de novo sob gdb (só na falha) para mostrar a linha que cai.
+    if command -v gdb >/dev/null 2>&1; then
+        BT=$(correr_autoteste "gdb -q -batch -ex run -ex bt --args")
+        echo "[diag] pilha da queda (gdb):"; echo "$BT" | grep -A30 -E "signal|^#" | head -n 40
+    fi
     FALHAS=1
 }
 [ $MONTOU_RO = 1 ] && { mount -o remount,rw "$RO" 2>/dev/null; umount "$RO" 2>/dev/null; }
