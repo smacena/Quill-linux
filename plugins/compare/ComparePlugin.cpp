@@ -1,3 +1,4 @@
+#include <cstdio>
 // Compare para o Quill: diferenças por linha entre dois documentos abertos, ou entre o documento e o arquivo no disco.
 //
 // Marca em verde as linhas só do segundo texto, em vermelho as só do primeiro e em amarelo as que mudaram.
@@ -206,6 +207,10 @@ void compareWithOpen() {
     const std::string textB = qp::allText(view);
     const std::vector<std::string> linesA = splitLines(textA), linesB = splitLines(textB);
     const std::vector<Hunk> hunks = diffLines(linesA, linesB);
+    std::fprintf(stderr, "[diag] compare: tamA=%zu tamB=%zu linhasA=%zu linhasB=%zu trechos=%zu",
+                 textA.size(), textB.size(), linesA.size(), linesB.size(), hunks.size());
+    if (!hunks.empty()) std::fprintf(stderr, " primeiro=(%d,%d,%d,%d)", hunks[0].aStart, hunks[0].aCount, hunks[0].bStart, hunks[0].bCount);
+    std::fprintf(stderr, "\n");
     defineMarkers(view);
     clearMarks(view);
     clearIndicator(view);
