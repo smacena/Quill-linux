@@ -74,6 +74,9 @@
 #include <fstream>
 #include <unistd.h>
 #include <array>
+#include <atomic>
+#include <chrono>
+#include <thread>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -144,6 +147,31 @@ bool sawNotification(const MainWindow& w, unsigned int code, uintptr_t id) {
 }
 
 #include "SelfTestCommands.inc"
+
+// Vigia dos comandos de menu: guarda qual comando está rodando e desde quando. Se um deles passar de
+// 90 s sem voltar (programa externo, janela que não é modal), uma thread diz qual foi e encerra o
+// autoteste com falha, em vez de deixar o CI preso até o limite do ctest.
+std::atomic<int> g_comandoAtual{0};
+std::atomic<long long> g_comandoDesde{0};
+long long agoraMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+void iniciarVigia() {
+    static bool iniciado = false;
+    if (iniciado) return;
+    iniciado = true;
+    std::thread([]() {
+        for (;;) {
+            std::this_thread::sleep_for(std::chrono::seconds(2));
+            const int idm = g_comandoAtual.load();
+            if (idm != 0 && agoraMs() - g_comandoDesde.load() > 90000) {
+                std::fprintf(stderr, "[TRAVOU] o comando IDM %d passou de 90 s sem terminar\n", idm);
+                std::fflush(stderr);
+                _exit(3);
+            }
+        }
+    }).detach();
+}
 
 // Quantas janelas modais o fechador global do autoteste já fechou. Os testes que esperam uma
 // janela modal comparam este contador antes e depois, em vez de montar o próprio temporizador.
@@ -3420,8 +3448,13 @@ int runSelfTest() {
         QHash<QString, QVariant> antes;  // os comandos mexem nas preferências; tudo volta como estava
         for (const QString& chave : prefs.allKeys()) antes.insert(chave, prefs.value(chave));
         MainWindow cw;
+        // Os quatro últimos usam o texto selecionado para abrir um navegador, um arquivo ou uma pasta de
+        // verdade (xdg-open); com a seleção do documento de teste isso prende o autoteste num programa
+        // externo. Eles têm teste próprio, sem seleção, nos blocos de arquivos e de pesquisa.
         const QSet<int> pular = {IDM_FILE_EXIT, IDM_FILE_PRINTNOW, IDM_UPDATE_NPP, IDM_HOMESWEETHOME, IDM_PROJECTPAGE,
-                                 IDM_ONLINEDOCUMENT, IDM_FORUM, IDM_CMDLINEARGUMENTS, IDM_EXECUTE};
+                                 IDM_ONLINEDOCUMENT, IDM_FORUM, IDM_CMDLINEARGUMENTS, IDM_EXECUTE,
+                                 IDM_EDIT_SEARCHONINTERNET, IDM_EDIT_OPENSELECTEDFILETOEDIT,
+                                 IDM_EDIT_OPENSELECTEDFILEFOLDERINEXPLORER, IDM_FILE_OPEN_DEFAULT_VIEWER};
         const int modaisAntes = modaisFechados;  // o fechador global do autoteste já cuida das modais
         int disparados = 0;
         int desligados = 0;
@@ -3472,8 +3505,12 @@ int runSelfTest() {
                 QGuiApplication::clipboard()->setText(QStringLiteral("copiado\ntexto"));
             }
             const QString antesDoComando = impressao();
+            iniciarVigia();
+            g_comandoDesde = agoraMs();
+            g_comandoAtual = idm;
             comando->trigger();
             QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            g_comandoAtual = 0;
             if (impressao() == antesDoComando) semEfeito << QString::number(idm) + ':' + comando->text().remove('&');
             ++disparados;
         }
