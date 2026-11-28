@@ -100,6 +100,8 @@ namespace {
 int g_failed = 0;
 
 void check(bool ok, const char* name) {
+    static bool visto = false;
+    if (!visto) { visto = true; std::printf("[diag] QUILL_FALHAS_FILE=[%s]\n", std::getenv("QUILL_FALHAS_FILE") ? std::getenv("QUILL_FALHAS_FILE") : "(nulo)"); }
     std::printf("[%s] %s\n", ok ? "OK" : "FALHOU", name);
     if (!ok) {
         ++g_failed;

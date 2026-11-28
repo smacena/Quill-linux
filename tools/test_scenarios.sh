@@ -132,7 +132,7 @@ QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 \
     QUILL_TEST_FULL_DIR=$([ $MONTOU_CHEIO = 1 ] && echo "$CHEIO") \
     XDG_CONFIG_HOME="$WORK/c/.config" HOME="$WORK/c" \
     QUILL_FALHAS_FILE="$WORK/falhas.txt" timeout -k 10 600 "$EXE" --selftest >"$WORK/autoteste.txt" 2>&1 </dev/null
-echo "[falhas exatas do autoteste]"; cat "$WORK/falhas.txt" 2>/dev/null | sort -u | sed "s/^/[FALHOU-EXATO] /"
+echo "[diag] arquivo de falhas: $(ls -la "$WORK/falhas.txt" 2>&1 | cut -c1-160)"; echo "[falhas exatas do autoteste]"; cat "$WORK/falhas.txt" 2>/dev/null | sort -u | sed "s/^/[FALHOU-EXATO] /"
 SAIDA=$(cat "$WORK/autoteste.txt")
 [ -n "$SAIDA" ] || echo "[FALHOU] autoteste não deu saída (travou?)"
 echo "$SAIDA" | grep -E "\[diag\]"; echo "$SAIDA" | grep -E "só de leitura|disco cheio|memória|SFTP|FTPS|impressora real"
