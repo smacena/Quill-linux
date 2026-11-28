@@ -44,6 +44,7 @@ cenarios_ok = re.findall(r'^\[OK\] (.+)$', texto_cen, re.M)
 
 with open(saida, 'w', encoding='utf-8') as f:
     f.write('# O que está testado\n\n')
+    f.write('> Resumo gerado pelo CI. A lista de pendências é `docs/COBERTURA.md`; este arquivo só mostra o que a execução mediu.\n\n')
     f.write('Arquivo gerado pela máquina em cada execução do CI (`tools/gen_testes_md.py`). '
             'Não editar à mão: o que vale é o que a execução mediu.\n\n')
     f.write(f'- Data da execução: {datetime.date.today().isoformat()}\n')

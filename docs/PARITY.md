@@ -1,5 +1,7 @@
 # Quill para Linux — lista de paridade com o Notepad++
 
+> **Esta NÃO é a lista de pendências.** A única lista viva do que falta para o Quill ficar 100% pronto é [`docs/COBERTURA.md`](COBERTURA.md), gerada e medida pelo CI a cada commit. Este documento é o **histórico** de cada bloco de trabalho e a lista de lacunas escrita à mão; as lacunas conhecidas dele já estão contadas no `COBERTURA.md`.
+
 Referência: [`notepad-plus-plus/notepad-plus-plus`](https://github.com/notepad-plus-plus/notepad-plus-plus) no commit `d0bf05c` (clone raso, 24/11/2026).
 
 Objetivo: uma versão Linux própria, com o mesmo nome (Quill) e o mesmo ícone, com **todos os recursos do Notepad++**. A versão Mac não é referência: esta lista não usa `docs/PARITY.md` nem o código do Mac. Do projeto Quill, o único item aproveitado é o ícone.
