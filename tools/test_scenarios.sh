@@ -134,7 +134,7 @@ QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 \
     timeout -k 10 600 "$EXE" --selftest >"$WORK/autoteste.txt" 2>&1 </dev/null
 SAIDA=$(cat "$WORK/autoteste.txt")
 [ -n "$SAIDA" ] || echo "[FALHOU] autoteste não deu saída (travou?)"
-echo "$SAIDA" | grep -E "só de leitura|disco cheio|memória|SFTP|FTPS|impressora real"
+echo "$SAIDA" | grep -E "\[diag\]"; echo "$SAIDA" | grep -E "só de leitura|disco cheio|memória|SFTP|FTPS|impressora real"
 echo "$SAIDA" | grep -q "TODOS OS TESTES PASSARAM" || {
     echo "$SAIDA" | grep FALHOU
     echo "[FALHOU] autoteste não terminou (últimas linhas abaixo)"; echo "$SAIDA" | tail -5
