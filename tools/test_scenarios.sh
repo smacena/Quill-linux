@@ -39,7 +39,8 @@ if command -v /usr/sbin/sshd >/dev/null && [ "$(id -u)" = 0 ]; then
         echo "UsePAM no"
         echo "Subsystem sftp internal-sftp"
     } > "$SRV/ssh/sshd_config"
-    /usr/sbin/sshd -f "$SRV/ssh/sshd_config" -E "$SRV/ssh/sshd.log" 2>/dev/null
+    /usr/sbin/sshd -t -f "$SRV/ssh/sshd_config" >>"$SRV/ssh/sshd.log" 2>&1   # erros de configuração
+    /usr/sbin/sshd -f "$SRV/ssh/sshd_config" -E "$SRV/ssh/sshd.log" >>"$SRV/ssh/sshd.out" 2>&1
     sleep 2
     # Só entra no teste se o servidor realmente entregar o arquivo pelo curl do sistema: assim, o que
     # o teste medir é o Quill, não um servidor meio de pé.
@@ -57,7 +58,7 @@ if command -v /usr/sbin/sshd >/dev/null && [ "$(id -u)" = 0 ]; then
         fi
     fi
 fi
-[ -n "$SFTP_URL" ] || { echo "[PULADO] SFTP: não consegui subir o sshd de teste"; [ -s "$SRV/ssh/sshd.log" ] && tail -3 "$SRV/ssh/sshd.log" | sed "s/^/       /"; }
+[ -n "$SFTP_URL" ] || { echo "[PULADO] SFTP: não consegui subir o sshd de teste"; cat "$SRV/ssh/sshd.log" "$SRV/ssh/sshd.out" 2>/dev/null | tail -4 | sed "s/^/       /"; }
 
 # FTPS: servidor em Python com TLS, certificado gerado na hora.
 # O servidor FTPS de teste (pyftpdlib) se mostrou instável neste contêiner: derruba a sessão antes do
@@ -96,22 +97,27 @@ PYFTP
 fi
 [ -n "$FTPS_URL" ] || echo "[PULADO] FTPS com servidor real: servidor de teste instável neste contêiner (QUILL_TEST_WANT_FTPS=1 para tentar); o mesmo caminho do plugin é verificado pelo SFTP"
 
-# Impressora: fila do CUPS que grava o trabalho num arquivo, em vez de papel. O CUPS roda como outro
-# usuário, então o arquivo de saída fica numa pasta que ele enxerga, e só vale se um teste de impressão
-# realmente gravar bytes: fila que aceita o trabalho e não escreve nada não serve de teste.
+# Impressora: fila do cups-pdf, que é um backend de verdade do CUPS e grava um PDF por trabalho. (A
+# tentativa anterior, "file:" com FileDevice, o CUPS recusava abrir o arquivo de saída.) Só vale se um
+# trabalho de teste realmente produzir arquivo.
 if command -v lpadmin >/dev/null && [ "$(id -u)" = 0 ]; then
-    grep -q "^FileDevice Yes" /etc/cups/cups-files.conf 2>/dev/null || echo "FileDevice Yes" >> /etc/cups/cups-files.conf
     (service cups restart >/dev/null 2>&1 || cupsd >/dev/null 2>&1); sleep 3
-    IMPDIR=/var/tmp/quill-impressora; mkdir -p "$IMPDIR"; chmod 777 "$IMPDIR"
-    PRINTER_OUT="$IMPDIR/impresso.ps"; : > "$PRINTER_OUT"; chmod 666 "$PRINTER_OUT"
-    if lpadmin -p quilltest -E -v "file:$PRINTER_OUT" -m raw >/dev/null 2>&1; then
+    FILA=$(lpstat -a 2>/dev/null | awk '/PDF|pdf/ {print $1; exit}')
+    if [ -z "$FILA" ] && [ -e /usr/lib/cups/backend/cups-pdf ]; then
+        lpadmin -p quillpdf -E -v cups-pdf:/ -m lsb/usr/cups-pdf/CUPS-PDF_noopt.ppd >/dev/null 2>&1 && FILA=quillpdf
+    fi
+    if [ -n "$FILA" ]; then
         printf "teste de impressao\n" > "$SRV/imp.txt"
-        lp -d quilltest "$SRV/imp.txt" >/dev/null 2>&1
-        for _ in $(seq 1 15); do [ -s "$PRINTER_OUT" ] && break; sleep 1; done
-        if [ -s "$PRINTER_OUT" ]; then PRINTER=quilltest; : > "$PRINTER_OUT"; fi
+        mkdir -p /var/spool/cups-pdf; PRINTER_OUT=/var/spool/cups-pdf
+        find "$PRINTER_OUT" -type f -name '*.pdf' -delete 2>/dev/null
+        lp -d "$FILA" "$SRV/imp.txt" >/dev/null 2>&1
+        for _ in $(seq 1 20); do [ -n "$(find "$PRINTER_OUT" -type f -name '*.pdf' -size +0 2>/dev/null | head -1)" ] && break; sleep 1; done
+        if [ -n "$(find "$PRINTER_OUT" -type f -name '*.pdf' -size +0 2>/dev/null | head -1)" ]; then
+            PRINTER=$FILA; find "$PRINTER_OUT" -type f -name '*.pdf' -delete 2>/dev/null
+        fi
     fi
 fi
-[ -n "$PRINTER" ] || { PRINTER_OUT=""; echo "[PULADO] impressora: a fila do CUPS aqui aceita o trabalho mas não grava o arquivo (contêiner sem backend de arquivo funcionando); a impressão em PDF é testada no autoteste"; }
+[ -n "$PRINTER" ] || { PRINTER_OUT=""; echo "[PULADO] impressora: o CUPS não gerou arquivo para um trabalho de teste (fila: ${FILA:-nenhuma}); a impressão em PDF é testada no autoteste"; }
 
 SAIDA=$(QT_QPA_PLATFORM=offscreen QUILL_HEADLESS=1 \
     QUILL_TEST_SFTP_URL="$SFTP_URL" QUILL_TEST_SFTP_FILE="$SFTP_FILE" \
@@ -148,9 +154,22 @@ pkill Xvfb 2>/dev/null
 # Wayland: o Ubuntu 22.04 abre em Wayland por padrão. Compositor sem tela (weston headless).
 if command -v weston >/dev/null; then
     export XDG_RUNTIME_DIR="$WORK/xdg"; mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
-    weston --backend=headless --socket=quill-wl --width=1280 --height=800 >"$WORK/weston.log" 2>&1 &
-    WESTON=$!
-    for _ in $(seq 1 20); do [ -e "$XDG_RUNTIME_DIR/quill-wl" ] && break; sleep 0.5; done
+    # O weston do Ubuntu 22.04 (9.0) chama o backend de headless-backend.so e usa --use-pixman; o do
+    # 24.04 usa "headless" e --renderer=pixman. Tenta as combinações até o socket aparecer.
+    WESTON=""
+    for backend in headless headless-backend.so; do
+        for extra in "--use-pixman" "--renderer=pixman" ""; do
+            weston --backend=$backend $extra --socket=quill-wl --width=1280 --height=800 >"$WORK/weston.log" 2>&1 &
+            WESTON=$!
+            for _ in $(seq 1 12); do
+                [ -e "$XDG_RUNTIME_DIR/quill-wl" ] && break 3
+                kill -0 "$WESTON" 2>/dev/null || break
+                sleep 0.5
+            done
+            kill "$WESTON" 2>/dev/null; wait "$WESTON" 2>/dev/null; WESTON=""
+        done
+    done
+    [ -n "$WESTON" ] || { echo "[FALHOU] o weston não subiu em nenhuma combinação"; tail -4 "$WORK/weston.log" | sed "s/^/       /"; FALHAS=1; }
     printf 'wayland\n' > "$WORK/w.txt"
     WAYLAND_DISPLAY=quill-wl QT_QPA_PLATFORM=wayland QUILL_SCREENSHOT="$WORK/w.png" \
         QUILL_CONFIG_DIR="$WORK/c4" XDG_CONFIG_HOME="$WORK/c4" HOME="$WORK/c4" \

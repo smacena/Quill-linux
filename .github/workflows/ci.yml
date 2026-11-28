@@ -16,7 +16,7 @@ jobs:
       - name: Instalar dependências
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ pkg-config qt6-base-dev libqt6core5compat6-dev libgl-dev libegl-dev libboost-regex-dev libuchardet-dev libpugixml-dev qt6-base-dev-tools curl python3-pip hunspell file xsltproc libxml2-utils desktop-file-utils xvfb weston qt6-wayland openssh-server cups cups-client python3-pyftpdlib openssl
+          sudo apt-get install -y cmake g++ pkg-config qt6-base-dev libqt6core5compat6-dev libgl-dev libegl-dev libboost-regex-dev libuchardet-dev libpugixml-dev qt6-base-dev-tools curl python3-pip hunspell file xsltproc libxml2-utils desktop-file-utils xvfb weston qt6-wayland openssh-server cups cups-client printer-driver-cups-pdf python3-pyftpdlib openssl
           pip3 install pyftpdlib
 
       - name: De-para e textos desatualizados
@@ -34,6 +34,7 @@ jobs:
           ctest --test-dir build --output-on-failure
           python3 tools/check_languages.py build/app/quill
           python3 tools/check_against_npp.py build/app/quill
+          set -o pipefail   # sem isto o "| tee" devolve sempre sucesso e esconde a falha dos cenários
           sudo QUILL_TEST_WANT_FTPS=1 bash tools/test_scenarios.sh build/app/quill | tee /tmp/cenarios.txt
           QT_QPA_PLATFORM=offscreen build/app/quill --selftest > /tmp/autoteste.txt 2>&1 || (cat /tmp/autoteste.txt; false)
 
@@ -140,7 +141,7 @@ jobs:
             "$(git -C /tmp/npp log -1 --format=%h 2>/dev/null || echo desconhecido)" docs/TESTES.md
           cat docs/TESTES.md
           echo "=== resumo para leitura rápida ==="
-          grep -E "Wayland|SFTP|FTPS|impressão em impressora|PULADO|FALHOU" /tmp/cenarios.txt | head -20
+          grep -A4 -E "Wayland|SFTP|FTPS|impressora|PULADO|FALHOU" /tmp/cenarios.txt | cut -c1-300 | head -40
           grep -E "sem efeito observável|comandos com resultado" /tmp/autoteste.txt | cut -c1-9000
 
       # Só guarda os pacotes por um dia, e uma falha de cota de armazenamento não derruba o CI.

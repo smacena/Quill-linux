@@ -56,6 +56,7 @@
 #include <QToolBar>
 #include <QCoreApplication>
 #include <QDir>
+#include <QDirIterator>
 #include <QClipboard>
 #include <QCollator>
 #include <QCryptographicHash>
@@ -2121,20 +2122,29 @@ int runSelfTest() {
             pdfFile.open(QIODevice::ReadOnly);
             const QByteArray pdfBytes = pdfFile.readAll();
             check(pdfBytes.startsWith("%PDF") && pdfBytes.count("/Type /Page\n") + pdfBytes.count("/Type /Page ") >= 2, "impressão: o documento longo ocupa várias páginas");
-            if (!qgetenv("QUILL_TEST_PRINTER").isEmpty()) {  // vazio = o ambiente não conseguiu criar a fila  // impressora de verdade (CUPS), que o ambiente de teste liga
-                const QString outFile = QString::fromLocal8Bit(qgetenv("QUILL_TEST_PRINTER_OUT"));
-                QFile::remove(outFile);
-                QFile(outFile).open(QIODevice::WriteOnly);
+            if (!qgetenv("QUILL_TEST_PRINTER").isEmpty()) {  // vazio = o ambiente não conseguiu criar a fila
+                // A saída é um arquivo (fila "file:") ou uma pasta onde cada trabalho vira um PDF (cups-pdf).
+                const QString outPath = QString::fromLocal8Bit(qgetenv("QUILL_TEST_PRINTER_OUT"));
+                const bool outIsDir = QFileInfo(outPath).isDir();
+                auto biggestOutput = [&]() -> QFileInfo {
+                    if (!outIsDir) return QFileInfo(outPath);
+                    QFileInfo best;
+                    QDirIterator it(outPath, QStringList() << "*.pdf", QDir::Files, QDirIterator::Subdirectories);
+                    while (it.hasNext()) { it.next(); if (it.fileInfo().size() > best.size()) best = it.fileInfo(); }
+                    return best;
+                };
+                if (!outIsDir) { QFile::remove(outPath); QFile(outPath).open(QIODevice::WriteOnly); }
                 QPrinter real(QPrinter::HighResolution);
                 real.setPrinterName(QString::fromLocal8Bit(qgetenv("QUILL_TEST_PRINTER")));
                 check(pw.printEditor(&real, pr), "impressão em impressora real (CUPS): enviou o trabalho");
                 QElapsedTimer waitJob;
                 waitJob.start();
-                while (QFileInfo(outFile).size() < 2000 && waitJob.elapsed() < 20000) QCoreApplication::processEvents(QEventLoop::AllEvents, 200);
-                QFile job(outFile);
+                while (biggestOutput().size() < 1000 && waitJob.elapsed() < 30000) QCoreApplication::processEvents(QEventLoop::AllEvents, 200);
+                QFile job(biggestOutput().filePath());
                 job.open(QIODevice::ReadOnly);
                 const QByteArray jobBytes = job.readAll();
-                check(jobBytes.startsWith("%!PS") && jobBytes.size() > 2000, "impressão em impressora real (CUPS): o trabalho chegou à impressora");
+                check((jobBytes.startsWith("%!PS") || jobBytes.startsWith("%PDF")) && jobBytes.size() > 1000,
+                      "impressão em impressora real (CUPS): o trabalho chegou à impressora");
             } else {
                 std::printf("[PULADO] impressão em impressora real: sem QUILL_TEST_PRINTER\n");
             }
@@ -3433,6 +3443,8 @@ int runSelfTest() {
                 f += QString::number(static_cast<long long>(e->send(SCI_MARKERNEXT, 0, 0xFFFFFFFF))) + '|';
                 f += QString::number(static_cast<long long>(e->send(SCI_GETLINEVISIBLE, 0, 0))) + '|';
             }
+            if (const TextFile* fm = cw.formatAt(cw.activeIndex()))
+                f += QString::fromStdString(fm->encoding) + (fm->bom ? 'B' : 'b') + QString::number(static_cast<int>(fm->eol)) + '|';
             for (QWidget* w : QApplication::topLevelWidgets()) if (w->isVisible()) f += w->metaObject()->className() + QString(",");
             for (QDockWidget* d : cw.findChildren<QDockWidget*>()) f += (d->isVisible() ? '1' : '0');
             f += '|' + QGuiApplication::clipboard()->text() + '|';
@@ -3448,6 +3460,17 @@ int runSelfTest() {
             if (!comando) continue;
             if (!comando->isEnabled()) { ++desligados; continue; }
             if (std::getenv("QUILL_DEBUG_IDM")) std::fprintf(stderr, "IDM %d: %s\n", idm, qPrintable(comando->text()));
+            // Cada comando parte do mesmo documento de verdade (várias linhas, espaços, maiúsculas,
+            // chaves, uma seleção e algo na área de transferência); num documento vazio quase nada
+            // teria efeito e a medição não diria nada.
+            if (ScintillaEditBase* fx = cw.currentEditor()) {
+                fx->send(SCI_SETREADONLY, 0, 0);
+                fx->send(SCI_SETEOLMODE, SC_EOL_LF, 0);
+                fx->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(
+                    "  Primeira Linha  \n\tsegunda linha\nTerceira linha\n\n  quarta {linha} (com) [colchetes]\nTerceira linha\n"));
+                fx->send(SCI_SETSEL, 4, 60);
+                QGuiApplication::clipboard()->setText(QStringLiteral("copiado\ntexto"));
+            }
             const QString antesDoComando = impressao();
             comando->trigger();
             QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
