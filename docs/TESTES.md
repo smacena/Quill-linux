@@ -4,8 +4,8 @@
 
 Arquivo gerado pela máquina em cada execução do CI (`tools/gen_testes_md.py`). Não editar à mão: o que vale é o que a execução mediu.
 
-- Data da execução: 2026-11-28
-- Notepad++ conferido no commit: 9d328a9
+- Data da execução: 2026-11-29
+- Notepad++ conferido no commit: 6a5127c
 - Verificações do autoteste: **730 passaram**, 0 falharam
 - Comandos de menu com **resultado** verificado: **190** (destes, 94 são comandos de linguagem)
 - Comandos de menu disparados sem quebrar o programa: **376**
