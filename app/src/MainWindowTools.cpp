@@ -2238,19 +2238,23 @@ void MainWindow::dragEnterEvent(QDragEnterEvent* event) {
     if (event->mimeData()->hasUrls()) event->acceptProposedAction();
 }
 
+// Um arquivo ou pasta solto na janela. O editor (Scintilla) aceita o soltar de URLs sozinho e só emite uriDropped,
+// por isso o soltar em cima do texto também chega aqui.
+void MainWindow::openDroppedPath(const QString& local) {
+    if (QFileInfo(local).isDir()) {
+        if (Prefs::flag("dropFolderOpensFiles")) {  // abre todos os arquivos da pasta
+            for (const QFileInfo& f : QDir(local).entryInfoList(QDir::Files, QDir::Name)) openFile(f.absoluteFilePath());
+        } else {
+            openFolderAsWorkspace(local);
+        }
+        return;
+    }
+    openFile(local);
+}
+
 void MainWindow::dropEvent(QDropEvent* event) {
     for (const QUrl& url : event->mimeData()->urls()) {
-        if (!url.isLocalFile()) continue;
-        const QString local = url.toLocalFile();
-        if (QFileInfo(local).isDir()) {
-            if (Prefs::flag("dropFolderOpensFiles")) {  // abre todos os arquivos da pasta
-                for (const QFileInfo& f : QDir(local).entryInfoList(QDir::Files, QDir::Name)) openFile(f.absoluteFilePath());
-            } else {
-                openFolderAsWorkspace(local);
-            }
-            continue;
-        }
-        openFile(local);
+        if (url.isLocalFile()) openDroppedPath(url.toLocalFile());
     }
     event->acceptProposedAction();
 }

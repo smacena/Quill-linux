@@ -532,6 +532,8 @@ private:
     void connectEditor(ScintillaEditBase* editor);
     void updateTab(ScintillaEditBase* editor);
     void updateStatus();
+    void openDroppedPath(const QString& local);
+    QList<QPointer<QAction>> langActions_;  // itens do menu Linguagem: o da linguagem do documento atual fica marcado
     bool saveEditor(ScintillaEditBase* editor, const std::string& path);
     bool promptSaveIfDirty(ScintillaEditBase* editor);
     int indexOf(ScintillaEditBase* editor) const;

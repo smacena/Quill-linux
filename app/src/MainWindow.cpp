@@ -717,6 +717,10 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
 }
 
 void MainWindow::connectEditor(ScintillaEditBase* editor) {
+    connect(editor, &ScintillaEditBase::uriDropped, this, [this](const QString& uri) {
+        const QUrl url(uri);
+        if (url.isLocalFile()) QTimer::singleShot(0, this, [this, path = url.toLocalFile()]() { openDroppedPath(path); });
+    });
     connect(editor, &ScintillaEditBase::savePointChanged, this, [this, editor](bool dirty) {
         auto it = docs_.find(editor);
         if (it == docs_.end()) return;
@@ -1304,6 +1308,8 @@ void MainWindow::updateStatus() {
     lengthLabel_->setText(tr("length : %1    lines : %2").arg(length).arg(lines));
     eolLabel_->setText(eolLabelFor(eolFromScintilla(static_cast<int>(editor->send(SCI_GETEOLMODE, 0, 0)))));
     languageLabel_->setText(QString::fromStdString(doc.language));
+    for (const QPointer<QAction>& la : langActions_)  // o item da linguagem do documento fica marcado (tique)
+        if (la) la->setChecked(la->property("langLabel").toString() == QString::fromStdString(doc.language));
     setTitleSuffix(titleSuffix_);  // o título acompanha o documento atual
     encodingLabel_->setText(encodingLabelFor(doc.format));
     modeLabel_->setText(editor->send(SCI_GETOVERTYPE, 0, 0) ? "OVR" : "INS");
@@ -1691,12 +1697,16 @@ std::string MainWindow::languageForPath(const std::string& path, std::string& la
 
 void MainWindow::createLanguageMenu() {
     QMenu* lang = addTopMenu(menuBar(), "&Language");
+    langActions_.clear();
     createUserLanguageMenu(lang);
     // Como no Notepad++: "Normal text" em cima e as demais em submenus por letra inicial.
     std::map<QChar, QMenu*> letters;
     auto addDef = [&](const LanguageDef& def) {
         const QString text = QString::fromUtf8(def.label);
         QAction* a = new QAction(text, lang);
+        a->setCheckable(true);
+        a->setProperty("langLabel", text);
+        langActions_.append(a);
         const std::string lexer = def.lexer;
         const std::string label = def.label;
         QObject::connect(a, &QAction::triggered, lang, [this, lexer, label]() { setLanguage(lexer, label); });

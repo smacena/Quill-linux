@@ -13,6 +13,7 @@
 #include <QTableWidget>
 #include <QTabWidget>
 #include <QPushButton>
+#include <QDropEvent>
 #include <QMimeData>
 #include <QDockWidget>
 #include <QListWidget>
@@ -1633,6 +1634,28 @@ int runSelfTest() {
             first->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc\n"));
             first->send(SCI_GOTOLINE, 0, 0);
             check(pw.triggerAction("Compare with another document"), "Compare: compara com o outro documento");
+            {   // O Compare original deixa os dois documentos lado a lado: o outro vai para a segunda vista.
+                ScintillaEditBase* seg = pw.subEditorAt(0);
+                check(seg != nullptr && textOf(seg) == "a\nx\nc\n", "Compare: depois de comparar, o outro documento fica na segunda vista (lado a lado)");
+            }
+            {   // Plugins: nenhum comando se repete dentro do submenu do plugin.
+                bool unico = true;
+                int menus = 0;
+                for (QMenu* top : pw.findChildren<QMenu*>()) {
+                    if (top->title().remove('&') != QLatin1String("Plugins")) continue;
+                    for (QAction* sub : top->actions()) {
+                        if (!sub->menu()) continue;
+                        ++menus;
+                        QSet<QString> nomes;
+                        for (QAction* it : sub->menu()->actions()) {
+                            if (it->isSeparator()) continue;
+                            if (nomes.contains(it->text())) unico = false;
+                            nomes.insert(it->text());
+                        }
+                    }
+                }
+                check(unico && menus > 3, "menu Plugins: cada comando aparece uma vez em cada plugin");
+            }
             check(pw.triggerAction("Next difference") && first->send(SCI_LINEFROMPOSITION, first->send(SCI_GETCURRENTPOS, 0, 0), 0) == 1,
                   "Compare: 'Next difference' vai à linha diferente");
             first->send(SCI_GOTOLINE, 2, 0);
@@ -3632,6 +3655,85 @@ int runSelfTest() {
                 ++verificados;
                 mw.triggerAction("Document Change Margin");
                 mw.markAllSavedForTests();
+            }
+
+            {   // Defeitos do dono: soltar um arquivo da pasta sobre o editor abre o arquivo (o Scintilla só emitia uriDropped).
+                QTemporaryDir td;
+                writeBytes(td.path() + "/soltar.txt", std::string("conteudo\n"));
+                MainWindow mw;
+                QMimeData md;
+                md.setUrls({QUrl::fromLocalFile(td.path() + "/soltar.txt")});
+                QDropEvent ev(QPointF(5, 5), Qt::CopyAction, &md, Qt::LeftButton, Qt::NoModifier);
+                QCoreApplication::sendEvent(mw.currentEditor(), &ev);
+                for (int i = 0; i < 5; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                const bool abriu = mw.documentPathAt(mw.activeIndex()) == (td.path() + "/soltar.txt").toStdString()
+                                   && textOf(mw.currentEditor()) == "conteudo\n";
+                check(abriu, "soltar um arquivo sobre o editor abre o arquivo (não insere o caminho como texto)");
+                mw.markAllSavedForTests();
+                MainWindow mw2;
+                QDropEvent ev2(QPointF(5, 5), Qt::CopyAction, &md, Qt::LeftButton, Qt::NoModifier);
+                QCoreApplication::sendEvent(&mw2, &ev2);
+                for (int i = 0; i < 5; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                check(mw2.documentPathAt(mw2.activeIndex()) == (td.path() + "/soltar.txt").toStdString(),
+                      "soltar um arquivo sobre a janela abre o arquivo");
+                mw2.markAllSavedForTests();
+                verificados += 2;
+            }
+
+            {   // Defeitos do dono: menu Linguagem (cada item uma vez, tique na linguagem do arquivo aberto, detecção pela
+                // extensão como no langs.model.xml do Notepad++: javascript.js ext="js jsm jsx mjs vue", lua ext="lua").
+                QTemporaryDir td;
+                MainWindow mw;
+                auto langActions = [&]() {
+                    QList<QAction*> r;
+                    for (QAction* a : mw.findChildren<QAction*>())
+                        if (a->property("langLabel").isValid()) r.append(a);
+                    return r;
+                };
+                QSet<QString> vistos;
+                bool unicos = true;
+                int normais = 0;
+                for (QAction* a : langActions()) {
+                    const QString l = a->property("langLabel").toString();
+                    if (vistos.contains(l)) unicos = false;
+                    vistos.insert(l);
+                    if (l == QLatin1String("Normal text")) ++normais;
+                }
+                check(unicos && normais == 1 && vistos.size() > 80, "menu Linguagem: cada linguagem aparece uma vez (Normal text também)");
+                struct Caso { const char* arq; const char* rotulo; const char* lexer; };
+                const Caso casos[] = {{"a.js", "JavaScript", "cpp"}, {"a.mjs", "JavaScript", "cpp"}, {"a.jsx", "JavaScript", "cpp"},
+                                      {"a.py", "Python", "python"}, {"a.lua", "Lua", "lua"}, {"a.cpp", "C++", "cpp"},
+                                      {"a.html", "HTML", "hypertext"}, {"a.json", "JSON", "json"}, {"a.css", "CSS", "css"},
+                                      {"a.sh", "Bash", "bash"}, {"a.txt", "Normal text", ""}, {"a.nfo", "MSDOS Style", ""}};
+                int erradas = 0;
+                for (const Caso& c : casos) {
+                    writeBytes(td.path() + "/" + c.arq, std::string("var x = 1;\n"));
+                    mw.openFile(td.path() + "/" + c.arq);
+                    QStringList marcados;
+                    for (QAction* a : langActions())
+                        if (a->isChecked()) marcados << a->property("langLabel").toString();
+                    if (lexerName(mw.currentEditor()) != c.lexer || marcados != QStringList{QString::fromLatin1(c.rotulo)}) {
+                        ++erradas;
+                        std::printf("       %s: lexer '%s', marcados '%s'\n", c.arq, lexerName(mw.currentEditor()).c_str(),
+                                    marcados.join('|').toUtf8().constData());
+                    }
+                }
+                check(erradas == 0, "abrir arquivo: a linguagem pela extensão fica marcada no menu e o lexer (cores) é aplicado");
+                // Clicar em "Normal text" tira as cores e passa a marcar só ele; clicar em JavaScript volta.
+                auto clica = [&](const char* rotulo) {
+                    for (QAction* a : langActions())
+                        if (a->property("langLabel").toString() == QLatin1String(rotulo)) { a->trigger(); return true; }
+                    return false;
+                };
+                mw.openFile(td.path() + "/a.py");
+                const bool n = clica("Normal text") && lexerName(mw.currentEditor()).empty();
+                const bool j = clica("JavaScript") && lexerName(mw.currentEditor()) == "cpp";
+                int marc = 0;
+                for (QAction* a : langActions())
+                    if (a->isChecked()) ++marc;
+                check(n && j && marc == 1, "clicar em uma linguagem do menu muda o lexer e o tique");
+                mw.markAllSavedForTests();
+                verificados += 3;
             }
 
             std::printf("[info] comandos com resultado verificado: %d\n", verificados);

@@ -224,6 +224,12 @@ void compareWithOpen() {
         const bool changed = h.aCount > 0 && h.bCount > 0;
         for (int k = 0; k < h.aCount; ++k) qp::sci(view, SCI_MARKERADD, static_cast<WPARAM>(h.aStart + k), changed ? g_markerChanged : g_markerRemoved);
     }
+    // Como no plugin Compare do Notepad++: os dois documentos ficam lado a lado, um em cada vista (as marcas são
+    // do documento e vão junto). O documento atual (o primeiro) fica na vista principal e continua o ativo.
+    activate(second);
+    SendMessage(g_nppData._nppHandle, NPPM_MENUCOMMAND, 0, IDM_VIEW_GOTO_ANOTHER_VIEW);
+    SendMessage(g_nppData._nppHandle, NPPM_MENUCOMMAND, 0, IDM_VIEW_SYNSCROLLV);
+    SendMessage(g_nppData._nppHandle, NPPM_MENUCOMMAND, 0, IDM_VIEW_SWITCHTO_OTHER_VIEW);
     report(hunks);
 }
 
