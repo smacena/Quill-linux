@@ -9,6 +9,6 @@ Resultado esperado de cada correção vem do código do Notepad++, citado.
 - [corrigido] Compare: depois de comparar, os dois documentos não ficam lado a lado, um em cada painel (o destaque das linhas e a contagem funcionam). Conferir o comportamento do Compare original.
 - [corrigido] Menu Language: "Normal text" aparece duas vezes e o clique não faz nada. Falta teste de que cada item do menu aparece uma vez e de que clicar muda a linguagem.
 - Teste de plugins pelo resultado: cada comando de cada plugin (Compare, FTP/SFTP e os demais de `plugins/`) muda algo observável; cada comando aparece uma vez no menu Plugins.
-- Idioma Português do Brasil com palavras em inglês: submenu "More" (`NppMenu.cpp`), "More options" e outros textos das Preferências sem tradução. Falta teste que abra menus, diálogos e Preferências em pt-BR e liste o que ficou em inglês.
+- [corrigido] Idioma Português do Brasil com palavras em inglês: submenu "More" (`NppMenu.cpp`), "More options" e outros textos das Preferências sem tradução. Falta teste que abra menus, diálogos e Preferências em pt-BR e liste o que ficou em inglês.
 - [corrigido] Ao abrir um arquivo, a linguagem dele não fica marcada (tique) no menu Language.
 - [corrigido] Ao abrir um arquivo `.js`, ele aparece como texto simples sem cores; só ganha as cores ao escolher JavaScript no menu. Todo tipo de arquivo tem que abrir com a linguagem e as cores do seu formato (conferir a detecção por extensão no Notepad++).
