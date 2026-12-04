@@ -1746,6 +1746,13 @@ void MainWindow::createLanguageMenu() {
     });
 }
 
+std::string MainWindow::encodingForTests() {
+    ScintillaEditBase* e = currentEditor();
+    auto it = e ? docs_.find(e) : docs_.end();
+    if (it == docs_.end()) return "";
+    return it->second.format.encoding + (it->second.format.bom ? "+BOM" : "");
+}
+
 void MainWindow::markAllSavedForTests() {
     for (int i = 0; i < tabs_->count(); ++i) {
         if (auto* e = qobject_cast<ScintillaEditBase*>(tabs_->widget(i))) {

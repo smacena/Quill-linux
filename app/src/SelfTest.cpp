@@ -3434,6 +3434,27 @@ int runSelfTest() {
                 rw.markAllSavedForTests();
             }
 
+            // Menu Codificação: o comando muda a codificação do documento (sem arquivo: só a de gravação) e não toca no texto.
+            for (const CasoCodificacao& c : kCasosCodificacao) {
+                QAction* acao = rw.idmAction(c.idm);
+                QAction* base = rw.idmAction(c.bom && std::string(c.iconv) == "UTF-16BE" ? IDM_FORMAT_CONV2_ANSI : IDM_FORMAT_CONV2_UTF_16BE);
+                if (!acao || !base) { check(false, c.nome); continue; }
+                ScintillaEditBase* e = rw.currentEditor();
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\xC3\xA7\xC3\xA3o"));
+                base->trigger();
+                const std::string antes = rw.encodingForTests();
+                acao->trigger();
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                const std::string esperado = std::string(c.iconv) + (c.bom ? "+BOM" : "");
+                const std::string obtido = rw.encodingForTests();
+                const bool igual = antes != esperado && obtido == esperado && textOf(e) == "a\xC3\xA7\xC3\xA3o";
+                if (!igual) std::printf("       esperado %s, obtido %s (antes %s)\n", esperado.c_str(), obtido.c_str(), antes.c_str());
+                check(igual, c.nome);
+                if (igual) g_cobA.insert(c.idm);
+                ++verificados;
+                rw.markAllSavedForTests();
+            }
+
             // Caixa aleatória: não dá para prever o resultado, mas as letras têm que ser as mesmas.
             {
                 ScintillaEditBase* e = rw.currentEditor();

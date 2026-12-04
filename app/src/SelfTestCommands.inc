@@ -104,6 +104,49 @@ const CasoTexto kCasosTexto[] = {
     {IDM_EDIT_CUT, "comando: recortar tira a seleção do texto", "abcdef", 0, 3, "def", 0},
 };
 
+// --- Bloco 4: menu Codificação (Encode in). Esperado do código do Notepad++: NppCommands.cpp (IDM_FORMAT_*) chama
+// Buffer::setEncoding() / setUnicodeMode() (Buffer.cpp); num documento sem arquivo, só muda a codificação em que será
+// salvo, sem tocar no texto. Nota: IDM_FORMAT_UTF_8 (45005) é "UTF-8-BOM" e IDM_FORMAT_AS_UTF_8 (45008) é "UTF-8" sem BOM.
+struct CasoCodificacao {
+    int idm;
+    const char* nome;
+    const char* iconv;   // nome da codificação do documento depois do comando
+    bool bom;
+};
+
+const CasoCodificacao kCasosCodificacao[] = {
+    {IDM_FORMAT_WIN_1250, "comando: Codificação Win 1250", "WINDOWS-1250", false},
+    {IDM_FORMAT_WIN_1251, "comando: Codificação Win 1251", "WINDOWS-1251", false},
+    {IDM_FORMAT_WIN_1252, "comando: Codificação Win 1252", "WINDOWS-1252", false},
+    {IDM_FORMAT_WIN_1253, "comando: Codificação Win 1253", "WINDOWS-1253", false},
+    {IDM_FORMAT_WIN_1254, "comando: Codificação Win 1254", "WINDOWS-1254", false},
+    {IDM_FORMAT_WIN_1255, "comando: Codificação Win 1255", "WINDOWS-1255", false},
+    {IDM_FORMAT_WIN_1256, "comando: Codificação Win 1256", "WINDOWS-1256", false},
+    {IDM_FORMAT_WIN_1257, "comando: Codificação Win 1257", "WINDOWS-1257", false},
+    {IDM_FORMAT_WIN_1258, "comando: Codificação Win 1258", "WINDOWS-1258", false},
+    {IDM_FORMAT_ISO_8859_2, "comando: Codificação Iso 8859 2", "ISO-8859-2", false},
+    {IDM_FORMAT_ISO_8859_5, "comando: Codificação Iso 8859 5", "ISO-8859-5", false},
+    {IDM_FORMAT_ISO_8859_7, "comando: Codificação Iso 8859 7", "ISO-8859-7", false},
+    {IDM_FORMAT_DOS_437, "comando: Codificação Dos 437", "CP437", false},
+    {IDM_FORMAT_DOS_850, "comando: Codificação Dos 850", "CP850", false},
+    {IDM_FORMAT_DOS_852, "comando: Codificação Dos 852", "CP852", false},
+    {IDM_FORMAT_DOS_866, "comando: Codificação Dos 866", "CP866", false},
+    {IDM_FORMAT_BIG5, "comando: Codificação Big5", "BIG5", false},
+    {IDM_FORMAT_GB2312, "comando: Codificação Gb2312", "GB2312", false},
+    {IDM_FORMAT_SHIFT_JIS, "comando: Codificação Shift Jis", "SHIFT_JIS", false},
+    {IDM_FORMAT_EUC_KR, "comando: Codificação Euc Kr", "EUC-KR", false},
+    {IDM_FORMAT_KOREAN_WIN, "comando: Codificação Korean Win", "CP949", false},
+    {IDM_FORMAT_TIS_620, "comando: Codificação Tis 620", "TIS-620", false},
+    {IDM_FORMAT_KOI8R_CYRILLIC, "comando: Codificação Koi8R Cyrillic", "KOI8-R", false},
+    {IDM_FORMAT_KOI8U_CYRILLIC, "comando: Codificação Koi8U Cyrillic", "KOI8-U", false},
+    {IDM_FORMAT_MAC_CYRILLIC, "comando: Codificação Mac Cyrillic", "MACCYRILLIC", false},
+    {IDM_FORMAT_UTF_8, "comando: Codificação Utf 8", "UTF-8", true},
+    {IDM_FORMAT_AS_UTF_8, "comando: Codificação As Utf 8", "UTF-8", false},
+    {IDM_FORMAT_UTF_16LE, "comando: Codificação Utf 16Le", "UTF-16LE", true},
+    {IDM_FORMAT_UTF_16BE, "comando: Codificação Utf 16Be", "UTF-16BE", true},
+    {IDM_FORMAT_ANSI, "comando: Codificação Ansi", "WINDOWS-1252", false},
+};
+
 #undef SEL_TUDO
 
 }  // namespace

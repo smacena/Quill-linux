@@ -97,6 +97,8 @@ public:
     bool closeAll();
     // Marca todos os documentos como salvos, sem gravar nada. Usado pelo autoteste.
     void markAllSavedForTests();
+    // Codificação do documento atual ("WINDOWS-1251", "UTF-8+BOM"...). Usado pelo autoteste.
+    std::string encodingForTests();
     // Dispara uma ação de menu pelo texto (sem &). Usado pelo autoteste.
     bool triggerAction(const QString& text);
 
