@@ -3547,6 +3547,55 @@ int runSelfTest() {
                 e->send(SCI_GOTOLINE, 0, 0);
                 rw.markAllSavedForTests();
             }
+            {   // Marcação por estilo (Search > Mark All / Clear Style / Jump Up / Jump Down), os cinco estilos pelo IDM_.
+                const int marcar[5] = {IDM_SEARCH_MARKALLEXT1, IDM_SEARCH_MARKALLEXT2, IDM_SEARCH_MARKALLEXT3, IDM_SEARCH_MARKALLEXT4, IDM_SEARCH_MARKALLEXT5};
+                const int proximo[5] = {IDM_SEARCH_GONEXTMARKER1, IDM_SEARCH_GONEXTMARKER2, IDM_SEARCH_GONEXTMARKER3, IDM_SEARCH_GONEXTMARKER4, IDM_SEARCH_GONEXTMARKER5};
+                const int anterior[5] = {IDM_SEARCH_GOPREVMARKER1, IDM_SEARCH_GOPREVMARKER2, IDM_SEARCH_GOPREVMARKER3, IDM_SEARCH_GOPREVMARKER4, IDM_SEARCH_GOPREVMARKER5};
+                const int limpar[5] = {IDM_SEARCH_UNMARKALLEXT1, IDM_SEARCH_UNMARKALLEXT2, IDM_SEARCH_UNMARKALLEXT3, IDM_SEARCH_UNMARKALLEXT4, IDM_SEARCH_UNMARKALLEXT5};
+                auto pos = [&]() { return e->send(SCI_GETCURRENTPOS, 0, 0); };
+                for (int st = 0; st < 5; ++st) {
+                    const uintptr_t ind = static_cast<uintptr_t>(8 + st);  // indicador do estilo (1 -> 8)
+                    const QString n = QString::number(st + 1);
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo bar foo baz foo"));
+                    e->send(SCI_SETSEL, 0, 3);
+                    estado(marcar[st], QStringLiteral("comando: marca todas as ocorrências no estilo %1").arg(n).toUtf8().constData(), [&]() {
+                        return e->send(SCI_INDICATORVALUEAT, ind, 0) != 0 && e->send(SCI_INDICATORVALUEAT, ind, 4) == 0
+                               && e->send(SCI_INDICATORVALUEAT, ind, 8) != 0 && e->send(SCI_INDICATORVALUEAT, ind, 16) != 0;
+                    });
+                    e->send(SCI_GOTOPOS, 0, 0);
+                    estado(proximo[st], QStringLiteral("comando: vai para a próxima marca do estilo %1").arg(n).toUtf8().constData(), [&]() { return pos() == 8; });
+                    estado(proximo[st], QStringLiteral("comando: vai para a segunda marca do estilo %1").arg(n).toUtf8().constData(), [&]() { return pos() == 16; });
+                    estado(proximo[st], QStringLiteral("comando: a próxima marca do estilo %1 dá a volta").arg(n).toUtf8().constData(), [&]() { return pos() == 0; });
+                    estado(anterior[st], QStringLiteral("comando: a marca anterior do estilo %1 dá a volta até o fim").arg(n).toUtf8().constData(), [&]() { return pos() == 16; });
+                    estado(limpar[st], QStringLiteral("comando: limpa o estilo %1").arg(n).toUtf8().constData(), [&]() {
+                        return e->send(SCI_INDICATORVALUEAT, ind, 0) == 0 && e->send(SCI_INDICATORVALUEAT, ind, 8) == 0;
+                    });
+                }
+                e->send(SCI_SETSEL, 0, 3);
+                rw.idmAction(IDM_SEARCH_MARKALLEXT1)->trigger();
+                rw.idmAction(IDM_SEARCH_MARKALLEXT3)->trigger();
+                estado(IDM_SEARCH_CLEARALLMARKS, "comando: limpa todos os estilos", [&]() {
+                    return e->send(SCI_INDICATORVALUEAT, 8, 0) == 0 && e->send(SCI_INDICATORVALUEAT, 10, 0) == 0;
+                });
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("abcdefgh"));
+                e->send(SCI_GOTOPOS, 2, 0);
+                rw.idmAction(IDM_EDIT_BEGINENDSELECT)->trigger();
+                e->send(SCI_GOTOPOS, 5, 0);
+                estado(IDM_EDIT_BEGINENDSELECT, "comando: início e fim de seleção", [&]() {
+                    return e->send(SCI_GETSELECTIONSTART, 0, 0) == 2 && e->send(SCI_GETSELECTIONEND, 0, 0) == 5;
+                });
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x(ab)y"));
+                e->send(SCI_GOTOPOS, 1, 0);
+                estado(IDM_SEARCH_GOTOMATCHINGBRACE, "comando: vai para o parêntese que fecha", [&]() { return pos() == 4; });
+                e->send(SCI_GOTOPOS, 3, 0);
+                estado(IDM_SEARCH_SELECTMATCHINGBRACES, "comando: seleciona o que está entre os parênteses", [&]() {
+                    return e->send(SCI_GETSELECTIONSTART, 0, 0) == 2 && e->send(SCI_GETSELECTIONEND, 0, 0) == 4;
+                });
+                e->send(SCI_SETSEL, 0, 0);
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("linha um\nlinha dois\n"));
+                e->send(SCI_GOTOLINE, 0, 0);
+                rw.markAllSavedForTests();
+            }
             estado(IDM_VIEW_FOLDALL, "comando: dobra tudo", [&]() { return true; });   // sem dobras no texto simples
             estado(IDM_VIEW_UNFOLDALL, "comando: desdobra tudo", [&]() {
                 return e->send(SCI_GETLINEVISIBLE, 1, 0) != 0;
