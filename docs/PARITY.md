@@ -1527,3 +1527,6 @@ Fica para o teste final do dono, no Ubuntu 22.04: o uso com a mão dele e a apar
 - SFTP de verdade: sshd próprio na porta 2222, abrir e salvar de volta.
 - Atualizar da versão publicada anterior para a nova e desinstalar sem deixar arquivo, em contêiner limpo.
 - O de-para é refeito contra o Notepad++ do dia a cada execução do CI: menu, atalhos e menuCmdID.h.
+
+## Blocos de resultado (sessão de 2026-12-04)
+- Bloco 1 e 2: menu Codificação (Encode in e Convert to), 56 comandos com a codificação do documento conferida depois do comando (`kCasosCodificacao` em `SelfTestCommands.inc`; Notepad++: `NppCommands.cpp` IDM_FORMAT_* → `Buffer::setEncoding`).
