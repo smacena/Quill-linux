@@ -376,6 +376,7 @@
 {IDM_LANG_MAKEFILE, "Language/M/Makefile"},
 {IDM_LANG_MATLAB, "Language/M/MATLAB"},
 {IDM_LANG_MMIXAL, "Language/M/Mmixal"},
+{IDM_LANG_ASCII, "Language/M/MSDOS Style"},
 {IDM_LANG_NIM, "Language/N/Nim"},
 {IDM_LANG_NNCRONTAB, "Language/N/Nncrontab"},
 {IDM_LANG_NSIS, "Language/N/NSIS"},
