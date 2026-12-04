@@ -4598,10 +4598,10 @@ int runSelfTest() {
                     const bool viraRO = antes && !escreve() && e1->send(SCI_GETREADONLY, 0, 0) != 0;
                     cmdw(IDM_EDIT_TOGGLESYSTEMREADONLY);
                     const bool volta = escreve() && e1->send(SCI_GETREADONLY, 0, 0) == 0;
-                    if (!(viraRO && volta)) std::printf("       só leitura: antes=%d viraRO=%d volta=%d escreve=%d ro=%d uid=%d perm=%x\n", antes, viraRO, volta,
-                                                         escreve() ? 1 : 0, static_cast<int>(e1->send(SCI_GETREADONLY, 0, 0)), static_cast<int>(::geteuid()),
-                                                         static_cast<int>(QFile::permissions(p1)));
-                    reg(IDM_EDIT_TOGGLESYSTEMREADONLY, viraRO && volta, "comando: atributo de só leitura do sistema liga e desliga, no arquivo e no editor");
+                    const QByteArray nomeRO = QStringLiteral("comando: atributo de só leitura do sistema liga e desliga, no arquivo e no editor [antes=%1 viraRO=%2 volta=%3 escreve=%4 ro=%5 uid=%6 perm=%7]")
+                        .arg(antes).arg(viraRO).arg(volta).arg(escreve() ? 1 : 0).arg(static_cast<int>(e1->send(SCI_GETREADONLY, 0, 0))).arg(static_cast<int>(::geteuid()))
+                        .arg(static_cast<int>(QFile::permissions(p1)), 0, 16).toUtf8();
+                    reg(IDM_EDIT_TOGGLESYSTEMREADONLY, viraRO && volta, nomeRO.constData());
                 }
                 fw.markAllSavedForTests();
             }
