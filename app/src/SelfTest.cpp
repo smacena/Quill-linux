@@ -3905,6 +3905,38 @@ int runSelfTest() {
                 sw.markAllSavedForTests();
             }
 
+            {   // Ferramentas > Hash > "Gerar da seleção para a área de transferência" (Notepad++: hash em minúsculas dos bytes da seleção).
+                // Vetores de teste padrão para "abc" (RFC 1321, FIPS 180).
+                struct Hash { int idm; const char* nome; const char* esperado; };
+                const Hash hashes[] = {
+                    {IDM_TOOL_MD5_GENERATEINTOCLIPBOARD, "comando: MD5 da seleção na área de transferência", "900150983cd24fb0d6963f7d28e17f72"},
+                    {IDM_TOOL_SHA1_GENERATEINTOCLIPBOARD, "comando: SHA-1 da seleção na área de transferência", "a9993e364706816aba3e25717850c26c9cd0d89d"},
+                    {IDM_TOOL_SHA256_GENERATEINTOCLIPBOARD, "comando: SHA-256 da seleção na área de transferência",
+                     "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"},
+                    {IDM_TOOL_SHA512_GENERATEINTOCLIPBOARD, "comando: SHA-512 da seleção na área de transferência",
+                     "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"},
+                };
+                MainWindow hw;
+                ScintillaEditBase* he = hw.currentEditor();
+                he->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("xx abc yy"));
+                for (const Hash& h : hashes) {
+                    QAction* a = hw.idmAction(h.idm);
+                    if (!a) { check(false, h.nome); continue; }
+                    he->send(SCI_SETSEL, 3, 6);   // só "abc"
+                    QGuiApplication::clipboard()->setText(QStringLiteral("antes"));
+                    a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    const QString obtido = QGuiApplication::clipboard()->text();
+                    const bool ok = obtido == QLatin1String(h.esperado);
+                    if (!g_areaIdaVolta && !ok) { std::printf("[info] sem área de transferência neste ambiente: %s não conferido\n", h.nome); continue; }
+                    if (!ok) std::printf("       %s: obtido %s\n", h.nome, obtido.toUtf8().constData());
+                    check(ok, h.nome);
+                    if (ok) g_cobA.insert(h.idm);
+                    ++verificados;
+                }
+                hw.markAllSavedForTests();
+            }
+
             {   // Mover a aba: a aba "marca" (com texto próprio) muda de posição; cada caso usa uma janela nova.
                 auto move = [&](int idm, int esperada, const char* nome) {
                     MainWindow mw;
