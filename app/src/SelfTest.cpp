@@ -3743,6 +3743,57 @@ int runSelfTest() {
                 tw.markAllSavedForTests();
             }
 
+            {   // Estado da aba depois do comando (Notepad++ NppCommands.cpp: IDM_VIEW_TAB_COLOUR_* -> tabbar->setIndividualTabColour(id - IDM_VIEW_TAB_COLOUR_1);
+                // NONE -> -1; IDM_PINTAB alterna Buffer::setPinned; IDM_VIEW_WRAP_SYMBOL -> showWrapSymbol: SC_WRAPVISUALFLAG_END ou NONE).
+                MainWindow tw;
+                while (tw.documentCount() < 3) tw.newDocument();
+                auto cor = [&](int idm, int esperada, const char* nome) {
+                    QAction* a = tw.idmAction(idm);
+                    if (!a) { check(false, nome); return; }
+                    tw.activateIndex(1);
+                    a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    const bool ok = tw.tabColorId(1) == esperada && tw.tabColorId(0) == -1 && tw.tabColorId(2) == -1;
+                    check(ok, nome);
+                    if (ok) g_cobA.insert(idm);
+                    ++verificados;
+                };
+                cor(IDM_VIEW_TAB_COLOUR_1, 0, "comando: cor 1 só na aba ativa");
+                cor(IDM_VIEW_TAB_COLOUR_2, 1, "comando: cor 2 só na aba ativa");
+                cor(IDM_VIEW_TAB_COLOUR_3, 2, "comando: cor 3 só na aba ativa");
+                cor(IDM_VIEW_TAB_COLOUR_4, 3, "comando: cor 4 só na aba ativa");
+                cor(IDM_VIEW_TAB_COLOUR_5, 4, "comando: cor 5 só na aba ativa");
+                cor(IDM_VIEW_TAB_COLOUR_NONE, -1, "comando: tirar a cor da aba ativa");
+                auto fixa = [&](bool esperada, const char* nome) {
+                    QAction* a = tw.idmAction(IDM_PINTAB);
+                    if (!a) { check(false, nome); return; }
+                    tw.activateIndex(1);
+                    a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    const bool ok = tw.tabPinned(1) == esperada && !tw.tabPinned(0) && !tw.tabPinned(2);
+                    check(ok, nome);
+                    if (ok) g_cobA.insert(IDM_PINTAB);
+                    ++verificados;
+                };
+                fixa(true, "comando: fixar aba fixa só a ativa");
+                fixa(false, "comando: fixar aba de novo solta a aba");
+                ScintillaEditBase* ed = tw.currentEditor();
+                auto simbolo = [&](bool esperado, const char* nome) {
+                    QAction* a = tw.idmAction(IDM_VIEW_WRAP_SYMBOL);
+                    if (!a) { check(false, nome); return; }
+                    a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    const bool ok = (ed->send(SCI_GETWRAPVISUALFLAGS, 0, 0) == SC_WRAPVISUALFLAG_END) == esperado
+                                    && (esperado || ed->send(SCI_GETWRAPVISUALFLAGS, 0, 0) == 0);
+                    check(ok, nome);
+                    if (ok) g_cobA.insert(IDM_VIEW_WRAP_SYMBOL);
+                    ++verificados;
+                };
+                simbolo(true, "comando: símbolo de quebra liga");
+                simbolo(false, "comando: símbolo de quebra desliga");
+                tw.markAllSavedForTests();
+            }
+
             {   // Mover a aba: a aba "marca" (com texto próprio) muda de posição; cada caso usa uma janela nova.
                 auto move = [&](int idm, int esperada, const char* nome) {
                     MainWindow mw;
