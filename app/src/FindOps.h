@@ -70,6 +70,7 @@ void multiSelectSkip(ScintillaEditBase* editor, bool matchCase, bool wholeWord);
 void multiSelectUndo(ScintillaEditBase* editor);
 // Marca a palavra sob o cursor (ou a seleção) com um dos cinco estilos.
 void markWordWithStyle(ScintillaEditBase* editor, int style);
+void markSelectedWithStyle(ScintillaEditBase* editor, int style);
 // Destaque das ocorrências da seleção (indicador próprio) e dos parênteses correspondentes.
 void highlightSelection(ScintillaEditBase* editor, bool matchCase = true, bool wholeWord = false);
 void highlightBraces(ScintillaEditBase* editor);

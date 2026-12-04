@@ -489,8 +489,29 @@ void multiSelectUndo(ScintillaEditBase* e) {
     }
 }
 
+// Notepad++ (NppCommands.cpp, IDM_SEARCH_MARKONEEXT1..5): marca só a seleção, ou a palavra sob o cursor
+// (SCI_WORDSTARTPOSITION/SCI_WORDENDPOSITION) se não há seleção, com SCI_INDICATORFILLRANGE; não procura outras ocorrências.
 void markWordWithStyle(ScintillaEditBase* e, int style) {
-    if (!selectWordIfNone(e)) return;
+    if (style < 1 || style > 5) return;
+    intptr_t a = e->send(SCI_GETSELECTIONSTART, 0, 0);
+    intptr_t b = e->send(SCI_GETSELECTIONEND, 0, 0);
+    if (a == b) {
+        const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
+        a = e->send(SCI_WORDSTARTPOSITION, static_cast<uintptr_t>(caret), 1);
+        b = e->send(SCI_WORDENDPOSITION, static_cast<uintptr_t>(caret), 1);
+    }
+    if (b <= a) return;
+    e->send(SCI_SETINDICATORCURRENT, static_cast<uintptr_t>(kFirstMarkIndicator + style - 1), 0);
+    e->send(SCI_SETINDICATORVALUE, 1, 0);
+    e->send(SCI_INDICATORFILLRANGE, static_cast<uintptr_t>(a), b - a);
+}
+
+// Notepad++ (NppCommands.cpp, IDM_SEARCH_MARKALLEXT1..5): marca todas as ocorrências do TEXTO SELECIONADO (nada se não há
+// seleção), com as opções "mark all" das preferências (FindReplaceDlg::markAll: padrão sem diferenciar caixa, palavra inteira).
+void markSelectedWithStyle(ScintillaEditBase* e, int style) {
+    const intptr_t a = e->send(SCI_GETSELECTIONSTART, 0, 0);
+    const intptr_t b = e->send(SCI_GETSELECTIONEND, 0, 0);
+    if (b <= a) return;
     FindOptions opts;
     opts.text = selectedText(e);
     opts.wholeWord = true;

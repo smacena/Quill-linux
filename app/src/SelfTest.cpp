@@ -515,7 +515,7 @@ int runSelfTest() {
         ms->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo bar foo"));
         ms->send(SCI_GOTOPOS, 0, 0);
         check(w.triggerAction("Mark Word with Style 2") && ms->send(SCI_INDICATORVALUEAT, 9, 0) != 0
-              && ms->send(SCI_INDICATORVALUEAT, 9, 8) != 0, "marcar a palavra com o estilo 2");
+              && ms->send(SCI_INDICATORVALUEAT, 9, 8) == 0, "marcar a palavra com o estilo 2 marca só ela (Notepad++: MARKONEEXT)");
 
         ms->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a    b\n"));
         ms->send(SCI_GOTOPOS, 0, 0);
@@ -530,7 +530,8 @@ int runSelfTest() {
         ScintillaEditBase* mk = w.currentEditor();
         mk->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo bar foo baz foo"));
         mk->send(SCI_GOTOPOS, 0, 0);
-        w.triggerAction("Mark Word with Style 1");
+        mk->send(SCI_SETSEL, 0, 3);
+        w.idmAction(IDM_SEARCH_MARKALLEXT1)->trigger();  // marca todas as ocorrências do texto selecionado
         mk->send(SCI_GOTOPOS, 0, 0);
         check(w.triggerAction("Go to Next Mark Style 1") && mk->send(SCI_GETCURRENTPOS, 0, 0) == 8,
               "ir para a próxima marca do estilo 1");
@@ -3554,9 +3555,83 @@ int runSelfTest() {
                     ++verificados;
                     mw.markAllSavedForTests();
                 };
+                move(IDM_VIEW_GOTO_START, 0, "comando: Move to Start leva a aba para o começo");
                 move(IDM_VIEW_GOTO_END, 9, "comando: Move to End leva a aba para o fim");
                 move(IDM_VIEW_TAB_MOVEFORWARD, 5, "comando: aba avança uma posição");
                 move(IDM_VIEW_TAB_MOVEBACKWARD, 3, "comando: aba recua uma posição");
+            }
+
+            {   // Marcar com estilo (Notepad++ NppCommands.cpp: IDM_SEARCH_MARKALLEXT1..5 marca todas as ocorrências do TEXTO
+                // SELECIONADO, nada sem seleção; IDM_SEARCH_MARKONEEXT1..5 marca só a seleção ou a palavra sob o cursor).
+                const int allIdm[] = {IDM_SEARCH_MARKALLEXT1, IDM_SEARCH_MARKALLEXT2, IDM_SEARCH_MARKALLEXT3,
+                                      IDM_SEARCH_MARKALLEXT4, IDM_SEARCH_MARKALLEXT5};
+                const int oneIdm[] = {IDM_SEARCH_MARKONEEXT1, IDM_SEARCH_MARKONEEXT2, IDM_SEARCH_MARKONEEXT3,
+                                      IDM_SEARCH_MARKONEEXT4, IDM_SEARCH_MARKONEEXT5};
+                for (int st = 0; st < 5; ++st) {
+                    MainWindow mw;
+                    ScintillaEditBase* e = mw.currentEditor();
+                    const uintptr_t ind = static_cast<uintptr_t>(8 + st);
+                    auto marcado = [&](int pos) { return e->send(SCI_INDICATORVALUEAT, ind, pos) != 0; };
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo bar foo"));
+                    e->send(SCI_GOTOPOS, 0, 0);
+                    QAction* a = mw.idmAction(allIdm[st]);
+                    if (a) a->trigger();
+                    const bool semSel = !marcado(0) && !marcado(8);
+                    e->send(SCI_SETSEL, 0, 3);
+                    if (a) a->trigger();
+                    const bool todas = marcado(0) && marcado(8) && !marcado(4);
+                    check(a && semSel && todas, "comando: marcar tudo com o estilo marca as ocorrências do texto selecionado");
+                    if (a && semSel && todas) g_cobA.insert(allIdm[st]);
+                    ++verificados;
+                    mw.markAllSavedForTests();
+                    MainWindow m2;
+                    e = m2.currentEditor();
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo bar foo"));
+                    e->send(SCI_GOTOPOS, 5, 0);
+                    QAction* b = m2.idmAction(oneIdm[st]);
+                    if (b) b->trigger();
+                    const bool so = marcado(4) && marcado(6) && !marcado(0) && !marcado(8);
+                    check(b && so, "comando: marcar uma palavra com o estilo marca só a palavra sob o cursor");
+                    if (b && so) g_cobA.insert(oneIdm[st]);
+                    ++verificados;
+                    m2.markAllSavedForTests();
+                }
+            }
+
+            {   // Painéis (Notepad++ NppCommands.cpp: IDM_VIEW_SWITCHTO_PROJECT_PANEL_n e IDM_VIEW_SWITCHTO_FUNC_LIST abrem o painel).
+                const int idms[] = {IDM_VIEW_SWITCHTO_PROJECT_PANEL_1, IDM_VIEW_SWITCHTO_PROJECT_PANEL_2,
+                                    IDM_VIEW_SWITCHTO_PROJECT_PANEL_3, IDM_VIEW_SWITCHTO_FUNC_LIST};
+                const char* docks[] = {"projectPanel1", "projectPanel2", "projectPanel3", "functionList"};
+                for (int i = 0; i < 4; ++i) {
+                    MainWindow mw;
+                    QDockWidget* d = mw.findChild<QDockWidget*>(QString::fromLatin1(docks[i]));
+                    QAction* a = mw.idmAction(idms[i]);
+                    const bool antes = d && d->isHidden();
+                    if (a) a->trigger();
+                    const bool ok = a && antes && !d->isHidden();
+                    check(ok, "comando: ir para o painel abre o painel");
+                    if (ok) g_cobA.insert(idms[i]);
+                    ++verificados;
+                    mw.markAllSavedForTests();
+                }
+            }
+
+            {   // Limpar histórico de alterações (IDM_SEARCH_CLEAR_CHANGE_HISTORY -> clearChangesHistory): some a marca da margem.
+                MainWindow mw;
+                ScintillaEditBase* e = mw.currentEditor();
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("um\ndois"));
+                mw.clearChanges();
+                mw.triggerAction("Document Change Margin");
+                e->send(SCI_INSERTTEXT, static_cast<uintptr_t>(e->send(SCI_POSITIONFROMLINE, 1, 0)), reinterpret_cast<intptr_t>("x"));
+                const bool tinha = (e->send(SCI_MARKERGET, 1, 0) & (1 << 25)) != 0;
+                QAction* a = mw.idmAction(IDM_SEARCH_CLEAR_CHANGE_HISTORY);
+                if (a) a->trigger();
+                const bool ok = a && tinha && (e->send(SCI_MARKERGET, 1, 0) & ((1 << 25) | (1 << 26))) == 0;
+                check(ok, "comando: limpar o histórico de alterações apaga as marcas da margem");
+                if (ok) g_cobA.insert(IDM_SEARCH_CLEAR_CHANGE_HISTORY);
+                ++verificados;
+                mw.triggerAction("Document Change Margin");
+                mw.markAllSavedForTests();
             }
 
             std::printf("[info] comandos com resultado verificado: %d\n", verificados);

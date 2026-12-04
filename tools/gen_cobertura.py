@@ -167,6 +167,8 @@ cl([42031], 'L', 'documento sem arquivo: a pasta de "new 1" é vazia (pathRemove
 cl([42038, 42039], 'L', 'a área de transferência tem só texto simples, sem tipo HTML nem RTF')
 cl([42048], 'M', 'copia a seleção como dado binário (tipo MIME próprio); a impressão digital lê só o texto da área de transferência')
 cl([42051, 42052, 43045, 44104, 44105, 44106, 44108], 'A', 'abre ou foca um painel; a medição não via painéis (janela do teste nunca é mostrada). Corrigido: deve sair da lista')
+cl([43069, 10005], 'A', 'resultado conferido no autoteste (g_cobA): 43069 apaga as marcas do histórico (clearChangesHistory); 10005 move a aba para o começo (tabToStart)',
+   'NppCommands.cpp: case IDM_SEARCH_CLEAR_CHANGE_HISTORY -> clearChangesHistory; case IDM_VIEW_GOTO_START -> _pDocTab->tabToStart()')
 cl([42082], 'L', 'o cursor não está sobre um endereço')
 cl(list(r(42090, 42097)), 'L', 'seleciona ocorrências de UMA palavra; a seleção do teste é um bloco de várias linhas com uma só ocorrência')
 cl([42098, 42099], 'L', 'não há multisseleção em andamento')

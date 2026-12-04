@@ -427,7 +427,7 @@ void MainWindow::createSearchMenu() {
     for (int style = 1; style <= 5; ++style) {
         QAction* m = new QAction(tr("Style %1").arg(style), markAll);
         QObject::connect(m, &QAction::triggered, markAll, [this, style]() {
-            if (ScintillaEditBase* e = currentEditor()) FindOps::markAll(e, currentFindOptions(), style);
+            if (ScintillaEditBase* e = currentEditor()) FindOps::markSelectedWithStyle(e, style);
         });
         markAll->addAction(m);
         QAction* u = new QAction(tr("Style %1").arg(style), unmarkAll);
@@ -1487,7 +1487,11 @@ void MainWindow::createViewMenu() {
     view->addSeparator();
     act(tr("Next Tab"), QKeySequence(Qt::CTRL | Qt::Key_Tab), [this]() { switchTabByUse(true); });
     act(tr("Previous Tab"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Tab), [this]() { switchTabByUse(false); });
-    act(tr("Move to First Tab"), QKeySequence(), [this]() { if (tabs_->count()) tabs_->setCurrentIndex(0); });
+    // Notepad++ (NppCommands.cpp, IDM_VIEW_GOTO_START -> _pDocTab->tabToStart()): MOVE a aba atual para a primeira posição.
+    act(tr("Move to First Tab"), QKeySequence(), [this]() {
+        const int i = tabs_->currentIndex();
+        if (i > 0) tabs_->tabBar()->moveTab(i, 0);
+    });
     // Como no Notepad++: "1st Tab".."9th Tab" vão para a aba daquele número; "First Tab" e "Last Tab" são comandos
     // à parte, que vão para a primeira e para a última, qualquer que seja a quantidade de abas.
     for (int i = 1; i <= 9; ++i) {
