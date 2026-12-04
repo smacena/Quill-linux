@@ -3605,6 +3605,33 @@ int runSelfTest() {
                 e->send(SCI_GOTOLINE, 0, 0);
                 rw.markAllSavedForTests();
             }
+            {   // Dobras por nível (View > Fold Level / Unfold Level / Fold Current), oito níveis, pelo IDM_ do Notepad++.
+                // ScintillaEditView::collapse(level - 1, mode): só os cabeçalhos de dobra daquele nível mudam.
+                rw.runLanguageIdm(IDM_LANG_C);
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("{\n{\n{\n{\n{\n{\n{\n{\nx\n}\n}\n}\n}\n}\n}\n}\n}\n"));
+                e->send(SCI_COLOURISE, 0, -1);
+                auto expandida = [&](int l) { return e->send(SCI_GETFOLDEXPANDED, static_cast<uintptr_t>(l), 0) != 0; };
+                auto soEsta = [&](int alvo) {
+                    for (int l = 0; l < 8; ++l) if (expandida(l) == (l == alvo)) return false;
+                    return true;
+                };
+                for (int nivel = 1; nivel <= 8; ++nivel) {
+                    const QString n = QString::number(nivel);
+                    estado(IDM_VIEW_FOLD_1 + nivel - 1, QStringLiteral("comando: dobra o nível %1").arg(n).toUtf8().constData(),
+                           [&]() { return soEsta(nivel - 1); });
+                    estado(IDM_VIEW_UNFOLD_1 + nivel - 1, QStringLiteral("comando: desdobra o nível %1").arg(n).toUtf8().constData(), [&]() {
+                        for (int l = 0; l < 8; ++l) if (!expandida(l)) return false;
+                        return true;
+                    });
+                }
+                e->send(SCI_GOTOLINE, 3, 0);
+                estado(IDM_VIEW_FOLD_CURRENT, "comando: dobra o nível do cursor", [&]() { return !expandida(3); });
+                estado(IDM_VIEW_UNFOLD_CURRENT, "comando: desdobra o nível do cursor", [&]() { return expandida(3); });
+                rw.runLanguageIdm(IDM_LANG_TEXT);
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("linha um\nlinha dois\n"));
+                e->send(SCI_GOTOLINE, 0, 0);
+                rw.markAllSavedForTests();
+            }
             estado(IDM_VIEW_FOLDALL, "comando: dobra tudo", [&]() { return true; });   // sem dobras no texto simples
             estado(IDM_VIEW_UNFOLDALL, "comando: desdobra tudo", [&]() {
                 return e->send(SCI_GETLINEVISIBLE, 1, 0) != 0;
