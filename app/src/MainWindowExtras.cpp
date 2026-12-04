@@ -1477,6 +1477,8 @@ bool MainWindow::reloadEditor(ScintillaEditBase* e) {
     return true;
 }
 
+// Notepad++ (buf2Clipboard em Common.cpp): cada nome vai seguido de fim de linha, também o último; documento sem arquivo
+// entra com o nome do buffer ("new 1"), como em "Copiar caminho do arquivo atual". Nada para copiar: a área não muda.
 void MainWindow::copyDocumentNames(bool fullPaths) {
     QStringList items;
     for (int i = 0; i < tabs_->count(); ++i) {
@@ -1484,12 +1486,13 @@ void MainWindow::copyDocumentNames(bool fullPaths) {
         const Document* d = documentFor(e);
         if (!d) continue;
         if (d->path.empty()) {
-            items << tr("Untitled %1").arg(d->untitled);
+            items << tr("new %1").arg(d->untitled);
         } else {
             items << (fullPaths ? QString::fromStdString(d->path) : QFileInfo(QString::fromStdString(d->path)).fileName());
         }
     }
-    QGuiApplication::clipboard()->setText(items.join("\n"));
+    if (items.isEmpty()) return;
+    QGuiApplication::clipboard()->setText(items.join("\n") + QLatin1Char('\n'));
 }
 
 void MainWindow::createExtraMenus() {
@@ -1724,8 +1727,13 @@ void MainWindow::createExtraMenus() {
             if (!d || d->path.empty()) return;
             QFile f(QString::fromStdString(d->path));
             QFile::Permissions p = f.permissions();
-            p.setFlag(QFile::WriteUser, !(p & QFile::WriteUser));
-            f.setPermissions(p);
+            // Notepad++ (IDM_EDIT_TOGGLESYSTEMREADONLY): inverte o atributo do arquivo e o buffer passa a valer como só de leitura
+            // (setFileReadOnly), então o texto também deixa de ser editável.
+            const bool viraSoLeitura = (p & QFile::WriteUser) != 0;
+            p.setFlag(QFile::WriteUser, !viraSoLeitura);
+            if (!f.setPermissions(p)) return;
+            if (ScintillaEditBase* e = currentEditor()) e->send(SCI_SETREADONLY, viraSoLeitura ? 1 : 0, 0);
+            updateStatus();
         });
         add(tr("Set All Documents Read-Only"), [this]() {
             for (int i = 0; i < tabs_->count(); ++i) {

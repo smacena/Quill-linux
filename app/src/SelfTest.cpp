@@ -4541,6 +4541,68 @@ int runSelfTest() {
                 mw.markAllSavedForTests();
             }
 
+
+            {   // Bloco 11: copiar caminhos e nomes de arquivo e o atributo de só leitura do sistema, com arquivos no disco, nome com acento
+                // e pasta com acento e espaço. Esperado do código do Notepad++: NppCommands.cpp (IDM_EDIT_FULLPATHTOCLIP,
+                // IDM_EDIT_CURRENTDIRTOCLIP, IDM_EDIT_COPY_ALL_NAMES/PATHS -> buf2Clipboard em Common.cpp, com fim de linha depois de
+                // cada item, também o último; IDM_EDIT_TOGGLESYSTEMREADONLY -> toggleReadOnlyFlagFromFileAttributes + setFileReadOnly).
+                QTemporaryDir fd;
+                MainWindow fw;
+                const QString pasta = fd.path() + QStringLiteral("/pasta é");
+                const QString p1 = pasta + QStringLiteral("/ação.txt"), p2 = pasta + QStringLiteral("/dois.txt");
+                auto grava = [&](const QString& p, const char* t) { QFile f(p); return f.open(QIODevice::WriteOnly | QIODevice::Truncate) && f.write(t) >= 0; };
+                bool pronto = fd.isValid() && QDir().mkpath(pasta) && grava(p1, "um") && grava(p2, "dois") && fw.openFile(p1) && fw.openFile(p2);
+                check(pronto, "arquivo: arquivos de teste com acento abriram");
+                if (pronto) {
+                    for (int i = fw.tabCount() - 1; i >= 0; --i) {  // fica só com os dois arquivos
+                        const Document* d = fw.documentFor(fw.editorAt(i));
+                        if (d && d->path.empty()) fw.closeTab(i);
+                    }
+                    int i1 = -1;
+                    for (int i = 0; i < fw.tabCount(); ++i) {
+                        const Document* d = fw.documentFor(fw.editorAt(i));
+                        if (d && QString::fromStdString(d->path) == p1) i1 = i;
+                    }
+                    auto cmdw = [&](int idm) {
+                        QAction* a = fw.idmAction(idm);
+                        if (a) a->trigger();
+                        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                        return a != nullptr;
+                    };
+                    auto reg = [&](int idm, bool ok, const char* nome) {
+                        check(ok, nome);
+                        if (ok) g_cobA.insert(idm);
+                        ++verificados;
+                    };
+                    if (i1 >= 0) fw.activateIndex(i1);
+                    auto area = [&]() { return QGuiApplication::clipboard()->text(); };
+                    QGuiApplication::clipboard()->clear();
+                    bool a = cmdw(IDM_EDIT_FULLPATHTOCLIP);
+                    reg(IDM_EDIT_FULLPATHTOCLIP, a && area() == p1, "área de transferência: copiar o caminho completo do arquivo atual (nome com acento)");
+                    QGuiApplication::clipboard()->clear();
+                    a = cmdw(IDM_EDIT_CURRENTDIRTOCLIP);
+                    reg(IDM_EDIT_CURRENTDIRTOCLIP, a && area() == pasta, "área de transferência: copiar a pasta do arquivo atual (pasta com acento e espaço)");
+                    QGuiApplication::clipboard()->clear();
+                    a = cmdw(IDM_EDIT_COPY_ALL_NAMES);
+                    reg(IDM_EDIT_COPY_ALL_NAMES, a && area() == QStringLiteral("ação.txt\ndois.txt\n"),
+                        "área de transferência: copiar todos os nomes de arquivo, um por linha, com fim de linha no último");
+                    QGuiApplication::clipboard()->clear();
+                    a = cmdw(IDM_EDIT_COPY_ALL_PATHS);
+                    reg(IDM_EDIT_COPY_ALL_PATHS, a && area() == p1 + QLatin1Char('\n') + p2 + QLatin1Char('\n'),
+                        "área de transferência: copiar todos os caminhos de arquivo, um por linha, com fim de linha no último");
+                    // Atributo de só leitura do sistema: inverte a permissão de escrita do arquivo e o texto deixa de ser editável.
+                    auto escreve = [&]() { return QFile::permissions(p1) & QFile::WriteUser; };
+                    ScintillaEditBase* e1 = fw.currentEditor();
+                    const bool antes = escreve() && e1->send(SCI_GETREADONLY, 0, 0) == 0;
+                    cmdw(IDM_EDIT_TOGGLESYSTEMREADONLY);
+                    const bool viraRO = antes && !escreve() && e1->send(SCI_GETREADONLY, 0, 0) != 0;
+                    cmdw(IDM_EDIT_TOGGLESYSTEMREADONLY);
+                    const bool volta = escreve() && e1->send(SCI_GETREADONLY, 0, 0) == 0;
+                    reg(IDM_EDIT_TOGGLESYSTEMREADONLY, viraRO && volta, "comando: atributo de só leitura do sistema liga e desliga, no arquivo e no editor");
+                }
+                fw.markAllSavedForTests();
+            }
+
             std::printf("[info] comandos com resultado verificado: %d\n", verificados);
             check(verificados >= 53, "a verificação de resultado cobre pelo menos 53 comandos");
         }
