@@ -3691,15 +3691,15 @@ int runSelfTest() {
                     if (QAction* a = cw.idmAction(idm)) a->trigger();
                     QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
                 };
+                const QString base = cw.chromeStateForTests();
                 auto janela = [&](int idm, const char* nome, const std::function<bool()>& ok) {
                     dispara(idm);
                     const bool deu = ok();
-                    if (!deu) std::printf("       estado: %s\n", cw.chromeStateForTests().toLatin1().constData());
-                    check(deu, nome);
+                    const QByteArray nomeEst = deu ? QByteArray(nome) : QByteArray(nome) + " [estado " + cw.chromeStateForTests().toUtf8() + " base " + base.toUtf8() + "]";
+                    check(deu, nomeEst.constData());
                     if (deu) g_cobA.insert(idm);
                     ++verificados;
                 };
-                const QString base = cw.chromeStateForTests();
                 auto igualBase = [&]() { return cw.chromeStateForTests() == base; };
                 janela(IDM_VIEW_ALWAYSONTOP, "comando: sempre por cima liga", [&]() { return campo("top") == 1 && campo("menu") == campo("menu"); });
                 janela(IDM_VIEW_ALWAYSONTOP, "comando: sempre por cima desliga", [&]() { return igualBase(); });

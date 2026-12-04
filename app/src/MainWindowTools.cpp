@@ -890,7 +890,10 @@ void MainWindow::distractionFreeToggle() {
 QString MainWindow::chromeStateForTests() const {
     return QStringLiteral("menu=%1 tool=%2 tab=%3 status=%4 top=%5 full=%6 sub=%7 docks=%8")
         .arg(!menuBar()->isHidden()).arg(toolBar_ && !toolBar_->isHidden()).arg(!tabs_->tabBar()->isHidden())
-        .arg(!statusBar()->isHidden()).arg((windowFlags() & Qt::WindowStaysOnTopHint) != 0).arg(isFullScreen())
+        .arg(!statusBar()->isHidden()).arg((windowFlags() & Qt::WindowStaysOnTopHint) != 0)
+        // No Wayland o compositor confirma a tela cheia depois, em outro momento, e a confirmação atrasada reescreve o estado da janela:
+        // lá vale o que o programa pediu.
+        .arg(QGuiApplication::platformName() == QLatin1String("wayland") ? (fullScreen_ || postIt_) : isFullScreen())
         .arg(subTabs_ && !subTabs_->isHidden())
         .arg([this]() { int n = 0; for (QDockWidget* d : findChildren<QDockWidget*>()) n += d->isHidden() ? 0 : 1; return n; }());
 }
