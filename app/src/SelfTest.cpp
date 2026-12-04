@@ -1573,6 +1573,11 @@ int runSelfTest() {
         run("ASCII -> HEX", "Hi!", "486921", "Converter: ASCII -> HEX");
         run("HEX -> ASCII", "48 69 21", "Hi!", "Converter: HEX -> ASCII com espaços");
         run("HEX -> ASCII", "486921", "Hi!", "Converter: HEX -> ASCII sem espaços");
+        run("ASCII -> HEX", "caf\xC3\xA9", "636166C3A9", "Converter: ASCII -> HEX de UTF-8 (bytes, não caracteres)");
+        run("ASCII -> HEX", "AAAAAAAAAAAAAAAAB", "41414141414141414141414141414141\n42", "Converter: ASCII -> HEX quebra a linha a cada 16 bytes");
+        run("HEX -> ASCII", "c3a9", "\xC3\xA9", "Converter: HEX -> ASCII com letras minúsculas");
+        run("Minify JSON", "{\"a\": \"x y\", \"b\": null}", "{\"a\":\"x y\",\"b\":null}", "JSON Viewer: Minify JSON preserva o espaço dentro do texto");
+        run("Format JSON", "[1,{\"a\":2}]", "[\n    1,\n    {\n        \"a\": 2\n    }\n]", "JSON Viewer: Format JSON de lista com objeto");
         run("Format JSON", "{\"a\":1,\"b\":[1,2]}", "{\n    \"a\": 1,\n    \"b\": [\n        1,\n        2\n    ]\n}", "JSON Viewer: Format JSON");
         run("Minify JSON", "{\n  \"a\": 1,\n  \"b\": [1, 2]\n}", "{\"a\":1,\"b\":[1,2]}", "JSON Viewer: Minify JSON");
         run("Pretty print (XML only)", "<a><b>x</b></a>", "<a>\n    <b>x</b>\n</a>", "XML Tools: Pretty print");
