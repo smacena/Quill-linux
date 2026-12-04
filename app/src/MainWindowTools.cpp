@@ -806,6 +806,95 @@ bool MainWindow::toolBarHidden() const {
     return toolBar_ ? toolBar_->isHidden() : true;
 }
 
+// Notepad++ (Notepad_plus::fullScreenToggle / postItToggle / distractionFreeToggle, Notepad_plus.cpp): a tela cheia esconde o menu e as
+// barras de ferramentas; o Post-It esconde barra de abas e de estado e põe a janela por cima de tudo, e esconde o menu e as barras só se
+// a tela cheia não o fez; o modo sem distrações liga os dois, esconde a segunda vista e os painéis acopláveis e põe margens laterais de 1/4
+// da largura (getDistractionFreePadding). Ao sair, cada um devolve só o que escondeu.
+void MainWindow::hideMenuAndToolbars() {
+    before_.menu = !menuBar()->isHidden();
+    before_.tool = toolBar_ && !toolBar_->isHidden();
+    menuBar()->hide();
+    if (toolBar_) toolBar_->hide();
+}
+
+void MainWindow::showMenuAndToolbars() {
+    if (before_.menu) menuBar()->show();
+    if (toolBar_ && before_.tool) toolBar_->show();
+}
+
+void MainWindow::fullScreenToggle() {
+    if (!fullScreen_) {
+        before_.maximized = isMaximized();
+        if (!postIt_) hideMenuAndToolbars();
+        showFullScreen();
+    } else {
+        if (!postIt_) showMenuAndToolbars();
+        if (!postIt_) {
+            if (before_.maximized) showMaximized(); else showNormal();
+        }
+    }
+    fullScreen_ = !fullScreen_;
+}
+
+void MainWindow::postItToggle() {
+    if (!postIt_) {
+        before_.onTop = (windowFlags() & Qt::WindowStaysOnTopHint) != 0;
+        before_.tabbar = !tabs_->tabBar()->isHidden() && !tabBarHiddenByCommand_;
+        before_.status = !statusBar()->isHidden();
+        statusBar()->hide();
+        if (before_.tabbar) setTabBarHidden(true);
+        if (!before_.onTop) setAlwaysOnTop(true);
+        if (!fullScreen_) {
+            before_.maximized = isMaximized();
+            hideMenuAndToolbars();
+            showFullScreen();
+        }
+    } else {
+        if (before_.status) statusBar()->show();
+        if (before_.tabbar) setTabBarHidden(false);
+        if (!before_.onTop) setAlwaysOnTop(false);
+        if (!fullScreen_) {
+            showMenuAndToolbars();
+            if (before_.maximized) showMaximized(); else showNormal();
+        }
+    }
+    postIt_ = !postIt_;
+}
+
+void MainWindow::distractionFreeToggle() {
+    fullScreenToggle();
+    postItToggle();
+    int padding = 0;
+    if (distractionFree_) {
+        if (before_.subView && subTabs_) subTabs_->show();
+        for (QWidget* d : before_.docks) if (d) d->show();
+        before_.docks.clear();
+        padding = static_cast<int>(Prefs::number("paddingLeft"));
+    } else {
+        before_.subView = subViewVisible();
+        if (before_.subView) subTabs_->hide();
+        before_.docks.clear();
+        for (QDockWidget* d : findChildren<QDockWidget*>()) {
+            if (!d->isHidden()) { before_.docks.push_back(d); d->hide(); }
+        }
+        const int w = split_ ? split_->width() : width();
+        padding = w / 4 > 0 ? w / 4 : 0;
+    }
+    distractionFree_ = !distractionFree_;
+    if (ScintillaEditBase* e = currentEditor()) {
+        e->send(SCI_SETMARGINLEFT, 0, padding);
+        e->send(SCI_SETMARGINRIGHT, 0, distractionFree_ ? padding : static_cast<int>(Prefs::number("paddingRight")));
+    }
+}
+
+QString MainWindow::chromeStateForTests() const {
+    return QStringLiteral("menu=%1 tool=%2 tab=%3 status=%4 top=%5 full=%6 sub=%7 docks=%8")
+        .arg(!menuBar()->isHidden()).arg(toolBar_ && !toolBar_->isHidden()).arg(!tabs_->tabBar()->isHidden())
+        .arg(!statusBar()->isHidden()).arg((windowFlags() & Qt::WindowStaysOnTopHint) != 0).arg(isFullScreen())
+        .arg(subTabs_ && !subTabs_->isHidden())
+        .arg([this]() { int n = 0; for (QDockWidget* d : findChildren<QDockWidget*>()) n += d->isHidden() ? 0 : 1; return n; }());
+}
+
 void MainWindow::setToolBarHidden(bool hidden) {
     if (toolBar_) toolBar_->setVisible(!hidden);
 }
@@ -2469,9 +2558,8 @@ void MainWindow::createViewExtras() {
     }, true);
     act(tr("Reduce Tab Bar Width"), [this](bool on) { QSettings("Quill", "Quill").setValue("tabReduce", on); tabs_->tabBar()->setExpanding(!on); applyWindowPreferences(); }, true);
     act(tr("Double-Click to Close Tab"), [this](bool on) { dblClickClose_ = on; QSettings("Quill", "Quill").setValue("tabDblClose", on); }, true);
-    act(tr("Post-It Mode"), [this](bool on) {  // sempre por cima, sem barra de abas
-        setAlwaysOnTop(on);
-        setTabBarHidden(on);
+    act(tr("Post-It Mode"), [this]() {
+        if (!distractionFree_) postItToggle();
     }, true);
     act(tr("Hide Selected Lines"), [this]() {
         if (ScintillaEditBase* e = currentEditor()) FindOps::hideSelectedLines(e, true);

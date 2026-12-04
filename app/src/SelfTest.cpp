@@ -98,6 +98,7 @@
 #include "Lexilla.h"
 #include "MainWindow.h"
 #include "ScintillaEditBase.h"
+#include <cstring>
 #include <functional>
 
 namespace {
@@ -3677,6 +3678,70 @@ int runSelfTest() {
                 e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("linha um\nlinha dois\n"));
                 e->send(SCI_GOTOLINE, 0, 0);
                 rw.markAllSavedForTests();
+            }
+            {   // Bloco 12: sempre por cima, tela cheia, Post-It e modo sem distrações, como Notepad_plus::fullScreenToggle / postItToggle /
+                // distractionFreeToggle (Notepad_plus.cpp) e as guardas de NppCommands.cpp (IDM_VIEW_FULLSCREENTOGGLE, IDM_VIEW_POSTIT, IDM_VIEW_DISTRACTIONFREE).
+                MainWindow cw;
+                auto campo = [&](const char* nome) {
+                    const QString est = cw.chromeStateForTests();
+                    const int i = est.indexOf(QString::fromLatin1(nome) + QLatin1Char('='));
+                    return i < 0 ? -1 : est.at(i + static_cast<int>(strlen(nome)) + 1).digitValue();
+                };
+                auto dispara = [&](int idm) {
+                    if (QAction* a = cw.idmAction(idm)) a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                };
+                auto janela = [&](int idm, const char* nome, const std::function<bool()>& ok) {
+                    dispara(idm);
+                    const bool deu = ok();
+                    if (!deu) std::printf("       estado: %s\n", cw.chromeStateForTests().toLatin1().constData());
+                    check(deu, nome);
+                    if (deu) g_cobA.insert(idm);
+                    ++verificados;
+                };
+                const QString base = cw.chromeStateForTests();
+                auto igualBase = [&]() { return cw.chromeStateForTests() == base; };
+                janela(IDM_VIEW_ALWAYSONTOP, "comando: sempre por cima liga", [&]() { return campo("top") == 1 && campo("menu") == campo("menu"); });
+                janela(IDM_VIEW_ALWAYSONTOP, "comando: sempre por cima desliga", [&]() { return igualBase(); });
+                janela(IDM_VIEW_FULLSCREENTOGGLE, "comando: tela cheia liga e esconde menu e barra de ferramentas", [&]() {
+                    return campo("full") == 1 && campo("menu") == 0 && campo("tool") == 0 && campo("tab") == 1 && campo("status") == 1 && campo("top") == 0;
+                });
+                janela(IDM_VIEW_FULLSCREENTOGGLE, "comando: tela cheia desliga e devolve menu e barra de ferramentas", [&]() { return igualBase(); });
+                janela(IDM_VIEW_POSTIT, "comando: Post-It liga: por cima, tela cheia, sem menu, barras, abas e estado", [&]() {
+                    return campo("top") == 1 && campo("full") == 1 && campo("menu") == 0 && campo("tool") == 0 && campo("tab") == 0 && campo("status") == 0;
+                });
+                janela(IDM_VIEW_POSTIT, "comando: Post-It desliga e devolve tudo", [&]() { return igualBase(); });
+                dispara(IDM_VIEW_ALWAYSONTOP);
+                janela(IDM_VIEW_POSTIT, "comando: Post-It com sempre por cima já ligado liga", [&]() { return campo("top") == 1 && campo("tab") == 0; });
+                janela(IDM_VIEW_POSTIT, "comando: Post-It desliga e deixa o sempre por cima que já estava", [&]() { return campo("top") == 1 && campo("tab") == 1 && campo("status") == 1 && campo("full") == 0; });
+                dispara(IDM_VIEW_ALWAYSONTOP);
+                check(igualBase(), "comando: voltou ao estado inicial depois de desligar o sempre por cima");
+                // Tela cheia e Post-It juntos: o menu só volta quando os dois saem.
+                dispara(IDM_VIEW_FULLSCREENTOGGLE);
+                dispara(IDM_VIEW_POSTIT);
+                janela(IDM_VIEW_FULLSCREENTOGGLE, "comando: tirar a tela cheia com o Post-It ligado mantém o menu escondido", [&]() { return campo("menu") == 0 && campo("top") == 1; });
+                janela(IDM_VIEW_POSTIT, "comando: tirar o Post-It por último devolve o menu", [&]() { return igualBase(); });
+                // Modo sem distrações.
+                cw.idmAction(IDM_EDIT_CLIPBOARDHISTORY_PANEL)->trigger();
+                const QString comPainel = cw.chromeStateForTests();
+                ScintillaEditBase* ce = cw.currentEditor();
+                janela(IDM_VIEW_DISTRACTIONFREE, "comando: modo sem distrações liga: tela cheia, Post-It, margens iguais dos dois lados", [&]() {
+                    return campo("top") == 1 && campo("full") == 1 && campo("menu") == 0 && campo("tab") == 0 && campo("status") == 0
+                           && ce->send(SCI_GETMARGINLEFT, 0, 0) == ce->send(SCI_GETMARGINRIGHT, 0, 0);
+                });
+                const QString dentro = cw.chromeStateForTests();
+                janela(IDM_VIEW_FULLSCREENTOGGLE, "comando: tela cheia não age dentro do modo sem distrações", [&]() { return cw.chromeStateForTests() == dentro; });
+                janela(IDM_VIEW_POSTIT, "comando: Post-It não age dentro do modo sem distrações", [&]() { return cw.chromeStateForTests() == dentro; });
+                janela(IDM_VIEW_DISTRACTIONFREE, "comando: modo sem distrações desliga e devolve tudo", [&]() {
+                    return cw.chromeStateForTests() == comPainel && ce->send(SCI_GETMARGINLEFT, 0, 0) == 0 && ce->send(SCI_GETMARGINRIGHT, 0, 0) == 0;
+                });
+                // Com só a tela cheia ligada, o modo sem distrações não age.
+                dispara(IDM_VIEW_FULLSCREENTOGGLE);
+                const QString soCheia = cw.chromeStateForTests();
+                janela(IDM_VIEW_DISTRACTIONFREE, "comando: modo sem distrações não age com só a tela cheia ligada", [&]() { return cw.chromeStateForTests() == soCheia; });
+                dispara(IDM_VIEW_FULLSCREENTOGGLE);
+                cw.idmAction(IDM_EDIT_CLIPBOARDHISTORY_PANEL)->trigger();
+                cw.markAllSavedForTests();
             }
             estado(IDM_VIEW_FOLDALL, "comando: dobra tudo", [&]() { return true; });   // sem dobras no texto simples
             estado(IDM_VIEW_UNFOLDALL, "comando: desdobra tudo", [&]() {

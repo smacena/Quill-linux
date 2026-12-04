@@ -215,6 +215,7 @@ public:
     bool pasteClipboardMarkup(bool html);          // cola o HTML (ou RTF) da área de transferência como texto
     int redactSelection(bool dots = false);                         // troca os caracteres selecionados por '*'; devolve quantos
     int tabColorId(int index);                     // 0 amarelo, 1 verde, 2 azul, 3 laranja, 4 rosa; -1 sem cor (-1: a atual)
+    QString chromeStateForTests() const;  // menu, barras, aba, estado, por cima, tela cheia, segunda vista
     bool tabPinned(int index) { return pinned_.count(editorAt(index)) != 0; }  // aba fixada (-1: a atual)
     bool setTabColorId(int index, int colorId);    // fora de 0 a 4 tira a cor
     bool triggerTabBarContextMenu(int index);      // ativa a aba e abre o menu de contexto dela
@@ -552,6 +553,13 @@ private:
     int untitledCounter_ = 0;
     FindDialog* findDialog_ = nullptr;
     bool distractionFree_ = false;
+    bool fullScreen_ = false, postIt_ = false;
+    struct SpecialView { bool menu = true, tool = true, tabbar = true, status = true, onTop = false, maximized = false, subView = false; std::vector<QWidget*> docks; } before_;
+    void fullScreenToggle();
+    void postItToggle();
+    void distractionFreeToggle();
+    void hideMenuAndToolbars();
+    void showMenuAndToolbars();
     FindOptions lastFind_;
     intptr_t findRangeStart_ = -1;  // "Na seleção": o intervalo guardado
     intptr_t findRangeEnd_ = -1;

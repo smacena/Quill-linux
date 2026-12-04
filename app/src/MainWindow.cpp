@@ -1469,17 +1469,17 @@ void MainWindow::createViewMenu() {
 
     // Janela.
     view->addSeparator();
+    // Notepad++ (NppCommands.cpp): tela cheia e Post-It só valem fora do modo sem distrações; o modo sem distrações só
+    // entra ou sai quando tela cheia e Post-It estão os dois ligados ou os dois desligados.
     act(tr("Full Screen Toggle"), QKeySequence(Qt::Key_F11), [this]() {
-        if (isFullScreen()) showNormal(); else showFullScreen();
+        if (!distractionFree_) fullScreenToggle();
     });
     act(tr("Always on Top"), QKeySequence(), [this]() {
         setWindowFlag(Qt::WindowStaysOnTopHint, !(windowFlags() & Qt::WindowStaysOnTopHint));
         show();
     }, true);
     act(tr("Distraction Free Mode"), QKeySequence(), [this]() {
-        distractionFree_ = !distractionFree_;
-        menuBar()->setVisible(!distractionFree_);
-        statusBar()->setVisible(!distractionFree_);
+        if ((distractionFree_ && fullScreen_ && postIt_) || (!distractionFree_ && !fullScreen_ && !postIt_)) distractionFreeToggle();
     }, true);
 
     // Abas.
