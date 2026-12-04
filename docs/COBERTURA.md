@@ -1,11 +1,11 @@
 # Cobertura medida do Quill
 
-> **Resumo em linguagem simples.** Faltam **567 itens** para o Quill ficar completo pela definição do dono: **276 de código** e **291 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **214 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
+> **Resumo em linguagem simples.** Faltam **561 itens** para o Quill ficar completo pela definição do dono: **276 de código** e **285 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **220 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
 
 Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cenários mediram nesta execução. Não editar à mão. Onde há texto de classificação (motivos, precondições) ele é escrito à mão e está dito; os números são contagens.
 
 - Data: 2026-12-04
-- Autoteste: **795 verificações passaram**, 0 falharam
+- Autoteste: **802 verificações passaram**, 0 falharam
 - Ambiente do autoteste: `plataforma=offscreen teclados=0 janela_ativa=1 area_ida_volta=1`
 
 ## Números
@@ -15,8 +15,8 @@ Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cená
 | Itens da lista (folhas do menu do Notepad++ mais IDMs ligados sem folha própria) | 503 |
 | ... com IDM ligado (comandos distintos) | 503 |
 | ... sem IDM (dinâmicos, de plugin, de lista, de barra) | 0 |
-| Comandos distintos em (a) resultado conferido | 214 |
-| Comandos distintos em (b) só disparado sem quebrar | 257 |
+| Comandos distintos em (a) resultado conferido | 220 |
+| Comandos distintos em (b) só disparado sem quebrar | 251 |
 | Comandos distintos em (c) pulado, desligado ou sem ação | 32 |
 | Disparados sem efeito observável | 161 |
 | ... classificados | 152 |
@@ -216,15 +216,15 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 43059 IDM_SEARCH_STYLE5TOCLIP | Search > Copy Styled Text > 5th Style | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
 | 43060 IDM_SEARCH_ALLSTYLESTOCLIP | Search > Copy Styled Text > All Styles | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
 | 43005 IDM_SEARCH_TOGGLE_BOOKMARK | Search > Bookmark > Toggle Bookmark | (a) |  |  |
-| 43006 IDM_SEARCH_NEXT_BOOKMARK | Search > Bookmark > Next Bookmark | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
-| 43007 IDM_SEARCH_PREV_BOOKMARK | Search > Bookmark > Previous Bookmark | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
-| 43008 IDM_SEARCH_CLEAR_BOOKMARKS | Search > Bookmark > Clear All Bookmarks | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
+| 43006 IDM_SEARCH_NEXT_BOOKMARK | Search > Bookmark > Next Bookmark | (a) |  |  |
+| 43007 IDM_SEARCH_PREV_BOOKMARK | Search > Bookmark > Previous Bookmark | (a) |  |  |
+| 43008 IDM_SEARCH_CLEAR_BOOKMARKS | Search > Bookmark > Clear All Bookmarks | (a) |  |  |
 | 43018 IDM_SEARCH_CUTMARKEDLINES | Search > Bookmark > Cut Bookmarked Lines | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
 | 43019 IDM_SEARCH_COPYMARKEDLINES | Search > Bookmark > Copy Bookmarked Lines | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
 | 43020 IDM_SEARCH_PASTEMARKEDLINES | Search > Bookmark > Paste to (Replace) Bookmarked Lines | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
-| 43021 IDM_SEARCH_DELETEMARKEDLINES | Search > Bookmark > Remove Bookmarked Lines | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
-| 43051 IDM_SEARCH_DELETEUNMARKEDLINES | Search > Bookmark > Remove Non-Bookmarked Lines | (b) | busca, marca, favorito ou salto. | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
-| 43050 IDM_SEARCH_INVERSEMARKS | Search > Bookmark > Inverse Bookmarks | (b) | busca, marca, favorito ou salto. | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
+| 43021 IDM_SEARCH_DELETEMARKEDLINES | Search > Bookmark > Remove Bookmarked Lines | (a) |  |  |
+| 43051 IDM_SEARCH_DELETEUNMARKEDLINES | Search > Bookmark > Remove Non-Bookmarked Lines | (a) |  |  |
+| 43050 IDM_SEARCH_INVERSEMARKS | Search > Bookmark > Inverse Bookmarks | (a) |  |  |
 | 43052 IDM_SEARCH_FINDCHARINRANGE | Search > Find characters in range... | (b) | abre uma janela (o fechador do teste a cancela, então só se sabe que abriu). | preencher os campos da janela, confirmar e conferir o efeito; hoje nada é preenchido |
 | 44034 IDM_VIEW_ALWAYSONTOP | View > Always on Top | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
 | 44032 IDM_VIEW_FULLSCREENTOGGLE | View > Toggle Full Screen Mode | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
@@ -755,7 +755,7 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
   - Impressora de papel: o dono testa na máquina dele. Aqui a impressão foi testada com o CUPS (saída em arquivo PostScript) e em PDF.
   - NVDA: existe só no Windows; este programa é para Linux. O leitor de tela do Linux (Orca) é testado a cada mudança.
   - Máquina ARM: o dono não tem. Só é gerado pacote x86_64.
-- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **289** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
+- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **283** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
 
 ## 5. Volume pendente: código e teste
 
@@ -772,7 +772,7 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
 | Diferenças abertas contra o Notepad++ (seção 2) | 0 | MEDIDO |
 | Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | 24 | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |
 | **Itens de código a escrever ou avaliar** | **276** | soma; as 209 opções são o maior bloco e dependem de classificação |
-| Tamanho atual do código (linhas em app/src e plugins) | 26272 | MEDIDO, só referência |
+| Tamanho atual do código (linhas em app/src e plugins) | 26299 | MEDIDO, só referência |
 | Tamanho do código do Notepad++ (linhas em PowerEditor/src) | 160058 | MEDIDO, só referência (inclui o que é só de Windows) |
 
 Opções de configuração sem referência no Quill (lista completa):
@@ -783,7 +783,7 @@ Opções de configuração sem referência no Quill (lista completa):
 
 | Item | Quantidade | Natureza |
 |---|---|---|
-| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 289 | MEDIDO (contagem) |
+| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 283 | MEDIDO (contagem) |
 | ... dos quais só dependem de programa externo falso (xdg-open, programa de Executar) | 13 | MEDIDO |
 | Itens de menu sem IDM sem caso de teste | 0 | MEDIDO |
 | Itens de cenário sem teste a resolver | 1 | MEDIDO (seção 3) |
@@ -794,7 +794,7 @@ Opções de configuração sem referência no Quill (lista completa):
 
 Definição (cada linha é verificável por este arquivo; o que o dono excluiu fica de fora: impressora de papel, NVDA, ARM, uso real):
 
-1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **289** casos de teste.
+1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **283** casos de teste.
 2. Zero diferença aberta e zero lacuna conhecida contra o Notepad++: faltam **22** (diferenças 0, lacunas do PARITY 18, itens de menu sem equivalente 4).
 3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **209** a classificar (aproximação, ver 5a).
 4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **20** suspeitos.
@@ -807,7 +807,7 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 
 **Regra de integridade do zero:** o número só vale se ninguém tirou itens da contagem. Por isso: (1) toda mudança em `tools/gen_cobertura.py` que REDUZA o que ele conta precisa de aprovação do dono; (2) toda classificação "só do Windows", "fora de escopo" ou "legítimo" cita o trecho do código do Notepad++ que a justifica; (3) o arquivo só vale se gerado pelo CI, nunca editado à mão.
 
-**Itens de código a escrever ou avaliar: 276. Itens de teste a escrever: 291. Total: 567.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
+**Itens de código a escrever ou avaliar: 276. Itens de teste a escrever: 285. Total: 561.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
 
 ## 7. Pendências herdadas de outros documentos
 
