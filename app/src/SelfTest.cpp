@@ -1552,11 +1552,49 @@ int runSelfTest() {
         run("URL Decode", "a%20b", "a b", "MIME Tools: URL Decode");
         run("Quoted-printable Encode", "caf\xC3\xA9", "caf=C3=A9", "MIME Tools: Quoted-printable Encode");
         run("Quoted-printable Decode", "caf=C3=A9", "caf\xC3\xA9", "MIME Tools: Quoted-printable Decode");
+        // MIME Tools: cada variante de cada comando, com o resultado do plugin original (b64.cpp, url.cpp, saml.cpp).
+        run("Base64 Encode", "Hello", "SGVsbG8", "MIME Tools: Base64 Encode (sem preenchimento)");
+        run("Base64 Encode", "Man", "TWFu", "MIME Tools: Base64 Encode, bloco exato de 3 bytes");
+        run("Base64 Encode with Unix EOL", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB\nQQ==", "MIME Tools: Base64 Encode with Unix EOL quebra em 64 colunas");
+        run("Base64 Encode by line", "Hi\nYo", "SGk\nWW8", "MIME Tools: Base64 Encode by line codifica cada linha");
+        run("Base64 Decode", "SGVs\nbG8=", "Hello", "MIME Tools: Base64 Decode ignora a quebra de linha");
+        run("Base64 Decode strict", "SGVsbG8=", "Hello", "MIME Tools: Base64 Decode strict");
+        run("Base64 Decode by line", "SGk\nWW8", "Hi\nYo", "MIME Tools: Base64 Decode by line decodifica cada linha");
+        run("URL Encode (RFC1738)", "a b<c>/d", "a%20b%3Cc%3E%2Fd", "MIME Tools: URL Encode (RFC1738)");
+        run("URL Encode (RFC1738)", "f(x)!", "f(x)!", "MIME Tools: URL Encode (RFC1738) deixa ( ) ! sem mudar");
+        run("URL Encode (RFC1738)", "a b\nc", "a%20b%0Ac", "MIME Tools: URL Encode (RFC1738) codifica a quebra de linha");
+        run("URL Encode (RFC1738) by line", "a b\nc d", "a%20b\nc%20d", "MIME Tools: URL Encode (RFC1738) by line preserva a quebra");
+        run("URL Encode (Extended)", "f(x)!", "f%28x%29%21", "MIME Tools: URL Encode (Extended) codifica ( ) !");
+        run("URL Encode (Extended) by line", "a+b\nc*d", "a%2Bb\nc%2Ad", "MIME Tools: URL Encode (Extended) by line");
+        run("URL Encode (Full) by line", "ab\ncd", "%61%62\n%63%64", "MIME Tools: URL Encode (Full) by line");
+        run("URL Decode", "%41%2f%7Eb", "A/~b", "MIME Tools: URL Decode aceita hex maiúsculo e minúsculo");
+        run("SAML Decode", "PD94bWwgdmVyc2lvbj0nMS4wJz8%2BPHIvPg%3D%3D", "<?xml version='1.0'?><r/>", "MIME Tools: SAML Decode de XML sem compressão");
+        run("SAML Decode", "s7GvyM1RKEstKs7Mz7NVN9QzULe3synStwMA", "<?xml version='1.0'?><r/>", "MIME Tools: SAML Decode com inflate");
         run("ASCII -> HEX", "Hi!", "486921", "Converter: ASCII -> HEX");
         run("HEX -> ASCII", "48 69 21", "Hi!", "Converter: HEX -> ASCII com espaços");
         run("HEX -> ASCII", "486921", "Hi!", "Converter: HEX -> ASCII sem espaços");
         run("Format JSON", "{\"a\":1,\"b\":[1,2]}", "{\n    \"a\": 1,\n    \"b\": [\n        1,\n        2\n    ]\n}", "JSON Viewer: Format JSON");
         run("Minify JSON", "{\n  \"a\": 1,\n  \"b\": [1, 2]\n}", "{\"a\":1,\"b\":[1,2]}", "JSON Viewer: Minify JSON");
+        {   // NppExport: copiar para a área de transferência leva o texto e o HTML/RTF do documento.
+            const int antesCp = pw.tabCount();
+            ScintillaEditBase* ce = pw.newDocument();
+            ce->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("quill-export-xyz"));
+            ce->send(SCI_SELECTALL, 0, 0);
+            QGuiApplication::clipboard()->clear();
+            check(pw.triggerAction("Copy HTML to clipboard") && QGuiApplication::clipboard()->mimeData()->hasHtml()
+                      && QGuiApplication::clipboard()->mimeData()->html().contains("quill-export-xyz")
+                      && QGuiApplication::clipboard()->text() == "quill-export-xyz",
+                  "NppExport: Copy HTML to clipboard traz o HTML e o texto");
+            QGuiApplication::clipboard()->clear();
+            check(pw.triggerAction("Copy RTF to clipboard") && QGuiApplication::clipboard()->mimeData()->data("text/rtf").startsWith("{\\rtf1")
+                      && QGuiApplication::clipboard()->mimeData()->data("text/rtf").contains("quill-export-xyz"),
+                  "NppExport: Copy RTF to clipboard traz o RTF");
+            QGuiApplication::clipboard()->clear();
+            check(pw.triggerAction("Copy all formats to clipboard") && QGuiApplication::clipboard()->mimeData()->hasHtml()
+                      && QGuiApplication::clipboard()->mimeData()->hasFormat("text/rtf"),
+                  "NppExport: Copy all formats traz HTML e RTF");
+            while (pw.tabCount() > antesCp) { pw.markAllSavedForTests(); pw.closeTab(pw.tabCount() - 1); }
+        }
         run("Pretty print (XML only)", "<a><b>x</b></a>", "<a>\n    <b>x</b>\n</a>", "XML Tools: Pretty print");
         run("Linearize XML", "<a>\n  <b>x</b>\n</a>", "<a><b>x</b></a>", "XML Tools: Linearize XML");
         if (QFile::exists("/usr/bin/xsltproc")) {  // XSLT com o xsltproc: o resultado abre num documento novo
