@@ -1,11 +1,11 @@
 # Cobertura medida do Quill
 
-> **Resumo em linguagem simples.** Faltam **444 itens** para o Quill ficar completo pela definição do dono: **287 de código** e **157 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **348 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
+> **Resumo em linguagem simples.** Faltam **440 itens** para o Quill ficar completo pela definição do dono: **287 de código** e **153 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **352 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
 
 Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cenários mediram nesta execução. Não editar à mão. Onde há texto de classificação (motivos, precondições) ele é escrito à mão e está dito; os números são contagens.
 
 - Data: 2026-12-04
-- Autoteste: **955 verificações passaram**, 0 falharam
+- Autoteste: **960 verificações passaram**, 0 falharam
 - Ambiente do autoteste: `plataforma=offscreen teclados=0 janela_ativa=1 area_ida_volta=1`
 
 ## Números
@@ -15,8 +15,8 @@ Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cená
 | Itens da lista (folhas do menu do Notepad++ mais IDMs ligados sem folha própria) | 503 |
 | ... com IDM ligado (comandos distintos) | 503 |
 | ... sem IDM (dinâmicos, de plugin, de lista, de barra) | 0 |
-| Comandos distintos em (a) resultado conferido | 348 |
-| Comandos distintos em (b) só disparado sem quebrar | 139 |
+| Comandos distintos em (a) resultado conferido | 352 |
+| Comandos distintos em (b) só disparado sem quebrar | 135 |
 | Comandos distintos em (c) pulado, desligado ou sem ação | 16 |
 | Disparados sem efeito observável | 173 |
 | ... classificados | 152 |
@@ -38,11 +38,11 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 41025 IDM_FILE_CONTAININGFOLDERASWORKSPACE | File > Open Containing Folder > Folder as Workspace | (b) | operação sobre arquivo, aba ou sessão. Também não mudou nada observável no documento de teste (ver seção 2). | arquivo temporário e conferir o conteúdo no disco, as abas e a lista de recentes |
 | 41023 IDM_FILE_OPEN_DEFAULT_VIEWER | File > Open in Default Viewer | (c) | abre o visualizador padrão | xdg-open falso e conferir o arquivo |
 | 41022 IDM_FILE_OPENFOLDERASWORKSPACE | File > Open Folder as Workspace... | (b) | abre uma janela (o fechador do teste a cancela, então só se sabe que abriu). | preencher os campos da janela, confirmar e conferir o efeito; hoje nada é preenchido |
-| 41014 IDM_FILE_RELOAD | File > Reload from Disk | (b) | operação sobre arquivo, aba ou sessão. Também não mudou nada observável no documento de teste (ver seção 2). | arquivo temporário e conferir o conteúdo no disco, as abas e a lista de recentes |
-| 41006 IDM_FILE_SAVE | File > Save | (b) | operação sobre arquivo, aba ou sessão. | arquivo temporário e conferir o conteúdo no disco, as abas e a lista de recentes |
+| 41014 IDM_FILE_RELOAD | File > Reload from Disk | (a) |  |  |
+| 41006 IDM_FILE_SAVE | File > Save | (a) |  |  |
 | 41008 IDM_FILE_SAVEAS | File > Save As... | (b) | abre uma janela (o fechador do teste a cancela, então só se sabe que abriu). | preencher os campos da janela, confirmar e conferir o efeito; hoje nada é preenchido |
 | 41015 IDM_FILE_SAVECOPYAS | File > Save a Copy As... | (b) | abre uma janela (o fechador do teste a cancela, então só se sabe que abriu). | preencher os campos da janela, confirmar e conferir o efeito; hoje nada é preenchido |
-| 41007 IDM_FILE_SAVEALL | File > Save All | (b) | operação sobre arquivo, aba ou sessão. | arquivo temporário e conferir o conteúdo no disco, as abas e a lista de recentes |
+| 41007 IDM_FILE_SAVEALL | File > Save All | (a) |  |  |
 | 41017 IDM_FILE_RENAME | File > Rename... | (b) | abre uma janela (o fechador do teste a cancela, então só se sabe que abriu). Também não mudou nada observável no documento de teste (ver seção 2). | preencher os campos da janela, confirmar e conferir o efeito; hoje nada é preenchido |
 | 41003 IDM_FILE_CLOSE | File > Close | (a) |  |  |
 | 41004 IDM_FILE_CLOSEALL | File > Close All | (a) |  |  |
@@ -411,7 +411,7 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 11011 IDM_WINDOW_SORT_FD_DSC | (sem item próprio no menu) Window/Sort By/Modified Time Descending | (a) |  |  |
 | 11060 IDM_WINDOW_COPY_NAME | (sem item próprio no menu) Window/Copy Current File Name | (b) | não classificado pelo gerador. Também não mudou nada observável no documento de teste (ver seção 2). | a definir |
 | 11061 IDM_WINDOW_COPY_PATH | (sem item próprio no menu) Window/Copy Current File Path | (b) | não classificado pelo gerador. Também não mudou nada observável no documento de teste (ver seção 2). | a definir |
-| 41021 IDM_FILE_RESTORELASTCLOSEDFILE | (sem item próprio no menu) File/Restore Last Closed File | (b) | não classificado pelo gerador. Também não mudou nada observável no documento de teste (ver seção 2). | a definir |
+| 41021 IDM_FILE_RESTORELASTCLOSEDFILE | (sem item próprio no menu) File/Restore Last Closed File | (a) |  |  |
 | 42011 IDM_EDIT_TRANSPOSE_LINE | (sem item próprio no menu) Edit/Transpose Line | (a) |  |  |
 | 42040 IDM_OPEN_ALL_RECENT_FILE | (sem item próprio no menu) File/Recent Files/Open All Recent Files | (b) | não classificado pelo gerador. Também não mudou nada observável no documento de teste (ver seção 2). | a definir |
 | 42041 IDM_CLEAN_RECENT_FILE_LIST | (sem item próprio no menu) File/Recent Files/Clear Recent Files | (b) | não classificado pelo gerador. | a definir |
@@ -767,7 +767,7 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
   - Impressora de papel: o dono testa na máquina dele. Aqui a impressão foi testada com o CUPS (saída em arquivo PostScript) e em PDF.
   - NVDA: existe só no Windows; este programa é para Linux. O leitor de tela do Linux (Orca) é testado a cada mudança.
   - Máquina ARM: o dono não tem. Só é gerado pacote x86_64.
-- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **155** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
+- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **151** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
 
 ## 5. Volume pendente: código e teste
 
@@ -784,7 +784,7 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
 | Diferenças abertas contra o Notepad++ (seção 2) | 0 | MEDIDO |
 | Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | 24 | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |
 | **Itens de código a escrever ou avaliar** | **287** | soma; as 209 opções são o maior bloco e dependem de classificação |
-| Tamanho atual do código (linhas em app/src e plugins) | 26715 | MEDIDO, só referência |
+| Tamanho atual do código (linhas em app/src e plugins) | 26774 | MEDIDO, só referência |
 | Tamanho do código do Notepad++ (linhas em PowerEditor/src) | 160058 | MEDIDO, só referência (inclui o que é só de Windows) |
 
 Opções de configuração sem referência no Quill (lista completa):
@@ -795,7 +795,7 @@ Opções de configuração sem referência no Quill (lista completa):
 
 | Item | Quantidade | Natureza |
 |---|---|---|
-| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 155 | MEDIDO (contagem) |
+| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 151 | MEDIDO (contagem) |
 | ... dos quais só dependem de programa externo falso (xdg-open, programa de Executar) | 13 | MEDIDO |
 | Itens de menu sem IDM sem caso de teste | 0 | MEDIDO |
 | Itens de cenário sem teste a resolver | 1 | MEDIDO (seção 3) |
@@ -806,7 +806,7 @@ Opções de configuração sem referência no Quill (lista completa):
 
 Definição (cada linha é verificável por este arquivo; o que o dono excluiu fica de fora: impressora de papel, NVDA, ARM, uso real):
 
-1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **155** casos de teste.
+1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **151** casos de teste.
 2. Zero diferença aberta e zero lacuna conhecida contra o Notepad++: faltam **22** (diferenças 0, lacunas do PARITY 18, itens de menu sem equivalente 4).
 3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **208** a classificar (aproximação, ver 5a).
 4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **32** suspeitos.
@@ -819,7 +819,7 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 
 **Regra de integridade do zero:** o número só vale se ninguém tirou itens da contagem. Por isso: (1) toda mudança em `tools/gen_cobertura.py` que REDUZA o que ele conta precisa de aprovação do dono; (2) toda classificação "só do Windows", "fora de escopo" ou "legítimo" cita o trecho do código do Notepad++ que a justifica; (3) o arquivo só vale se gerado pelo CI, nunca editado à mão.
 
-**Itens de código a escrever ou avaliar: 287. Itens de teste a escrever: 157. Total: 444.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
+**Itens de código a escrever ou avaliar: 287. Itens de teste a escrever: 153. Total: 440.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
 
 ## 7. Pendências herdadas de outros documentos
 
