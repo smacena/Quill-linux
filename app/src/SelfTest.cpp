@@ -4066,6 +4066,34 @@ int runSelfTest() {
                 fw.markAllSavedForTests();
             }
 
+            {   // Procurar: Localizar próxima/anterior, Selecionar e localizar, Localizar (volátil) (Notepad++ NppCommands.cpp:
+                // IDM_SEARCH_FINDNEXT/PREV, SETANDFINDNEXT/PREV, VOLATILE_FINDNEXT/PREV): a seleção depois do comando.
+                MainWindow bw;
+                ScintillaEditBase* be = bw.currentEditor();
+                be->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo.foo.foo"));
+                auto busca = [&](int idm, intptr_t antesIni, intptr_t antesFim, intptr_t ini, intptr_t fim, const char* nome) {
+                    QAction* a = bw.idmAction(idm);
+                    if (!a) { check(false, nome); return; }
+                    be->send(SCI_SETSEL, static_cast<uintptr_t>(antesIni), antesFim);
+                    a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    const intptr_t s0 = be->send(SCI_GETSELECTIONSTART, 0, 0), s1 = be->send(SCI_GETSELECTIONEND, 0, 0);
+                    const bool ok = s0 == ini && s1 == fim;
+                    if (!ok) std::printf("       %s: esperado %d-%d, obtido %d-%d\n", nome, static_cast<int>(ini), static_cast<int>(fim),
+                                         static_cast<int>(s0), static_cast<int>(s1));
+                    check(ok, nome);
+                    if (ok) g_cobA.insert(idm);
+                    ++verificados;
+                };
+                busca(IDM_SEARCH_SETANDFINDNEXT, 0, 3, 4, 7, "comando: selecionar e localizar a próxima");
+                busca(IDM_SEARCH_FINDNEXT, 4, 7, 8, 11, "comando: localizar próxima usa o termo guardado");
+                busca(IDM_SEARCH_FINDPREV, 8, 11, 4, 7, "comando: localizar anterior usa o termo guardado");
+                busca(IDM_SEARCH_SETANDFINDPREV, 4, 7, 0, 3, "comando: selecionar e localizar a anterior");
+                busca(IDM_SEARCH_VOLATILE_FINDNEXT, 0, 3, 4, 7, "comando: localizar (volátil) a próxima");
+                busca(IDM_SEARCH_VOLATILE_FINDPREV, 4, 7, 0, 3, "comando: localizar (volátil) a anterior");
+                bw.markAllSavedForTests();
+            }
+
             {   // Mover a aba: a aba "marca" (com texto próprio) muda de posição; cada caso usa uma janela nova.
                 auto move = [&](int idm, int esperada, const char* nome) {
                     MainWindow mw;
