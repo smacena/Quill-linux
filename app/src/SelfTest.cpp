@@ -3865,7 +3865,8 @@ int runSelfTest() {
                     QDir().mkpath(QFileInfo(p).absolutePath());
                     QFile f(p);
                     montou = montou && f.open(QIODevice::WriteOnly) && f.write(a.texto) > 0;
-                    f.setFileTime(base.addSecs(a.segundos), QFileDevice::FileModificationTime);
+                    f.close();
+                    montou = montou && f.open(QIODevice::ReadWrite) && f.setFileTime(base.addSecs(a.segundos), QFileDevice::FileModificationTime);
                     f.close();
                     montou = montou && sw.openFile(p);
                 }
@@ -4294,7 +4295,9 @@ int runSelfTest() {
         // O número oscila de uma execução para outra quando a área de transferência não funciona (Wayland sem
         // teclado): o CI passou com 165 e falhou, sem mudança de código, na execução seguinte. Com a área de
         // transferência funcionando o número é estável (162); sem ela há uma folga de 13.
-        const int limiteSemEfeito = g_areaIdaVolta ? 162 : 175;
+        // +11: o menu Janela passou a entrar na tabela de IDM (eram 13 comandos não medidos); 10 deles ordenam as abas,
+        // o que não muda nada com uma aba só (o resultado é conferido no bloco de ordenar abas), e os de copiar nome e caminho sem arquivo.
+        const int limiteSemEfeito = g_areaIdaVolta ? 173 : 186;
         const int quantosSemEfeito = static_cast<int>(semEfeito.size());
         char nomeLimite[112];
         std::snprintf(nomeLimite, sizeof nomeLimite, "comandos sem efeito observável não aumentam (%d, máximo %d)", quantosSemEfeito, limiteSemEfeito);
