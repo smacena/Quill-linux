@@ -193,9 +193,11 @@ if command -v weston >/dev/null; then
     if [ -s "$WORK/w.png" ]; then echo "[OK] abre numa sessão Wayland"; else echo "[FALHOU] não abriu em Wayland"; FALHAS=1; fi
     # Usar o programa dentro do Wayland, não só abrir a janela: o autoteste inteiro roda com a
     # plataforma Wayland do Qt, com os widgets, o foco e os eventos reais desse ambiente.
-    WAYLAND_DISPLAY=quill-wl QT_QPA_PLATFORM=wayland QUILL_HEADLESS=1 \
+    # O Qt avisa em stderr que o Wayland não deixa a janela pedir foco; o aviso se misturava com a linha do teste.
+    # Saída em linhas inteiras e esse aviso desligado (o resultado do teste não depende dele).
+    WAYLAND_DISPLAY=quill-wl QT_QPA_PLATFORM=wayland QUILL_HEADLESS=1 QT_LOGGING_RULES="qt.qpa.wayland.warning=false" \
         QUILL_CONFIG_DIR="$WORK/c5" XDG_CONFIG_HOME="$WORK/c5" HOME="$WORK/c5" \
-        timeout -k 10 420 "$EXE" --selftest >"$WORK/wayland.txt" 2>&1 </dev/null
+        timeout -k 10 420 stdbuf -oL "$EXE" --selftest >"$WORK/wayland.txt" 2>&1 </dev/null
     CODIGO_WL=$?
     SAIDA_WL=$(cat "$WORK/wayland.txt")
     # O weston sem tela não tem teclado nem foco, e no Wayland só a janela com foco usa a área de
