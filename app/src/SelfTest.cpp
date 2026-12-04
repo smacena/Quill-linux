@@ -3520,6 +3520,33 @@ int runSelfTest() {
             estado(IDM_SEARCH_TOGGLE_BOOKMARK, "comando: desmarca a linha", [&]() {
                 return (e->send(SCI_MARKERGET, 0, 0) & 2) == 0;
             });
+            {   // Marcadores (Search > Bookmark) pelo IDM_ do Notepad++: o resultado de cada comando.
+                auto prepara = [&]() {
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc\n"));
+                    e->send(SCI_MARKERDELETEALL, 1, 0);
+                    e->send(SCI_MARKERADD, 0, 1);
+                    e->send(SCI_MARKERADD, 2, 1);
+                    e->send(SCI_GOTOLINE, 0, 0);
+                };
+                auto linhaAtual = [&]() { return e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0); };
+                auto marcada = [&](int l) { return (e->send(SCI_MARKERGET, static_cast<uintptr_t>(l), 0) & 2) != 0; };
+                prepara();
+                estado(IDM_SEARCH_NEXT_BOOKMARK, "comando: próximo marcador vai para a linha 3", [&]() { return linhaAtual() == 2; });
+                estado(IDM_SEARCH_NEXT_BOOKMARK, "comando: próximo marcador volta ao início", [&]() { return linhaAtual() == 0; });
+                estado(IDM_SEARCH_PREV_BOOKMARK, "comando: marcador anterior dá a volta até o fim", [&]() { return linhaAtual() == 2; });
+                prepara();
+                estado(IDM_SEARCH_INVERSEMARKS, "comando: inverte os marcadores", [&]() { return !marcada(0) && marcada(1) && !marcada(2); });
+                prepara();
+                estado(IDM_SEARCH_DELETEUNMARKEDLINES, "comando: remove as linhas sem marcador", [&]() { return textOf(e) == "a\nc\n"; });
+                prepara();
+                estado(IDM_SEARCH_DELETEMARKEDLINES, "comando: remove as linhas com marcador", [&]() { return textOf(e) == "b\n"; });
+                prepara();
+                estado(IDM_SEARCH_CLEAR_BOOKMARKS, "comando: limpa todos os marcadores",
+                       [&]() { return !marcada(0) && !marcada(1) && !marcada(2) && textOf(e) == "a\nb\nc\n"; });
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("linha um\nlinha dois\n"));
+                e->send(SCI_GOTOLINE, 0, 0);
+                rw.markAllSavedForTests();
+            }
             estado(IDM_VIEW_FOLDALL, "comando: dobra tudo", [&]() { return true; });   // sem dobras no texto simples
             estado(IDM_VIEW_UNFOLDALL, "comando: desdobra tudo", [&]() {
                 return e->send(SCI_GETLINEVISIBLE, 1, 0) != 0;
