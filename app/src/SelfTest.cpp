@@ -56,6 +56,8 @@
 #include <QComboBox>
 #include <QToolBar>
 #include <QCoreApplication>
+#include <QDateTime>
+#include <QFileInfo>
 #include <QDir>
 #include <QDirIterator>
 #include <QClipboard>
@@ -3848,6 +3850,58 @@ int runSelfTest() {
                 marca(IDM_MACRO_PLAYBACKRECORDEDMACRO, pv && textOf(vazio.currentEditor()) == "x", "comando: tocar sem macro gravada não muda o texto");
                 mw.markAllSavedForTests();
                 vazio.markAllSavedForTests();
+            }
+
+            {   // Window > Sort By (Notepad++ NppCommands.cpp: IDM_WINDOW_SORT_*): a ordem das abas depois do comando, para chaves todas diferentes.
+                QTemporaryDir sd;
+                MainWindow sw;
+                struct Arq { const char* rel; const char* texto; int segundos; };
+                // a.cpp: caminho z, tipo cpp, 10 bytes, mais novo; b.txt: caminho y, tipo txt, 3 bytes, do meio; c.md: caminho x, tipo md, 6 bytes, mais velho.
+                const Arq arqs[] = {{"z/a.cpp", "aaaaaaaaaa", 30}, {"y/b.txt", "bbb", 20}, {"x/c.md", "cccccc", 10}};
+                const QDateTime base = QDateTime::currentDateTime().addDays(-1);
+                bool montou = sd.isValid();
+                for (const Arq& a : arqs) {
+                    const QString p = sd.path() + "/" + a.rel;
+                    QDir().mkpath(QFileInfo(p).absolutePath());
+                    QFile f(p);
+                    montou = montou && f.open(QIODevice::WriteOnly) && f.write(a.texto) > 0;
+                    f.setFileTime(base.addSecs(a.segundos), QFileDevice::FileModificationTime);
+                    f.close();
+                    montou = montou && sw.openFile(p);
+                }
+                check(montou, "ordenar abas por comando: arquivos de teste abriram");
+                QTabWidget* st = sw.findChild<QTabWidget*>("mainTabs");
+                auto ordem = [&]() {
+                    QString o;
+                    for (int i = 0; st && i < st->count(); ++i) {
+                        const QString t = st->tabText(i);
+                        if (t.startsWith("a.cpp")) o += 'a'; else if (t.startsWith("b.txt")) o += 'b'; else if (t.startsWith("c.md")) o += 'c';
+                    }
+                    return o;
+                };
+                auto ordena = [&](int idm, const char* esperada, const char* nome) {
+                    QAction* a = sw.idmAction(idm);
+                    if (!a) { check(false, nome); return; }
+                    a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    const QString o = ordem();
+                    const bool ok = o == QLatin1String(esperada);
+                    if (!ok) std::printf("       %s: esperado %s, obtido %s\n", nome, esperada, o.toUtf8().constData());
+                    check(ok, nome);
+                    if (ok) g_cobA.insert(idm);
+                    ++verificados;
+                };
+                ordena(IDM_WINDOW_SORT_FN_ASC, "abc", "comando: ordenar abas por nome A-Z");
+                ordena(IDM_WINDOW_SORT_FN_DSC, "cba", "comando: ordenar abas por nome Z-A");
+                ordena(IDM_WINDOW_SORT_FP_ASC, "cba", "comando: ordenar abas por caminho A-Z");
+                ordena(IDM_WINDOW_SORT_FP_DSC, "abc", "comando: ordenar abas por caminho Z-A");
+                ordena(IDM_WINDOW_SORT_FT_ASC, "acb", "comando: ordenar abas por tipo A-Z");
+                ordena(IDM_WINDOW_SORT_FT_DSC, "bca", "comando: ordenar abas por tipo Z-A");
+                ordena(IDM_WINDOW_SORT_FS_ASC, "bca", "comando: ordenar abas por tamanho crescente");
+                ordena(IDM_WINDOW_SORT_FS_DSC, "acb", "comando: ordenar abas por tamanho decrescente");
+                ordena(IDM_WINDOW_SORT_FD_ASC, "cba", "comando: ordenar abas por data crescente");
+                ordena(IDM_WINDOW_SORT_FD_DSC, "abc", "comando: ordenar abas por data decrescente");
+                sw.markAllSavedForTests();
             }
 
             {   // Mover a aba: a aba "marca" (com texto próprio) muda de posição; cada caso usa uma janela nova.
