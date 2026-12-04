@@ -4598,6 +4598,8 @@ int runSelfTest() {
                     const bool viraRO = antes && !escreve() && e1->send(SCI_GETREADONLY, 0, 0) != 0;
                     cmdw(IDM_EDIT_TOGGLESYSTEMREADONLY);
                     const bool volta = escreve() && e1->send(SCI_GETREADONLY, 0, 0) == 0;
+                    if (!(viraRO && volta)) std::printf("       só leitura: antes=%d viraRO=%d volta=%d escreve=%d ro=%d\n", antes, viraRO, volta,
+                                                         escreve() ? 1 : 0, static_cast<int>(e1->send(SCI_GETREADONLY, 0, 0)));
                     reg(IDM_EDIT_TOGGLESYSTEMREADONLY, viraRO && volta, "comando: atributo de só leitura do sistema liga e desliga, no arquivo e no editor");
                 }
                 fw.markAllSavedForTests();
