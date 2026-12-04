@@ -6,8 +6,8 @@ Arquivo gerado pela máquina em cada execução do CI (`tools/gen_testes_md.py`)
 
 - Data da execução: 2026-12-04
 - Notepad++ conferido no commit: b32f629
-- Verificações do autoteste: **943 passaram**, 0 falharam
-- Comandos de menu com **resultado** verificado: **377** (destes, 94 são comandos de linguagem)
+- Verificações do autoteste: **947 passaram**, 0 falharam
+- Comandos de menu com **resultado** verificado: **381** (destes, 94 são comandos de linguagem)
 - Comandos de menu disparados sem quebrar o programa: **393**
 
 ## Cenários de sistema (tools/test_scenarios.sh)
