@@ -205,7 +205,7 @@ if command -v weston >/dev/null; then
 copiar as linhas marcadas não altera o texto
 recortar copia as linhas marcadas e as apaga
 copiar o texto marcado com o estilo 1
-colar nas linhas marcadas, na ordem
+colar nas linhas marcadas, o texto inteiro em cada uma
 Copiar o nome do arquivo atual
 Copiar o link sob o cursor
 preferências: copiar sem seleção copia a linha
@@ -217,6 +217,7 @@ comando: cola da área de transferência
 comando: desfaz
 comando: refaz
 comando: copia o nome do documento sem título
+área de transferência: 
 AREA
     FALHAS_WL=$(echo "$SAIDA_WL" | grep -E "^\[FALHOU\]" | grep -vFf "$WORK/area-de-transferencia.txt")
     N_AREA=$(echo "$SAIDA_WL" | grep -E "^\[FALHOU\]" | grep -cFf "$WORK/area-de-transferencia.txt")

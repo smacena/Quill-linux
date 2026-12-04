@@ -41,7 +41,8 @@ std::vector<std::pair<intptr_t, intptr_t>> allMatches(ScintillaEditBase* editor,
 // Conta as ocorrências do termo no documento.
 int countMatches(ScintillaEditBase* editor, const FindOptions& opts);
 
-// Marcação de ocorrências com um dos cinco estilos (indicadores 1 a 5).
+// Marcação de ocorrências com um dos cinco estilos (1 a 5) ou o estilo padrão da janela Mark (6, "Find Mark Style").
+constexpr int kDefaultMarkStyle = 6;
 void markAll(ScintillaEditBase* editor, const FindOptions& opts, int style);
 void unmarkAll(ScintillaEditBase* editor, int style);
 void clearAllMarks(ScintillaEditBase* editor);

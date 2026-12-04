@@ -385,10 +385,10 @@ void MainWindow::createSearchMenu() {
         if (ScintillaEditBase* e = currentEditor()) FindOps::findPrev(e, currentFindOptions());
     });
     act(tr("Go to Next Mark (Default)"), QKeySequence(), [this]() {
-        if (ScintillaEditBase* e = currentEditor()) FindOps::gotoMark(e, 1, true);
+        if (ScintillaEditBase* e = currentEditor()) FindOps::gotoMark(e, FindOps::kDefaultMarkStyle, true);
     });
     act(tr("Go to Previous Mark (Default)"), QKeySequence(), [this]() {
-        if (ScintillaEditBase* e = currentEditor()) FindOps::gotoMark(e, 1, false);
+        if (ScintillaEditBase* e = currentEditor()) FindOps::gotoMark(e, FindOps::kDefaultMarkStyle, false);
     });
     act(tr("Paste to Marked Lines"), QKeySequence(), [this]() { pasteToMarkedLines(); });
     act(tr("Find in Files..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F), [this]() { showFindDialog(2); });

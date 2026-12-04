@@ -236,8 +236,8 @@ void MainWindow::showFindDialog(int tab) {
             ScintillaEditBase* e = currentEditor();
             if (!e) return;
             const FindOptions o = currentFindOptions();
-            if (findDialog_->purgeForEachSearch()) FindOps::unmarkAll(e, 1);
-            FindOps::markAll(e, o, 1);
+            if (findDialog_->purgeForEachSearch()) FindOps::unmarkAll(e, FindOps::kDefaultMarkStyle);
+            FindOps::markAll(e, o, FindOps::kDefaultMarkStyle);
             const auto matches = FindOps::allMatches(e, o);
             if (findDialog_->bookmarkLine()) {
                 for (const auto& m : matches) e->send(SCI_MARKERADD, static_cast<uintptr_t>(e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(m.first), 0)), 1);
@@ -245,11 +245,11 @@ void MainWindow::showFindDialog(int tab) {
             findDialog_->setStatus(tr("Mark: %1 match(es)").arg(matches.size()));
         });
         connect(findDialog_, &FindDialog::clearMarksRequested, this, [this]() {
-            if (ScintillaEditBase* e = currentEditor()) FindOps::unmarkAll(e, 1);
+            if (ScintillaEditBase* e = currentEditor()) FindOps::unmarkAll(e, FindOps::kDefaultMarkStyle);
         });
         connect(findDialog_, &FindDialog::copyMarkedRequested, this, [this]() {
             if (ScintillaEditBase* e = currentEditor()) {
-                QGuiApplication::clipboard()->setText(QString::fromStdString(FindOps::markedText(e, 1)));
+                QGuiApplication::clipboard()->setText(QString::fromStdString(FindOps::markedText(e, FindOps::kDefaultMarkStyle)));
                 findDialog_->setStatus(tr("Marked text copied to the clipboard."));
             }
         });

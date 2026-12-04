@@ -19,6 +19,13 @@ namespace {
 constexpr int kBookmarkMarker = 1;
 constexpr int kBookmarkBit = 1 << kBookmarkMarker;
 constexpr int kFirstMarkIndicator = 8;  // indicadores 8 a 12 para os cinco estilos
+// Notepad++ (Parameters.h): SCE_UNIVERSAL_FOUND_STYLE = 31 é o "Find Mark Style" da janela Mark, separado dos cinco estilos.
+constexpr int kDefaultMarkIndicator = 31;
+
+int markIndicator(int style) {
+    return style == FindOps::kDefaultMarkStyle ? kDefaultMarkIndicator : kFirstMarkIndicator + style - 1;
+}
+bool validMarkStyle(int style) { return style >= 1 && style <= FindOps::kDefaultMarkStyle; }
 
 int searchFlags(const FindOptions& opts) {
     int flags = 0;
@@ -223,11 +230,15 @@ void setupMarkIndicators(ScintillaEditBase* e) {
         e->send(SCI_INDICSETALPHA, static_cast<uintptr_t>(indic), 90);
         e->send(SCI_INDICSETOUTLINEALPHA, static_cast<uintptr_t>(indic), 200);
     }
+    e->send(SCI_INDICSETSTYLE, kDefaultMarkIndicator, INDIC_STRAIGHTBOX);
+    e->send(SCI_INDICSETFORE, kDefaultMarkIndicator, 0x00FF00);
+    e->send(SCI_INDICSETALPHA, kDefaultMarkIndicator, 90);
+    e->send(SCI_INDICSETOUTLINEALPHA, kDefaultMarkIndicator, 200);
 }
 
 void markAll(ScintillaEditBase* e, const FindOptions& opts, int style) {
-    if (opts.text.empty() || style < 1 || style > 5) return;
-    const int indic = kFirstMarkIndicator + style - 1;
+    if (opts.text.empty() || !validMarkStyle(style)) return;
+    const int indic = markIndicator(style);
     for (const auto& m : allMatches(e, opts)) {
         e->send(SCI_SETINDICATORCURRENT, static_cast<uintptr_t>(indic), 0);
         e->send(SCI_SETINDICATORVALUE, 1, 0);
@@ -236,12 +247,13 @@ void markAll(ScintillaEditBase* e, const FindOptions& opts, int style) {
 }
 
 void unmarkAll(ScintillaEditBase* e, int style) {
-    if (style < 1 || style > 5) return;
-    const int indic = kFirstMarkIndicator + style - 1;
+    if (!validMarkStyle(style)) return;
+    const int indic = markIndicator(style);
     e->send(SCI_SETINDICATORCURRENT, static_cast<uintptr_t>(indic), 0);
     e->send(SCI_INDICATORCLEARRANGE, 0, e->send(SCI_GETLENGTH, 0, 0));
 }
 
+// Notepad++ (IDM_SEARCH_CLEARALLMARKS): limpa só os cinco estilos, não o "Find Mark Style".
 void clearAllMarks(ScintillaEditBase* e) {
     for (int style = 1; style <= 5; ++style) unmarkAll(e, style);
 }
@@ -521,7 +533,7 @@ void markSelectedWithStyle(ScintillaEditBase* e, int style) {
 namespace {
 
 // Indicador de cada estilo de marcação (1 a 5). Coincide com markAll.
-int styleIndicator(int style) { return 7 + style; }
+int styleIndicator(int style) { return markIndicator(style); }
 
 // Início da próxima faixa marcada a partir de `from`, ou -1.
 intptr_t nextMarkedStart(ScintillaEditBase* e, int indicator, intptr_t from) {
@@ -549,50 +561,85 @@ intptr_t prevMarkedStart(ScintillaEditBase* e, int indicator, intptr_t p) {
 
 }  // namespace
 
+// Port de Notepad_plus::goToNextIndicator / goToPreviousIndicator (Notepad_plus.cpp), com volta ao início/fim ligada
+// (isWrap = true). Seleciona a faixa marcada: para frente SCI_SETSEL(início, fim); para trás SCI_SETSEL(fim, início).
 bool gotoMark(ScintillaEditBase* e, int style, bool next) {
-    const int ind = styleIndicator(style);
-    const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
-    const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
-    const bool inMark = e->send(SCI_INDICATORVALUEAT, static_cast<uintptr_t>(ind), caret) != 0;
-    intptr_t target = -1;
+    if (!validMarkStyle(style)) return false;
+    const uintptr_t ind = static_cast<uintptr_t>(markIndicator(style));
+    const intptr_t position = e->send(SCI_GETCURRENTPOS, 0, 0);
+    const intptr_t docLen = e->send(SCI_GETLENGTH, 0, 0);
+    if (docLen <= 0) return false;
+    bool isIn = e->send(SCI_INDICATORVALUEAT, ind, position) != 0;
+    intptr_t posStart = e->send(SCI_INDICATORSTART, ind, position);
+    intptr_t posEnd = e->send(SCI_INDICATOREND, ind, position);
+    if (posStart == 0 && posEnd == docLen - 1) return false;
     if (next) {
-        const intptr_t from = inMark ? e->send(SCI_INDICATOREND, static_cast<uintptr_t>(ind), caret) : caret + 1;
-        target = nextMarkedStart(e, ind, from);
-        if (target < 0) target = nextMarkedStart(e, ind, 0);  // volta ao início
-    } else {
-        const intptr_t from = inMark ? e->send(SCI_INDICATORSTART, static_cast<uintptr_t>(ind), caret) - 1 : caret - 1;
-        target = prevMarkedStart(e, ind, from);
-        if (target < 0) target = prevMarkedStart(e, ind, length - 1);  // volta ao fim
+        if (posEnd >= docLen) {
+            isIn = e->send(SCI_INDICATORVALUEAT, ind, 0) != 0;
+            posEnd = e->send(SCI_INDICATOREND, ind, 0);
+        }
+        if (isIn) {  // sai da faixa atual
+            posEnd = e->send(SCI_INDICATOREND, ind, posEnd);
+            if (posEnd >= docLen) posEnd = e->send(SCI_INDICATOREND, ind, 0);
+        }
+        const intptr_t newPos = posEnd;
+        posStart = e->send(SCI_INDICATORSTART, ind, newPos);
+        posEnd = e->send(SCI_INDICATOREND, ind, newPos);
+        if (e->send(SCI_INDICATORVALUEAT, ind, posStart) == 0) return false;
+        e->send(SCI_ENSUREVISIBLE, static_cast<uintptr_t>(e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(posEnd), 0)), 0);
+        e->send(SCI_SETSEL, static_cast<uintptr_t>(posStart), posEnd);
+        e->send(SCI_SCROLLCARET, 0, 0);
+        return true;
     }
-    if (target < 0) return false;
-    e->send(SCI_GOTOPOS, static_cast<uintptr_t>(target), 0);
+    if (posStart <= 0) {
+        isIn = e->send(SCI_INDICATORVALUEAT, ind, docLen - 1) != 0;
+        posStart = e->send(SCI_INDICATORSTART, ind, docLen - 1);
+    }
+    if (isIn) {
+        posStart = e->send(SCI_INDICATORSTART, ind, posStart - 1);
+        if (posStart <= 0) posStart = e->send(SCI_INDICATORSTART, ind, docLen - 1);
+    }
+    const intptr_t newPos = posStart - 1;
+    posStart = e->send(SCI_INDICATORSTART, ind, newPos);
+    posEnd = e->send(SCI_INDICATOREND, ind, newPos);
+    if (e->send(SCI_INDICATORVALUEAT, ind, posStart) == 0) return false;
+    e->send(SCI_ENSUREVISIBLE, static_cast<uintptr_t>(e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(posEnd), 0)), 0);
+    e->send(SCI_SETSEL, static_cast<uintptr_t>(posEnd), posStart);
+    e->send(SCI_SCROLLCARET, 0, 0);
     return true;
 }
 
+// Port de ScintillaEditView::markedTextToClipboard (ScintillaEditView.cpp): cada faixa marcada é um item (sem juntar
+// estilos sobrepostos); com todos os estilos (style 0) os itens ficam em ordem de posição; os itens são separados por
+// fim de linha, ou por "fim de linha, ----, fim de linha" se algum item tem quebra de linha; com mais de um item entra
+// um fim de linha no final. O Notepad++ usa \r\n no Windows; aqui o fim de linha do sistema é \n.
 std::string markedText(ScintillaEditBase* e, int style) {
     const std::string text = bookmarkDocText(e);
-    const int first = style == 0 ? 1 : style;  // 0: todos os estilos
+    const int first = style == 0 ? 1 : style;  // 0: os cinco estilos
     const int last = style == 0 ? 5 : style;
-    std::vector<std::pair<intptr_t, intptr_t>> runs;
+    std::vector<std::pair<intptr_t, std::string>> items;
+    bool hasEol = false;
     for (int s = first; s <= last; ++s) {
         const int ind = styleIndicator(s);
         intptr_t p = 0;
         for (intptr_t start = nextMarkedStart(e, ind, p); start >= 0; start = nextMarkedStart(e, ind, p)) {
             const intptr_t end = e->send(SCI_INDICATOREND, static_cast<uintptr_t>(ind), start);
             if (end <= start) break;
-            runs.emplace_back(start, end);
+            std::string piece = text.substr(static_cast<size_t>(start), static_cast<size_t>(end - start));
+            if (piece.find_first_of("\r\n") != std::string::npos) hasEol = true;
+            items.emplace_back(start, std::move(piece));
             p = end;
         }
     }
-    std::sort(runs.begin(), runs.end());
+    if (items.empty()) return {};
+    if (style == 0) std::sort(items.begin(), items.end());
+    const std::string delim = (hasEol && items.size() > 1) ? "\n----\n" : "\n";
     std::string out;
-    intptr_t covered = 0;  // fim do último trecho copiado
-    for (const auto& r : runs) {
-        if (r.first < covered) continue;  // estilos sobrepostos: copia uma vez
-        if (!out.empty()) out += '\n';
-        out.append(text, static_cast<size_t>(r.first), static_cast<size_t>(r.second - r.first));
-        covered = r.second;
+    for (size_t k = 0; k < items.size(); ++k) {
+        if (k) out += delim;
+        out += items[k].second;
     }
+    if (items.size() > 1) out += '\n';
     return out;
 }
 

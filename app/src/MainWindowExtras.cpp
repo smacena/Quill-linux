@@ -469,22 +469,22 @@ void MainWindow::foldCurrentLine(bool expand) {
     e->send(SCI_FOLDLINE, static_cast<uintptr_t>(line), expand ? SC_FOLDACTION_EXPAND : SC_FOLDACTION_CONTRACT);
 }
 
-// Cola uma linha da área de transferência em cada linha marcada, na ordem.
+// Notepad++ (Notepad_plus::pasteToMarkedLines): o texto INTEIRO da área de transferência substitui o conteúdo (sem o fim
+// de linha) de cada linha marcada, de baixo para cima, numa só ação de desfazer. Sem texto na área de transferência, nada.
 void MainWindow::pasteToMarkedLines() {
     ScintillaEditBase* e = currentEditor();
     if (!e) return;
-    const QStringList rows = QGuiApplication::clipboard()->text().split(QLatin1Char('\n'));
+    const QMimeData* mime = QGuiApplication::clipboard()->mimeData();
+    if (!mime || !mime->hasText()) return;
+    const QByteArray utf8 = QGuiApplication::clipboard()->text().toUtf8();
     const intptr_t count = e->send(SCI_GETLINECOUNT, 0, 0);
-    size_t next = 0;
     e->send(SCI_BEGINUNDOACTION, 0, 0);
-    for (intptr_t line = 0; line < count && next < static_cast<size_t>(rows.size()); ++line) {
+    for (intptr_t line = count - 1; line >= 0; --line) {
         if ((e->send(SCI_MARKERGET, static_cast<uintptr_t>(line), 0) & 2) == 0) continue;  // marcador 1
         const intptr_t start = e->send(SCI_POSITIONFROMLINE, static_cast<uintptr_t>(line), 0);
         const intptr_t end = e->send(SCI_GETLINEENDPOSITION, static_cast<uintptr_t>(line), 0);
-        const QByteArray utf8 = QString(rows[static_cast<int>(next)]).remove(QLatin1Char('\r')).toUtf8();
-        e->send(SCI_SETSEL, static_cast<uintptr_t>(start), end);
-        e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(utf8.constData()));
-        ++next;
+        e->send(SCI_SETTARGETRANGE, static_cast<uintptr_t>(start), end);
+        e->send(SCI_REPLACETARGET, static_cast<uintptr_t>(utf8.size()), reinterpret_cast<intptr_t>(utf8.constData()));
     }
     e->send(SCI_ENDUNDOACTION, 0, 0);
     updateStatus();

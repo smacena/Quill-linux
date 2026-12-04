@@ -276,9 +276,9 @@ pulados = unicos
 
 AREA = [
     'copiar as linhas marcadas não altera o texto', 'recortar copia as linhas marcadas e as apaga', 'copiar o texto marcado com o estilo 1',
-    'colar nas linhas marcadas, na ordem', 'Copiar o nome do arquivo atual', 'Copiar o link sob o cursor', 'preferências: copiar sem seleção copia a linha',
+    'colar nas linhas marcadas, o texto inteiro em cada uma', 'Copiar o nome do arquivo atual', 'Copiar o link sob o cursor', 'preferências: copiar sem seleção copia a linha',
     'NppExport copia o HTML para a área de transferência', 'colar conteúdo HTML', 'colar conteúdo RTF', 'comando: copia para a área de transferência',
-    'comando: cola da área de transferência', 'comando: desfaz', 'comando: refaz', 'comando: copia o nome do documento sem título']
+    'comando: cola da área de transferência', 'comando: desfaz', 'comando: refaz', 'comando: copia o nome do documento sem título', 'área de transferência: (Bloco 9: texto marcado e linhas marcadas)']
 
 
 def lastlines(arq, n=6):

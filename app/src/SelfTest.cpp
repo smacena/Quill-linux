@@ -536,14 +536,16 @@ int runSelfTest() {
         mk->send(SCI_SETSEL, 0, 3);
         w.idmAction(IDM_SEARCH_MARKALLEXT1)->trigger();  // marca todas as ocorrências do texto selecionado
         mk->send(SCI_GOTOPOS, 0, 0);
-        check(w.triggerAction("Go to Next Mark Style 1") && mk->send(SCI_GETCURRENTPOS, 0, 0) == 8,
-              "ir para a próxima marca do estilo 1");
-        check(w.triggerAction("Go to Next Mark Style 1") && mk->send(SCI_GETCURRENTPOS, 0, 0) == 16,
+        // Notepad++ (goToNextIndicator/goToPreviousIndicator) seleciona a faixa marcada: o cursor fica no fim (para frente)
+        // ou no começo (para trás). Com marca no início do documento, a volta pula essa marca (comportamento do original).
+        check(w.triggerAction("Go to Next Mark Style 1") && mk->send(SCI_GETCURRENTPOS, 0, 0) == 11
+              && mk->send(SCI_GETANCHOR, 0, 0) == 8, "ir para a próxima marca do estilo 1");
+        check(w.triggerAction("Go to Next Mark Style 1") && mk->send(SCI_GETCURRENTPOS, 0, 0) == 19,
               "ir para a segunda marca do estilo 1");
-        check(w.triggerAction("Go to Next Mark Style 1") && mk->send(SCI_GETCURRENTPOS, 0, 0) == 0,
-              "a próxima marca volta ao início do documento");
-        check(w.triggerAction("Go to Previous Mark Style 1") && mk->send(SCI_GETCURRENTPOS, 0, 0) == 16,
-              "ir para a marca anterior, com volta ao fim");
+        check(w.triggerAction("Go to Next Mark Style 1") && mk->send(SCI_GETCURRENTPOS, 0, 0) == 11,
+              "a próxima marca dá a volta, como o original");
+        check(w.triggerAction("Go to Previous Mark Style 1") && mk->send(SCI_GETCURRENTPOS, 0, 0) == 8
+              && mk->send(SCI_GETANCHOR, 0, 0) == 11, "ir para a marca anterior");
         QGuiApplication::clipboard()->clear();
         check(w.triggerAction("Copy Style 1 Text to Clipboard") && QGuiApplication::clipboard()->text() == "foo\nfoo\nfoo",
               "copiar o texto marcado com o estilo 1");
@@ -758,7 +760,7 @@ int runSelfTest() {
         bn->send(SCI_GOTOLINE, 1, 0);
         w.triggerAction("Toggle Bookmark");
         QGuiApplication::clipboard()->setText(QStringLiteral("1\n2"));
-        check(w.triggerAction("Paste to Marked Lines") && textOf(bn) == "1\n2", "colar nas linhas marcadas, na ordem");
+        check(w.triggerAction("Paste to Marked Lines") && textOf(bn) == "1\n2\n1\n2", "colar nas linhas marcadas, o texto inteiro em cada uma");
         w.markAllSavedForTests();
     }
     {
@@ -3586,10 +3588,10 @@ int runSelfTest() {
                                && e->send(SCI_INDICATORVALUEAT, ind, 8) != 0 && e->send(SCI_INDICATORVALUEAT, ind, 16) != 0;
                     });
                     e->send(SCI_GOTOPOS, 0, 0);
-                    estado(proximo[st], QStringLiteral("comando: vai para a próxima marca do estilo %1").arg(n).toUtf8().constData(), [&]() { return pos() == 8; });
-                    estado(proximo[st], QStringLiteral("comando: vai para a segunda marca do estilo %1").arg(n).toUtf8().constData(), [&]() { return pos() == 16; });
-                    estado(proximo[st], QStringLiteral("comando: a próxima marca do estilo %1 dá a volta").arg(n).toUtf8().constData(), [&]() { return pos() == 0; });
-                    estado(anterior[st], QStringLiteral("comando: a marca anterior do estilo %1 dá a volta até o fim").arg(n).toUtf8().constData(), [&]() { return pos() == 16; });
+                    estado(proximo[st], QStringLiteral("comando: vai para a próxima marca do estilo %1").arg(n).toUtf8().constData(), [&]() { return pos() == 11; });
+                    estado(proximo[st], QStringLiteral("comando: vai para a segunda marca do estilo %1").arg(n).toUtf8().constData(), [&]() { return pos() == 19; });
+                    estado(proximo[st], QStringLiteral("comando: a próxima marca do estilo %1 dá a volta").arg(n).toUtf8().constData(), [&]() { return pos() == 11; });
+                    estado(anterior[st], QStringLiteral("comando: a marca anterior do estilo %1 seleciona a faixa anterior").arg(n).toUtf8().constData(), [&]() { return pos() == 8; });
                     estado(limpar[st], QStringLiteral("comando: limpa o estilo %1").arg(n).toUtf8().constData(), [&]() {
                         return e->send(SCI_INDICATORVALUEAT, ind, 0) == 0 && e->send(SCI_INDICATORVALUEAT, ind, 8) == 0;
                     });
@@ -4389,6 +4391,154 @@ int runSelfTest() {
                 if (d) g_cobA.insert(IDM_EDIT_SORTLINES_RANDOMLY);
                 ++verificados;
                 rw.markAllSavedForTests();
+            }
+
+
+            {   // Bloco 9: marcas do estilo padrão (Find Mark Style = indicador 31), texto marcado para a área de transferência e
+                // linhas marcadas. Esperado do código do Notepad++: Notepad_plus::goToNextIndicator/goToPreviousIndicator
+                // (seleciona a faixa; para frente o cursor fica no fim, para trás no começo), ScintillaEditView::markedTextToClipboard
+                // (itens separados por fim de linha, ou por "----" se algum item tem quebra de linha; com mais de um item entra um
+                // fim de linha no fim; todos os estilos em ordem de posição) e Notepad_plus::copyMarkedLines/cutMarkedLines/
+                // pasteToMarkedLines (o texto inteiro da área de transferência em cada linha marcada).
+                MainWindow mw;
+                ScintillaEditBase* e = mw.currentEditor();
+                e->send(SCI_SETEOLMODE, SC_EOL_LF, 0);
+                auto cmd = [&](int idm) {
+                    QAction* a = mw.idmAction(idm);
+                    if (a) a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    return a != nullptr;
+                };
+                auto sel = [&](intptr_t anchor, intptr_t caret) {
+                    return e->send(SCI_GETANCHOR, 0, 0) == anchor && e->send(SCI_GETCURRENTPOS, 0, 0) == caret;
+                };
+                auto fill = [&](int ind, intptr_t a, intptr_t b) {
+                    e->send(SCI_SETINDICATORCURRENT, static_cast<uintptr_t>(ind), 0);
+                    e->send(SCI_SETINDICATORVALUE, 1, 0);
+                    e->send(SCI_INDICATORFILLRANGE, static_cast<uintptr_t>(a), b - a);
+                };
+                auto limpaMarcas = [&]() {
+                    for (int ind = 8; ind <= 12; ++ind) {
+                        e->send(SCI_SETINDICATORCURRENT, static_cast<uintptr_t>(ind), 0);
+                        e->send(SCI_INDICATORCLEARRANGE, 0, e->send(SCI_GETLENGTH, 0, 0));
+                    }
+                };
+                auto area = [&]() { return QGuiApplication::clipboard()->text().toStdString(); };
+
+                {   // Estilo padrão: a janela Mark usa o indicador 31, que Limpar Todos os Estilos não toca.
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("xx foo yy foo zz foo"));
+                    FindOptions fo;
+                    fo.text = "foo";
+                    fo.wholeWord = true;
+                    FindOps::markAll(e, fo, FindOps::kDefaultMarkStyle);
+                    e->send(SCI_GOTOPOS, 0, 0);
+                    bool ok = cmd(IDM_SEARCH_GONEXTMARKER_DEF) && sel(3, 6);
+                    ok = ok && cmd(IDM_SEARCH_GONEXTMARKER_DEF) && sel(10, 13);
+                    ok = ok && cmd(IDM_SEARCH_GONEXTMARKER_DEF) && sel(17, 20);
+                    ok = ok && cmd(IDM_SEARCH_GONEXTMARKER_DEF) && sel(3, 6);  // dá a volta
+                    check(ok, "comando: salta para a próxima marca do estilo padrão e seleciona a faixa");
+                    if (ok) g_cobA.insert(IDM_SEARCH_GONEXTMARKER_DEF);
+                    e->send(SCI_GOTOPOS, 14, 0);
+                    ok = cmd(IDM_SEARCH_GOPREVMARKER_DEF) && sel(13, 10);
+                    ok = ok && cmd(IDM_SEARCH_GOPREVMARKER_DEF) && sel(6, 3);
+                    check(ok, "comando: salta para a marca anterior do estilo padrão e seleciona a faixa");
+                    if (ok) g_cobA.insert(IDM_SEARCH_GOPREVMARKER_DEF);
+                    cmd(IDM_SEARCH_CLEARALLMARKS);
+                    check(e->send(SCI_INDICATORVALUEAT, 31, 3) != 0, "comando: limpar todos os estilos não mexe no estilo padrão");
+                    FindOps::unmarkAll(e, FindOps::kDefaultMarkStyle);
+                    verificados += 3;
+                }
+
+                // Texto marcado para a área de transferência (Search > Copy Styled Text).
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo bar foo baz foo"));
+                {
+                    limpaMarcas();
+                    e->send(SCI_SETSEL, 0, 3);
+                    cmd(IDM_SEARCH_MARKALLEXT1);  // todas as palavras "foo"
+                    QGuiApplication::clipboard()->clear();
+                    cmd(IDM_SEARCH_STYLE1TOCLIP);
+                    const bool ok = area() == "foo\nfoo\nfoo\n";
+                    check(ok, "área de transferência: copiar o texto do 1º estilo (três itens, fim de linha no fim)");
+                    if (ok) g_cobA.insert(IDM_SEARCH_STYLE1TOCLIP);
+                    limpaMarcas();
+                    fill(9, 4, 7);
+                    QGuiApplication::clipboard()->clear();
+                    cmd(IDM_SEARCH_STYLE2TOCLIP);
+                    const bool ok2 = area() == "bar";
+                    check(ok2, "área de transferência: copiar o texto do 2º estilo (um item, sem fim de linha no fim)");
+                    if (ok2) g_cobA.insert(IDM_SEARCH_STYLE2TOCLIP);
+                    limpaMarcas();
+                    fill(10, 12, 15);
+                    fill(10, 16, 19);
+                    QGuiApplication::clipboard()->clear();
+                    cmd(IDM_SEARCH_STYLE3TOCLIP);
+                    const bool ok3 = area() == "baz\nfoo\n";
+                    check(ok3, "área de transferência: copiar o texto do 3º estilo (dois itens)");
+                    if (ok3) g_cobA.insert(IDM_SEARCH_STYLE3TOCLIP);
+                    limpaMarcas();
+                    fill(11, 0, 3);
+                    fill(11, 8, 19);
+                    QGuiApplication::clipboard()->clear();
+                    cmd(IDM_SEARCH_STYLE4TOCLIP);
+                    const bool ok4 = area() == "foo\nfoo baz foo\n";
+                    check(ok4, "área de transferência: copiar o texto do 4º estilo (item com espaços)");
+                    if (ok4) g_cobA.insert(IDM_SEARCH_STYLE4TOCLIP);
+                    limpaMarcas();
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo bar\nbaz foo"));
+                    fill(12, 0, 3);
+                    fill(12, 4, 11);
+                    QGuiApplication::clipboard()->clear();
+                    cmd(IDM_SEARCH_STYLE5TOCLIP);
+                    const bool ok5 = area() == "foo\n----\nbar\nbaz\n";
+                    check(ok5, "área de transferência: copiar o texto do 5º estilo (item com quebra de linha usa ----)");
+                    if (ok5) g_cobA.insert(IDM_SEARCH_STYLE5TOCLIP);
+                    limpaMarcas();
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("aa bb cc"));
+                    fill(8, 0, 2);
+                    fill(11, 0, 2);
+                    fill(10, 3, 5);
+                    fill(9, 6, 8);
+                    QGuiApplication::clipboard()->clear();
+                    cmd(IDM_SEARCH_ALLSTYLESTOCLIP);
+                    const bool ok6 = area() == "aa\naa\nbb\ncc\n";
+                    check(ok6, "área de transferência: copiar o texto de todos os estilos, em ordem de posição, sem juntar repetidos");
+                    if (ok6) g_cobA.insert(IDM_SEARCH_ALLSTYLESTOCLIP);
+                    limpaMarcas();
+                    QGuiApplication::clipboard()->setText(QStringLiteral("antes"));
+                    cmd(IDM_SEARCH_STYLE1TOCLIP);  // sem marcas: a área de transferência não muda
+                    const bool ok7 = area() == "antes";
+                    check(ok7, "área de transferência: sem texto marcado, a área de transferência não muda");
+                    verificados += 7;
+                }
+
+                // Linhas marcadas: copiar, recortar e colar em cada uma.
+                {
+                    auto marcaLinhas = [&](const char* texto) {
+                        e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(texto));
+                        e->send(SCI_MARKERDELETEALL, 1, 0);
+                        e->send(SCI_MARKERADD, 0, 1);
+                        e->send(SCI_MARKERADD, 2, 1);
+                    };
+                    marcaLinhas("a\nb\nc\nd\n");
+                    QGuiApplication::clipboard()->clear();
+                    cmd(IDM_SEARCH_COPYMARKEDLINES);
+                    const bool c1 = area() == "a\nc\n" && textOf(e) == "a\nb\nc\nd\n";
+                    check(c1, "área de transferência: copiar as linhas marcadas deixa o texto como está");
+                    if (c1) g_cobA.insert(IDM_SEARCH_COPYMARKEDLINES);
+                    QGuiApplication::clipboard()->clear();
+                    cmd(IDM_SEARCH_CUTMARKEDLINES);
+                    const bool c2 = area() == "a\nc\n" && textOf(e) == "b\nd\n";
+                    check(c2, "área de transferência: recortar as linhas marcadas copia e apaga as linhas");
+                    if (c2) g_cobA.insert(IDM_SEARCH_CUTMARKEDLINES);
+                    marcaLinhas("a\nb\nc\nd\n");
+                    QGuiApplication::clipboard()->setText(QStringLiteral("X\nY"));
+                    cmd(IDM_SEARCH_PASTEMARKEDLINES);
+                    const bool c3 = textOf(e) == "X\nY\nb\nX\nY\nd\n";
+                    check(c3, "área de transferência: colar nas linhas marcadas põe o texto inteiro em cada linha");
+                    if (c3) g_cobA.insert(IDM_SEARCH_PASTEMARKEDLINES);
+                    verificados += 3;
+                }
+                mw.markAllSavedForTests();
             }
 
             std::printf("[info] comandos com resultado verificado: %d\n", verificados);
