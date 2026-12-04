@@ -1714,6 +1714,8 @@ int runSelfTest() {
                       "NPPM_REMOVESHORTCUTBYCMDID tira o atalho");
             }
         }
+        pw.markAllSavedForTests();
+        while (pw.subTabCount() > 0) pw.closeSubTab(0);  // o Compare deixa o outro documento na segunda vista
         {   // Compare lado a lado: cada documento numa vista, com marcas nas duas.
             MainWindow cw;
             cw.loadPlugins(pluginDir.toStdString());
@@ -3668,12 +3670,16 @@ int runSelfTest() {
                 for (int i = 0; i < 5; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
                 const bool abriu = mw.documentPathAt(mw.activeIndex()) == (td.path() + "/soltar.txt").toStdString()
                                    && textOf(mw.currentEditor()) == "conteudo\n";
+                if (!abriu) std::printf("       abas=%d caminho='%s' texto='%s' evento aceito=%d\n", mw.documentCount(),
+                                        mw.documentPathAt(mw.activeIndex()).c_str(), textOf(mw.currentEditor()).c_str(), ev.isAccepted());
                 check(abriu, "soltar um arquivo sobre o editor abre o arquivo (não insere o caminho como texto)");
                 mw.markAllSavedForTests();
                 MainWindow mw2;
                 QDropEvent ev2(QPointF(5, 5), Qt::CopyAction, &md, Qt::LeftButton, Qt::NoModifier);
                 QCoreApplication::sendEvent(&mw2, &ev2);
                 for (int i = 0; i < 5; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                if (mw2.documentPathAt(mw2.activeIndex()) != (td.path() + "/soltar.txt").toStdString())
+                    std::printf("       abas=%d caminho='%s' aceito=%d\n", mw2.documentCount(), mw2.documentPathAt(mw2.activeIndex()).c_str(), ev2.isAccepted());
                 check(mw2.documentPathAt(mw2.activeIndex()) == (td.path() + "/soltar.txt").toStdString(),
                       "soltar um arquivo sobre a janela abre o arquivo");
                 mw2.markAllSavedForTests();
@@ -3734,6 +3740,124 @@ int runSelfTest() {
                 check(n && j && marc == 1, "clicar em uma linguagem do menu muda o lexer e o tique");
                 mw.markAllSavedForTests();
                 verificados += 3;
+            }
+
+            {   // Bloco 3: seleção múltipla (NppCommands.cpp: MULTISELECTALL* = SCI_MULTIPLESELECTADDEACH com os flags; MULTISELECTNEXT*
+                // = SCI_MULTIPLESELECTADDNEXT; UNDO tira a última; SKIP adiciona a próxima e tira a atual) no texto "foo Foo foo foobar".
+                struct Todos { int idm; int esperado; const char* nome; };
+                const Todos todos[] = {
+                    {IDM_EDIT_MULTISELECTALL, 4, "comando: selecionar tudo (qualquer caixa, sem palavra inteira)"},
+                    {IDM_EDIT_MULTISELECTALLMATCHCASE, 3, "comando: selecionar tudo (mesma caixa)"},
+                    {IDM_EDIT_MULTISELECTALLWHOLEWORD, 3, "comando: selecionar tudo (palavra inteira)"},
+                    {IDM_EDIT_MULTISELECTALLMATCHCASEWHOLEWORD, 2, "comando: selecionar tudo (mesma caixa e palavra inteira)"}};
+                for (const Todos& t : todos) {
+                    MainWindow mw;
+                    ScintillaEditBase* e = mw.currentEditor();
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo Foo foo foobar"));
+                    e->send(SCI_GOTOPOS, 0, 0);
+                    QAction* a = mw.idmAction(t.idm);
+                    if (a) a->trigger();
+                    const bool ok = a && e->send(SCI_GETSELECTIONS, 0, 0) == t.esperado;
+                    check(ok, t.nome);
+                    if (ok) g_cobA.insert(t.idm);
+                    ++verificados;
+                    mw.markAllSavedForTests();
+                }
+                struct Prox { int idm; int segundo; const char* nome; };  // depois de dois comandos: quantas seleções
+                const Prox prox[] = {
+                    {IDM_EDIT_MULTISELECTNEXT, 2, "comando: próxima ocorrência (qualquer caixa)"},
+                    {IDM_EDIT_MULTISELECTNEXTMATCHCASE, 2, "comando: próxima ocorrência (mesma caixa)"},
+                    {IDM_EDIT_MULTISELECTNEXTWHOLEWORD, 2, "comando: próxima ocorrência (palavra inteira)"},
+                    {IDM_EDIT_MULTISELECTNEXTMATCHCASEWHOLEWORD, 2, "comando: próxima ocorrência (mesma caixa e palavra inteira)"}};
+                for (const Prox& t : prox) {
+                    MainWindow mw;
+                    ScintillaEditBase* e = mw.currentEditor();
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo Foo foo foobar"));
+                    e->send(SCI_GOTOPOS, 0, 0);
+                    QAction* a = mw.idmAction(t.idm);
+                    bool ok = a != nullptr;
+                    if (a) a->trigger();
+                    ok = ok && e->send(SCI_GETSELECTIONS, 0, 0) == 1 && e->send(SCI_GETSELECTIONEND, 0, 0) == 3;  // 1º: a palavra sob o cursor
+                    if (a) a->trigger();
+                    ok = ok && e->send(SCI_GETSELECTIONS, 0, 0) == t.segundo;
+                    check(ok, t.nome);
+                    if (ok) g_cobA.insert(t.idm);
+                    ++verificados;
+                    mw.markAllSavedForTests();
+                }
+                {   // Desfazer a última e pular a atual.
+                    MainWindow mw;
+                    ScintillaEditBase* e = mw.currentEditor();
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo foo foo"));
+                    e->send(SCI_GOTOPOS, 0, 0);
+                    QAction* nx = mw.idmAction(IDM_EDIT_MULTISELECTNEXT);
+                    QAction* un = mw.idmAction(IDM_EDIT_MULTISELECTUNDO);
+                    QAction* sk = mw.idmAction(IDM_EDIT_MULTISELECTSSKIP);
+                    bool ok = nx && un && sk;
+                    if (ok) { nx->trigger(); nx->trigger(); nx->trigger(); }
+                    ok = ok && e->send(SCI_GETSELECTIONS, 0, 0) == 3;
+                    if (ok) un->trigger();
+                    const bool desfez = ok && e->send(SCI_GETSELECTIONS, 0, 0) == 2;
+                    check(desfez, "comando: desfaz a última seleção múltipla");
+                    if (desfez) g_cobA.insert(IDM_EDIT_MULTISELECTUNDO);
+                    ++verificados;
+                    e->send(SCI_GOTOPOS, 0, 0);
+                    e->send(SCI_SETSEL, 0, 3);
+                    if (sk) sk->trigger();  // seleção em 0..3: adiciona a de 4..7 e tira a de 0..3
+                    const bool pulou = sk && e->send(SCI_GETSELECTIONS, 0, 0) == 1 && e->send(SCI_GETSELECTIONSTART, 0, 0) == 4;
+                    check(pulou, "comando: pula a atual e vai para a próxima");
+                    if (pulou) g_cobA.insert(IDM_EDIT_MULTISELECTSSKIP);
+                    ++verificados;
+                    mw.markAllSavedForTests();
+                }
+            }
+
+            {   // Bloco 3: só leitura em todos os documentos (changeReadOnlyUserModeForAllOpenedTabs) e caixa aleatória / linhas aleatórias.
+                MainWindow mw;
+                mw.newDocument();
+                mw.newDocument();
+                QAction* set = mw.idmAction(IDM_EDIT_SETREADONLYFORALLDOCS);
+                QAction* clr = mw.idmAction(IDM_EDIT_CLEARREADONLYFORALLDOCS);
+                auto todosRO = [&](bool ro) {
+                    for (int i = 0; i < mw.documentCount(); ++i) {
+                        mw.activateIndex(i);
+                        if ((mw.currentEditor()->send(SCI_GETREADONLY, 0, 0) != 0) != ro) return false;
+                    }
+                    return true;
+                };
+                if (set) set->trigger();
+                const bool a = set && todosRO(true);
+                check(a, "comando: só leitura em todos os documentos");
+                if (a) g_cobA.insert(IDM_EDIT_SETREADONLYFORALLDOCS);
+                if (clr) clr->trigger();
+                const bool b = clr && todosRO(false);
+                check(b, "comando: tirar a só leitura de todos os documentos");
+                if (b) g_cobA.insert(IDM_EDIT_CLEARREADONLYFORALLDOCS);
+                verificados += 2;
+                mw.markAllSavedForTests();
+
+                MainWindow rw;
+                ScintillaEditBase* e = rw.currentEditor();
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("Hello World abc"));
+                e->send(SCI_SETSEL, 0, 15);
+                QAction* rc = rw.idmAction(IDM_EDIT_RANDOMCASE);
+                if (rc) rc->trigger();
+                QString r = QString::fromStdString(textOf(e));
+                const bool c = rc && r.size() == 15 && r.toLower() == QStringLiteral("hello world abc");
+                check(c, "comando: caixa aleatória troca só a caixa das letras");
+                if (c) g_cobA.insert(IDM_EDIT_RANDOMCASE);
+                ++verificados;
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc\nd\ne"));
+                e->send(SCI_SETSEL, 0, 9);
+                QAction* rl = rw.idmAction(IDM_EDIT_SORTLINES_RANDOMLY);
+                if (rl) rl->trigger();
+                QStringList ls = QString::fromStdString(textOf(e)).split('\n');
+                ls.sort();
+                const bool d = rl && ls == QStringList{"a", "b", "c", "d", "e"};
+                check(d, "comando: ordem aleatória das linhas mantém as mesmas linhas");
+                if (d) g_cobA.insert(IDM_EDIT_SORTLINES_RANDOMLY);
+                ++verificados;
+                rw.markAllSavedForTests();
             }
 
             std::printf("[info] comandos com resultado verificado: %d\n", verificados);

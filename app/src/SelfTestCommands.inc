@@ -90,6 +90,18 @@ const CasoTexto kCasosTexto[] = {
     {IDM_EDIT_STREAM_COMMENT, "comando: comenta o trecho", "int a;\n", 0, 6, "/* int a; */\n", IDM_LANG_C},
     {IDM_EDIT_STREAM_UNCOMMENT, "comando: descomenta o trecho", "/* int a; */\n", 0, 12, "int a;\n", IDM_LANG_C},
     {IDM_EDIT_BLOCK_COMMENT, "comando: liga e desliga o comentário de linha", "int a;\n", 0, 6, "// int a;\n", IDM_LANG_C},
+
+    // --- Bloco 3: edição. Esperado do código do Notepad++ (PowerEditor/src/NppCommands.cpp). ---
+    // IDM_EDIT_EOL2WS -> Notepad_plus::eol2ws(): sem seleção, SCI_TARGETWHOLEDOCUMENT + SCI_LINESJOIN (fim de linha vira espaço).
+    {IDM_EDIT_EOL2WS, "comando: fim de linha vira espaço", "a\nb\nc", -1, -1, "a b c", 0},
+    // IDM_EDIT_TRIMALL -> doTrim(lineBoth) e depois eol2ws() (sem seleção: documento inteiro).
+    {IDM_EDIT_TRIMALL, "comando: corta as pontas e junta as linhas", "  a  \n  b  ", -1, -1, "a b", 0},
+    // IDM_EDIT_REDACT_SELECTION: cada caractere selecionado (SCI_COUNTCHARACTERS) vira U+2588 em UTF-8; \r e \n ficam.
+    {IDM_EDIT_REDACT_SELECTION, "comando: tarja a seleção", "secret", SEL_TUDO, "\xE2\x96\x88\xE2\x96\x88\xE2\x96\x88\xE2\x96\x88\xE2\x96\x88\xE2\x96\x88", 0},
+    {IDM_EDIT_REDACT_SELECTION, "comando: tarja conta caracteres, não bytes", "a\xC3\xA7\xC3\xA3o", SEL_TUDO, "\xE2\x96\x88\xE2\x96\x88\xE2\x96\x88\xE2\x96\x88", 0},
+    {IDM_EDIT_REDACT_SELECTION, "comando: tarja preserva as quebras de linha", "ab\ncd", SEL_TUDO, "\xE2\x96\x88\xE2\x96\x88\n\xE2\x96\x88\xE2\x96\x88", 0},
+    // IDM_EDIT_CUT -> SCI_CUT: a seleção sai do texto.
+    {IDM_EDIT_CUT, "comando: recortar tira a seleção do texto", "abcdef", 0, 3, "def", 0},
 };
 
 #undef SEL_TUDO
