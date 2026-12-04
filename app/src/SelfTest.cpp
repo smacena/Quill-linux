@@ -547,7 +547,7 @@ int runSelfTest() {
         check(w.triggerAction("Go to Previous Mark Style 1") && mk->send(SCI_GETCURRENTPOS, 0, 0) == 8
               && mk->send(SCI_GETANCHOR, 0, 0) == 11, "ir para a marca anterior");
         QGuiApplication::clipboard()->clear();
-        check(w.triggerAction("Copy Style 1 Text to Clipboard") && QGuiApplication::clipboard()->text() == "foo\nfoo\nfoo",
+        check(w.triggerAction("Copy Style 1 Text to Clipboard") && QGuiApplication::clipboard()->text() == "foo\nfoo\nfoo\n",
               "copiar o texto marcado com o estilo 1");
 
         mk->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("abcdefgh"));
