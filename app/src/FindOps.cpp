@@ -931,8 +931,13 @@ void autoCompleteWords(ScintillaEditBase* e, const Apis::Api* api, bool wordsOn,
 void hideSelectedLines(ScintillaEditBase* e, bool hide) {
     if (hide) {
         const intptr_t first = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETSELECTIONSTART, 0, 0)), 0);
-        const intptr_t last = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETSELECTIONEND, 0, 0)), 0);
-        e->send(SCI_HIDELINES, static_cast<uintptr_t>(first), last);
+        intptr_t last = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETSELECTIONEND, 0, 0)), 0);
+        // ScintillaEditView::hideLines do Notepad++: a primeira e a última linha do documento não podem ser escondidas.
+        intptr_t start = first;
+        if (start == 0) ++start;
+        if (last == e->send(SCI_GETLINECOUNT, 0, 0) - 1) --last;
+        if (start > last) return;
+        e->send(SCI_HIDELINES, static_cast<uintptr_t>(start), last);
     } else {
         e->send(SCI_SHOWLINES, 0, e->send(SCI_GETLINECOUNT, 0, 0) - 1);
     }

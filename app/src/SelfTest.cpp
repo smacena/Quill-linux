@@ -3632,6 +3632,27 @@ int runSelfTest() {
                 e->send(SCI_GOTOLINE, 0, 0);
                 rw.markAllSavedForTests();
             }
+            {   // Esconder linhas (View > Hide Lines): a primeira e a última linha nunca somem (ScintillaEditView::hideLines).
+                auto visivel = [&](int l) { return e->send(SCI_GETLINEVISIBLE, static_cast<uintptr_t>(l), 0) != 0; };
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc\nd\ne"));
+                e->send(SCI_SELECTALL, 0, 0);
+                estado(IDM_VIEW_HIDELINES, "comando: esconder linhas poupa a primeira e a última", [&]() {
+                    return visivel(0) && !visivel(1) && !visivel(2) && !visivel(3) && visivel(4);
+                });
+                e->send(SCI_SHOWLINES, 0, 4);
+                e->send(SCI_SETSEL, 0, 1);
+                estado(IDM_VIEW_HIDELINES, "comando: esconder só a primeira linha não faz nada", [&]() {
+                    return visivel(0) && visivel(1) && visivel(2) && visivel(3) && visivel(4);
+                });
+                e->send(SCI_SETSEL, 2, 5);
+                estado(IDM_VIEW_HIDELINES, "comando: esconde as linhas selecionadas", [&]() {
+                    return visivel(0) && !visivel(1) && !visivel(2) && visivel(3) && visivel(4);
+                });
+                e->send(SCI_SHOWLINES, 0, 4);
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("linha um\nlinha dois\n"));
+                e->send(SCI_GOTOLINE, 0, 0);
+                rw.markAllSavedForTests();
+            }
             estado(IDM_VIEW_FOLDALL, "comando: dobra tudo", [&]() { return true; });   // sem dobras no texto simples
             estado(IDM_VIEW_UNFOLDALL, "comando: desdobra tudo", [&]() {
                 return e->send(SCI_GETLINEVISIBLE, 1, 0) != 0;
