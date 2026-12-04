@@ -1,11 +1,11 @@
 # Cobertura medida do Quill
 
-> **Resumo em linguagem simples.** Faltam **440 itens** para o Quill ficar completo pela definição do dono: **287 de código** e **153 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **352 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
+> **Resumo em linguagem simples.** Faltam **434 itens** para o Quill ficar completo pela definição do dono: **287 de código** e **147 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **358 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
 
 Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cenários mediram nesta execução. Não editar à mão. Onde há texto de classificação (motivos, precondições) ele é escrito à mão e está dito; os números são contagens.
 
 - Data: 2026-12-04
-- Autoteste: **960 verificações passaram**, 0 falharam
+- Autoteste: **966 verificações passaram**, 0 falharam
 - Ambiente do autoteste: `plataforma=offscreen teclados=0 janela_ativa=1 area_ida_volta=1`
 
 ## Números
@@ -15,8 +15,8 @@ Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cená
 | Itens da lista (folhas do menu do Notepad++ mais IDMs ligados sem folha própria) | 503 |
 | ... com IDM ligado (comandos distintos) | 503 |
 | ... sem IDM (dinâmicos, de plugin, de lista, de barra) | 0 |
-| Comandos distintos em (a) resultado conferido | 352 |
-| Comandos distintos em (b) só disparado sem quebrar | 135 |
+| Comandos distintos em (a) resultado conferido | 358 |
+| Comandos distintos em (b) só disparado sem quebrar | 129 |
 | Comandos distintos em (c) pulado, desligado ou sem ação | 16 |
 | Disparados sem efeito observável | 173 |
 | ... classificados | 152 |
@@ -163,12 +163,12 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 42033 IDM_EDIT_TOGGLESYSTEMREADONLY | Edit > Read-Only Attribute in Windows | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
 | 43001 IDM_SEARCH_FIND | Search > Find... | (b) | abre uma janela (o fechador do teste a cancela, então só se sabe que abriu). | preencher os campos da janela, confirmar e conferir o efeito; hoje nada é preenchido |
 | 43013 IDM_SEARCH_FINDINFILES | Search > Find in Files... | (b) | abre uma janela (o fechador do teste a cancela, então só se sabe que abriu). Também não mudou nada observável no documento de teste (ver seção 2). | preencher os campos da janela, confirmar e conferir o efeito; hoje nada é preenchido |
-| 43002 IDM_SEARCH_FINDNEXT | Search > Find Next | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
-| 43010 IDM_SEARCH_FINDPREV | Search > Find Previous | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
-| 43048 IDM_SEARCH_SETANDFINDNEXT | Search > Select and Find Next | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
-| 43049 IDM_SEARCH_SETANDFINDPREV | Search > Select and Find Previous | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
-| 43014 IDM_SEARCH_VOLATILE_FINDNEXT | Search > Find (Volatile) Next | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
-| 43015 IDM_SEARCH_VOLATILE_FINDPREV | Search > Find (Volatile) Previous | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
+| 43002 IDM_SEARCH_FINDNEXT | Search > Find Next | (a) |  |  |
+| 43010 IDM_SEARCH_FINDPREV | Search > Find Previous | (a) |  |  |
+| 43048 IDM_SEARCH_SETANDFINDNEXT | Search > Select and Find Next | (a) |  |  |
+| 43049 IDM_SEARCH_SETANDFINDPREV | Search > Select and Find Previous | (a) |  |  |
+| 43014 IDM_SEARCH_VOLATILE_FINDNEXT | Search > Find (Volatile) Next | (a) |  |  |
+| 43015 IDM_SEARCH_VOLATILE_FINDPREV | Search > Find (Volatile) Previous | (a) |  |  |
 | 43003 IDM_SEARCH_REPLACE | Search > Replace... | (b) | abre uma janela (o fechador do teste a cancela, então só se sabe que abriu). Também não mudou nada observável no documento de teste (ver seção 2). | preencher os campos da janela, confirmar e conferir o efeito; hoje nada é preenchido |
 | 43011 IDM_SEARCH_FINDINCREMENT | Search > Incremental Search | (b) | busca, marca, favorito ou salto. Também não mudou nada observável no documento de teste (ver seção 2). | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
 | 43045 IDM_FOCUS_ON_FOUND_RESULTS | Search > Search Results Window | (b) | busca, marca, favorito ou salto. | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
@@ -767,7 +767,7 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
   - Impressora de papel: o dono testa na máquina dele. Aqui a impressão foi testada com o CUPS (saída em arquivo PostScript) e em PDF.
   - NVDA: existe só no Windows; este programa é para Linux. O leitor de tela do Linux (Orca) é testado a cada mudança.
   - Máquina ARM: o dono não tem. Só é gerado pacote x86_64.
-- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **151** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
+- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **145** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
 
 ## 5. Volume pendente: código e teste
 
@@ -784,7 +784,7 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
 | Diferenças abertas contra o Notepad++ (seção 2) | 0 | MEDIDO |
 | Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | 24 | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |
 | **Itens de código a escrever ou avaliar** | **287** | soma; as 209 opções são o maior bloco e dependem de classificação |
-| Tamanho atual do código (linhas em app/src e plugins) | 26774 | MEDIDO, só referência |
+| Tamanho atual do código (linhas em app/src e plugins) | 26802 | MEDIDO, só referência |
 | Tamanho do código do Notepad++ (linhas em PowerEditor/src) | 160058 | MEDIDO, só referência (inclui o que é só de Windows) |
 
 Opções de configuração sem referência no Quill (lista completa):
@@ -795,7 +795,7 @@ Opções de configuração sem referência no Quill (lista completa):
 
 | Item | Quantidade | Natureza |
 |---|---|---|
-| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 151 | MEDIDO (contagem) |
+| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 145 | MEDIDO (contagem) |
 | ... dos quais só dependem de programa externo falso (xdg-open, programa de Executar) | 13 | MEDIDO |
 | Itens de menu sem IDM sem caso de teste | 0 | MEDIDO |
 | Itens de cenário sem teste a resolver | 1 | MEDIDO (seção 3) |
@@ -806,7 +806,7 @@ Opções de configuração sem referência no Quill (lista completa):
 
 Definição (cada linha é verificável por este arquivo; o que o dono excluiu fica de fora: impressora de papel, NVDA, ARM, uso real):
 
-1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **151** casos de teste.
+1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **145** casos de teste.
 2. Zero diferença aberta e zero lacuna conhecida contra o Notepad++: faltam **22** (diferenças 0, lacunas do PARITY 18, itens de menu sem equivalente 4).
 3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **208** a classificar (aproximação, ver 5a).
 4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **32** suspeitos.
@@ -819,7 +819,7 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 
 **Regra de integridade do zero:** o número só vale se ninguém tirou itens da contagem. Por isso: (1) toda mudança em `tools/gen_cobertura.py` que REDUZA o que ele conta precisa de aprovação do dono; (2) toda classificação "só do Windows", "fora de escopo" ou "legítimo" cita o trecho do código do Notepad++ que a justifica; (3) o arquivo só vale se gerado pelo CI, nunca editado à mão.
 
-**Itens de código a escrever ou avaliar: 287. Itens de teste a escrever: 153. Total: 440.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
+**Itens de código a escrever ou avaliar: 287. Itens de teste a escrever: 147. Total: 434.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
 
 ## 7. Pendências herdadas de outros documentos
 
