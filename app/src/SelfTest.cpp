@@ -4007,6 +4007,65 @@ int runSelfTest() {
                 }
             }
 
+            {   // Arquivo > Salvar, Salvar tudo, Recarregar do disco, Restaurar o último fechado (Notepad++ NppCommands.cpp: IDM_FILE_SAVE,
+                // IDM_FILE_SAVEALL, IDM_FILE_RELOAD, IDM_FILE_RESTORELASTCLOSEDFILE), com arquivos de verdade no disco.
+                QTemporaryDir fd;
+                MainWindow fw;
+                auto grava = [&](const QString& p, const char* t) { QFile f(p); return f.open(QIODevice::WriteOnly | QIODevice::Truncate) && f.write(t) >= 0; };
+                auto le = [&](const QString& p) { QFile f(p); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("<sem arquivo>"); };
+                const QString p1 = fd.path() + "/um.txt", p2 = fd.path() + "/dois.txt";
+                bool pronto = fd.isValid() && grava(p1, "um") && grava(p2, "dois") && fw.openFile(p1) && fw.openFile(p2);
+                check(pronto, "arquivo: arquivos de teste abriram");
+                auto sujo = [&](int i) { const Document* d = fw.documentFor(fw.editorAt(i)); return d && d->dirty; };
+                int iUm = -1, iDois = -1;
+                for (int i = 0; i < fw.tabCount(); ++i) {
+                    const Document* d = fw.documentFor(fw.editorAt(i));
+                    if (d && QString::fromStdString(d->path) == p1) iUm = i;
+                    if (d && QString::fromStdString(d->path) == p2) iDois = i;
+                }
+                auto registra = [&](int idm, bool ok, const char* nome) {
+                    check(ok, nome);
+                    if (ok) g_cobA.insert(idm);
+                    ++verificados;
+                };
+                if (pronto && iUm >= 0 && iDois >= 0) {
+                    fw.activateIndex(iUm);
+                    fw.currentEditor()->send(SCI_APPENDTEXT, 1, reinterpret_cast<intptr_t>("+"));
+                    QAction* salvar = fw.idmAction(IDM_FILE_SAVE);
+                    if (salvar) salvar->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    registra(IDM_FILE_SAVE, salvar && le(p1) == "um+" && !sujo(iUm), "comando: Salvar grava o texto no arquivo e limpa a marca de alterado");
+                    // Salvar tudo: os dois alterados vão para o disco.
+                    fw.activateIndex(iUm);
+                    fw.currentEditor()->send(SCI_APPENDTEXT, 1, reinterpret_cast<intptr_t>("!"));
+                    fw.activateIndex(iDois);
+                    fw.currentEditor()->send(SCI_APPENDTEXT, 1, reinterpret_cast<intptr_t>("!"));
+                    QAction* tudo = fw.idmAction(IDM_FILE_SAVEALL);
+                    if (tudo) tudo->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    registra(IDM_FILE_SAVEALL, tudo && le(p1) == "um+!" && le(p2) == "dois!" && !sujo(iUm) && !sujo(iDois),
+                             "comando: Salvar tudo grava os dois arquivos alterados");
+                    // Recarregar: o arquivo mudou fora do programa e o documento não tem alterações.
+                    fw.activateIndex(iDois);
+                    grava(p2, "de fora");
+                    QAction* recarrega = fw.idmAction(IDM_FILE_RELOAD);
+                    if (recarrega) recarrega->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    registra(IDM_FILE_RELOAD, recarrega && textOf(fw.currentEditor()) == "de fora" && !sujo(iDois),
+                             "comando: Recarregar do disco traz o que mudou fora do programa");
+                    // Restaurar o último fechado: fecha o documento do arquivo e o comando o abre de novo.
+                    const int antes = fw.tabCount();
+                    fw.closeTab(iDois);
+                    QAction* restaura = fw.idmAction(IDM_FILE_RESTORELASTCLOSEDFILE);
+                    if (restaura) restaura->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    const Document* ativo = fw.documentFor(fw.currentEditor());
+                    registra(IDM_FILE_RESTORELASTCLOSEDFILE, restaura && ativo && QString::fromStdString(ativo->path) == p2 && fw.tabCount() == antes,
+                             "comando: Restaurar o último fechado reabre o arquivo na aba ativa");
+                }
+                fw.markAllSavedForTests();
+            }
+
             {   // Mover a aba: a aba "marca" (com texto próprio) muda de posição; cada caso usa uma janela nova.
                 auto move = [&](int idm, int esperada, const char* nome) {
                     MainWindow mw;
