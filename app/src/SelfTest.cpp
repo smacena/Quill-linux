@@ -827,7 +827,8 @@ int runSelfTest() {
     ScintillaEditBase* ex = w.currentEditor();
     ex->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("  a   b  \n c "));
     w.triggerAction("Trim All Spaces");
-    check(textOf(ex) == "a b\nc", "Aparar todos os espaços (inclusive os do meio)");
+    // Notepad++ (NppCommands.cpp, IDM_EDIT_TRIMALL): doTrim(lineBoth) + eol2ws(); os espaços do meio ficam.
+    check(textOf(ex) == "a   b c", "Aparar as pontas e trocar o fim de linha por espaço (Trim both and EOL to Space)");
 
     ex->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb"));
     w.triggerAction("EOL to Space");
@@ -3667,7 +3668,7 @@ int runSelfTest() {
                 QMimeData md;
                 md.setUrls({QUrl::fromLocalFile(td.path() + "/soltar.txt")});
                 QDropEvent ev(QPointF(5, 5), Qt::CopyAction, &md, Qt::LeftButton, Qt::NoModifier);
-                QCoreApplication::sendEvent(mw.currentEditor(), &ev);
+                QCoreApplication::sendEvent(mw.currentEditor()->viewport(), &ev);  // o soltar real chega ao viewport
                 for (int i = 0; i < 5; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
                 const bool abriu = mw.documentPathAt(mw.activeIndex()) == (td.path() + "/soltar.txt").toStdString()
                                    && textOf(mw.currentEditor()) == "conteudo\n";
@@ -3677,7 +3678,7 @@ int runSelfTest() {
                 mw.markAllSavedForTests();
                 MainWindow mw2;
                 QDropEvent ev2(QPointF(5, 5), Qt::CopyAction, &md, Qt::LeftButton, Qt::NoModifier);
-                QCoreApplication::sendEvent(&mw2, &ev2);
+                static_cast<QObject*>(&mw2)->event(&ev2);
                 for (int i = 0; i < 5; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
                 if (mw2.documentPathAt(mw2.activeIndex()) != (td.path() + "/soltar.txt").toStdString())
                     std::printf("       abas=%d caminho='%s' aceito=%d\n", mw2.documentCount(), mw2.documentPathAt(mw2.activeIndex()).c_str(), ev2.isAccepted());

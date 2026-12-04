@@ -1675,20 +1675,15 @@ void MainWindow::createExtraMenus() {
             address.replace("$(CURRENT_SELECTION)", QString::fromUtf8(QUrl::toPercentEncoding(QString::fromStdString(text))));
             QDesktopServices::openUrl(QUrl::fromUserInput(address));
         });
+        // Notepad++ (NppCommands.cpp, IDM_EDIT_TRIMALL): doTrim(lineBoth) e depois eol2ws(): corta as duas pontas de cada
+        // linha e troca os fins de linha por espaço.
         add(tr("Trim All Spaces"), [this]() {
-            if (ScintillaEditBase* e = currentEditor()) {
-                EditOps::transformLines(e, [](std::vector<std::string> l) {
-                    for (auto& s : l) {
-                        std::string out;
-                        for (char c : s) {
-                            if (c == ' ' && !out.empty() && out.back() == ' ') continue;
-                            out.push_back(c);
-                        }
-                        s = out;
-                    }
-                    return trimBoth(std::move(l));
-                });
-            }
+            ScintillaEditBase* e = currentEditor();
+            if (!e) return;
+            e->send(SCI_BEGINUNDOACTION, 0, 0);
+            EditOps::transformLines(e, [](std::vector<std::string> l) { return trimBoth(std::move(l)); });
+            triggerAction(tr("EOL to Space"));
+            e->send(SCI_ENDUNDOACTION, 0, 0);
         });
         add(tr("EOL to Space"), [this]() {
             ScintillaEditBase* e = currentEditor();
