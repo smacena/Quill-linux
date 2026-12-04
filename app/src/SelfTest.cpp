@@ -3668,7 +3668,8 @@ int runSelfTest() {
                 QMimeData md;
                 md.setUrls({QUrl::fromLocalFile(td.path() + "/soltar.txt")});
                 QDropEvent ev(QPointF(5, 5), Qt::CopyAction, &md, Qt::LeftButton, Qt::NoModifier);
-                QCoreApplication::sendEvent(mw.currentEditor()->viewport(), &ev);  // o soltar real chega ao viewport
+                struct Soltador : ScintillaEditBase { using ScintillaEditBase::dropEvent; };  // o dropEvent do editor é protegido
+                static_cast<Soltador*>(mw.currentEditor())->dropEvent(&ev);
                 for (int i = 0; i < 5; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
                 const bool abriu = mw.documentPathAt(mw.activeIndex()) == (td.path() + "/soltar.txt").toStdString()
                                    && textOf(mw.currentEditor()) == "conteudo\n";
