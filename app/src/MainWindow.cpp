@@ -1350,16 +1350,9 @@ void MainWindow::foldLevel(ScintillaEditBase* e, int level, bool expand) {
     }
 }
 
+// Cor da aba atual: um só caminho (setTabColorId), o mesmo do menu da aba e da API de plugins (NPPM_GETTABCOLORID).
 void MainWindow::setTabColour(int colour) {
-    const int index = tabs_->currentIndex();
-    if (index < 0) return;
-    static const QColor colours[5] = {QColor("#e53935"), QColor("#43a047"), QColor("#1e88e5"),
-                                      QColor("#8e24aa"), QColor("#fdd835")};
-    if (colour < 0 || colour >= 5) {
-        tabs_->tabBar()->setTabTextColor(index, QColor());
-    } else {
-        tabs_->tabBar()->setTabTextColor(index, colours[colour]);
-    }
+    setTabColorId(-1, colour);
 }
 
 bool MainWindow::toggleTabBarOption(const char* which) {

@@ -3794,6 +3794,62 @@ int runSelfTest() {
                 tw.markAllSavedForTests();
             }
 
+            {   // Início/Fim de seleção e macro, pelo IDM (Notepad++: ScintillaEditView::beginOrEndSelect; NppCommands.cpp IDM_MACRO_*).
+                MainWindow mw;
+                ScintillaEditBase* ed = mw.currentEditor();
+                ed->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("abcdef\nghijkl"));
+                auto dispara = [&](int idm) {
+                    QAction* a = mw.idmAction(idm);
+                    if (a) a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    return a != nullptr;
+                };
+                auto sel = [&]() { return std::make_pair(ed->send(SCI_GETSELECTIONSTART, 0, 0), ed->send(SCI_GETSELECTIONEND, 0, 0)); };
+                auto marca = [&](int idm, bool ok, const char* nome) {
+                    check(ok, nome);
+                    if (ok) g_cobA.insert(idm);
+                    ++verificados;
+                };
+                ed->send(SCI_GOTOPOS, 1, 0);
+                bool d1 = dispara(IDM_EDIT_BEGINENDSELECT);
+                marca(IDM_EDIT_BEGINENDSELECT, d1 && sel().first == sel().second, "comando: início de seleção só marca o ponto, sem selecionar");
+                ed->send(SCI_GOTOPOS, 4, 0);
+                d1 = dispara(IDM_EDIT_BEGINENDSELECT);
+                marca(IDM_EDIT_BEGINENDSELECT, d1 && sel() == std::make_pair<intptr_t, intptr_t>(1, 4), "comando: fim de seleção seleciona do ponto marcado até o cursor");
+                ed->send(SCI_GOTOPOS, 4, 0);
+                dispara(IDM_EDIT_BEGINENDSELECT);
+                ed->send(SCI_GOTOPOS, 1, 0);
+                d1 = dispara(IDM_EDIT_BEGINENDSELECT);
+                marca(IDM_EDIT_BEGINENDSELECT, d1 && sel() == std::make_pair<intptr_t, intptr_t>(1, 4) && ed->send(SCI_GETCURRENTPOS, 0, 0) == 1,
+                      "comando: seleção para trás deixa o cursor no fim marcado");
+                ed->send(SCI_GOTOPOS, 1, 0);
+                bool d2 = dispara(IDM_EDIT_BEGINENDSELECT_COLUMNMODE);
+                ed->send(SCI_GOTOPOS, 10, 0);   // linha 2, coluna 3
+                d2 = dispara(IDM_EDIT_BEGINENDSELECT_COLUMNMODE) && d2;
+                marca(IDM_EDIT_BEGINENDSELECT_COLUMNMODE, d2 && ed->send(SCI_SELECTIONISRECTANGLE, 0, 0) != 0
+                      && ed->send(SCI_GETSELECTIONS, 0, 0) == 2, "comando: início/fim em modo coluna faz seleção retangular de duas linhas");
+
+                ed->send(SCI_SETSEL, 0, 0);
+                ed->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(""));
+                d1 = dispara(IDM_MACRO_STARTRECORDINGMACRO);
+                marca(IDM_MACRO_STARTRECORDINGMACRO, d1 && mw.isRecording(), "comando: gravar macro liga a gravação");
+                ed->macroRecord(static_cast<Scintilla::Message>(SCI_REPLACESEL), 0, reinterpret_cast<intptr_t>("zz"));
+                d1 = dispara(IDM_MACRO_STOPRECORDINGMACRO);
+                marca(IDM_MACRO_STOPRECORDINGMACRO, d1 && !mw.isRecording(), "comando: parar gravação desliga a gravação");
+                ed->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(""));
+                d1 = dispara(IDM_MACRO_PLAYBACKRECORDEDMACRO);
+                marca(IDM_MACRO_PLAYBACKRECORDEDMACRO, d1 && textOf(ed) == "zz", "comando: tocar a macro gravada repete o que foi gravado");
+                ed->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(""));
+                MainWindow vazio;   // sem nada gravado, tocar não faz nada (Notepad++: _macro.empty() -> return)
+                vazio.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x"));
+                QAction* pv = vazio.idmAction(IDM_MACRO_PLAYBACKRECORDEDMACRO);
+                if (pv) pv->trigger();
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                marca(IDM_MACRO_PLAYBACKRECORDEDMACRO, pv && textOf(vazio.currentEditor()) == "x", "comando: tocar sem macro gravada não muda o texto");
+                mw.markAllSavedForTests();
+                vazio.markAllSavedForTests();
+            }
+
             {   // Mover a aba: a aba "marca" (com texto próprio) muda de posição; cada caso usa uma janela nova.
                 auto move = [&](int idm, int esperada, const char* nome) {
                     MainWindow mw;
