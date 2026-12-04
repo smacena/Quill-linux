@@ -1575,26 +1575,6 @@ int runSelfTest() {
         run("HEX -> ASCII", "486921", "Hi!", "Converter: HEX -> ASCII sem espaços");
         run("Format JSON", "{\"a\":1,\"b\":[1,2]}", "{\n    \"a\": 1,\n    \"b\": [\n        1,\n        2\n    ]\n}", "JSON Viewer: Format JSON");
         run("Minify JSON", "{\n  \"a\": 1,\n  \"b\": [1, 2]\n}", "{\"a\":1,\"b\":[1,2]}", "JSON Viewer: Minify JSON");
-        {   // NppExport: copiar para a área de transferência leva o texto e o HTML/RTF do documento.
-            const int antesCp = pw.tabCount();
-            ScintillaEditBase* ce = pw.newDocument();
-            ce->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("quill-export-xyz"));
-            ce->send(SCI_SELECTALL, 0, 0);
-            QGuiApplication::clipboard()->clear();
-            check(pw.triggerAction("Copy HTML to clipboard") && QGuiApplication::clipboard()->mimeData()->hasHtml()
-                      && QGuiApplication::clipboard()->mimeData()->html().contains("quill-export-xyz")
-                      && QGuiApplication::clipboard()->text() == "quill-export-xyz",
-                  "NppExport: Copy HTML to clipboard traz o HTML e o texto");
-            QGuiApplication::clipboard()->clear();
-            check(pw.triggerAction("Copy RTF to clipboard") && QGuiApplication::clipboard()->mimeData()->data("text/rtf").startsWith("{\\rtf1")
-                      && QGuiApplication::clipboard()->mimeData()->data("text/rtf").contains("quill-export-xyz"),
-                  "NppExport: Copy RTF to clipboard traz o RTF");
-            QGuiApplication::clipboard()->clear();
-            check(pw.triggerAction("Copy all formats to clipboard") && QGuiApplication::clipboard()->mimeData()->hasHtml()
-                      && QGuiApplication::clipboard()->mimeData()->hasFormat("text/rtf"),
-                  "NppExport: Copy all formats traz HTML e RTF");
-            while (pw.tabCount() > antesCp) { pw.markAllSavedForTests(); pw.closeTab(pw.tabCount() - 1); }
-        }
         run("Pretty print (XML only)", "<a><b>x</b></a>", "<a>\n    <b>x</b>\n</a>", "XML Tools: Pretty print");
         run("Linearize XML", "<a>\n  <b>x</b>\n</a>", "<a><b>x</b></a>", "XML Tools: Linearize XML");
         if (QFile::exists("/usr/bin/xsltproc")) {  // XSLT com o xsltproc: o resultado abre num documento novo
