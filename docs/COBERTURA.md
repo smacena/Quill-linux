@@ -1,11 +1,11 @@
 # Cobertura medida do Quill
 
-> **Resumo em linguagem simples.** Faltam **524 itens** para o Quill ficar completo pela definição do dono: **277 de código** e **247 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **258 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
+> **Resumo em linguagem simples.** Faltam **493 itens** para o Quill ficar completo pela definição do dono: **276 de código** e **217 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **288 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
 
 Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cenários mediram nesta execução. Não editar à mão. Onde há texto de classificação (motivos, precondições) ele é escrito à mão e está dito; os números são contagens.
 
 - Data: 2026-12-04
-- Autoteste: **858 verificações passaram**, 0 falharam
+- Autoteste: **888 verificações passaram**, 0 falharam
 - Ambiente do autoteste: `plataforma=offscreen teclados=0 janela_ativa=1 area_ida_volta=1`
 
 ## Números
@@ -15,12 +15,12 @@ Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cená
 | Itens da lista (folhas do menu do Notepad++ mais IDMs ligados sem folha própria) | 503 |
 | ... com IDM ligado (comandos distintos) | 503 |
 | ... sem IDM (dinâmicos, de plugin, de lista, de barra) | 0 |
-| Comandos distintos em (a) resultado conferido | 258 |
-| Comandos distintos em (b) só disparado sem quebrar | 213 |
+| Comandos distintos em (a) resultado conferido | 288 |
+| Comandos distintos em (b) só disparado sem quebrar | 183 |
 | Comandos distintos em (c) pulado, desligado ou sem ação | 32 |
-| Disparados sem efeito observável | 162 |
+| Disparados sem efeito observável | 161 |
 | ... classificados | 152 |
-| ... NÃO classificados | 10 |
+| ... NÃO classificados | 9 |
 | Cenários sem teste nesta execução | 1 |
 | Testes de área de transferência aceitos como não aplicáveis no Wayland | 15 |
 
@@ -117,7 +117,7 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 42023 IDM_EDIT_STREAM_COMMENT | Edit > Comment/Uncomment > Block Comment | (a) |  |  |
 | 42047 IDM_EDIT_STREAM_UNCOMMENT | Edit > Comment/Uncomment > Block Uncomment | (a) |  |  |
 | 50000 IDM_EDIT_AUTOCOMPLETE | Edit > Auto-Completion > Function Completion | (b) | edita texto, linha, área de transferência ou seleção. | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
-| 50001 IDM_EDIT_AUTOCOMPLETE_CURRENTFILE | Edit > Auto-Completion > Word Completion | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
+| 50001 IDM_EDIT_AUTOCOMPLETE_CURRENTFILE | Edit > Auto-Completion > Word Completion | (b) | edita texto, linha, área de transferência ou seleção. | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
 | 50002 IDM_EDIT_FUNCCALLTIP | Edit > Auto-Completion > Function Parameters Hint | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
 | 50010 IDM_EDIT_FUNCCALLTIP_PREVIOUS | Edit > Auto-Completion > Function Parameters Previous Hint | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
 | 50011 IDM_EDIT_FUNCCALLTIP_NEXT | Edit > Auto-Completion > Function Parameters Next Hint | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
@@ -308,57 +308,57 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 42026 IDM_EDIT_RTL | View > Text Direction RTL | (a) |  |  |
 | 42027 IDM_EDIT_LTR | View > Text Direction LTR | (a) |  |  |
 | 44097 IDM_VIEW_MONITORING | View > Monitoring (tail -f) | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 45004 IDM_FORMAT_ANSI | Encoding > ANSI | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45008 IDM_FORMAT_AS_UTF_8 | Encoding > UTF-8 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45005 IDM_FORMAT_UTF_8 | Encoding > UTF-8-BOM | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45006 IDM_FORMAT_UTF_16BE | Encoding > UTF-16 BE BOM | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45007 IDM_FORMAT_UTF_16LE | Encoding > UTF-16 LE BOM | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
+| 45004 IDM_FORMAT_ANSI | Encoding > ANSI | (a) |  |  |
+| 45008 IDM_FORMAT_AS_UTF_8 | Encoding > UTF-8 | (a) |  |  |
+| 45005 IDM_FORMAT_UTF_8 | Encoding > UTF-8-BOM | (a) |  |  |
+| 45006 IDM_FORMAT_UTF_16BE | Encoding > UTF-16 BE BOM | (a) |  |  |
+| 45007 IDM_FORMAT_UTF_16LE | Encoding > UTF-16 LE BOM | (a) |  |  |
 | 45034 IDM_FORMAT_ISO_8859_6 | Encoding > Character sets > Arabic > ISO 8859-6 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
 | 45045 IDM_FORMAT_DOS_720 | Encoding > Character sets > Arabic > OEM 720 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45026 IDM_FORMAT_WIN_1256 | Encoding > Character sets > Arabic > Windows-1256 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
+| 45026 IDM_FORMAT_WIN_1256 | Encoding > Character sets > Arabic > Windows-1256 | (a) |  |  |
 | 45032 IDM_FORMAT_ISO_8859_4 | Encoding > Character sets > Baltic > ISO 8859-4 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
 | 45040 IDM_FORMAT_ISO_8859_13 | Encoding > Character sets > Baltic > ISO 8859-13 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
 | 45047 IDM_FORMAT_DOS_775 | Encoding > Character sets > Baltic > OEM 775 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45027 IDM_FORMAT_WIN_1257 | Encoding > Character sets > Baltic > Windows-1257 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
+| 45027 IDM_FORMAT_WIN_1257 | Encoding > Character sets > Baltic > Windows-1257 | (a) |  |  |
 | 45041 IDM_FORMAT_ISO_8859_14 | Encoding > Character sets > Celtic > ISO 8859-14 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45033 IDM_FORMAT_ISO_8859_5 | Encoding > Character sets > Cyrillic > ISO 8859-5 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45068 IDM_FORMAT_ENCODE_END | Encoding > Character sets > Cyrillic > KOI8-R | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45067 IDM_FORMAT_KOI8U_CYRILLIC | Encoding > Character sets > Cyrillic > KOI8-U | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45066 IDM_FORMAT_MAC_CYRILLIC | Encoding > Character sets > Cyrillic > Macintosh | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
+| 45033 IDM_FORMAT_ISO_8859_5 | Encoding > Character sets > Cyrillic > ISO 8859-5 | (a) |  |  |
+| 45068 IDM_FORMAT_ENCODE_END | Encoding > Character sets > Cyrillic > KOI8-R | (a) |  |  |
+| 45067 IDM_FORMAT_KOI8U_CYRILLIC | Encoding > Character sets > Cyrillic > KOI8-U | (a) |  |  |
+| 45066 IDM_FORMAT_MAC_CYRILLIC | Encoding > Character sets > Cyrillic > Macintosh | (a) |  |  |
 | 45050 IDM_FORMAT_DOS_855 | Encoding > Character sets > Cyrillic > OEM 855 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45058 IDM_FORMAT_DOS_866 | Encoding > Character sets > Cyrillic > OEM 866 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45021 IDM_FORMAT_WIN_1251 | Encoding > Character sets > Cyrillic > Windows-1251 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45049 IDM_FORMAT_DOS_852 | Encoding > Character sets > Central European > OEM 852 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45020 IDM_FORMAT_WIN_1250 | Encoding > Character sets > Central European > Windows-1250 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45060 IDM_FORMAT_BIG5 | Encoding > Character sets > Chinese > Big5 (Traditional) | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45061 IDM_FORMAT_GB2312 | Encoding > Character sets > Chinese > GB2312 (Simplified) | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45030 IDM_FORMAT_ISO_8859_2 | Encoding > Character sets > Eastern European > ISO 8859-2 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45035 IDM_FORMAT_ISO_8859_7 | Encoding > Character sets > Greek > ISO 8859-7 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
+| 45058 IDM_FORMAT_DOS_866 | Encoding > Character sets > Cyrillic > OEM 866 | (a) |  |  |
+| 45021 IDM_FORMAT_WIN_1251 | Encoding > Character sets > Cyrillic > Windows-1251 | (a) |  |  |
+| 45049 IDM_FORMAT_DOS_852 | Encoding > Character sets > Central European > OEM 852 | (a) |  |  |
+| 45020 IDM_FORMAT_WIN_1250 | Encoding > Character sets > Central European > Windows-1250 | (a) |  |  |
+| 45060 IDM_FORMAT_BIG5 | Encoding > Character sets > Chinese > Big5 (Traditional) | (a) |  |  |
+| 45061 IDM_FORMAT_GB2312 | Encoding > Character sets > Chinese > GB2312 (Simplified) | (a) |  |  |
+| 45030 IDM_FORMAT_ISO_8859_2 | Encoding > Character sets > Eastern European > ISO 8859-2 | (a) |  |  |
+| 45035 IDM_FORMAT_ISO_8859_7 | Encoding > Character sets > Greek > ISO 8859-7 | (a) |  |  |
 | 45046 IDM_FORMAT_DOS_737 | Encoding > Character sets > Greek > OEM 737 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
 | 45059 IDM_FORMAT_DOS_869 | Encoding > Character sets > Greek > OEM 869 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45023 IDM_FORMAT_WIN_1253 | Encoding > Character sets > Greek > Windows-1253 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
+| 45023 IDM_FORMAT_WIN_1253 | Encoding > Character sets > Greek > Windows-1253 | (a) |  |  |
 | 45036 IDM_FORMAT_ISO_8859_8 | Encoding > Character sets > Hebrew > ISO 8859-8 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
 | 45055 IDM_FORMAT_DOS_862 | Encoding > Character sets > Hebrew > OEM 862 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45025 IDM_FORMAT_WIN_1255 | Encoding > Character sets > Hebrew > Windows-1255 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45062 IDM_FORMAT_SHIFT_JIS | Encoding > Character sets > Japanese > Shift-JIS | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45063 IDM_FORMAT_KOREAN_WIN | Encoding > Character sets > Korean > Windows 949 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45064 IDM_FORMAT_EUC_KR | Encoding > Character sets > Korean > EUC-KR | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
+| 45025 IDM_FORMAT_WIN_1255 | Encoding > Character sets > Hebrew > Windows-1255 | (a) |  |  |
+| 45062 IDM_FORMAT_SHIFT_JIS | Encoding > Character sets > Japanese > Shift-JIS | (a) |  |  |
+| 45063 IDM_FORMAT_KOREAN_WIN | Encoding > Character sets > Korean > Windows 949 | (a) |  |  |
+| 45064 IDM_FORMAT_EUC_KR | Encoding > Character sets > Korean > EUC-KR | (a) |  |  |
 | 45054 IDM_FORMAT_DOS_861 | Encoding > Character sets > North European > OEM 861 : Icelandic | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
 | 45057 IDM_FORMAT_DOS_865 | Encoding > Character sets > North European > OEM 865 : Nordic | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45065 IDM_FORMAT_TIS_620 | Encoding > Character sets > Thai > TIS-620 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
+| 45065 IDM_FORMAT_TIS_620 | Encoding > Character sets > Thai > TIS-620 | (a) |  |  |
 | 45031 IDM_FORMAT_ISO_8859_3 | Encoding > Character sets > Turkish > ISO 8859-3 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
 | 45037 IDM_FORMAT_ISO_8859_9 | Encoding > Character sets > Turkish > ISO 8859-9 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
 | 45051 IDM_FORMAT_DOS_857 | Encoding > Character sets > Turkish > OEM 857 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45024 IDM_FORMAT_WIN_1254 | Encoding > Character sets > Turkish > Windows-1254 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
+| 45024 IDM_FORMAT_WIN_1254 | Encoding > Character sets > Turkish > Windows-1254 | (a) |  |  |
 | 45029 IDM_FORMAT_ISO_8859_1 | Encoding > Character sets > Western European > ISO 8859-1 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
 | 45042 IDM_FORMAT_ISO_8859_15 | Encoding > Character sets > Western European > ISO 8859-15 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45048 IDM_FORMAT_DOS_850 | Encoding > Character sets > Western European > OEM 850 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
+| 45048 IDM_FORMAT_DOS_850 | Encoding > Character sets > Western European > OEM 850 | (a) |  |  |
 | 45052 IDM_FORMAT_DOS_858 | Encoding > Character sets > Western European > OEM 858 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
 | 45053 IDM_FORMAT_DOS_860 | Encoding > Character sets > Western European > OEM 860 : Portuguese | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
 | 45056 IDM_FORMAT_DOS_863 | Encoding > Character sets > Western European > OEM 863 : French | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45044 IDM_FORMAT_DOS_437 | Encoding > Character sets > Western European > OEM-US : CP437 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45022 IDM_FORMAT_WIN_1252 | Encoding > Character sets > Western European > Windows-1252 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
-| 45028 IDM_FORMAT_WIN_1258 | Encoding > Character sets > Vietnamese > Windows-1258 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
+| 45044 IDM_FORMAT_DOS_437 | Encoding > Character sets > Western European > OEM-US : CP437 | (a) |  |  |
+| 45022 IDM_FORMAT_WIN_1252 | Encoding > Character sets > Western European > Windows-1252 | (a) |  |  |
+| 45028 IDM_FORMAT_WIN_1258 | Encoding > Character sets > Vietnamese > Windows-1258 | (a) |  |  |
 | 45009 IDM_FORMAT_CONV2_ANSI | Encoding > Convert to ANSI | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
 | 45010 IDM_FORMAT_CONV2_AS_UTF_8 | Encoding > Convert to UTF-8 | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
 | 45011 IDM_FORMAT_CONV2_UTF_8 | Encoding > Convert to UTF-8-BOM | (b) | define ou converte a codificação; o disparo não confere os bytes. | texto com acentos, aplicar, salvar, reabrir e comparar os bytes com a tabela de codificações do Notepad++ |
@@ -534,7 +534,7 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 48016 IDM_SETTING_SHORTCUT_MAPPER_MACRO | (sem item próprio no menu) Settings/Shortcut Mapper (Macros)... | (b) | não classificado pelo gerador. | a definir |
 | 48017 IDM_SETTING_SHORTCUT_MAPPER_RUN | (sem item próprio no menu) Settings/Shortcut Mapper (Run Commands)... | (b) | não classificado pelo gerador. | a definir |
 
-## 2. Comandos disparados que não mudaram nada observável (162)
+## 2. Comandos disparados que não mudaram nada observável (161)
 
 Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondição no documento de teste (dita); **lacuna da medição** = o efeito é um estado que a impressão digital não lê, então precisa de teste de resultado; **artefato corrigido** = a medição não via o efeito e foi consertada, o comando deve SAIR desta lista; **diferença** = comportamento diferente do Notepad++, com o trecho dele.
 
@@ -545,7 +545,7 @@ Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondi�
 | artefato da medição, corrigido | 11 |
 | diferença contra o Notepad++, corrigida | 0 |
 | diferença contra o Notepad++, ABERTA | 0 |
-| NÃO CLASSIFICADO | 10 |
+| NÃO CLASSIFICADO | 9 |
 
 | IDM | Comando | Classe | Explicação / precondição | Código do Notepad++ |
 |---|---|---|---|---|
@@ -706,7 +706,6 @@ Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondi�
 | 48008 IDM_SETTING_TRAYICON | (sem item próprio no menu) Settings/System Tray Icon | lacuna da medição (estado não lido) | o efeito é um estado (símbolo de quebra, aba fixada, caracteres de controle, bandeja, sessão) que a impressão digital não lê |  |
 | 48010 IDM_SETTING_REMEMBER_LAST_SESSION | (sem item próprio no menu) Settings/Remember Last Session | lacuna da medição (estado não lido) | o efeito é um estado (símbolo de quebra, aba fixada, caracteres de controle, bandeja, sessão) que a impressão digital não lê |  |
 | 48014 IDM_SETTING_OPENPLUGINSDIR | (sem item próprio no menu) Settings/Open Plugins Folder | legítimo (falta precondição) | abre o gerenciador de arquivos externo |  |
-| 50001 IDM_EDIT_AUTOCOMPLETE_CURRENTFILE | Edit > Auto-Completion > Word Completion | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
 | 50002 IDM_EDIT_FUNCCALLTIP | Edit > Auto-Completion > Function Parameters Hint | legítimo (falta precondição) | não há chamada de função com dica no cursor |  |
 | 50006 IDM_EDIT_AUTOCOMPLETE_PATH | Edit > Auto-Completion > Path Completion | legítimo (falta precondição) | o texto sob o cursor não é um caminho |  |
 | 50010 IDM_EDIT_FUNCCALLTIP_PREVIOUS | Edit > Auto-Completion > Function Parameters Previous Hint | legítimo (falta precondição) | não há chamada de função com dica no cursor |  |
@@ -756,7 +755,7 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
   - Impressora de papel: o dono testa na máquina dele. Aqui a impressão foi testada com o CUPS (saída em arquivo PostScript) e em PDF.
   - NVDA: existe só no Windows; este programa é para Linux. O leitor de tela do Linux (Orca) é testado a cada mudança.
   - Máquina ARM: o dono não tem. Só é gerado pacote x86_64.
-- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **245** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
+- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **215** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
 
 ## 5. Volume pendente: código e teste
 
@@ -768,12 +767,12 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
 | Mensagens `NPPM_` da API de plugins sem tratamento (de 118) | 0 | MEDIDO (nome ausente em PluginHost.cpp) |
 | Notificações `NPPN_` nunca enviadas (de 32) | 0 | MEDIDO (nome ausente no código) |
 | Opções de configuração que o Notepad++ lê (`Parameters.cpp`) e que o Quill não referencia (de 357) | 209 | MEDIDO COMO APROXIMAÇÃO: o Quill pode usar outro nome; cada uma precisa ser classificada em implementada / exclusiva do Windows / falta |
-| Comandos sem efeito que podem ser defeito de código (corrigidos na medição mas ainda sem efeito, mais os não classificados) | 21 | MEDIDO; só um teste de resultado diz quais são defeito |
+| Comandos sem efeito que podem ser defeito de código (corrigidos na medição mas ainda sem efeito, mais os não classificados) | 20 | MEDIDO; só um teste de resultado diz quais são defeito |
 | Lacunas conhecidas em `docs/PARITY.md` | 18 | MEDIDO (contagem de itens) |
 | Diferenças abertas contra o Notepad++ (seção 2) | 0 | MEDIDO |
 | Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | 24 | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |
-| **Itens de código a escrever ou avaliar** | **277** | soma; as 209 opções são o maior bloco e dependem de classificação |
-| Tamanho atual do código (linhas em app/src e plugins) | 26410 | MEDIDO, só referência |
+| **Itens de código a escrever ou avaliar** | **276** | soma; as 209 opções são o maior bloco e dependem de classificação |
+| Tamanho atual do código (linhas em app/src e plugins) | 26440 | MEDIDO, só referência |
 | Tamanho do código do Notepad++ (linhas em PowerEditor/src) | 160058 | MEDIDO, só referência (inclui o que é só de Windows) |
 
 Opções de configuração sem referência no Quill (lista completa):
@@ -784,7 +783,7 @@ Opções de configuração sem referência no Quill (lista completa):
 
 | Item | Quantidade | Natureza |
 |---|---|---|
-| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 245 | MEDIDO (contagem) |
+| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 215 | MEDIDO (contagem) |
 | ... dos quais só dependem de programa externo falso (xdg-open, programa de Executar) | 13 | MEDIDO |
 | Itens de menu sem IDM sem caso de teste | 0 | MEDIDO |
 | Itens de cenário sem teste a resolver | 1 | MEDIDO (seção 3) |
@@ -795,10 +794,10 @@ Opções de configuração sem referência no Quill (lista completa):
 
 Definição (cada linha é verificável por este arquivo; o que o dono excluiu fica de fora: impressora de papel, NVDA, ARM, uso real):
 
-1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **245** casos de teste.
+1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **215** casos de teste.
 2. Zero diferença aberta e zero lacuna conhecida contra o Notepad++: faltam **22** (diferenças 0, lacunas do PARITY 18, itens de menu sem equivalente 4).
 3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **209** a classificar (aproximação, ver 5a).
-4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **21** suspeitos.
+4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **20** suspeitos.
 5. Zero item de cenário sem teste: faltam **1** (seção 3).
 6b. Itens herdados do AUDITORIA.md conferidos contra o código: faltam **24** conferências (seção 7).
 6. API de plugins completa: faltam **0** mensagens e **0** notificações.
@@ -808,7 +807,7 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 
 **Regra de integridade do zero:** o número só vale se ninguém tirou itens da contagem. Por isso: (1) toda mudança em `tools/gen_cobertura.py` que REDUZA o que ele conta precisa de aprovação do dono; (2) toda classificação "só do Windows", "fora de escopo" ou "legítimo" cita o trecho do código do Notepad++ que a justifica; (3) o arquivo só vale se gerado pelo CI, nunca editado à mão.
 
-**Itens de código a escrever ou avaliar: 277. Itens de teste a escrever: 247. Total: 524.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
+**Itens de código a escrever ou avaliar: 276. Itens de teste a escrever: 217. Total: 493.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
 
 ## 7. Pendências herdadas de outros documentos
 
