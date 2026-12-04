@@ -1729,7 +1729,7 @@ void MainWindow::createExtraMenus() {
             QFile::Permissions p = f.permissions();
             // Notepad++ (IDM_EDIT_TOGGLESYSTEMREADONLY): inverte o atributo do arquivo e o buffer passa a valer como só de leitura
             // (setFileReadOnly), então o texto também deixa de ser editável.
-            const bool viraSoLeitura = (p & QFile::WriteUser) != 0;
+            const bool viraSoLeitura = (p & QFile::WriteOwner) != 0;  // WriteUser vem de access(W_OK): para o root é sempre verdadeiro
             // No Unix o Qt devolve e lê o bit de escrita do dono como WriteOwner e WriteUser juntos: limpar só um deixa o arquivo gravável.
             p.setFlag(QFile::WriteUser, !viraSoLeitura);
             p.setFlag(QFile::WriteOwner, !viraSoLeitura);

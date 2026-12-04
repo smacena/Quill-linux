@@ -4591,7 +4591,7 @@ int runSelfTest() {
                     reg(IDM_EDIT_COPY_ALL_PATHS, a && area() == p1 + QLatin1Char('\n') + p2 + QLatin1Char('\n'),
                         "área de transferência: copiar todos os caminhos de arquivo, um por linha, com fim de linha no último");
                     // Atributo de só leitura do sistema: inverte a permissão de escrita do arquivo e o texto deixa de ser editável.
-                    auto escreve = [&]() { return QFile::permissions(p1) & QFile::WriteUser; };
+                    auto escreve = [&]() { return QFile::permissions(p1) & QFile::WriteOwner; };
                     ScintillaEditBase* e1 = fw.currentEditor();
                     const bool antes = escreve() && e1->send(SCI_GETREADONLY, 0, 0) == 0;
                     cmdw(IDM_EDIT_TOGGLESYSTEMREADONLY);
