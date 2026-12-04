@@ -3937,6 +3937,76 @@ int runSelfTest() {
                 hw.markAllSavedForTests();
             }
 
+            {   // Arquivo > Fechar vários / Novo / Fechar (Notepad++ NppCommands.cpp: IDM_FILE_NEW, IDM_FILE_CLOSE, IDM_FILE_CLOSEALL*): abas que sobram.
+                auto monta = [&](MainWindow& cw) {
+                    for (const char* nome : {"d1", "d2", "d3", "d4", "d5"}) {
+                        ScintillaEditBase* se = cw.newDocument();
+                        cw.setUntitledName(cw.activeIndex(), nome);
+                        se->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x"));
+                    }
+                    cw.closeTab(0);   // o documento vazio inicial
+                    cw.markAllSavedForTests();
+                };
+                auto restam = [&](MainWindow& cw) {
+                    QTabWidget* t = cw.findChild<QTabWidget*>("mainTabs");
+                    QStringList l;
+                    for (int i = 0; t && i < t->count(); ++i) l << t->tabText(i).left(2);
+                    return l.join(',');
+                };
+                auto fecha = [&](int idm, int ativa, const char* esperado, const char* nome, bool sujaD2 = false, bool fixaD2 = false) {
+                    MainWindow cw;
+                    monta(cw);
+                    QAction* a = cw.idmAction(idm);
+                    if (!a) { check(false, nome); return; }
+                    if (fixaD2) {
+                        QAction* pin = cw.idmAction(IDM_PINTAB);
+                        cw.activateIndex(1);
+                        if (pin) pin->trigger();
+                    }
+                    if (sujaD2) {
+                        cw.activateIndex(1);
+                        cw.currentEditor()->send(SCI_APPENDTEXT, 1, reinterpret_cast<intptr_t>("y"));
+                    }
+                    cw.activateIndex(ativa);
+                    a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    const QString o = restam(cw);
+                    const bool ok = o == QLatin1String(esperado);
+                    if (!ok) std::printf("       %s: esperado %s, obtido %s\n", nome, esperado, o.toUtf8().constData());
+                    check(ok, nome);
+                    if (ok) g_cobA.insert(idm);
+                    ++verificados;
+                    cw.markAllSavedForTests();
+                };
+                fecha(IDM_FILE_CLOSE, 2, "d1,d2,d4,d5", "comando: Fechar tira só a aba ativa");
+                fecha(IDM_FILE_CLOSEALL_BUT_CURRENT, 2, "d3", "comando: Fechar todas menos a atual");
+                fecha(IDM_FILE_CLOSEALL_TOLEFT, 2, "d3,d4,d5", "comando: Fechar todas à esquerda");
+                fecha(IDM_FILE_CLOSEALL_TORIGHT, 2, "d1,d2,d3", "comando: Fechar todas à direita");
+                fecha(IDM_FILE_CLOSEALL_UNCHANGED, 2, "d2", "comando: Fechar as sem alteração mantém a alterada", true);
+                fecha(IDM_FILE_CLOSEALL_BUT_PINNED, 2, "d2", "comando: Fechar todas menos as fixadas", false, true);
+                {   // Novo e Fechar tudo: contagem e posição da aba ativa.
+                    MainWindow cw;
+                    monta(cw);
+                    QAction* novo = cw.idmAction(IDM_FILE_NEW);
+                    const int antes = cw.tabCount();
+                    if (novo) novo->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    bool ok = novo && cw.tabCount() == antes + 1 && cw.activeIndex() == antes;
+                    check(ok, "comando: Novo abre uma aba nova e a ativa");
+                    if (ok) g_cobA.insert(IDM_FILE_NEW);
+                    ++verificados;
+                    cw.markAllSavedForTests();
+                    QAction* tudo = cw.idmAction(IDM_FILE_CLOSEALL);
+                    if (tudo) tudo->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    ok = tudo && cw.tabCount() == 1 && !restam(cw).startsWith("d");
+                    check(ok, "comando: Fechar todas deixa só um documento novo");
+                    if (ok) g_cobA.insert(IDM_FILE_CLOSEALL);
+                    ++verificados;
+                    cw.markAllSavedForTests();
+                }
+            }
+
             {   // Mover a aba: a aba "marca" (com texto próprio) muda de posição; cada caso usa uma janela nova.
                 auto move = [&](int idm, int esperada, const char* nome) {
                     MainWindow mw;
