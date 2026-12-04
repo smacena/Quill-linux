@@ -1715,7 +1715,8 @@ int runSelfTest() {
             }
         }
         pw.markAllSavedForTests();
-        while (pw.subTabCount() > 0) pw.closeSubTab(0);  // o Compare deixa o outro documento na segunda vista
+        for (int i = 0; i < pw.subTabCount(); ++i) pw.subEditorAt(i)->send(SCI_SETSAVEPOINT, 0, 0);
+        for (int guarda = 0; guarda < 4 && pw.subTabCount() > 0; ++guarda) pw.closeSubTab(0);  // o Compare deixa o outro documento na segunda vista
         {   // Compare lado a lado: cada documento numa vista, com marcas nas duas.
             MainWindow cw;
             cw.loadPlugins(pluginDir.toStdString());
