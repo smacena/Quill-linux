@@ -115,13 +115,15 @@ jobs:
           '
 
       - name: Atualizar de uma versão para outra e desinstalar sem deixar lixo
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           # A versão publicada anterior é instalada primeiro, com configuração e sessão de usuário,
           # e por cima vem o pacote recém-construído: é o caminho de quem já usa o Quill.
-          ANTERIOR=$(curl -fsSL https://api.github.com/repos/${{ github.repository }}/releases/latest \
-                     | python3 -c "import sys,json;d=json.load(sys.stdin);print(next((a['browser_download_url'] for a in d.get('assets',[]) if a['name'].endswith('.deb')),''))")
+          # Com o token do próprio CI (o download anônimo leva 403 em repositório privado e no limite de taxa).
+          ANTERIOR=$(gh api repos/${{ github.repository }}/releases/latest --jq '[.assets[] | select(.name | endswith(".deb")) | .id] | first // empty')
           if [ -z "$ANTERIOR" ]; then echo "sem versão anterior publicada: nada a atualizar"; exit 0; fi
-          curl -fsSL -o dist/anterior.deb "$ANTERIOR"
+          gh api -H "Accept: application/octet-stream" repos/${{ github.repository }}/releases/assets/$ANTERIOR > dist/anterior.deb
           docker run --rm -v "$PWD/dist:/dist" ubuntu:22.04 bash -c '
             set -e
             export DEBIAN_FRONTEND=noninteractive
