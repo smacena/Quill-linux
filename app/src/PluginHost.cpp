@@ -38,7 +38,7 @@ namespace {
 // e indicadores 8 a 14 são do editor, então os plugins recebem a partir de 2 e de 15.
 int g_nextCmdId = 40000;
 int g_nextMarker = 2;
-int g_nextIndicator = 15;
+int g_nextIndicator = 16;  // 15 é dos endereços clicáveis (FindOps::kUrlIndicator)
 
 // Reserva `n` números consecutivos a partir de `next`. Devolve FALSE se não couberem até `limit`.
 LRESULT allocateRange(LPARAM out, WPARAM n, int& next, int limit) {

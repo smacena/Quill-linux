@@ -714,7 +714,7 @@ int runSelfTest() {
               "NPPM_ALLOCATEMARKER reserva marcador fora dos do editor");
         int indicator = -1;
         check(quill_host_send_message(nullptr, NPPM_ALLOCATEINDICATOR, 1, reinterpret_cast<LPARAM>(&indicator)) == TRUE
-              && indicator >= 15, "NPPM_ALLOCATEINDICATOR reserva indicador fora dos do Quill");
+              && indicator >= 16, "NPPM_ALLOCATEINDICATOR reserva indicador fora dos do Quill");
         check(quill_host_send_message(nullptr, NPPM_GETCURRENTMACROSTATUS, 0, 0) == 0, "macro parada");
         check(quill_host_send_message(nullptr, NPPM_SETSMOOTHFONT, 0, TRUE) == TRUE, "fonte suavizada");
         quill_host_send_message(nullptr, NPPM_SETSMOOTHFONT, 0, FALSE);
@@ -3570,6 +3570,15 @@ int runSelfTest() {
                     estado(limpar[st], QStringLiteral("comando: limpa o estilo %1").arg(n).toUtf8().constData(), [&]() {
                         return e->send(SCI_INDICATORVALUEAT, ind, 0) == 0 && e->send(SCI_INDICATORVALUEAT, ind, 8) == 0;
                     });
+                }
+                {   // Defeito achado pelo teste do estilo 5: o indicador dos endereços clicáveis era o mesmo do estilo 5 e apagava a marca.
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo http://x.org foo"));
+                    e->send(SCI_SETSEL, 0, 3);
+                    rw.idmAction(IDM_SEARCH_MARKALLEXT5)->trigger();
+                    FindOps::markUrls(e, {"http"});
+                    check(e->send(SCI_INDICATORVALUEAT, 12, 0) != 0 && e->send(SCI_INDICATORVALUEAT, 12, 17) != 0,
+                          "marcar endereços não apaga a marca do estilo 5");
+                    rw.idmAction(IDM_SEARCH_UNMARKALLEXT5)->trigger();
                 }
                 e->send(SCI_SETSEL, 0, 3);
                 rw.idmAction(IDM_SEARCH_MARKALLEXT1)->trigger();

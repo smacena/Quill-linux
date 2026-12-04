@@ -660,7 +660,7 @@ void highlightBraces(ScintillaEditBase* e) {
 }
 
 namespace {
-constexpr int kUrlIndicator = 12;  // dos cinco estilos de marca (8 a 12), o último fica livre para os endereços
+constexpr int kUrlIndicator = 15;  // 8 a 12 são das cinco marcas, 13 das tags, 14 da seleção; os plugins começam em 16
 }
 
 void markUrls(ScintillaEditBase* e, const std::vector<std::string>& schemes) {
@@ -777,7 +777,7 @@ void autoCloseChar(ScintillaEditBase* e, char typed, int mask, const std::vector
 }
 
 namespace {
-constexpr int kTagIndicator = 13;  // 8 a 12 são das marcas, 14 da seleção, 15 em diante dos plugins
+constexpr int kTagIndicator = 13;  // 8 a 12 são das marcas, 14 da seleção, 15 dos endereços, 16 em diante dos plugins
 }
 
 void clearMatchingTags(ScintillaEditBase* e) {
