@@ -119,8 +119,23 @@ void MainWindow::applyNppMenuLayout() {
     };
     QHash<QString, QMenu*> tops;  // título atual do Quill -> menu
     for (QAction* top : menuBar()->actions()) {
-        if (!top->menu() || skipped(plain(commandKey(top)))) continue;
+        if (!top->menu()) continue;
         const QString topName = plain(commandKey(top));
+        if (skipped(topName)) {
+            // O menu Janela não é reorganizado, mas os comandos dele (IDM_WINDOW_*) têm que responder ao NPPM_MENUCOMMAND.
+            if (english(topName) == QLatin1String("Window")) {
+                std::function<void(QMenu*, const QString&)> coletaJanela = [&](QMenu* menu, const QString& path) {
+                    for (QAction* a : menu->actions()) {
+                        if (a->isSeparator()) continue;
+                        const QString name = path + "/" + plain(commandKey(a));
+                        if (a->menu()) coletaJanela(a->menu(), name);
+                        else if (!byPath.contains(name)) byPath.insert(name, a);
+                    }
+                };
+                coletaJanela(top->menu(), topName);
+            }
+            continue;
+        }
         tops.insert(topName, top->menu());
         collect(top->menu(), topName);
     }
