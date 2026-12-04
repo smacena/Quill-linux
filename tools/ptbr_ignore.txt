@@ -1,0 +1,16 @@
+# Textos que são iguais em português (nomes próprios, siglas, símbolos) ou já escritos em português no código.
+...
+ MB
+%1 -> %2
+Bin
+Dec
+Hex
+Oct
+HTML
+OK
+Quill
+XML (*.xml)
+Macro
+Unix (LF)
+Windows (CR LF)
+Quill %1 (API de plugins %2)\nEditor de texto e código para Linux.\nLicença: GPL-3.0-or-later.

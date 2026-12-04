@@ -24,6 +24,9 @@ jobs:
       - name: De-para e textos desatualizados
         run: python3 tools/depara.py
 
+      - name: Todo texto da interface tem tradução em português do Brasil
+        run: python3 tools/check_ptbr.py .
+
       - name: Documentação do SDK em sincronia
         run: |
           python3 sdk/tools/make_docs.py
