@@ -150,8 +150,8 @@ void MainWindow::applyNppMenuLayout() {
         if (!top->menu()) continue;
         const QString topName = plain(commandKey(top));
         if (skipped(topName)) {
-            // Os menus Janela e Plugins não são reorganizados, mas os comandos deles (IDM_WINDOW_*, IDM_SETTING_PLUGINADM) têm que responder ao NPPM_MENUCOMMAND.
-            if (english(topName) == QLatin1String("Window") || english(topName) == QLatin1String("Plugins")) {
+            // Os menus Janela, Plugins e Linguagem não são reorganizados, mas os comandos deles (IDM_WINDOW_*, IDM_SETTING_PLUGINADM, IDM_LANG_USER_DLG...) têm que responder ao NPPM_MENUCOMMAND.
+            if (english(topName) == QLatin1String("Window") || english(topName) == QLatin1String("Plugins") || english(topName) == QLatin1String("Language")) {
                 std::function<void(QMenu*, const QString&)> coletaJanela = [&](QMenu* menu, const QString& path) {
                     for (QAction* a : menu->actions()) {
                         if (a->isSeparator()) continue;

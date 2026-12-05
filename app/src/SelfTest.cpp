@@ -5441,6 +5441,18 @@ int runSelfTest() {
                     regx(IDM_SETTING_OPENPLUGINSDIR, doNome(l) == "xdg-open" && igualLocal(doArg(l), QDir::homePath() + QStringLiteral("/.local/share/quill/plugins")),
                          "programa externo: abrir a pasta de plugins passa a pasta dos plugins do usuário");
                     auto liga = [&](int idm) { if (QAction* a = xw.idmAction(idm)) a->trigger(); };
+                    // Linguagem > Definir sua linguagem / Abrir a pasta das linguagens / Site da coleção (NppCommands.cpp IDM_LANG_USER_DLG, IDM_LANG_OPENUDLDIR,
+                    // IDM_LANG_UDLCOLLECTION_PROJECT_SITE): a janela do UDL abre; a pasta é a das linguagens do usuário; o site é o da coleção de UDL do Notepad++.
+                    l = cmdx(IDM_LANG_OPENUDLDIR);
+                    regx(IDM_LANG_OPENUDLDIR, doNome(l) == "xdg-open" && igualLocal(doArg(l), Udl::directory()), "programa externo: abrir a pasta das linguagens do usuário passa a pasta certa");
+                    l = cmdx(IDM_LANG_UDLCOLLECTION_PROJECT_SITE);
+                    regx(IDM_LANG_UDLCOLLECTION_PROJECT_SITE, doNome(l) == "xdg-open" && doArg(l) == QStringLiteral("https://github.com/notepad-plus-plus/userDefinedLanguages"),
+                         "programa externo: o site da coleção de linguagens do usuário abre o endereço certo");
+                    {
+                        QString titulo;
+                        comModal([&]() { if (QAction* a = xw.idmAction(IDM_LANG_USER_DLG)) a->trigger(); }, [&](QWidget* m) { titulo = m->windowTitle(); m->close(); });
+                        regx(IDM_LANG_USER_DLG, titulo == QObject::tr("User Defined Language"), "janela: Definir sua linguagem abre a janela de linguagem definida pelo usuário");
+                    }
                     const bool sessaoAntes = xw.sessionEnabled();
                     liga(IDM_SETTING_REMEMBER_LAST_SESSION);
                     const bool sessaoMeio = xw.sessionEnabled();
