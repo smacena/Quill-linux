@@ -1,6 +1,6 @@
 # Cobertura medida do Quill
 
-> **Resumo em linguagem simples.** Faltam **281 itens** para o Quill ficar completo pela definição do dono: **278 de código** e **3 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **502 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
+> **Resumo em linguagem simples.** Faltam **279 itens** para o Quill ficar completo pela definição do dono: **277 de código** e **2 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **502 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
 
 Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cenários mediram nesta execução. Não editar à mão. Onde há texto de classificação (motivos, precondições) ele é escrito à mão e está dito; os números são contagens.
 
@@ -776,8 +776,8 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
 | Lacunas conhecidas em `docs/PARITY.md` | 18 | MEDIDO (contagem de itens) |
 | Diferenças abertas contra o Notepad++ (seção 2) | 0 | MEDIDO |
 | Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | 24 | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |
-| **Itens de código a escrever ou avaliar** | **278** | soma; as 209 opções são o maior bloco e dependem de classificação |
-| Tamanho atual do código (linhas em app/src e plugins) | 30080 | MEDIDO, só referência |
+| **Itens de código a escrever ou avaliar** | **277** | soma; as 209 opções são o maior bloco e dependem de classificação |
+| Tamanho atual do código (linhas em app/src e plugins) | 30143 | MEDIDO, só referência |
 | Tamanho do código do Notepad++ (linhas em PowerEditor/src) | 160058 | MEDIDO, só referência (inclui o que é só de Windows) |
 
 Opções de configuração sem referência no Quill (lista completa):
@@ -812,7 +812,7 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 
 **Regra de integridade do zero:** o número só vale se ninguém tirou itens da contagem. Por isso: (1) toda mudança em `tools/gen_cobertura.py` que REDUZA o que ele conta precisa de aprovação do dono; (2) toda classificação "só do Windows", "fora de escopo" ou "legítimo" cita o trecho do código do Notepad++ que a justifica; (3) o arquivo só vale se gerado pelo CI, nunca editado à mão.
 
-**Itens de código a escrever ou avaliar: 278. Itens de teste a escrever: 3. Total: 281.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
+**Itens de código a escrever ou avaliar: 277. Itens de teste a escrever: 2. Total: 279.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
 
 ## 7. Pendências herdadas de outros documentos
 
@@ -820,7 +820,6 @@ Esta é a lista única: o que estava solto em outros documentos vem para cá. As
 
 Defeitos achados pelo dono no uso real (`docs/DEFEITOS-DO-DONO.md`): cada um conta como 1 item de código e 1 de teste.
 
-- [ ] (defeito do dono) Teste de plugins pelo resultado: cada comando de cada plugin (Compare, FTP/SFTP e os demais de `plugins/`) muda algo observável; cada comando aparece uma vez no menu Plugins.
 - [ ] (não conferido) Barra de abas (17 opções: ocultar, vertical, cores, fechar com botão do meio...)
 - [ ] (não conferido) Editor (24 + 14 opções: espessura do cursor, linha atual, quebra, margens...)
 - [ ] (não conferido) Modo escuro com cores personalizáveis (25)
