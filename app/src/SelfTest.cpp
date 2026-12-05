@@ -6490,6 +6490,8 @@ int runSelfTest() {
                 ew.setRecordNotifications(true);
                 ew.show();
                 ew.resize(777, 555);
+                ew.markAllSavedForTests();
+                ew.closeAll();   // a janela pode ter restaurado a sessão que um caso anterior deixou (o caso das mil abas): o caso começa só com o arquivo dele
                 ew.openFile(arq);
                 ew.currentEditor()->send(SCI_APPENDTEXT, 5, reinterpret_cast<intptr_t>("-novo"));   // alteração não gravada: a sessão a guarda, sem perguntar
                 QFile::remove(quillConfigDir() + QStringLiteral("/session.xml"));
