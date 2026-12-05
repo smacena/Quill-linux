@@ -1235,10 +1235,12 @@ int runSelfTest() {
             "<GUIConfig name=\"largeFileRestriction\" isEnabled=\"no\" allowBraceMatch=\"yes\" deactivateWordWrap=\"no\"/>"
             "<GUIConfig name=\"insertDateTime\" customizedFormat=\"yyyy/MM/dd\" reverseDefaultOrder=\"yes\"/>"
             "<GUIConfig name=\"langsExcluded\" langMenuCompact=\"no\"/>"
+            "<FindHistory nbMaxFindHistoryFind=\"3\" nbMaxFindHistoryReplace=\"2\" nbMaxFindHistoryFilter=\"4\" nbMaxFindHistoryPath=\"5\" matchWord=\"yes\" "
+            "matchCase=\"yes\" wrap=\"no\" fifRecuisive=\"no\" fifInHiddenFolder=\"yes\" dotMatchesNewline=\"yes\"/>"
             "<GUIConfig name=\"MISC\" backSlashIsEscapeCharacterForSql=\"no\"/>"
             "<GUIConfig name=\"openSaveDir\" value=\"2\" defaultDirPath=\"/tmp/pasta-npp\" lastUsedDirPath=\"/tmp/ultima-npp\"/>"
             "</GUIConfigs></NotepadPlus>"));
-        check(w.importConfigGuiSettings(d + "/config-gui.xml") == 33, "config.xml: importa as 33 preferências do Notepad++");
+        check(w.importConfigGuiSettings(d + "/config-gui.xml") == 43, "config.xml: importa as 43 preferências do Notepad++");
         QSettings cs("Quill", "Quill");
         check(cs.value("tabLocked").toBool() && cs.value("tabVertical").toBool() && cs.value("tabDblClose").toBool() && !cs.value("pinButton").toBool() &&
                   cs.value("tabCompactLabelLen").toInt() == 12,
@@ -1259,19 +1261,27 @@ int runSelfTest() {
                   cs.value("defaultDirPath").toString() == "/tmp/pasta-npp" && cs.value("lastUsedDirPath").toString() == "/tmp/ultima-npp" &&
                   cs.value("selectedTextForegroundSingleColor").toBool(),
               "config.xml: openSaveDir (value, defaultDirPath, lastUsedDirPath), SQL e cor única do texto selecionado");
+        check(cs.value("find/nbMaxFindHistoryFind").toInt() == 3 && cs.value("find/nbMaxFindHistoryReplace").toInt() == 2 &&
+                  cs.value("find/nbMaxFindHistoryFilter").toInt() == 4 && cs.value("find/nbMaxFindHistoryPath").toInt() == 5 &&
+                  cs.value("find/matchWord").toBool() && cs.value("find/matchCase").toBool() && !cs.value("find/wrap").toBool() &&
+                  !cs.value("find/fifRecuisive").toBool() && cs.value("find/fifInHiddenFolder").toBool() && cs.value("find/dotNewline").toBool(),
+              "config.xml: o elemento FindHistory (tamanhos do histórico, palavra inteira, maiúsculas, volta ao início, subpastas, ocultas, ponto)");
         check(w.exportNotepadConfig(d + "/config-out.xml"), "config.xml: exporta");
         QFile co(d + "/config-out.xml");
         co.open(QIODevice::ReadOnly);
         const QByteArray cob = co.readAll();
         check(cob.contains("name=\"TabBar\"") && cob.contains("vertical=\"yes\"") && cob.contains("dragAndDrop=\"no\"") &&
                   cob.contains("lineNumberMargin=\"hide\"") && cob.contains("folderMarkStyle=\"arrow\"") && cob.contains("lineWrapMethod=\"indent\"") &&
-                  cob.contains(">no</GUIConfig>") && cob.contains("name=\"auto-completion\"") && cob.contains("autoCAction=\"1\""),
+                  cob.contains(">no</GUIConfig>") && cob.contains("name=\"auto-completion\"") && cob.contains("autoCAction=\"1\"") &&
+                  cob.contains("<FindHistory") && cob.contains("nbMaxFindHistoryFind=\"3\"") && cob.contains("fifRecuisive=\"no\""),
               "config.xml: a exportação leva as preferências no formato do Notepad++");
         for (const char* k : {"tabLocked", "tabVertical", "tabDblClose", "pinButton", "tabCompactLabelLen", "lineNumbers", "bookmarkMargin", "foldStyle", "wrapIndentMode",
                               "whiteSpaceShow", "eolShow", "lineCopyCutWithoutSelection", "currentLineFrameWidth", "caretWidth", "caretBlink", "saveAllConfirm",
                               "docSwitcherMRU", "autoCompleteEnable", "autoCompleteMode", "autoCompleteIgnoreNumbers", "autoCBrief", "fillFindWhatThreshold",
                               "monospacedFontFindDlg", "largeRestriction", "allowBraceMatch", "deactivateWordWrap", "customizedFormat", "dateTimeReverse", "langMenuCompact",
-                              "backSlashIsEscapeCharacterForSql", "dirMode", "defaultDirPath", "lastUsedDirPath", "selectedTextForegroundSingleColor"})
+                              "backSlashIsEscapeCharacterForSql", "dirMode", "defaultDirPath", "lastUsedDirPath", "selectedTextForegroundSingleColor",
+                              "find/nbMaxFindHistoryFind", "find/nbMaxFindHistoryReplace", "find/nbMaxFindHistoryFilter", "find/nbMaxFindHistoryPath",
+                              "find/matchWord", "find/matchCase", "find/wrap", "find/fifRecuisive", "find/fifInHiddenFolder", "find/dotNewline"})
             cs.remove(k);
     }
     {   // filesForTesting do Notepad++: o parser regexGlobalTest usa regex recursiva (?R) para achar parênteses balanceados.
@@ -4954,6 +4964,37 @@ int runSelfTest() {
                     if (r2.isValid()) cr.setValue("replaceStopsWithoutFindingNext", r2); else cr.remove("replaceStopsWithoutFindingNext");
                     rw.markAllSavedForTests();
                     verificados += 5;
+                }
+
+                {   // Tamanho do histórico da busca (nbMaxFindHistoryFind etc.: padrão 10, no máximo 30 em Parameters.cpp).
+                    QSettings sh("Quill", "Quill");
+                    sh.remove("find/nbMaxFindHistoryFind");
+                    auto digitar = [&](int quantos) {
+                        FindDialog fdh2;
+                        QComboBox* campo = fdh2.findChildren<QComboBox*>().at(0);
+                        QPushButton* proximo = nullptr;
+                        for (QPushButton* b : fdh2.findChildren<QPushButton*>()) if (b->text() == "Find Next") proximo = b;
+                        for (int i = 0; proximo && i < quantos; ++i) {
+                            campo->setEditText(QString("termo%1").arg(i));
+                            proximo->click();
+                        }
+                        return campo->count();
+                    };
+                    const QVariant guardado = sh.value("find/history");
+                    sh.remove("find/history");
+                    const int padrao = digitar(14);
+                    sh.remove("find/history");
+                    sh.setValue("find/nbMaxFindHistoryFind", 3);
+                    const int tres = digitar(8);
+                    sh.setValue("find/nbMaxFindHistoryFind", 99);
+                    sh.remove("find/history");
+                    const int teto = digitar(40);
+                    sh.remove("find/nbMaxFindHistoryFind");
+                    if (guardado.isValid()) sh.setValue("find/history", guardado); else sh.remove("find/history");
+                    check(padrao == 10, "histórico da busca: sem configuração guarda 10 termos (nbMaxFindHistoryFind padrão do Notepad++)");
+                    check(tres == 3, "histórico da busca: nbMaxFindHistoryFind=3 guarda 3 termos");
+                    check(teto == 30, "histórico da busca: nbMaxFindHistoryFind acima do máximo vale 30 (NB_MAX_FINDHISTORY_FIND)");
+                    verificados += 3;
                 }
 
                 {   // Histórico da busca: chaves do FindHistory do Notepad++ (Parameters.cpp: matchWord, fifRecuisive, fifInHiddenFolder).

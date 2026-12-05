@@ -33,14 +33,24 @@ QComboBox* historyCombo(QWidget* parent) {
     return c;
 }
 
-void remember(QComboBox* c) {
+// Parameters.cpp (feedFindHistoryParameters): nbMaxFindHistoryPath/Filter/Find/Replace, padrão 10, no máximo NB_MAX_FINDHISTORY_* = 30.
+int historyLimit(const char* key) {
+    return qBound(1, QSettings("Quill", "Quill").value(QStringLiteral("find/") + QLatin1String(key), 10).toInt(), 30);
+}
+
+void trimHistory(QComboBox* c, const char* limitKey) {
+    const int limit = historyLimit(limitKey);
+    while (c->count() > limit) c->removeItem(c->count() - 1);
+}
+
+void remember(QComboBox* c, const char* limitKey) {
     const QString text = c->currentText();
     if (text.isEmpty()) return;
     const int at = c->findText(text);
     if (at >= 0) c->removeItem(at);
     c->insertItem(0, text);
     c->setCurrentIndex(0);
-    while (c->count() > 20) c->removeItem(c->count() - 1);
+    trimHistory(c, limitKey);
 }
 
 QStringList items(const QComboBox* c) {
@@ -232,6 +242,10 @@ void FindDialog::loadHistory() {
     replace_->addItems(s.value("find/replaceHistory").toStringList());
     filters_->addItems(s.value("find/filterHistory", QStringList{"*.*"}).toStringList());
     directory_->addItems(s.value("find/directoryHistory").toStringList());
+    trimHistory(find_, "nbMaxFindHistoryFind");
+    trimHistory(replace_, "nbMaxFindHistoryReplace");
+    trimHistory(filters_, "nbMaxFindHistoryFilter");
+    trimHistory(directory_, "nbMaxFindHistoryPath");
     find_->setCurrentText(QString());
     replace_->setCurrentText(QString());
     if (filters_->count()) filters_->setCurrentIndex(0);
@@ -250,10 +264,10 @@ void FindDialog::loadHistory() {
 }
 
 void FindDialog::rememberSearch() {
-    remember(find_);
-    remember(replace_);
-    remember(filters_);
-    remember(directory_);
+    remember(find_, "nbMaxFindHistoryFind");
+    remember(replace_, "nbMaxFindHistoryReplace");
+    remember(filters_, "nbMaxFindHistoryFilter");
+    remember(directory_, "nbMaxFindHistoryPath");
     QSettings s("Quill", "Quill");
     s.setValue("find/history", items(find_));
     s.setValue("find/replaceHistory", items(replace_));

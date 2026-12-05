@@ -212,6 +212,12 @@ const ConfigMap kConfigMap[] = {
     {"insertDateTime", "customizedFormat", "customizedFormat", 's', false}, {"insertDateTime", "reverseDefaultOrder", "dateTimeReverse", 'b', false},
     {"langsExcluded", "langMenuCompact", "langMenuCompact", 'b', false},
     {"GUIConfig:DarkMode", "enable", "darkMode", 'b', false}, {"GUIConfig:DarkMode", "colorTone", "darkTone", 'i', false},
+    // Elemento <FindHistory ...> (fora de GUIConfigs; Parameters.cpp, feedFindHistoryParameters), com as chaves "find/..." da janela Localizar.
+    {"FindHistory", "nbMaxFindHistoryPath", "find/nbMaxFindHistoryPath", 'i', false}, {"FindHistory", "nbMaxFindHistoryFilter", "find/nbMaxFindHistoryFilter", 'i', false},
+    {"FindHistory", "nbMaxFindHistoryFind", "find/nbMaxFindHistoryFind", 'i', false}, {"FindHistory", "nbMaxFindHistoryReplace", "find/nbMaxFindHistoryReplace", 'i', false},
+    {"FindHistory", "matchWord", "find/matchWord", 'b', false}, {"FindHistory", "matchCase", "find/matchCase", 'b', false},
+    {"FindHistory", "wrap", "find/wrap", 'b', false}, {"FindHistory", "fifRecuisive", "find/fifRecuisive", 'b', false},
+    {"FindHistory", "fifInHiddenFolder", "find/fifInHiddenFolder", 'b', false}, {"FindHistory", "dotMatchesNewline", "find/dotNewline", 'b', false},
 };
 
 QString configElementOf(const ConfigMap& m) {
@@ -230,9 +236,11 @@ int MainWindow::importConfigGuiSettings(const QString& path) {
     int applied = 0;
     while (!xml.atEnd()) {
         xml.readNext();
-        if (!xml.isStartElement() || xml.name() != QLatin1String("GUIConfig")) continue;
+        if (!xml.isStartElement()) continue;
+        const bool findHistory = xml.name() == QLatin1String("FindHistory");
+        if (!findHistory && xml.name() != QLatin1String("GUIConfig")) continue;
         const QXmlStreamAttributes attrs = xml.attributes();
-        const QString name = attrs.value(QLatin1String("name")).toString();
+        const QString name = findHistory ? QStringLiteral("FindHistory") : attrs.value(QLatin1String("name")).toString();
         bool textRead = false;
         QString text;
         for (const ConfigMap& m : kConfigMap) {
@@ -269,7 +277,7 @@ void MainWindow::writeConfigGuiSettings(QXmlStreamWriter& xml) const {
     xml.writeStartElement(QStringLiteral("GUIConfigs"));
     QStringList order;
     for (const ConfigMap& m : kConfigMap) {
-        if (!order.contains(configElementOf(m))) order << configElementOf(m);
+        if (configElementOf(m) != QLatin1String("FindHistory") && !order.contains(configElementOf(m))) order << configElementOf(m);
     }
     for (const QString& element : order) {
         xml.writeStartElement(QStringLiteral("GUIConfig"));
@@ -291,6 +299,13 @@ void MainWindow::writeConfigGuiSettings(QXmlStreamWriter& xml) const {
         }
         if (!text.isEmpty()) xml.writeCharacters(text);
         xml.writeEndElement();
+    }
+    xml.writeEndElement();  // GUIConfigs
+    xml.writeStartElement(QStringLiteral("FindHistory"));
+    for (const ConfigMap& m : kConfigMap) {
+        if (configElementOf(m) != QLatin1String("FindHistory") || !settings.contains(m.key)) continue;
+        const QVariant v = settings.value(m.key);
+        xml.writeAttribute(QString::fromLatin1(m.attribute), m.type == 'b' ? (v.toBool() ? "yes" : "no") : v.toString());
     }
     xml.writeEndElement();
 }
