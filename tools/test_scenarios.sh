@@ -232,6 +232,7 @@ AREA
     else
         echo "[FALHOU] autoteste completo numa sessão Wayland (saída $CODIGO_WL; 124 = estourou o tempo)"
         echo "$SAIDA_WL" | grep -E "^\[FALHOU\]" | grep -vFf "$WORK/area-de-transferencia.txt" | head -15
+        echo "$SAIDA_WL" | grep -B3 -E "^\[FALHOU\]" | grep -vE "^\[OK\]" | grep -vFf "$WORK/area-de-transferencia.txt" | cut -c1-220 | head -20
         echo "       últimas linhas:"; echo "$SAIDA_WL" | tail -8 | cut -c1-200 | sed "s/^/       /"; FALHAS=1
     fi
     [ -n "${WESTON:-}" ] && kill "$WESTON" 2>/dev/null
