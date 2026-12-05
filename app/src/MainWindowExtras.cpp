@@ -1648,7 +1648,7 @@ void MainWindow::createExtraMenus() {
             if (!path.isEmpty()) loadSessionFile(path);
         });
         add(tr("Open Folder as Workspace"), [this]() {
-            const QString dir = QFileDialog::getExistingDirectory(this, tr("Open Folder as Workspace"));
+            const QString dir = External::openDirectory(this, tr("Open Folder as Workspace"));
             if (!dir.isEmpty()) openFolderAsWorkspace(dir);
         });
         add(tr("Containing Folder as Workspace"), [this]() {

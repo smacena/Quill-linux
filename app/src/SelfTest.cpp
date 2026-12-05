@@ -23,6 +23,8 @@
 #include <QEventLoop>
 #include <QElapsedTimer>
 #include <QMessageBox>
+#include <QFileSystemModel>
+#include <QTreeView>
 #include <QRadioButton>
 #include <QSystemTrayIcon>
 #include "QuillSdkVersion.h"
@@ -5833,6 +5835,112 @@ int runSelfTest() {
                     iw.markAllSavedForTests();
                 }
                 sw2.markAllSavedForTests();
+            }
+
+            {   // Bloco 26: arquivo e seleção. Esperado do Notepad++ (NppCommands.cpp / NppIO.cpp): Abrir pasta como espaço de trabalho põe a pasta
+                // escolhida como raiz do painel de pastas e o mostra; "Pasta do arquivo como espaço de trabalho" usa a pasta do documento atual;
+                // Mover para a lixeira tira o arquivo do disco e fecha a aba; Abrir o arquivo selecionado abre o caminho que está selecionado;
+                // Mudar o buscador abre as Preferências na página do buscador; Importar tema de estilo copia o XML para a pasta dos temas.
+                QTemporaryDir td;
+                QTemporaryDir naHome(QDir::homePath() + QStringLiteral("/.quill-teste-XXXXXX"));   // mesma partição da lixeira
+                MainWindow ow;
+                ow.show();
+                const QString pasta = td.path() + QStringLiteral("/pasta é");
+                QDir().mkpath(pasta);
+                auto raizDoPainel = [&]() {
+                    QDockWidget* dock = ow.findChild<QDockWidget*>(QStringLiteral("fileBrowser"));
+                    auto* arvore = dock ? qobject_cast<QTreeView*>(dock->widget()) : nullptr;
+                    auto* modelo = arvore ? qobject_cast<QFileSystemModel*>(arvore->model()) : nullptr;
+                    return std::make_pair(dock && !dock->isHidden(), modelo ? QDir::cleanPath(modelo->filePath(arvore->rootIndex())) : QString());
+                };
+                auto cmdo = [&](int idm) { if (QAction* a2 = ow.idmAction(idm)) a2->trigger(); QCoreApplication::processEvents(QEventLoop::AllEvents, 10); };
+                External::fileChooserHook() = [pasta](const QString&, const QString&) { return QStringList{pasta}; };
+                cmdo(IDM_FILE_OPENFOLDERASWORKSPACE);
+                {
+                    const auto r = raizDoPainel();
+                    const bool ok = r.first && r.second == QDir::cleanPath(pasta);
+                    check(ok, "comando: Abrir pasta como espaço de trabalho põe a pasta escolhida como raiz do painel e o mostra");
+                    if (ok) g_cobA.insert(IDM_FILE_OPENFOLDERASWORKSPACE);
+                    ++verificados;
+                }
+                External::fileChooserHook() = nullptr;
+                const QString alvo = pasta + QStringLiteral("/alvo é.txt");
+                { QFile f(alvo); if (f.open(QIODevice::WriteOnly)) f.write("conteudo"); }
+                ow.openFile(alvo);
+                cmdo(IDM_FILE_CONTAININGFOLDERASWORKSPACE);
+                {
+                    const QString outra = td.path() + QStringLiteral("/outra");
+                    QDir().mkpath(outra);
+                    const bool igual = raizDoPainel().second == QDir::cleanPath(pasta);
+                    // com a raiz em outra pasta antes, o comando a traz de volta para a do documento
+                    External::fileChooserHook() = [outra](const QString&, const QString&) { return QStringList{outra}; };
+                    cmdo(IDM_FILE_OPENFOLDERASWORKSPACE);
+                    External::fileChooserHook() = nullptr;
+                    const bool foi = raizDoPainel().second == QDir::cleanPath(outra);
+                    cmdo(IDM_FILE_CONTAININGFOLDERASWORKSPACE);
+                    const bool ok = igual && foi && raizDoPainel().second == QDir::cleanPath(pasta);
+                    check(ok, "comando: Pasta do arquivo como espaço de trabalho usa a pasta do documento atual");
+                    if (ok) g_cobA.insert(IDM_FILE_CONTAININGFOLDERASWORKSPACE);
+                    ++verificados;
+                }
+                {   // Abrir o arquivo selecionado
+                    ScintillaEditBase* oe = ow.newDocument();
+                    const QByteArray caminho = alvo.toUtf8();
+                    oe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(caminho.constData()));
+                    oe->send(SCI_SETSEL, 0, caminho.size());
+                    const int antes = ow.documentCount();
+                    cmdo(IDM_EDIT_OPENSELECTEDFILETOEDIT);
+                    const Document* d = ow.documentFor(ow.currentEditor());
+                    const bool ok = ow.documentCount() == antes + 1 && d && d->path == alvo.toStdString();
+                    check(ok, "comando: Abrir o arquivo selecionado abre o caminho que está selecionado (nome com acento e espaço)");
+                    if (ok) g_cobA.insert(IDM_EDIT_OPENSELECTEDFILETOEDIT);
+                    ++verificados;
+                    ow.markAllSavedForTests();
+                }
+                if (naHome.isValid()) {   // Mover para a lixeira
+                    const QString lixo = naHome.path() + QStringLiteral("/para a lixeira é.txt");
+                    { QFile f(lixo); if (f.open(QIODevice::WriteOnly)) f.write("x"); }
+                    ow.openFile(lixo);
+                    const int antes = ow.documentCount();
+                    cmdo(IDM_FILE_DELETE);
+                    const bool ok = !QFile::exists(lixo) && ow.documentCount() == antes - 1;
+                    check(ok, "comando: Mover para a lixeira tira o arquivo do disco e fecha a aba");
+                    if (ok) g_cobA.insert(IDM_FILE_DELETE);
+                    ++verificados;
+                }
+                {   // Mudar o buscador: as Preferências abrem na página do buscador
+                    QString pagina;
+                    QTimer espia;
+                    QObject::connect(&espia, &QTimer::timeout, [&]() {
+                        if (QWidget* m = QApplication::activeModalWidget()) {
+                            if (!m->isVisible()) return;
+                            if (QListWidget* lw = m->findChild<QListWidget*>()) if (lw->currentItem()) pagina = lw->currentItem()->text();
+                            m->close();
+                        }
+                    });
+                    espia.start(1);
+                    cmdo(IDM_EDIT_CHANGESEARCHENGINE);
+                    espia.stop();
+                    const bool ok = pagina == QCoreApplication::translate("MainWindow", "Search Engine");
+                    if (!ok) std::printf("       página obtida: [%s]\n", pagina.toUtf8().constData());
+                    check(ok, "janela: Mudar o buscador abre as Preferências na página do buscador");
+                    if (ok) g_cobA.insert(IDM_EDIT_CHANGESEARCHENGINE);
+                    ++verificados;
+                }
+                {   // Importar tema de estilo
+                    const QString tema = td.path() + QStringLiteral("/tema-importado-teste.xml");
+                    { QFile f(tema); if (f.open(QIODevice::WriteOnly)) f.write("<?xml version=\"1.0\"?><NotepadPlus><LexerStyles/><GlobalStyles/></NotepadPlus>"); }
+                    External::fileChooserHook() = [tema](const QString&, const QString&) { return QStringList{tema}; };
+                    cmdo(IDM_SETTING_IMPORTSTYLETHEMES);
+                    External::fileChooserHook() = nullptr;
+                    const QString destino = QDir::homePath() + QStringLiteral("/.local/share/quill/themes/tema-importado-teste.xml");
+                    const bool ok = QFile::exists(destino);
+                    QFile::remove(destino);
+                    check(ok, "comando: Importar tema de estilo copia o XML para a pasta de temas do usuário");
+                    if (ok) g_cobA.insert(IDM_SETTING_IMPORTSTYLETHEMES);
+                    ++verificados;
+                }
+                ow.markAllSavedForTests();
             }
 
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++

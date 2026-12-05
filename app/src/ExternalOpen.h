@@ -18,7 +18,7 @@
 
 namespace External {
 
-// Autoteste: se definida, responde no lugar da janela de arquivos. Recebe o tipo ("save", "open", "openMany") e o título.
+// Autoteste: se definida, responde no lugar da janela de arquivos. Recebe o tipo ("save", "open", "openMany", "dir") e o título.
 inline std::function<QStringList(const QString& kind, const QString& title)>& fileChooserHook() {
     static std::function<QStringList(const QString&, const QString&)> hook;
     return hook;
@@ -32,6 +32,11 @@ inline QString saveFile(QWidget* parent, const QString& title, const QString& di
 inline QString openFile(QWidget* parent, const QString& title, const QString& dir = QString(), const QString& filter = QString()) {
     if (fileChooserHook()) return fileChooserHook()(QStringLiteral("open"), title).value(0);
     return QFileDialog::getOpenFileName(parent, title, dir, filter);
+}
+
+inline QString openDirectory(QWidget* parent, const QString& title, const QString& dir = QString()) {
+    if (fileChooserHook()) return fileChooserHook()(QStringLiteral("dir"), title).value(0);
+    return QFileDialog::getExistingDirectory(parent, title, dir);
 }
 
 inline QStringList openFiles(QWidget* parent, const QString& title, const QString& dir = QString(), const QString& filter = QString()) {
