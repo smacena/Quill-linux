@@ -28,6 +28,7 @@
 #include <QRadioButton>
 #include <QSystemTrayIcon>
 #include "QuillSdkVersion.h"
+#include "Paths.h"
 #include "Udl.h"
 #include "WrapTabBar.h"
 #include "Apis.h"
@@ -6354,6 +6355,33 @@ int runSelfTest() {
                     ++verificados;
                 }
                 pw.markAllSavedForTests();
+            }
+
+            {   // Bloco 34: Arquivo > Sair. Esperado do Notepad++ (NppCommands.cpp IDM_FILE_EXIT -> ::SendMessage(WM_CLOSE) -> Notepad_plus::...): avisa os plugins
+                // (NPPN_BEFORESHUTDOWN, depois NPPN_SHUTDOWN), grava a sessão com os arquivos abertos e fecha a janela, sem perguntar com a sessão lembrada.
+                QTemporaryDir td;
+                const QString arq = td.path() + QStringLiteral("/sair é.txt");
+                { QFile f(arq); if (f.open(QIODevice::WriteOnly)) f.write("x"); }
+                const bool saiaAoFechar = QGuiApplication::quitOnLastWindowClosed();
+                QGuiApplication::setQuitOnLastWindowClosed(false);   // fechar a última janela do teste não pode encerrar o laço dos próximos testes
+                MainWindow ew;
+                ew.setRecordNotifications(true);
+                ew.show();
+                ew.openFile(arq);
+                ew.currentEditor()->send(SCI_APPENDTEXT, 5, reinterpret_cast<intptr_t>("-novo"));   // alteração não gravada: a sessão a guarda, sem perguntar
+                QFile::remove(quillConfigDir() + QStringLiteral("/session.xml"));
+                if (QAction* a2 = ew.idmAction(IDM_FILE_EXIT)) a2->trigger();
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                QFile sessao(quillConfigDir() + QStringLiteral("/session.xml"));
+                const QString xml = sessao.open(QIODevice::ReadOnly) ? QString::fromUtf8(sessao.readAll()) : QString();
+                {
+                    const bool ok = !ew.isVisible() && sawNotification(ew, NPPN_BEFORESHUTDOWN, 0) && sawNotification(ew, NPPN_SHUTDOWN, 0) && xml.contains(QStringLiteral("sair é.txt"));
+                    if (!ok) std::printf("       visivel %d antes %d shutdown %d sessao %d\n", ew.isVisible(), sawNotification(ew, NPPN_BEFORESHUTDOWN, 0), sawNotification(ew, NPPN_SHUTDOWN, 0), xml.contains(QStringLiteral("sair é.txt")));
+                    check(ok, "comando: Sair avisa os plugins, grava a sessão com o arquivo aberto e fecha a janela");
+                    if (ok) g_cobA.insert(IDM_FILE_EXIT);
+                    ++verificados;
+                }
+                QGuiApplication::setQuitOnLastWindowClosed(saiaAoFechar);
             }
 
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
