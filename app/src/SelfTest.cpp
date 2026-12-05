@@ -6502,6 +6502,35 @@ int runSelfTest() {
                 xp.makeHostInstance();
                 check(xp.pluginCount() > 0, "plugins: os plugins do Quill foram carregados para os casos de resultado");
                 ++verificados;
+                {   // Cada comando aparece uma vez no menu de cada plugin, e todo plugin tem o "About" que mostra uma mensagem com o nome dele
+                    int semRepeticao = 0, submenus = 0, abouts = 0, comTexto = 0;
+                    for (QAction* topo : xp.menuBar()->actions()) {
+                        if (topo->text().remove(QLatin1Char('&')) != QStringLiteral("Plugins") || !topo->menu()) continue;
+                        for (QAction* item : topo->menu()->actions()) {
+                            QMenu* sub = item->menu();
+                            if (!sub) continue;
+                            ++submenus;
+                            QStringList nomesDoMenu;
+                            bool repetido = false;
+                            for (QAction* c : sub->actions()) {
+                                if (c->isSeparator()) continue;
+                                if (nomesDoMenu.contains(c->text())) repetido = true;
+                                nomesDoMenu << c->text();
+                                if (c->text() == QStringLiteral("About")) {
+                                    ++abouts;
+                                    MainWindow::lastPluginMessage().clear();
+                                    c->trigger();
+                                    if (MainWindow::lastPluginMessage().find(item->text().toStdString()) != std::string::npos) ++comTexto;
+                                }
+                            }
+                            if (!repetido) ++semRepeticao;
+                        }
+                    }
+                    if (!(submenus == xp.pluginCount() && semRepeticao == submenus && abouts == submenus && comTexto == abouts))
+                        std::printf("       submenus %d (plugins %d) sem repetição %d abouts %d com o nome %d\n", submenus, xp.pluginCount(), semRepeticao, abouts, comTexto);
+                    aceitar("plugins: um submenu por plugin, cada comando uma vez, e o About de cada plugin mostra uma mensagem com o nome dele",
+                            submenus == xp.pluginCount() && semRepeticao == submenus && abouts == submenus && comTexto == abouts);
+                }
                 auto texto = [&](const char* conteudo) {
                     ScintillaEditBase* e = xp.newDocument();
                     e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(conteudo));
@@ -6619,6 +6648,12 @@ int runSelfTest() {
                         painel->close();
                     }
                     aceitar("plugin Conversor: o painel converte 41 hexadecimal em A, 65, 101 e 1000001 e insere o caractere no documento", ok);
+                }
+                {   // Conversor: Editar o arquivo de configuração abre o converter.ini do usuário
+                    xp.triggerAction("Edit Configuration File");
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                    const Document* d = xp.documentFor(xp.currentEditor());
+                    aceitar("plugin Conversor: Editar o arquivo de configuração abre o converter.ini", d && QString::fromStdString(d->path).endsWith(QStringLiteral("/converter.ini")));
                 }
                 // --- Explorer: ir para a pasta do arquivo atual
                 {
