@@ -6567,7 +6567,7 @@ int runSelfTest() {
                 texto("{\"a\":");
                 aceitar("plugin JSON: validar um JSON quebrado diz a linha e a coluna", mensagem("Validate JSON").startsWith(QStringLiteral("Invalid JSON at line 1")));
                 ScintillaEditBase* json = texto("{\"a\":{\"b\":[1,2,3]},\"c\":4}");
-                json->send(SCI_GOTOPOS, 18, 0);   // depois do 3 dentro de a.b
+                json->send(SCI_GOTOPOS, 16, 0);   // depois do 3 dentro de a.b
                 aceitar("plugin JSON: o caminho sob o cursor", mensagem("Show path at cursor") == QStringLiteral("$.a.b[2]"));
                 {
                     texto("{\"a\":{\"b\":[1,2,3]},\"c\":4}");
@@ -6636,6 +6636,7 @@ int runSelfTest() {
                         if (auto* le = d->findChild<QLineEdit*>()) raiz = le->text();
                         d->close();
                     }
+                    if (!(visivel && QDir::cleanPath(raiz) == QDir::cleanPath(pasta))) std::printf("       explorador visivel %d raiz [%s] esperado [%s]\n", visivel, raiz.toUtf8().constData(), pasta.toUtf8().constData());
                     aceitar("plugin Explorer: ir para a pasta do arquivo atual mostra o explorador na pasta do documento", visivel && QDir::cleanPath(raiz) == QDir::cleanPath(pasta));
                 }
                 // --- Exec: o console roda a linha do cursor e mostra a saída com o código de saída
@@ -6655,6 +6656,7 @@ int runSelfTest() {
                     QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
                     bool reabriu = false;
                     for (QWidget* top : QApplication::topLevelWidgets()) if (auto* d = qobject_cast<QDialog*>(top)) if (d->windowTitle() == QStringLiteral("Exec console") && d->isVisible()) { reabriu = true; d->close(); }
+                    if (!(console && mostrado.contains(QStringLiteral("[exit code 0]")))) std::printf("       console %d saida [%s]\n", console != nullptr, QString(mostrado).replace('\n', '|').left(200).toUtf8().constData());
                     aceitar("plugin Exec: o console roda a linha do cursor e mostra a saída e o código de saída", console && mostrado.contains(QStringLiteral("ola-do-console")) && mostrado.contains(QStringLiteral("[exit code 0]")));
                     aceitar("plugin Exec: Mostrar o console abre a janela do console", reabriu);
                 }
