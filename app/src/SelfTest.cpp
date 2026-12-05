@@ -6495,8 +6495,7 @@ int runSelfTest() {
                 ew.openFile(arq);
                 ew.currentEditor()->send(SCI_APPENDTEXT, 5, reinterpret_cast<intptr_t>("-novo"));   // alteração não gravada: a sessão a guarda, sem perguntar
                 QFile::remove(quillConfigDir() + QStringLiteral("/session.xml"));
-                if (QAction* a2 = ew.idmAction(IDM_FILE_EXIT)) a2->trigger();
-                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                if (QAction* a2 = ew.idmAction(IDM_FILE_EXIT)) a2->trigger();   // o fechamento é síncrono: lê a sessão já, antes que o salvamento automático de outra janela viva a reescreva
                 QFile sessao(quillConfigDir() + QStringLiteral("/session.xml"));
                 const QString xml = sessao.open(QIODevice::ReadOnly) ? QString::fromUtf8(sessao.readAll()) : QString();
                 {
