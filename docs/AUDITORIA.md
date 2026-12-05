@@ -29,8 +29,6 @@ com cerca de 34 controles. Faltam, por exemplo:
 
 Comportamentos:
 - Lista de funções: o original usa 48 arquivos de regras (`functionList`); o Quill usa regras próprias, mais pobres.
-- Salvar e restaurar o tamanho e a posição da janela.
-- Diálogo de linguagem definida pelo usuário completo (pastas, 8 delimitadores, 8 grupos de palavras).
 - Selecionar e localizar o próximo, comentar/descomentar linha única (alternar), selecionar entre chaves,
   desfazer a última multisseleção, mover/clonar para outra vista ou instância, executar macro várias vezes,
   vários macros nomeados e salvos (hoje só um macro), atalhos de macros e de comandos "Executar".
@@ -56,6 +54,8 @@ Os itens abaixo saíram das seções 2 e 3 depois de conferidos (código lido e 
 - Regex: o mesmo motor do Notepad++ (Boost, sintaxe ECMAScript) no editor E na busca em arquivos (corrigido; antes a busca em arquivos usava… — RESOLVIDO. O editor e a busca em arquivos usam o mesmo motor do Notepad++ (Boost, sintaxe ECMAScript) (`FindInFiles::buildPattern`, autoteste "O mesmo motor do editor e do Notepad++ (Boost)").
 - Muitas mensagens para plugins (`NPPM_`) respondem só ao básico. — RESOLVIDO. As 118 mensagens `NPPM_` e as 32 notificações `NPPN_` têm tratamento (COBERTURA, seção 5a: 0 sem tratamento) e os casos do autoteste conferem o resultado.
 - Idiomas da interface: só inglês e português, por decisão do dono. — RESOLVIDO (a decisão mudou). Os 96 idiomas do Notepad++ carregam, cada um com os mesmos 674 itens de menu (`tools/check_languages.py`, no CI).
+- Salvar e restaurar o tamanho e a posição da janela. — RESOLVIDO. `MainWindow::closeEvent` guarda geometria e estado dos painéis e o construtor os restaura; testado: "janela: o tamanho da janela é guardado ao sair e restaurado" (777x555), em X11 e Wayland.
+- Diálogo de linguagem definida pelo usuário completo (pastas, 8 delimitadores, 8 grupos de palavras). — RESOLVIDO. `UdlDialog.cpp` tem as 8 listas de palavras, os 8 delimitadores (abre, escape, fecha), as 3 dobras e os comentários, e grava/lê o formato do Notepad++; testado: gravar e recarregar a pasta, exportar no formato do Notepad++ e as UDLs que acompanham o Quill (Markdown, Go).
 
 ## 4. O que é impossível ou não faz sentido no Linux
 
