@@ -6832,6 +6832,27 @@ int runSelfTest() {
                 xp.markAllSavedForTests();
             }
 
+            {   // Bloco 37: atalhos padrão do Notepad++ (NppDefaultShortcuts.inc, gerado do Parameters.cpp do Notepad++): cada comando que o Quill tem responde ao
+                // atalho que o Notepad++ dá a ele (o atalho está na ação do IDM_). Comandos sem ação no Quill são contados à parte.
+                struct AtalhoPadrao { int idm; int tecla; };
+                static const AtalhoPadrao padroes[] = {
+#include "NppDefaultShortcuts.inc"
+                };
+                MainWindow aw;
+                int sem = 0, conferidos = 0;
+                QStringList errados;
+                for (const AtalhoPadrao& r : padroes) {
+                    QAction* a2 = aw.idmAction(r.idm);
+                    if (!a2) { ++sem; continue; }
+                    ++conferidos;
+                    if (!a2->shortcuts().contains(QKeySequence(r.tecla))) errados << QString::number(r.idm) + QLatin1Char(':') + a2->text().remove(QLatin1Char('&')) + QLatin1Char('=') + QKeySequence(r.tecla).toString();
+                }
+                if (!errados.isEmpty()) std::printf("       atalhos que faltam: %s\n", errados.join(QStringLiteral(" | ")).toUtf8().constData());
+                std::printf("[info] atalhos padrão do Notepad++: %d conferidos, %d sem ação no Quill\n", conferidos, sem);
+                check(errados.isEmpty() && conferidos > 80, "atalhos: cada comando do Quill responde ao atalho padrão do Notepad++");
+                ++verificados;
+            }
+
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
                 // (MISC/md5/md5Dlgs.cpp): a janela de texto refaz o resumo a cada alteração do campo (UTF-8, minúsculas), com "tratar cada linha
                 // como um texto separado" gera um por linha (linha vazia dá linha vazia); a janela de arquivos escolhe vários arquivos, lista os
