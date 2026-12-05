@@ -313,6 +313,7 @@ void MainWindow::rebuildMacroMenu() {
         const QString name = m.name;
         act(name, [this, name]() { runMacroNamed(name, 1); }, m.key);
     }
+    rebindMacroIdms();
 }
 
 void MainWindow::createMacroMenu() {

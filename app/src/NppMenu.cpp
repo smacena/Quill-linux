@@ -98,6 +98,30 @@ int MainWindow::langIdmByName(const std::string& idmName) const {
     return 0;
 }
 
+// rebuildMacroMenu cria ações novas; o mapa IDM -> ação e os atalhos padrão do Notepad++ do menu Macro apontavam para as antigas, e
+// depois de salvar uma macro os comandos IDM_MACRO_* (menu, teclado, plugins) deixavam de responder.
+void MainWindow::rebindMacroIdms() {
+    if (!macroMenu_ || idmActions_.isEmpty()) return;
+    QHash<QString, QAction*> byName;
+    for (QAction* a : macroMenu_->actions()) {
+        if (!a->isSeparator() && !a->menu()) byName.insert(plain(commandKey(a)), a);
+    }
+    QSet<int> rebound;
+    for (const IdmRow& r : kIdm) {
+        const QString path = QString::fromUtf8(r.quill);
+        if (!path.startsWith(QLatin1String("Macro/"))) continue;
+        if (QAction* a = byName.value(path.mid(6))) {
+            idmActions_.insert(r.idm, a);
+            rebound.insert(r.idm);
+        }
+    }
+    for (const KeyRow& r : kDefaultKeys) {
+        if (rebound.contains(r.idm)) {
+            if (QAction* a = idmActions_.value(r.idm)) a->setShortcut(QKeySequence(r.key));
+        }
+    }
+}
+
 void MainWindow::applyNppMenuLayout() {
     if (std::getenv("QUILL_NO_NPP_LAYOUT")) return;
     static const char* const kSkip[] = {"Language", "Plugins", "Window"};

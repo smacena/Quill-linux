@@ -25,6 +25,7 @@
 #include <QTextDocument>
 #include <QUrl>
 
+#include <QButtonGroup>
 #include <QCheckBox>
 #include <QDockWidget>
 #include <QLabel>
@@ -394,6 +395,11 @@ void MainWindow::showColumnEditor() {
     dialog.setWindowTitle(tr("Column Editor"));
     QRadioButton* textMode = new QRadioButton(tr("Text to Insert"), &dialog);
     QRadioButton* numberMode = new QRadioButton(tr("Number to Insert"), &dialog);
+    // Dois grupos exclusivos: sem eles os seis botões, filhos da mesma janela, formam UM grupo e marcar "Dec" desmarcava "Texto a inserir"
+    // (o Editor de coluna inseria números 0, 1, 2... no lugar do texto digitado).
+    QButtonGroup* modeGroup = new QButtonGroup(&dialog);
+    modeGroup->addButton(textMode);
+    modeGroup->addButton(numberMode);
     textMode->setChecked(true);
     QLineEdit* text = new QLineEdit(&dialog);
     QLineEdit* initial = new QLineEdit("0", &dialog);
@@ -406,6 +412,8 @@ void MainWindow::showColumnEditor() {
     QRadioButton* oct = new QRadioButton(tr("Oct"), &dialog);
     QRadioButton* hex = new QRadioButton(tr("Hex"), &dialog);
     QRadioButton* bin = new QRadioButton(tr("Bin"), &dialog);
+    QButtonGroup* baseGroup = new QButtonGroup(&dialog);
+    for (QRadioButton* r : {dec, oct, hex, bin}) baseGroup->addButton(r);
     dec->setChecked(true);
     QWidget* numbers = new QWidget(&dialog);
     QFormLayout* nf = new QFormLayout(numbers);
@@ -1056,6 +1064,8 @@ void MainWindow::findCharacterInRange() {
     nonAscii->setObjectName(QStringLiteral("rangeNonAscii"));
     ascii->setObjectName(QStringLiteral("rangeAscii"));
     mine->setObjectName(QStringLiteral("rangeMine"));
+    QButtonGroup* rangeGroup = new QButtonGroup(dialog);   // grupos exclusivos separados (senão os cinco botões viram um só)
+    for (QRadioButton* r : {nonAscii, ascii, mine}) rangeGroup->addButton(r);
     nonAscii->setChecked(true);
     QSpinBox* from = new QSpinBox(dialog);
     QSpinBox* to = new QSpinBox(dialog);
@@ -1072,6 +1082,9 @@ void MainWindow::findCharacterInRange() {
     QRadioButton* up = new QRadioButton(tr("Up"), dialog);
     down->setObjectName(QStringLiteral("rangeDown"));
     up->setObjectName(QStringLiteral("rangeUp"));
+    QButtonGroup* directionGroup = new QButtonGroup(dialog);
+    directionGroup->addButton(down);
+    directionGroup->addButton(up);
     down->setChecked(true);
     QCheckBox* wrap = new QCheckBox(tr("Wrap around"), dialog);
     wrap->setObjectName(QStringLiteral("rangeWrap"));

@@ -6040,11 +6040,16 @@ int runSelfTest() {
                 cfg.show();
                 ScintillaEditBase* ce2 = cfg.currentEditor();
                 comModal([&]() { if (QAction* a2 = cfg.idmAction(IDM_SETTING_PREFERENCE)) a2->trigger(); }, [&](QWidget* m) {
-                    const auto spins = m->findChildren<QSpinBox*>();
-                    if (spins.size() >= 2) { spins.at(0)->setValue(6); spins.at(1)->setValue(3); }
+                    auto doRotulo = [&](const char* rotulo) -> QSpinBox* {   // o campo ligado ao rótulo (QFormLayout::addRow define o buddy)
+                        for (QLabel* l : m->findChildren<QLabel*>()) if (l->text() == QCoreApplication::translate("MainWindow", rotulo)) return qobject_cast<QSpinBox*>(l->buddy());
+                        return nullptr;
+                    };
+                    if (QSpinBox* t = doRotulo("Tab width:")) t->setValue(6);
+                    if (QSpinBox* r = doRotulo("Indentation width:")) r->setValue(3);
                 });
                 {
                     const bool ok = ce2->send(SCI_GETTABWIDTH, 0, 0) == 6 && ce2->send(SCI_GETINDENT, 0, 0) == 3;
+                    if (!ok) std::printf("       tab %d recuo %d\n", static_cast<int>(ce2->send(SCI_GETTABWIDTH, 0, 0)), static_cast<int>(ce2->send(SCI_GETINDENT, 0, 0)));
                     check(ok, "janela: Preferências aplicam a largura de tabulação e de recuo ao confirmar");
                     if (ok) g_cobA.insert(IDM_SETTING_PREFERENCE);
                     ++verificados;

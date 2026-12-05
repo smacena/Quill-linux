@@ -360,6 +360,7 @@ public:
     void saveMacros();
     void loadMacros(const QString& path = QString());
     void rebuildMacroMenu();
+    void rebindMacroIdms();  // refaz IDM_MACRO_* -> ação depois de o menu Macro ser refeito (NppMenu.cpp)
     void createMacroMenu();
     bool isRecording() const { return recording_; }
     void toggleLineComment();  // comenta, ou descomenta se todas as linhas já estão comentadas
