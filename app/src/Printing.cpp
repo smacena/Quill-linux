@@ -99,6 +99,16 @@ QString MainWindow::printHtml(ScintillaEditBase* e) const {
     return html;
 }
 
+// Printer.cpp: cabeçalho e rodapé usam a fonte de headerFontName/headerFontSize (e do rodapé), Arial 9 quando vazios ou zero;
+// headerFontStyle liga negrito (1) e itálico (2).
+QFont printBandFont(const QString& name, int size, bool bold, bool italic) {
+    QFont f(name.isEmpty() ? QStringLiteral("Arial") : name);
+    f.setPointSize(size > 0 ? size : 9);
+    f.setBold(bold);
+    f.setItalic(italic);
+    return f;
+}
+
 bool MainWindow::printEditor(QPrinter* printer, ScintillaEditBase* e) {
     if (!e) return false;
     QSettings s("Quill", "Quill");
@@ -118,11 +128,7 @@ bool MainWindow::printEditor(QPrinter* printer, ScintillaEditBase* e) {
     doc.documentLayout()->setPaintDevice(printer);
     doc.setPageSize(QSizeF(page.width(), bodyH));
     const int pages = qMax(1, doc.pageCount());
-    QFont bandFont("sans-serif", 8);
-    auto drawBand = [&](const QString (&parts)[3], double top, int number, bool bold, bool italic) {
-        QFont f = bandFont;
-        f.setBold(bold);
-        f.setItalic(italic);
+    auto drawBand = [&](const QString (&parts)[3], double top, int number, const QFont& f) {
         painter.setFont(f);
         painter.setPen(Qt::black);
         const QRectF r(0, top, page.width(), bandH);
@@ -138,8 +144,10 @@ bool MainWindow::printEditor(QPrinter* printer, ScintillaEditBase* e) {
         painter.translate(0, -p * bodyH);
         doc.drawContents(&painter, QRectF(0, p * bodyH, page.width(), bodyH));
         painter.restore();
-        if (hasHeader) drawBand(header, 0, p + 1, s.value("printHeaderBold", false).toBool(), s.value("printHeaderItalic", false).toBool());
-        if (hasFooter) drawBand(footer, page.height() - bandH, p + 1, s.value("printFooterBold", false).toBool(), s.value("printFooterItalic", false).toBool());
+        if (hasHeader) drawBand(header, 0, p + 1, printBandFont(s.value("headerFontName").toString(), s.value("headerFontSize", 0).toInt(),
+                                                                s.value("printHeaderBold", false).toBool(), s.value("printHeaderItalic", false).toBool()));
+        if (hasFooter) drawBand(footer, page.height() - bandH, p + 1, printBandFont(s.value("footerFontName").toString(), s.value("footerFontSize", 0).toInt(),
+                                                                                  s.value("printFooterBold", false).toBool(), s.value("printFooterItalic", false).toBool()));
     }
     painter.end();
     return true;

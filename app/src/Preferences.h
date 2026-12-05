@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QFont>
 #include <QListWidget>
 #include <QStackedWidget>
 #include <QString>
@@ -37,3 +38,6 @@ bool flag(const char* key);
 int number(const char* key);
 
 }  // namespace Prefs
+
+// Fonte do cabeçalho e do rodapé da impressão (Printer.cpp): Arial 9 quando o nome está vazio ou o tamanho é zero.
+QFont printBandFont(const QString& name, int size, bool bold, bool italic);

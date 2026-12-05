@@ -1241,14 +1241,14 @@ int runSelfTest() {
             "matchCase=\"yes\" wrap=\"no\" fifRecuisive=\"no\" fifInHiddenFolder=\"yes\" dotMatchesNewline=\"yes\" transparencyMode=\"2\" transparency=\"90\"/>"
             "<GUIConfig name=\"FinderConfig\" purgeBeforeEverySearch=\"yes\"/><GUIConfig name=\"TabSetting\" replaceBySpace=\"yes\"/>"
             "<GUIConfig name=\"Print\" lineNumber=\"yes\" printOption=\"2\" headerLeft=\"$(FULL_CURRENT_PATH)\" footerRight=\"Pag $(CURRENT_PRINTING_PAGE)\" "
-            "headerFontStyle=\"3\" footerFontStyle=\"1\" margeLeft=\"20\" margeTop=\"21\" margeRight=\"22\" margeBottom=\"23\"/>"
+            "headerFontStyle=\"3\" footerFontStyle=\"1\" headerFontName=\"DejaVu Sans\" headerFontSize=\"11\" footerFontName=\"Courier\" footerFontSize=\"7\" margeLeft=\"20\" margeTop=\"21\" margeRight=\"22\" margeBottom=\"23\"/>"
             "<GUIConfig name=\"Backup\" isSnapshotMode=\"no\"/><GUIConfig name=\"auto-insert\" htmlXmlTag=\"yes\" parentheses=\"yes\" brackets=\"no\" curlyBrackets=\"yes\" quotes=\"no\" doubleQuotes=\"yes\"/>"
             "<GUIConfig name=\"wordCharList\" useDefault=\"no\" charsAdded=\"-$\"/>"
             "<GUIConfig name=\"TagsMatchHighLight\" TagAttrHighLight=\"yes\">no</GUIConfig>"
             "<GUIConfig name=\"MISC\" backSlashIsEscapeCharacterForSql=\"no\" isFawSymlinkAllowed=\"yes\"/>"
             "<GUIConfig name=\"openSaveDir\" value=\"2\" defaultDirPath=\"/tmp/pasta-npp\" lastUsedDirPath=\"/tmp/ultima-npp\"/>"
             "</GUIConfigs></NotepadPlus>"));
-        check(w.importConfigGuiSettings(d + "/config-gui.xml") == 70, "config.xml: importa as 70 preferências do Notepad++");
+        check(w.importConfigGuiSettings(d + "/config-gui.xml") == 74, "config.xml: importa as 74 preferências do Notepad++");
         QSettings cs("Quill", "Quill");
         check(cs.value("tabLocked").toBool() && cs.value("tabVertical").toBool() && cs.value("tabDblClose").toBool() && !cs.value("pinButton").toBool() &&
                   cs.value("tabCompactLabelLen").toInt() == 12,
@@ -1277,7 +1277,8 @@ int runSelfTest() {
         check(cs.value("printLineNumbers").toBool() && cs.value("printOption").toInt() == 2 && cs.value("printHeaderLeft").toString() == "$(FULL_CURRENT_PATH)" &&
                   cs.value("printFooterRight").toString() == "Pag $(CURRENT_PRINTING_PAGE)" && cs.value("printHeaderBold").toBool() && cs.value("printHeaderItalic").toBool() &&
                   cs.value("printFooterBold").toBool() && !cs.value("printFooterItalic").toBool() && cs.value("margeLeft").toInt() == 20 &&
-                  cs.value("margeTop").toInt() == 21 && cs.value("margeRight").toInt() == 22 && cs.value("margeBottom").toInt() == 23,
+                  cs.value("headerFontName").toString() == "DejaVu Sans" && cs.value("headerFontSize").toInt() == 11 &&
+                  cs.value("footerFontName").toString() == "Courier" && cs.value("footerFontSize").toInt() == 7 && cs.value("margeTop").toInt() == 21 && cs.value("margeRight").toInt() == 22 && cs.value("margeBottom").toInt() == 23,
               "config.xml: impressão (printOption, cabeçalho e rodapé, headerFontStyle com negrito=1 e itálico=2, margens margeLeft...)");
         check(cs.value("changeMargin").toBool() && !cs.value("hotExit").toBool() && cs.value("autoCompleteMin").toInt() == 3 && !cs.value("callTips").toBool() &&
                   cs.value("autoCloseTags").toBool() && !cs.value("folderNoSymlinks").toBool() && !cs.value("tagHighlight").toBool(),
@@ -1320,7 +1321,7 @@ int runSelfTest() {
                               "printLineNumbers", "printOption", "printHeaderLeft", "printFooterRight", "printHeaderBold", "printHeaderItalic", "printFooterBold",
                               "printFooterItalic", "margeLeft", "margeTop", "margeRight", "margeBottom", "changeMargin", "hotExit", "autoCompleteMin", "callTips",
                               "autoCloseTags", "folderNoSymlinks", "tagHighlight", "find/transparencyMode", "find/transparency", "find/purge", "useTabs", "autoClose.paren", "autoClose.bracket", "autoClose.brace",
-                              "autoClose.squote", "autoClose.dquote", "wordChars"})
+                              "autoClose.squote", "autoClose.dquote", "wordChars", "headerFontName", "headerFontSize", "footerFontName", "footerFontSize"})
             cs.remove(k);
     }
     {   // filesForTesting do Notepad++: o parser regexGlobalTest usa regex recursiva (?R) para achar parênteses balanceados.
@@ -5075,6 +5076,16 @@ int runSelfTest() {
                     check(uma, "vertical edge: sem edgeMultiColumnPos fica uma linha só, na coluna de edgeColumn");
                     check(fundo, "vertical edge: no modo Background a lista de colunas não vale");
                     verificados += 3;
+                }
+
+                {   // Fonte do cabeçalho e do rodapé da impressão (Printer.cpp: Arial 9 por padrão; negrito e itálico pelo estilo).
+                    const QFont padrao = printBandFont(QString(), 0, false, false);
+                    const QFont dada = printBandFont(QStringLiteral("DejaVu Sans"), 12, true, true);
+                    check(padrao.family() == "Arial" && padrao.pointSize() == 9 && !padrao.bold() && !padrao.italic(),
+                          "impressão: cabeçalho e rodapé sem fonte configurada usam Arial 9");
+                    check(dada.family() == "DejaVu Sans" && dada.pointSize() == 12 && dada.bold() && dada.italic(),
+                          "impressão: headerFontName, headerFontSize e o estilo valem na fonte do cabeçalho");
+                    verificados += 2;
                 }
 
                 {   // Tamanho do histórico da busca (nbMaxFindHistoryFind etc.: padrão 10, no máximo 30 em Parameters.cpp).

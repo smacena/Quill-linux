@@ -230,6 +230,8 @@ const ConfigMap kConfigMap[] = {
     {"Print", "headerRight", "printHeaderRight", 's', false}, {"Print", "footerLeft", "printFooterLeft", 's', false},
     {"Print", "footerMiddle", "printFooterMiddle", 's', false}, {"Print", "footerRight", "printFooterRight", 's', false},
     {"Print", "headerFontStyle", "printHeaderBold", 'S', false, "printHeaderItalic"}, {"Print", "footerFontStyle", "printFooterBold", 'S', false, "printFooterItalic"},
+    {"Print", "headerFontName", "headerFontName", 's', false}, {"Print", "headerFontSize", "headerFontSize", 'i', false},
+    {"Print", "footerFontName", "footerFontName", 's', false}, {"Print", "footerFontSize", "footerFontSize", 'i', false},
     {"Print", "margeLeft", "margeLeft", 'i', false}, {"Print", "margeTop", "margeTop", 'i', false},
     {"Print", "margeRight", "margeRight", 'i', false}, {"Print", "margeBottom", "margeBottom", 'i', false},
     // Elemento <FindHistory ...> (fora de GUIConfigs; Parameters.cpp, feedFindHistoryParameters), com as chaves "find/..." da janela Localizar.
