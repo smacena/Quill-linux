@@ -1567,6 +1567,7 @@ void MainWindow::updateCallTip(ScintillaEditBase* editor, const Apis::Api& api, 
     }
     const std::string tip = Apis::callTip(api, text.substr(nameStart, nameEnd - nameStart), param, overload);
     if (tip.empty()) return;
+    lastCallTip_ = tip;
     editor->send(SCI_CALLTIPSHOW, static_cast<uintptr_t>(caret), reinterpret_cast<intptr_t>(tip.c_str()));
 }
 

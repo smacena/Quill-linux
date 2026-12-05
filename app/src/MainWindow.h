@@ -157,6 +157,7 @@ private:
 public:
     void setSessionEnabled(bool enabled) { sessionEnabled_ = enabled; }
     bool sessionEnabled() const { return sessionEnabled_; }
+    const std::string& lastCallTipForTests() const { return lastCallTip_; }
     void setMonitoring(bool on) { monitoring_ = on; }
     void loadPlugins(const std::string& directory);
     void startPlugins();
@@ -281,6 +282,7 @@ public:
     std::array<QColor, 12> darkModeColors() const;  // 12 cores do modo escuro (tom escolhido ou personalizado)
     void setDocumentEncoding(const std::string& iconvName, bool bom);  // converte o documento atual (menu Formatar)
     void updateCallTip(ScintillaEditBase* editor, const Apis::Api& api, char typed, int overload = -1);  // dica de parâmetros da função
+    std::string lastCallTip_;  // o último texto mostrado na dica de parâmetros (os testes leem)
     bool setLexerAt(int index, const std::string& lexer, const std::string& label);  // -1: o atual
     int docListRows() const;        // itens na Lista de documentos
     bool fileBrowserShown() const;  // painel Navegador de arquivos visível

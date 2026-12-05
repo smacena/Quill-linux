@@ -5630,6 +5630,26 @@ int runSelfTest() {
                     if (ok) g_cobA.insert(IDM_EDIT_FUNCCALLTIP);
                     ++verificados;
                 }
+                {   // Dica anterior/próxima: troca a sobrecarga mostrada (Notepad++: AutoCompletion::showCallTip com _funcCalltip.nextOverload / previousOverload).
+                    cw.runLanguageIdm(IDM_LANG_CS);
+                    const Apis::Api* cs = Apis::load("cs");
+                    poe("Array.BinarySearch(");
+                    cmdc(IDM_EDIT_FUNCCALLTIP);
+                    const std::string primeira = cw.lastCallTipForTests();
+                    cmdc(IDM_EDIT_FUNCCALLTIP_NEXT);
+                    const std::string proxima = cw.lastCallTipForTests();
+                    cmdc(IDM_EDIT_FUNCCALLTIP_PREVIOUS);
+                    const std::string anterior = cw.lastCallTipForTests();
+                    ce->send(SCI_CALLTIPCANCEL, 0, 0);
+                    const bool okNext = cs && !primeira.empty() && proxima == Apis::callTip(*cs, "Array.BinarySearch", 0, 1) && proxima != primeira;
+                    const bool okPrev = cs && anterior == Apis::callTip(*cs, "Array.BinarySearch", 0, 0) && anterior != proxima;
+                    check(okNext, "comando: próxima dica de parâmetros mostra a segunda sobrecarga");
+                    check(okPrev, "comando: dica anterior de parâmetros volta à primeira sobrecarga");
+                    if (okNext) g_cobA.insert(IDM_EDIT_FUNCCALLTIP_NEXT);
+                    if (okPrev) g_cobA.insert(IDM_EDIT_FUNCCALLTIP_PREVIOUS);
+                    verificados += 2;
+                    cw.runLanguageIdm(IDM_LANG_C);
+                }
                 // Completar caminho: a partir da pasta do arquivo aberto.
                 const QString pasta = td.path() + QStringLiteral("/pasta é");
                 QDir().mkpath(pasta + QStringLiteral("/sub"));
