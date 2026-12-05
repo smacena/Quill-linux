@@ -2929,7 +2929,11 @@ int runSelfTest() {
               "segunda vista mostra o documento da aba atual");
         w.triggerAction("Synchronize Zoom");
         base->send(SCI_ZOOMIN, 0, 0);
-        check(other && other->send(SCI_GETZOOM, 0, 0) == 1, "zoom sincronizado acompanha a vista principal");
+        {   // View > Zoom > Synchronize Across Views (IDM_VIEW_ZOOM_SYNC): o zoom da vista de origem vai para a outra
+            const bool ok = other && other->send(SCI_GETZOOM, 0, 0) == 1;
+            check(ok, "zoom sincronizado acompanha a vista principal");
+            if (ok) g_cobA.insert(IDM_VIEW_ZOOM_SYNC);
+        }
         base->send(SCI_SETZOOM, 0, 0);
         w.triggerAction("Synchronize Zoom");
         w.triggerAction("Switch to Other View");
@@ -5928,6 +5932,32 @@ int runSelfTest() {
                     ++verificados;
                 }
                 ow.markAllSavedForTests();
+            }
+
+            {   // Bloco 27: Exibir > Monitorando (tail -f). Esperado do Notepad++ (Notepad_plus::monitoringStartOrStopAndUpdateUI / doc monitoring):
+                // com a monitoração ligada, o que o outro programa escreve no arquivo aparece no documento sozinho e o cursor vai para o fim.
+                QTemporaryDir td;
+                const QString log = td.path() + QStringLiteral("/registro é.log");
+                { QFile f(log); if (f.open(QIODevice::WriteOnly)) f.write("linha1\n"); }
+                MainWindow mw3;
+                mw3.show();
+                const bool abriu = mw3.openFile(log);
+                ScintillaEditBase* me = mw3.currentEditor();
+                me->send(SCI_GOTOPOS, 0, 0);
+                if (QAction* a2 = mw3.idmAction(IDM_VIEW_MONITORING)) a2->trigger();
+                { QFile f(log); if (f.open(QIODevice::WriteOnly | QIODevice::Append)) f.write("linha2\n"); }
+                QElapsedTimer relogio;
+                relogio.start();
+                while (relogio.elapsed() < 6000 && textOf(me) != "linha1\nlinha2\n") QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+                const bool atualizou = textOf(me) == "linha1\nlinha2\n";
+                const bool nofim = me->send(SCI_GETCURRENTPOS, 0, 0) == me->send(SCI_GETLENGTH, 0, 0);
+                {
+                    const bool ok = abriu && atualizou && nofim;
+                    check(ok, "comando: Monitorando mostra o que foi escrito no arquivo por outro programa e leva o cursor ao fim");
+                    if (ok) g_cobA.insert(IDM_VIEW_MONITORING);
+                    ++verificados;
+                }
+                mw3.markAllSavedForTests();
             }
 
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
