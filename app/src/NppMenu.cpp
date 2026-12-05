@@ -100,6 +100,10 @@ int MainWindow::langIdmByName(const std::string& idmName) const {
 
 // rebuildMacroMenu cria ações novas; o mapa IDM -> ação e os atalhos padrão do Notepad++ do menu Macro apontavam para as antigas, e
 // depois de salvar uma macro os comandos IDM_MACRO_* (menu, teclado, plugins) deixavam de responder.
+void MainWindow::bindPluginsAdminIdm(QAction* admin) {
+    if (!idmActions_.isEmpty()) idmActions_.insert(IDM_SETTING_PLUGINADM, admin);
+}
+
 void MainWindow::rebindMacroIdms() {
     if (!macroMenu_ || idmActions_.isEmpty()) return;
     QHash<QString, QAction*> byName;
@@ -146,8 +150,8 @@ void MainWindow::applyNppMenuLayout() {
         if (!top->menu()) continue;
         const QString topName = plain(commandKey(top));
         if (skipped(topName)) {
-            // O menu Janela não é reorganizado, mas os comandos dele (IDM_WINDOW_*) têm que responder ao NPPM_MENUCOMMAND.
-            if (english(topName) == QLatin1String("Window")) {
+            // Os menus Janela e Plugins não são reorganizados, mas os comandos deles (IDM_WINDOW_*, IDM_SETTING_PLUGINADM) têm que responder ao NPPM_MENUCOMMAND.
+            if (english(topName) == QLatin1String("Window") || english(topName) == QLatin1String("Plugins")) {
                 std::function<void(QMenu*, const QString&)> coletaJanela = [&](QMenu* menu, const QString& path) {
                     for (QAction* a : menu->actions()) {
                         if (a->isSeparator()) continue;

@@ -2066,9 +2066,10 @@ void MainWindow::addPluginMenuItems() {
     }
     pluginsMenu_->addSeparator();
     QAction* admin = pluginsMenu_->addAction(tr("Plugins Admin..."));
+    bindPluginsAdminIdm(admin);
     connect(admin, &QAction::triggered, this, [this]() {
         QStringList loaded;
-        for (const PluginEntry& pe : plugins_->plugins()) loaded << QString::fromStdString(pe.name) + "\t" + QString::fromStdString(pe.file);
+        if (plugins_) for (const PluginEntry& pe : plugins_->plugins()) loaded << QString::fromStdString(pe.name) + "\t" + QString::fromStdString(pe.file);
         PluginsAdmin::showDialog(this, loaded);
     });
 }

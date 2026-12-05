@@ -360,6 +360,7 @@ public:
     void saveMacros();
     void loadMacros(const QString& path = QString());
     void rebuildMacroMenu();
+    void bindPluginsAdminIdm(QAction* admin);  // IDM_SETTING_PLUGINADM -> "Plugins Admin..." quando o menu Plugins é refeito (NppMenu.cpp)
     void rebindMacroIdms();  // refaz IDM_MACRO_* -> ação depois de o menu Macro ser refeito (NppMenu.cpp)
     void createMacroMenu();
     bool isRecording() const { return recording_; }
