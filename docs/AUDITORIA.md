@@ -28,16 +28,9 @@ com cerca de 34 controles. Faltam, por exemplo:
 - Associação de arquivos, tamanho de tabulação por linguagem
 
 Comportamentos:
-- Restaurar documentos não salvos ao reabrir (hot exit). Hoje só há a cópia de segurança e um comando manual.
-- Fechar automaticamente parênteses, colchetes, chaves e aspas.
-- Destacar a tag correspondente em HTML/XML.
 - Lista de funções: o original usa 48 arquivos de regras (`functionList`); o Quill usa regras próprias, mais pobres.
-- Duas vistas reais (dividir a janela, mover e clonar documentos entre vistas). O Quill tem um painel
-  acoplado com o mesmo documento.
-- Janela "Windows..." (lista e ordena as abas), Ctrl+Tab por ordem de uso, painel de caracteres ASCII.
 - Salvar e restaurar o tamanho e a posição da janela.
 - Diálogo de linguagem definida pelo usuário completo (pastas, 8 delimitadores, 8 grupos de palavras).
-- Menu Linguagem em submenus por letra; menu Codificação por conjuntos de caracteres.
 - Selecionar e localizar o próximo, comentar/descomentar linha única (alternar), selecionar entre chaves,
   desfazer a última multisseleção, mover/clonar para outra vista ou instância, executar macro várias vezes,
   vários macros nomeados e salvos (hoje só um macro), atalhos de macros e de comandos "Executar".
@@ -47,13 +40,22 @@ Comportamentos:
 
 ## 3. O que está feito mas incompleto ou diferente
 
-- Plugins: são equivalentes feitos para o Quill, não os plugins originais (que são DLLs do Windows).
-  FTP só foi testado com `file://`.
-- Regex: o mesmo motor do Notepad++ (Boost, sintaxe ECMAScript) no editor E na busca em arquivos (corrigido; antes a busca em arquivos usava o QRegularExpression
-  (sintaxe quase igual, não idêntica).
 - Dobras, indentação automática e palavras-chave foram feitas no fim; falta ajuste fino por linguagem.
-- Muitas mensagens para plugins (`NPPM_`) respondem só ao básico.
-- Idiomas da interface: só inglês e português, por decisão do dono.
+
+## 3b. Itens conferidos contra o código em 2026-12-05
+
+Os itens abaixo saíram das seções 2 e 3 depois de conferidos (código lido e teste citado). Os que continuam nas seções 2 e 3 seguem sem conferência.
+
+- Restaurar documentos não salvos ao reabrir (hot exit). Hoje só há a cópia de segurança e um comando manual. — RESOLVIDO. `MainWindow::closeEvent` (sessão lembrada + `hotExit`) guarda os textos não salvos na cópia da sessão e `restoreSession` os devolve; testado: caso do autoteste "Sair avisa os plugins, grava a sessão com o arquivo aberto e fecha a janela" e `tools/test_crash_recovery.sh` (kill -9 com texto não salvo: o texto volta).
+- Fechar automaticamente parênteses, colchetes, chaves e aspas. — RESOLVIDO. `FindOps::autoCloseChar` (opções em Preferências > Autocompletar); testado no autoteste ("fechar sozinho: '(' ganha ')'" e "digitar ')' pula o fecho").
+- Destacar a tag correspondente em HTML/XML. — RESOLVIDO. `FindOps::highlightMatchingTags`; testado: "tag correspondente: <b> e </b> destacadas, <a> não".
+- Duas vistas reais (dividir a janela, mover e clonar documentos entre vistas). O Quill tem um painel acoplado com o mesmo documento. — RESOLVIDO. Vista principal e secundária com abas próprias, mover e clonar entre vistas, rolagem sincronizada e zoom sincronizado; testados nos blocos 17 e 22 a 27 de `docs/PARITY.md` (clonar/mover sem duplicar aba, `IDM_VIEW_SWITCHTO_OTHER_VIEW`, `IDM_VIEW_ZOOM_SYNC`).
+- Janela "Windows..." (lista e ordena as abas), Ctrl+Tab por ordem de uso, painel de caracteres ASCII. — RESOLVIDO. A janela Janelas lista as abas, ativa, fecha e ordena (autoteste "Janelas lista as abas e Ativar leva à aba selecionada" e "Janelas fecha a aba selecionada, refaz a lista e ordena as abas por nome"); Ctrl+Tab por ordem de uso e painel de caracteres têm casos próprios ("Ctrl+Tab por uso: vai ao documento usado antes").
+- Menu Linguagem em submenus por letra; menu Codificação por conjuntos de caracteres. — RESOLVIDO. O menu Linguagem tem submenus por letra (Language/A/Actionscript...) e o Codificação tem os conjuntos (Format/Encode in/ISO 8859/...), gerados do `Notepad_plus.rc` do Notepad++ de hoje; o CI compara a tabela a cada commit (`tools/gen_menu_layout.py`, passo "de-para") e `tools/check_languages.py` confere os 674 itens em 96 idiomas.
+- Plugins: são equivalentes feitos para o Quill, não os plugins originais (que são DLLs do Windows). FTP só foi testado com `file://`. — SÓ DO WINDOWS (a parte dos plugins originais). O Notepad++ carrega os plugins como DLLs do Windows (`PowerEditor/src/MISC/PluginsManager/PluginsManager.h`, classe `PluginsManager`, `LoadLibrary`), que não rodam no Linux; o Quill traz equivalentes e o mesmo contrato de API. FTP/SFTP/FTPS: testados com servidores de verdade (não só `file://`) e agora com enviar arquivo, enviar ao salvar e navegar na pasta; todos os comandos dos 12 plugins têm caso de resultado (bloco 28 do PARITY).
+- Regex: o mesmo motor do Notepad++ (Boost, sintaxe ECMAScript) no editor E na busca em arquivos (corrigido; antes a busca em arquivos usava… — RESOLVIDO. O editor e a busca em arquivos usam o mesmo motor do Notepad++ (Boost, sintaxe ECMAScript) (`FindInFiles::buildPattern`, autoteste "O mesmo motor do editor e do Notepad++ (Boost)").
+- Muitas mensagens para plugins (`NPPM_`) respondem só ao básico. — RESOLVIDO. As 118 mensagens `NPPM_` e as 32 notificações `NPPN_` têm tratamento (COBERTURA, seção 5a: 0 sem tratamento) e os casos do autoteste conferem o resultado.
+- Idiomas da interface: só inglês e português, por decisão do dono. — RESOLVIDO (a decisão mudou). Os 96 idiomas do Notepad++ carregam, cada um com os mesmos 674 itens de menu (`tools/check_languages.py`, no CI).
 
 ## 4. O que é impossível ou não faz sentido no Linux
 
