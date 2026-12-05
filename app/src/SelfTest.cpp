@@ -22,6 +22,8 @@
 #include "Themes.h"
 #include <QEventLoop>
 #include <QElapsedTimer>
+#include <QMessageBox>
+#include "QuillSdkVersion.h"
 #include "Udl.h"
 #include "WrapTabBar.h"
 #include "Apis.h"
@@ -778,7 +780,11 @@ int runSelfTest() {
         sl->send(SCI_SETEDGECOLUMN, 5, 0);
         sl->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("aaaa bbbb cccc"));
         sl->send(SCI_SETSEL, 0, sl->send(SCI_GETLENGTH, 0, 0));
-        check(w.triggerAction("Split Lines") && textOf(sl) == "aaaa\nbbbb\ncccc", "dividir linhas longas na régua");
+        {   // Notepad++ (NppCommands.cpp, IDM_EDIT_SPLIT_LINES): quebra as linhas na coluna da régua (SCI_SETEDGECOLUMN) com o EOL do documento
+            const bool ok = w.triggerAction("Split Lines") && textOf(sl) == "aaaa\nbbbb\ncccc";
+            check(ok, "dividir linhas longas na régua");
+            if (ok) g_cobA.insert(IDM_EDIT_SPLIT_LINES);
+        }
         w.markAllSavedForTests();
     }
     check(quill_host_send_message(nullptr, NPPM_SETLINENUMBERWIDTHMODE, LINENUMWIDTH_DYNAMIC, 0) == TRUE
@@ -855,8 +861,11 @@ int runSelfTest() {
     ex->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("veja https://x.io/a agora"));
     ex->send(SCI_GOTOPOS, 8, 0);
     QGuiApplication::clipboard()->clear();
-    check(w.triggerAction("Copy Link") && QGuiApplication::clipboard()->text() == "https://x.io/a",
-          "Copiar o link sob o cursor");
+    {   // Notepad++ (NppCommands.cpp, IDM_EDIT_COPY_LINK): copia o endereço sob o cursor para a área de transferência
+        const bool ok = w.triggerAction("Copy Link") && QGuiApplication::clipboard()->text() == "https://x.io/a";
+        check(ok, "Copiar o link sob o cursor");
+        if (ok) g_cobA.insert(IDM_EDIT_COPY_LINK);
+    }
 
     w.triggerAction("Set All Documents Read-Only");
     check(ex->send(SCI_GETREADONLY, 0, 0) == 1, "todos os documentos somente leitura");
@@ -5341,6 +5350,45 @@ int runSelfTest() {
                 regx(IDM_FILE_OPEN_CMD, doNome(l) == "x-terminal-emulator" && l.size() > 1 && l[1] == pasta, "programa externo: abrir terminal aqui começa na pasta do arquivo atual");
                 l = cmdx(IDM_FILE_OPEN_POWERSHELL);
                 regx(IDM_FILE_OPEN_POWERSHELL, doNome(l) == "x-terminal-emulator" && l.size() > 1 && l[1] == pasta, "programa externo: abrir o segundo terminal aqui também começa na pasta do arquivo atual");
+                {   // Menu Ajuda: cada item abre o endereço do Quill (o Notepad++ abre os do site dele: NppCommands.cpp IDM_HOMESWEETHOME etc.;
+                    // aqui os destinos são os do projeto Quill, de propósito).
+                    const QString repo = QStringLiteral("https://github.com/smacena/Quill-linux");
+                    auto url = [&](int idm, const QString& esperado, const char* nome) {
+                        const QStringList r = cmdx(idm);
+                        regx(idm, doNome(r) == "xdg-open" && QUrl(doArg(r)).toEncoded() == QUrl(esperado).toEncoded(), nome);
+                    };
+                    url(IDM_HOMESWEETHOME, repo + QStringLiteral("/tree/main/sdk/docs"), "programa externo: Ajuda > Página dos plugins abre o endereço certo");
+                    url(IDM_PROJECTPAGE, repo, "programa externo: Ajuda > Página do projeto abre o repositório");
+                    url(IDM_ONLINEDOCUMENT, repo + QStringLiteral("#readme"), "programa externo: Ajuda > Ajuda abre o README");
+                    url(IDM_FORUM, repo + QStringLiteral("/discussions"), "programa externo: Ajuda > Fórum abre as discussões");
+                }
+                {   // Janelas de informação do menu Ajuda: o teste lê o texto da janela modal e a fecha. Esperado do Notepad++ (NppCommands.cpp):
+                    // Sobre mostra nome e versão; Argumentos da linha de comando lista as opções; Informações de depuração mostra versão, sistema e plugins.
+                    auto textoModal = [&](int idm) {
+                        QString texto;
+                        QTimer espia;
+                        QObject::connect(&espia, &QTimer::timeout, [&]() {
+                            if (QWidget* m = QApplication::activeModalWidget()) {
+                                if (auto* mb = qobject_cast<QMessageBox*>(m)) texto = mb->text();
+                                m->close();
+                            }
+                        });
+                        espia.start(1);
+                        QAction* a = xw.idmAction(idm);
+                        if (a) a->trigger();
+                        espia.stop();
+                        return texto;
+                    };
+                    QString t = textoModal(IDM_ABOUT);
+                    regx(IDM_ABOUT, t.contains(QStringLiteral("Quill ") + QStringLiteral(QUILL_SDK_VERSION_STRING)) && t.contains(QStringLiteral("GPL-3.0")),
+                         "janela: Ajuda > Sobre mostra o nome, a versão e a licença");
+                    t = textoModal(IDM_CMDLINEARGUMENTS);
+                    regx(IDM_CMDLINEARGUMENTS, t.contains(QStringLiteral("-nosession")) && t.contains(QStringLiteral("-ro")) && t.contains(QStringLiteral("-multiInst")),
+                         "janela: Ajuda > Argumentos da linha de comando lista as opções");
+                    t = textoModal(IDM_DEBUGINFO);
+                    regx(IDM_DEBUGINFO, t.contains(QStringLiteral("Quill ") + QStringLiteral(QUILL_SDK_VERSION_STRING)) && t.contains(QStringLiteral("Qt ") + QString::fromLatin1(qVersion())),
+                         "janela: Ajuda > Informações de depuração mostra versão, Qt, sistema e plugins");
+                }
                 qputenv("PATH", pathAntes);
                 qunsetenv("QUILL_FAKE_OPENERS");
                 xw.markAllSavedForTests();
