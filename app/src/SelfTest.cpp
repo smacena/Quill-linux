@@ -6012,6 +6012,52 @@ int runSelfTest() {
                 ww.markAllSavedForTests();
             }
 
+            {   // Bloco 29: Configurações. Esperado do Notepad++ (NppCommands.cpp IDM_SETTING_PREFERENCE / IDM_LANGSTYLE_CONFIG_DLG / IDM_SETTING_PLUGINADM):
+                // as Preferências aplicam ao confirmar o que foi mudado (largura de tabulação e de recuo do documento atual); o Configurador de estilos
+                // abre com os temas e as linguagens; o Administrador de plugins abre com a lista dos instalados.
+                MainWindow cfg;
+                cfg.show();
+                ScintillaEditBase* ce2 = cfg.currentEditor();
+                comModal([&]() { if (QAction* a2 = cfg.idmAction(IDM_SETTING_PREFERENCE)) a2->trigger(); }, [&](QWidget* m) {
+                    const auto spins = m->findChildren<QSpinBox*>();
+                    if (spins.size() >= 2) { spins.at(0)->setValue(6); spins.at(1)->setValue(3); }
+                });
+                {
+                    const bool ok = ce2->send(SCI_GETTABWIDTH, 0, 0) == 6 && ce2->send(SCI_GETINDENT, 0, 0) == 3;
+                    check(ok, "janela: Preferências aplicam a largura de tabulação e de recuo ao confirmar");
+                    if (ok) g_cobA.insert(IDM_SETTING_PREFERENCE);
+                    ++verificados;
+                }
+                auto abreModeless = [&](int idm, const QString& titulo) -> QDialog* {
+                    if (QAction* a2 = cfg.idmAction(idm)) a2->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                    for (QDialog* dlg : cfg.findChildren<QDialog*>()) if (dlg->windowTitle() == titulo && dlg->isVisible()) return dlg;
+                    return nullptr;
+                };
+                {
+                    QDialog* sc = abreModeless(IDM_LANGSTYLE_CONFIG_DLG, QObject::tr("Style Configurator"));
+                    auto* temas = sc ? sc->findChild<QComboBox*>(QStringLiteral("styleThemes")) : nullptr;
+                    auto* linguagens = sc ? sc->findChild<QListWidget*>(QStringLiteral("styleLanguages")) : nullptr;
+                    auto* estilos = sc ? sc->findChild<QListWidget*>(QStringLiteral("styleStyles")) : nullptr;
+                    if (linguagens && linguagens->count() > 0) linguagens->setCurrentRow(0);
+                    const bool ok = temas && temas->count() > 0 && linguagens && linguagens->count() > 0 && estilos && estilos->count() > 0;
+                    check(ok, "janela: Configurador de estilos abre com temas, linguagens e os estilos da linguagem escolhida");
+                    if (ok) g_cobA.insert(IDM_LANGSTYLE_CONFIG_DLG);
+                    ++verificados;
+                    if (sc) sc->close();
+                }
+                {
+                    QDialog* pa = abreModeless(IDM_SETTING_PLUGINADM, QObject::tr("Plugins Admin"));
+                    auto* instalados = pa ? pa->findChild<QTableWidget*>(QStringLiteral("installedPlugins")) : nullptr;
+                    const bool ok = pa && instalados;
+                    check(ok, "janela: Administrador de plugins abre com a lista dos instalados");
+                    if (ok) g_cobA.insert(IDM_SETTING_PLUGINADM);
+                    ++verificados;
+                    if (pa) pa->close();
+                }
+                cfg.markAllSavedForTests();
+            }
+
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
                 // (MISC/md5/md5Dlgs.cpp): a janela de texto refaz o resumo a cada alteração do campo (UTF-8, minúsculas), com "tratar cada linha
                 // como um texto separado" gera um por linha (linha vazia dá linha vazia); a janela de arquivos escolhe vários arquivos, lista os
