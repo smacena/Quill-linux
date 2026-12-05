@@ -6456,9 +6456,9 @@ int runSelfTest() {
                     return e;
                 };
                 auto mensagem = [&](const char* comando) {   // roda o comando e devolve o texto da caixa de mensagem que ele mostra
-                    QString t;
-                    comModal([&]() { xp.triggerAction(comando); }, [&](QWidget* m) { if (auto* mb = qobject_cast<QMessageBox*>(m)) t = mb->text(); });
-                    return t;
+                    MainWindow::lastPluginMessage().clear();   // em QUILL_HEADLESS a caixa do plugin não abre: o host guarda o texto
+                    xp.triggerAction(comando);
+                    return QString::fromStdString(MainWindow::lastPluginMessage());
                 };
                 auto aceitar = [&](const char* nome, bool ok) { check(ok, nome); ++verificados; return ok; };
                 // --- XML Tools

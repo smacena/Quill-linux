@@ -680,8 +680,14 @@ extern "C" QUILL_EXPORT LRESULT quill_host_send_message(HWND hwnd, UINT message,
     }
 }
 
+std::string& MainWindow::lastPluginMessage() {
+    static std::string last;
+    return last;
+}
+
 // Caixa de mensagem para plugins. Com QUILL_HEADLESS definido (testes), não mostra janela.
 extern "C" QUILL_EXPORT int quill_host_message_box(HWND, const wchar_t* text, const wchar_t* caption, UINT) {
+    MainWindow::lastPluginMessage() = QString::fromStdWString(text).toStdString();
     if (std::getenv("QUILL_HEADLESS") != nullptr) return IDOK;
     MainWindow* w = MainWindow::hostInstance();
     QMessageBox::information(w, QString::fromStdWString(caption), QString::fromStdWString(text));

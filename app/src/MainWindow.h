@@ -158,6 +158,7 @@ public:
     void setSessionEnabled(bool enabled) { sessionEnabled_ = enabled; }
     bool sessionEnabled() const { return sessionEnabled_; }
     const std::string& lastCallTipForTests() const { return lastCallTip_; }
+    static std::string& lastPluginMessage();  // o último texto que um plugin mandou mostrar numa caixa de mensagem (os testes leem; em QUILL_HEADLESS a caixa não abre)
     void setMonitoring(bool on) { monitoring_ = on; }
     void loadPlugins(const std::string& directory);
     void startPlugins();
