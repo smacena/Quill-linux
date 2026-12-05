@@ -2535,12 +2535,10 @@ void MainWindow::createViewExtras() {
         QObject::connect(a, &QAction::triggered, view, slot);
         view->addAction(a);
     };
-    act(tr("Show Non-Printing Characters"), [this]() {
-        if (ScintillaEditBase* e = currentEditor()) {
-            const bool on = e->send(SCI_GETCONTROLCHARSYMBOL, 0, 0) != 0;
-            e->send(SCI_SETCONTROLCHARSYMBOL, on ? 0 : 0xB7, 0);
-        }
-    }, true);
+    // Os dois itens acompanham o estado guardado (Notepad++: checkMenuItem); setInvisibleCharsFlag() mantém a marca em dia.
+    act(tr("Show Non-Printing Characters"), [this]() { setInvisibleCharsFlag("npcShow", !invisibleCharsFlag("npcShow", false)); }, true);
+    view->actions().last()->setObjectName(QStringLiteral("viewNpcShow"));
+    view->actions().last()->setChecked(invisibleCharsFlag("npcShow", false));
     {
         QMenu* colours = view->addMenu(tr("Apply Colour to Tab"));
         const QString names[5] = {tr("Colour 1 (Yellow)"), tr("Colour 2 (Green)"), tr("Colour 3 (Blue)"), tr("Colour 4 (Orange)"), tr("Colour 5 (Pink)")};
@@ -2573,7 +2571,9 @@ void MainWindow::createViewExtras() {
     act(tr("Summary..."), [this]() { showSummary(); }, false);
     act(tr("Fold Current Line"), [this]() { foldCurrentLine(false); }, false);
     act(tr("Unfold Current Line"), [this]() { foldCurrentLine(true); }, false);
-    act(tr("Show Control Characters and Unicode EOL"), [this]() { toggleControlCharsView(); }, false);
+    act(tr("Show Control Characters and Unicode EOL"), [this]() { setInvisibleCharsFlag("ccUniEolShow", !invisibleCharsFlag("ccUniEolShow", true)); }, true);
+    view->actions().last()->setObjectName(QStringLiteral("viewCcUniEolShow"));
+    view->actions().last()->setChecked(invisibleCharsFlag("ccUniEolShow", true));
     act(tr("Clipboard History"), [this](bool on) { clipDock_->setVisible(on); }, true);
     act(tr("ANSI Characters"), [this](bool on) { ansiDock_->setVisible(on); }, true);
     act(tr("Task List"), [this](bool on) {

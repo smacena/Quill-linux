@@ -246,6 +246,48 @@ QString MainWindow::startDirectory() {
     return s.value("defaultDir", QDir::homePath()).toString();
 }
 
+namespace {
+#include "NppInvisibleChars.inc"
+
+QByteArray utf8Of(unsigned cp) {
+    return QString(QChar::fromUcs4(cp)).toUtf8();
+}
+
+// Notepad++ (ScintillaEditView::showNpc e showCcUniEol): com "Mostrar caracteres não imprimíveis" ligado, os espaços e
+// marcas invisíveis (g_nonPrintingChars) viram um bloco com a abreviação (modo padrão); desligado, voltam ao desenho normal.
+// Com "Mostrar caracteres de controle e fim de linha Unicode" ligado (padrão), os controles C0, C1, LS e PS (g_ccUniEolChars)
+// viram bloco com a abreviação; desligado, viram um espaço de largura zero (g_ZWSP) sem desenho.
+void applyInvisibleChars(ScintillaEditBase* e) {
+    QSettings cfg("Quill", "Quill");
+    const bool npc = cfg.value("npcShow", false).toBool();
+    const bool cc = cfg.value("ccUniEolShow", true).toBool();
+    const bool codepoint = Prefs::number("ctrlCharMode") == 1;
+    for (const NpcChar& c : kCcUniEolChars) {
+        if (c.cp == 0 || c.cp == 9 || c.cp == 10 || c.cp == 13) continue;  // NUL não cabe em texto C; tabulação e fim de linha têm tratamento próprio
+        const QByteArray key = utf8Of(c.cp);
+        if (cc) {
+            if (c.cp < 0x20) continue;  // os C0 já saíram do laço das Preferências (aparência, cor, modo)
+            const QByteArray name = codepoint ? QByteArray("U+") + QByteArray::number(c.cp, 16).rightJustified(4, '0').toUpper() : QByteArray(c.abbr);
+            e->send(SCI_SETREPRESENTATION, reinterpret_cast<uintptr_t>(key.constData()), reinterpret_cast<intptr_t>(name.constData()));
+            e->send(SCI_SETREPRESENTATIONAPPEARANCE, reinterpret_cast<uintptr_t>(key.constData()), SC_REPRESENTATION_BLOB);
+        } else {
+            e->send(SCI_SETREPRESENTATION, reinterpret_cast<uintptr_t>(key.constData()), reinterpret_cast<intptr_t>("\xE2\x80\x8B"));
+            e->send(SCI_SETREPRESENTATIONAPPEARANCE, reinterpret_cast<uintptr_t>(key.constData()), SC_REPRESENTATION_PLAIN);
+        }
+    }
+    for (const NpcChar& c : kNonPrintingChars) {
+        const QByteArray key = utf8Of(c.cp);
+        if (npc) {
+            const QByteArray name = codepoint ? QByteArray("U+") + QByteArray::number(c.cp, 16).rightJustified(4, '0').toUpper() : QByteArray(c.abbr);
+            e->send(SCI_SETREPRESENTATION, reinterpret_cast<uintptr_t>(key.constData()), reinterpret_cast<intptr_t>(name.constData()));
+            e->send(SCI_SETREPRESENTATIONAPPEARANCE, reinterpret_cast<uintptr_t>(key.constData()), SC_REPRESENTATION_BLOB);
+        } else {
+            e->send(SCI_CLEARREPRESENTATION, reinterpret_cast<uintptr_t>(key.constData()), 0);
+        }
+    }
+}
+}  // namespace
+
 void MainWindow::applyEditorPreferences(ScintillaEditBase* e) {
     using namespace Prefs;
     e->send(SCI_SETCARETWIDTH, static_cast<uintptr_t>(number("caretWidth")), 0);
@@ -266,6 +308,7 @@ void MainWindow::applyEditorPreferences(ScintillaEditBase* e) {
             e->send(SCI_SETREPRESENTATIONAPPEARANCE, reinterpret_cast<uintptr_t>(key), flag("ctrlCharPlain") ? SC_REPRESENTATION_PLAIN : SC_REPRESENTATION_BLOB);
             if (custom.isValid()) e->send(SCI_SETREPRESENTATIONCOLOUR, reinterpret_cast<uintptr_t>(key), custom.red() | (custom.green() << 8) | (custom.blue() << 16));
         }
+        applyInvisibleChars(e);
         const int edge = number("edgeMode");
         e->send(SCI_SETEDGEMODE, edge == 0 ? EDGE_NONE : edge == 1 ? EDGE_LINE : EDGE_BACKGROUND, 0);
         e->send(SCI_SETEDGECOLUMN, static_cast<uintptr_t>(number("edgeColumn")), 0);
@@ -365,3 +408,17 @@ void MainWindow::updateCloseButtons() {
         }
     }
 }
+
+// Exibir > Mostrar símbolo: os dois estados valem para todas as abas (no Notepad++, para as duas vistas).
+void MainWindow::setInvisibleCharsFlag(const char* key, bool on) {
+    QSettings("Quill", "Quill").setValue(key, on);
+    const QString acao = std::strcmp(key, "npcShow") == 0 ? QStringLiteral("viewNpcShow") : QStringLiteral("viewCcUniEolShow");
+    for (QAction* a : findChildren<QAction*>(acao)) a->setChecked(on);
+    for (int i = 0; i < tabs_->count(); ++i) {
+        if (ScintillaEditBase* e = editorAt(i)) {
+            applyEditorPreferences(e);
+            e->update();
+        }
+    }
+}
+bool MainWindow::invisibleCharsFlag(const char* key, bool def) const { return QSettings("Quill", "Quill").value(key, def).toBool(); }

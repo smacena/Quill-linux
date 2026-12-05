@@ -312,6 +312,8 @@ public:
     void checkForUpdates();
     // Torna o Quill o editor padrão dos arquivos de texto. dryRun: só devolve os comandos.
     QStringList setAsDefaultEditor(bool dryRun);
+    void setInvisibleCharsFlag(const char* key, bool on);  // "npcShow" ou "ccUniEolShow": guarda e refaz as representações de todas as abas
+    bool invisibleCharsFlag(const char* key, bool def) const;
     void applyEditorPreferences(ScintillaEditBase* editor);  // opções das Preferências que valem para cada editor
     void applyWindowPreferences();                           // e as que valem para a janela
     void updateLineNumberWidth(ScintillaEditBase* editor);
@@ -486,7 +488,6 @@ private:
     void insertDateTimeCustom();
     void foldCurrentLine(bool expand);
     void pasteToMarkedLines();
-    void toggleControlCharsView();
     QString binaryClipText_;  // o texto que a cópia binária deixou na área de transferência
     std::string binaryClip_;  // copiar/colar binário: texto com os fins de linha originais
     bool smoothFont_ = false;

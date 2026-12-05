@@ -1402,11 +1402,19 @@ void MainWindow::createViewMenu() {
     act(tr("Default Wrapped Lines Indent"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
         e->send(SCI_SETWRAPINDENTMODE, SC_WRAPINDENT_FIXED, 0);
     }));
-    act(tr("Show All Characters"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
-        const bool on = e->send(SCI_GETVIEWEOL, 0, 0) == 0;
+    // Notepad++ (NppCommands.cpp, IDM_VIEW_ALL_CHARACTERS): o item está marcado quando espaço, fim de linha, não imprimíveis e
+    // controles/EOL Unicode estão todos ligados; o comando liga os quatro, ou desliga os quatro se já estavam todos ligados.
+    act(tr("Show All Characters"), QKeySequence(), [this]() {
+        ScintillaEditBase* e = currentEditor();
+        if (!e) return;
+        const bool tudo = e->send(SCI_GETVIEWWS, 0, 0) != SCWS_INVISIBLE && e->send(SCI_GETVIEWEOL, 0, 0) != 0
+                          && invisibleCharsFlag("npcShow", false) && invisibleCharsFlag("ccUniEolShow", true);
+        const bool on = !tudo;
         e->send(SCI_SETVIEWWS, on ? SCWS_VISIBLEALWAYS : SCWS_INVISIBLE, 0);
         e->send(SCI_SETVIEWEOL, on ? 1 : 0, 0);
-    }));
+        setInvisibleCharsFlag("npcShow", on);
+        setInvisibleCharsFlag("ccUniEolShow", on);
+    });
     act(tr("Show Space and Tab"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
         e->send(SCI_SETVIEWWS, e->send(SCI_GETVIEWWS, 0, 0) ? SCWS_INVISIBLE : SCWS_VISIBLEALWAYS, 0);
     }), true);

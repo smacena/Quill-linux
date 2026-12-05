@@ -505,15 +505,6 @@ void MainWindow::pasteToMarkedLines() {
     updateStatus();
 }
 
-// Mostra os caracteres de controle e o fim de linha (o ponto de controle é o símbolo '.').
-void MainWindow::toggleControlCharsView() {
-    ScintillaEditBase* e = currentEditor();
-    if (!e) return;
-    const bool on = e->send(SCI_GETVIEWEOL, 0, 0) == 0;
-    e->send(SCI_SETVIEWEOL, on ? 1 : 0, 0);
-    e->send(SCI_SETCONTROLCHARSYMBOL, on ? '.' : 0, 0);
-}
-
 // Preferências: as páginas que o Quill já aplica (geral, edição, indentação, barra de abas e régua).
 void MainWindow::showPreferences(const QString& page) {
     QDialog dialog(this);

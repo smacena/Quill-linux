@@ -560,6 +560,8 @@ int runSelfTest() {
         check(w.triggerAction("Show All Characters") && mk->send(SCI_GETVIEWEOL, 0, 0) == 1
               && mk->send(SCI_GETVIEWWS, 0, 0) == SCWS_VISIBLEALWAYS, "mostrar todos os caracteres");
         w.triggerAction("Show All Characters");
+        w.setInvisibleCharsFlag("npcShow", false);      // o segundo disparo desligou os quatro, como o Notepad++; volta ao padrão
+        w.setInvisibleCharsFlag("ccUniEolShow", true);
 
         mk->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("hello world\nsecond line"));
         mk->send(SCI_GOTOPOS, 2, 0);
@@ -4817,6 +4819,77 @@ int runSelfTest() {
                 check(QGuiApplication::clipboard()->text() == QStringLiteral("fica"), "área de transferência: copiar binário sem seleção não muda a área");
                 ++verificados;
                 dw.markAllSavedForTests();
+            }
+
+            {   // Bloco 15: Exibir > Mostrar símbolo > caracteres não imprimíveis e controles/EOL Unicode. Esperado do código do Notepad++
+                // (NppCommands.cpp IDM_VIEW_NPC, IDM_VIEW_NPC_CCUNIEOL, IDM_VIEW_ALL_CHARACTERS; ScintillaEditView.cpp showNpc, showCcUniEol):
+                // NPC ligado põe a abreviação (SCI_SETREPRESENTATION, bloco) nos 49 espaços e marcas invisíveis, desligado os devolve ao
+                // normal; controles C0, C1, LS e PS têm a abreviação enquanto "ccShow" (padrão: ligado) e viram espaço de largura zero
+                // (U+200B, PLAIN) quando desligado; "Mostrar todos os caracteres" liga ou desliga os quatro juntos.
+#include "NppInvisibleChars.inc"
+                MainWindow nw;
+                QSettings cfg("Quill", "Quill");
+                nw.setInvisibleCharsFlag("npcShow", false);
+                nw.setInvisibleCharsFlag("ccUniEolShow", true);
+                ScintillaEditBase* e = nw.currentEditor();
+                auto chave = [](unsigned cp) { return QString(QChar::fromUcs4(cp)).toUtf8(); };
+                auto rep = [&](unsigned cp) {
+                    const QByteArray k = chave(cp);
+                    char buf[64] = {0};
+                    e->send(SCI_GETREPRESENTATION, reinterpret_cast<uintptr_t>(k.constData()), reinterpret_cast<intptr_t>(buf));
+                    return std::string(buf);
+                };
+                auto todosNpc = [&](bool ligado) {
+                    int erros = 0;
+                    for (const NpcChar& c : kNonPrintingChars) erros += (rep(c.cp) == (ligado ? std::string(c.abbr) : std::string())) ? 0 : 1;
+                    return erros == 0;
+                };
+                auto todosCc = [&](bool ligado) {
+                    int erros = 0;
+                    for (const NpcChar& c : kCcUniEolChars) {
+                        if (c.cp == 0 || c.cp == 9 || c.cp == 10 || c.cp == 13) continue;
+                        erros += (rep(c.cp) == (ligado ? std::string(c.abbr) : std::string("\xE2\x80\x8B"))) ? 0 : 1;
+                    }
+                    return erros == 0;
+                };
+                auto marcado = [&](const char* nome) { const auto as = nw.findChildren<QAction*>(QString::fromLatin1(nome)); return !as.isEmpty() && as.first()->isChecked(); };
+                auto cmdn = [&](int idm) { QAction* a = nw.idmAction(idm); if (a) a->trigger(); QCoreApplication::processEvents(QEventLoop::AllEvents, 10); return a != nullptr; };
+                auto reg = [&](int idm, bool ok, const char* nome) { check(ok, nome); if (ok) g_cobA.insert(idm); ++verificados; };
+                const bool inicio = todosNpc(false) && todosCc(true) && !marcado("viewNpcShow") && marcado("viewCcUniEolShow");
+                check(inicio, "comando: estado inicial: não imprimíveis desligados, controles e EOL Unicode ligados, itens do menu de acordo");
+                ++verificados;
+                bool a = cmdn(IDM_VIEW_NPC);
+                reg(IDM_VIEW_NPC, a && todosNpc(true) && marcado("viewNpcShow") && rep(0xA0) == "NBSP",
+                    "comando: mostrar não imprimíveis põe a abreviação nos 49 caracteres e marca o item");
+                a = cmdn(IDM_VIEW_NPC);
+                check(a && todosNpc(false) && !marcado("viewNpcShow"), "comando: mostrar não imprimíveis, de novo, devolve os 49 caracteres ao normal");
+                ++verificados;
+                a = cmdn(IDM_VIEW_NPC_CCUNIEOL);
+                reg(IDM_VIEW_NPC_CCUNIEOL, a && todosCc(false) && !marcado("viewCcUniEolShow") && rep(0x85) == "\xE2\x80\x8B",
+                    "comando: desligar controles e EOL Unicode troca a abreviação por espaço de largura zero e desmarca o item");
+                a = cmdn(IDM_VIEW_NPC_CCUNIEOL);
+                check(a && todosCc(true) && marcado("viewCcUniEolShow") && rep(0x2028) == "LS" && rep(0x07) == "BEL",
+                      "comando: religar controles e EOL Unicode devolve as abreviações (C0, C1, LS, PS)");
+                ++verificados;
+                // Mostrar todos os caracteres: nem todos ligados -> liga os quatro; todos ligados -> desliga os quatro.
+                e->send(SCI_SETVIEWWS, SCWS_INVISIBLE, 0);
+                e->send(SCI_SETVIEWEOL, 0, 0);
+                nw.setInvisibleCharsFlag("ccUniEolShow", false);
+                a = cmdn(IDM_VIEW_ALL_CHARACTERS);
+                const bool ligou = a && e->send(SCI_GETVIEWWS, 0, 0) != SCWS_INVISIBLE && e->send(SCI_GETVIEWEOL, 0, 0) != 0 && todosNpc(true) && todosCc(true);
+                a = cmdn(IDM_VIEW_ALL_CHARACTERS);
+                const bool desligou = a && e->send(SCI_GETVIEWWS, 0, 0) == SCWS_INVISIBLE && e->send(SCI_GETVIEWEOL, 0, 0) == 0 && todosNpc(false) && todosCc(false);
+                reg(IDM_VIEW_ALL_CHARACTERS, ligou && desligou, "comando: mostrar todos os caracteres liga ou desliga espaço, fim de linha, não imprimíveis e controles juntos");
+                // Uma aba nova já nasce com o estado guardado.
+                nw.newDocument();
+                e = nw.currentEditor();
+                check(todosNpc(false) && todosCc(false), "comando: a aba nova já nasce com o estado dos caracteres invisíveis (controles desligados)");
+                ++verificados;
+                nw.setInvisibleCharsFlag("npcShow", false);
+                nw.setInvisibleCharsFlag("ccUniEolShow", true);
+                cfg.remove("npcShow");
+                cfg.remove("ccUniEolShow");
+                nw.markAllSavedForTests();
             }
 
             std::printf("[info] comandos com resultado verificado: %d\n", verificados);
