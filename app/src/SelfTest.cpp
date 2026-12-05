@@ -4908,11 +4908,11 @@ int runSelfTest() {
                     };
                     sq.remove("backSlashIsEscapeCharacterForSql");
                     MainWindow s1;
-                    s1.setLanguage("sql", "SQL");
+                    if (QAction* ls = s1.idmAction(IDM_LANG_SQL)) ls->trigger();
                     const bool padraoLigado = propriedade(s1.currentEditor()) == "1";
                     sq.setValue("backSlashIsEscapeCharacterForSql", false);
                     MainWindow s2;
-                    s2.setLanguage("sql", "SQL");
+                    if (QAction* ls = s2.idmAction(IDM_LANG_SQL)) ls->trigger();
                     const bool desligado = propriedade(s2.currentEditor()) == "0";
                     if (antes.isValid()) sq.setValue("backSlashIsEscapeCharacterForSql", antes); else sq.remove("backSlashIsEscapeCharacterForSql");
                     check(padraoLigado, "opções: sql.backslash.escapes começa em 1 (backSlashIsEscapeCharacterForSql ligado por padrão)");
