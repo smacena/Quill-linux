@@ -5,6 +5,7 @@
 #include <QDebug>
 #include <QXmlStreamReader>
 #include <QClipboard>
+#include <QRegularExpression>
 #include <QMimeData>
 #include <QDesktopServices>
 #include <QFile>
@@ -59,19 +60,25 @@
 namespace {
 
 // Mecanismo de busca na web escolhido nas Preferências: endereço com $(CURRENT_SELECTION).
+// IDM_EDIT_SEARCHONINTERNET (NppCommands.cpp): Google é o padrão; "Bing" cai no endereço do DuckDuckGo; o endereço próprio perde os
+// espaços e só vale se começar por http:// ou https:// (senão volta ao Google). O texto vai no lugar de $(CURRENT_WORD).
 QString searchEngineTemplate() {
     QSettings settings("Quill", "Quill");
     switch (settings.value("searchEngine", 0).toInt()) {
-        case 1: return QStringLiteral("https://duckduckgo.com/?q=$(CURRENT_SELECTION)");
-        case 2: return QStringLiteral("https://www.bing.com/search?q=$(CURRENT_SELECTION)");
-        case 3: return QStringLiteral("https://search.yahoo.com/search?q=$(CURRENT_SELECTION)");
-        case 4: return QStringLiteral("https://stackoverflow.com/search?q=$(CURRENT_SELECTION)");
+        case 1:
+        case 2: return QStringLiteral("https://duckduckgo.com/?q=$(CURRENT_WORD)");
+        case 3: return QStringLiteral("https://search.yahoo.com/search?q=$(CURRENT_WORD)");
+        case 4: return QStringLiteral("https://stackoverflow.com/search?q=$(CURRENT_WORD)");
         case 5: {
-            const QString custom = settings.value("searchEngineCustom").toString().trimmed();
-            if (!custom.isEmpty()) return custom;
-            return QStringLiteral("https://www.google.com/search?q=$(CURRENT_SELECTION)");
+            QString custom = settings.value("searchEngineCustom").toString();
+            custom.remove(QRegularExpression(QStringLiteral("\\s")));
+            if (custom.startsWith(QStringLiteral("http://")) || custom.startsWith(QStringLiteral("https://"))) {
+                custom.replace(QStringLiteral("$(CURRENT_SELECTION)"), QStringLiteral("$(CURRENT_WORD)"));
+                return custom;
+            }
+            return QStringLiteral("https://www.google.com/search?q=$(CURRENT_WORD)");
         }
-        default: return QStringLiteral("https://www.google.com/search?q=$(CURRENT_SELECTION)");
+        default: return QStringLiteral("https://www.google.com/search?q=$(CURRENT_WORD)");
     }
 }
 
@@ -1696,11 +1703,26 @@ void MainWindow::createExtraMenus() {
                 QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(QString::fromStdString(path)).absolutePath()));
             }
         });
-        add(tr("Search on Internet"), [selected]() {
-            const std::string text = selected();
-            if (text.empty()) return;
+        add(tr("Search on Internet"), [this]() {
+            ScintillaEditBase* e = currentEditor();
+            if (!e || e->send(SCI_GETSELECTIONS, 0, 0) != 1) return;  // várias seleções ou coluna: nada (NppCommands.cpp)
+            intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0), t = e->send(SCI_GETSELECTIONEND, 0, 0);
+            if (s == t) {  // sem seleção: a palavra sob o cursor ($(CURRENT_WORD))
+                s = e->send(SCI_WORDSTARTPOSITION, static_cast<uintptr_t>(s), 1);
+                t = e->send(SCI_WORDENDPOSITION, static_cast<uintptr_t>(t), 1);
+            }
+            std::string text;
+            if (t > s) {
+                text.assign(static_cast<size_t>(t - s) + 1, '\0');
+                Sci_TextRangeFull range{};
+                range.chrg.cpMin = static_cast<decltype(range.chrg.cpMin)>(s);
+                range.chrg.cpMax = static_cast<decltype(range.chrg.cpMax)>(t);
+                range.lpstrText = text.data();
+                e->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
+                text.resize(static_cast<size_t>(t - s));
+            }
             QString address = searchEngineTemplate();
-            address.replace("$(CURRENT_SELECTION)", QString::fromUtf8(QUrl::toPercentEncoding(QString::fromStdString(text))));
+            address.replace("$(CURRENT_WORD)", QString::fromUtf8(QUrl::toPercentEncoding(QString::fromStdString(text))));
             QDesktopServices::openUrl(QUrl::fromUserInput(address));
         });
         // Notepad++ (NppCommands.cpp, IDM_EDIT_TRIMALL): doTrim(lineBoth) e depois eol2ws(): corta as duas pontas de cada

@@ -58,6 +58,8 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QFileInfo>
+#include <QUrl>
+#include <QThread>
 #include <QFileDialog>
 #include <QDir>
 #include <QDirIterator>
@@ -5260,6 +5262,93 @@ int runSelfTest() {
                 ++verificados;
                 lw.markAllSavedForTests();
                 fw.markAllSavedForTests();
+            }
+
+            {   // Bloco 20: comandos que lançam outro programa, com programas FALSOS no PATH (script que grava o nome, os argumentos e a pasta atual).
+                // Fora do CI não é preciso nada: o teste cria os scripts em uma pasta temporária. Esperado do código do Notepad++ (NppCommands.cpp):
+                // Exibir > Ver o arquivo atual em... abre o ARQUIVO no navegador escolhido; Abrir pasta do arquivo abre a PASTA; Abrir no visualizador
+                // padrão abre o arquivo; Pesquisar na Internet usa o buscador escolhido (Google por padrão) com o texto selecionado, ou a palavra sob o
+                // cursor se não há seleção; Abrir um terminal aqui começa na pasta do arquivo.
+                QTemporaryDir bin, td;
+                const QString log = bin.path() + QStringLiteral("/chamadas.log");
+                const QByteArray pathAntes = qgetenv("PATH");
+                bool prontos = bin.isValid() && td.isValid();
+                for (const QString& nome : {QStringLiteral("firefox"), QStringLiteral("google-chrome"), QStringLiteral("microsoft-edge"), QStringLiteral("sensible-browser"),
+                                            QStringLiteral("xdg-open"), QStringLiteral("x-terminal-emulator")}) {
+                    QFile f(bin.path() + QLatin1Char('/') + nome);
+                    prontos = prontos && f.open(QIODevice::WriteOnly) &&
+                              f.write(("#!/bin/sh\nprintf '%s|%s\\n' \"$(basename \"$0\")\" \"$*\" >> '" + log.toUtf8() + "'\npwd >> '" + log.toUtf8() + "'\n").constData()) > 0;
+                    f.close();
+                    QFile::setPermissions(f.fileName(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+                }
+                check(prontos, "programas externos: os programas falsos foram criados");
+                ++verificados;
+                qputenv("PATH", bin.path().toUtf8() + ":" + pathAntes);
+                MainWindow xw;
+                auto cmdx = [&](int idm) {
+                    QFile::remove(log);
+                    QAction* a = xw.idmAction(idm);
+                    if (a) a->trigger();
+                    QElapsedTimer relogio;
+                    relogio.start();
+                    // o programa falso roda solto: espera as duas linhas (nome e argumentos, pasta atual)
+                    while (relogio.elapsed() < 4000) {
+                        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                        QFile f(log);
+                        if (f.open(QIODevice::ReadOnly) && f.readAll().count('\n') >= 2) break;
+                        QThread::msleep(10);
+                    }
+                    QFile f(log);
+                    const QStringList linhas = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).split(QLatin1Char('\n')) : QStringList();
+                    return linhas;
+                };
+                auto regx = [&](int idm, bool ok, const char* nome) { check(ok, nome); if (ok) g_cobA.insert(idm); ++verificados; };
+                const QString pasta = td.path() + QStringLiteral("/pasta é");
+                QDir().mkpath(pasta);
+                const QString pagina = pasta + QStringLiteral("/página.html");
+                { QFile f(pagina); if (f.open(QIODevice::WriteOnly)) f.write("<p>x</p>"); }
+                const bool abriu = xw.openFile(pagina);
+                check(abriu, "programas externos: o arquivo de teste (nome e pasta com acento) abriu");
+                ++verificados;
+                auto doArg = [](const QStringList& l) { return l.size() > 0 ? l[0].section(QLatin1Char('|'), 1) : QString(); };
+                auto doNome = [](const QStringList& l) { return l.size() > 0 ? l[0].section(QLatin1Char('|'), 0, 0) : QString(); };
+                auto igualLocal = [](const QString& arg, const QString& caminho) { return arg == caminho || QUrl(arg).toLocalFile() == caminho; };
+                QStringList l = cmdx(IDM_VIEW_IN_FIREFOX);
+                regx(IDM_VIEW_IN_FIREFOX, doNome(l) == "firefox" && doArg(l) == pagina, "programa externo: ver o arquivo atual no Firefox passa o caminho do arquivo");
+                l = cmdx(IDM_VIEW_IN_CHROME);
+                regx(IDM_VIEW_IN_CHROME, doNome(l) == "google-chrome" && doArg(l) == pagina, "programa externo: ver o arquivo atual no Chrome passa o caminho do arquivo");
+                l = cmdx(IDM_VIEW_IN_EDGE);
+                regx(IDM_VIEW_IN_EDGE, doNome(l) == "microsoft-edge" && doArg(l) == pagina, "programa externo: ver o arquivo atual no Edge passa o caminho do arquivo");
+                l = cmdx(IDM_VIEW_IN_IE);
+                regx(IDM_VIEW_IN_IE, doNome(l) == "sensible-browser" && doArg(l) == pagina, "programa externo: ver o arquivo atual no navegador padrão passa o caminho do arquivo");
+                l = cmdx(IDM_FILE_OPEN_FOLDER);
+                regx(IDM_FILE_OPEN_FOLDER, doNome(l) == "xdg-open" && igualLocal(doArg(l), pasta), "programa externo: abrir a pasta do arquivo passa a pasta (nome com acento e espaço)");
+                l = cmdx(IDM_FILE_OPEN_DEFAULT_VIEWER);
+                regx(IDM_FILE_OPEN_DEFAULT_VIEWER, doNome(l) == "xdg-open" && igualLocal(doArg(l), pagina), "programa externo: abrir no visualizador padrão passa o arquivo");
+                ScintillaEditBase* ex = xw.currentEditor();
+                const QByteArray alvo = pagina.toUtf8();
+                ex->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(alvo.constData()));
+                ex->send(SCI_SETSEL, 0, alvo.size());
+                l = cmdx(IDM_EDIT_OPENSELECTEDFILEFOLDERINEXPLORER);
+                regx(IDM_EDIT_OPENSELECTEDFILEFOLDERINEXPLORER, doNome(l) == "xdg-open" && igualLocal(doArg(l), pasta), "programa externo: abrir a pasta do caminho selecionado passa a pasta");
+                ex->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("ação x"));
+                ex->send(SCI_SETSEL, 0, ex->send(SCI_GETLENGTH, 0, 0));
+                l = cmdx(IDM_EDIT_SEARCHONINTERNET);
+                const QString buscaEsperada = QStringLiteral("https://www.google.com/search?q=a%C3%A7%C3%A3o%20x");
+                regx(IDM_EDIT_SEARCHONINTERNET, doNome(l) == "xdg-open" && QUrl(doArg(l)).toEncoded() == QUrl(buscaEsperada).toEncoded(),
+                     "programa externo: pesquisar na Internet manda o texto selecionado (com acento e espaço, codificado) ao Google, o padrão");
+                ex->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("um dois três"));
+                ex->send(SCI_SETEMPTYSELECTION, 5, 0);
+                l = cmdx(IDM_EDIT_SEARCHONINTERNET);
+                check(doNome(l) == "xdg-open" && QUrl(doArg(l)).toEncoded() == QUrl(QStringLiteral("https://www.google.com/search?q=dois")).toEncoded(),
+                      "programa externo: pesquisar na Internet sem seleção usa a palavra sob o cursor");
+                ++verificados;
+                l = cmdx(IDM_FILE_OPEN_CMD);
+                regx(IDM_FILE_OPEN_CMD, doNome(l) == "x-terminal-emulator" && l.size() > 1 && l[1] == pasta, "programa externo: abrir terminal aqui começa na pasta do arquivo atual");
+                l = cmdx(IDM_FILE_OPEN_POWERSHELL);
+                regx(IDM_FILE_OPEN_POWERSHELL, doNome(l) == "x-terminal-emulator" && l.size() > 1 && l[1] == pasta, "programa externo: abrir o segundo terminal aqui também começa na pasta do arquivo atual");
+                qputenv("PATH", pathAntes);
+                xw.markAllSavedForTests();
             }
 
             std::printf("[info] comandos com resultado verificado: %d\n", verificados);
