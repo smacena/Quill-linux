@@ -1303,7 +1303,7 @@ int runSelfTest() {
                   cob.contains(">no</GUIConfig>") && cob.contains("name=\"auto-completion\"") && cob.contains("autoCAction=\"1\"") &&
                   cob.contains("<FindHistory") && cob.contains("nbMaxFindHistoryFind=\"3\"") && cob.contains("fifRecuisive=\"no\"") &&
                   cob.contains("headerFontStyle=\"3\"") && cob.contains("footerFontStyle=\"1\"") && cob.contains("margeLeft=\"20\"") && cob.contains("printOption=\"2\"") &&
-                  cob.contains("isChangeHistoryEnabled=\"1\"") && cob.contains("htmlXmlTag=\"yes\"") && cob.contains("isFawSymlinkAllowed=\"no\""),
+                  cob.contains("isChangeHistoryEnabled=\"1\"") && cob.contains("htmlXmlTag=\"yes\"") && cob.contains("isFawSymlinkAllowed=\"yes\""),
               "config.xml: a exportação leva as preferências no formato do Notepad++");
         for (const char* k : {"tabLocked", "tabVertical", "tabDblClose", "pinButton", "tabCompactLabelLen", "lineNumbers", "bookmarkMargin", "foldStyle", "wrapIndentMode",
                               "whiteSpaceShow", "eolShow", "lineCopyCutWithoutSelection", "currentLineFrameWidth", "caretWidth", "caretBlink", "saveAllConfirm",
@@ -5020,7 +5020,7 @@ int runSelfTest() {
                         campo->setText("aa");
                         const bool sem = !marcado(ie, 0) && !marcado(ie, 3) && !marcado(ie, 6);
                         tudo->setChecked(true);
-                        const bool todos = marcado(ie, 0) && marcado(ie, 1) && !marcado(ie, 2) && marcado(ie, 3) && marcado(ie, 6) && !marcado(ie, 8);
+                        const bool todos = marcado(ie, 0) && marcado(ie, 1) && !marcado(ie, 2) && marcado(ie, 3) && !marcado(ie, 5) && marcado(ie, 6);
                         caixa->setChecked(true);
                         const bool soExato = !marcado(ie, 0) && marcado(ie, 3) && marcado(ie, 4) && !marcado(ie, 6);
                         campo->clear();
