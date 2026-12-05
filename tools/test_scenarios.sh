@@ -201,7 +201,7 @@ if command -v weston >/dev/null; then
     CODIGO_WL=$?
     SAIDA_WL=$(cat "$WORK/wayland.txt")
     # O weston sem tela não tem teclado nem foco, e no Wayland só a janela com foco usa a área de
-    # transferência: estes 14 testes não se aplicam a esse compositor (passam no X11). Só eles são
+    # transferência: estes 19 testes não se aplicam a esse compositor (passam no X11). Só eles são
     # aceitos aqui, por nome; qualquer outra falha derruba o passo.
     cat > "$WORK/area-de-transferencia.txt" <<'AREA'
 copiar as linhas marcadas não altera o texto
@@ -219,6 +219,7 @@ comando: cola da área de transferência
 comando: desfaz
 comando: refaz
 comando: copia o nome do documento sem título
+Gerar: janela de texto refaz o resumo ao digitar (UTF-8), um por linha e copiar
 área de transferência: 
 AREA
     FALHAS_WL=$(echo "$SAIDA_WL" | grep -E "^\[FALHOU\]" | grep -vFf "$WORK/area-de-transferencia.txt")
