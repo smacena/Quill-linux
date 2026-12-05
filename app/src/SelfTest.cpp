@@ -6544,6 +6544,113 @@ int runSelfTest() {
                     // deslocamento 2 da primeira linha: coluna 10 + 2*3
                     aceitar("plugin Hex: ir ao deslocamento 2 põe o cursor sobre o terceiro byte do despejo", dump->send(SCI_GETCURRENTPOS, 0, 0) == 16);
                 }
+                // --- Converter: o painel de conversão (digitar o hexadecimal 41 preenche ASCII, decimal, octal e binário; Inserir põe o caractere no documento)
+                {
+                    xp.triggerAction("Conversion Panel");
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                    QDialog* painel = nullptr;
+                    for (QWidget* top : QApplication::topLevelWidgets()) if (auto* d = qobject_cast<QDialog*>(top)) if (d->windowTitle() == QStringLiteral("Conversion Panel") && d->isVisible()) painel = d;
+                    ScintillaEditBase* alvo = texto("");
+                    bool ok = false;
+                    if (painel) {
+                        const auto campos = painel->findChildren<QLineEdit*>();   // ASCII, Dec, Hex, Oct, Bin
+                        if (campos.size() >= 5) {
+                            campos[2]->setText(QStringLiteral("41"));
+                            QMetaObject::invokeMethod(campos[2], "textEdited", Q_ARG(QString, QStringLiteral("41")));
+                            const bool preencheu = campos[0]->text() == QStringLiteral("A") && campos[1]->text() == QStringLiteral("65") && campos[3]->text() == QStringLiteral("101") &&
+                                                   campos[4]->text() == QStringLiteral("1000001");
+                            for (QPushButton* b2 : painel->findChildren<QPushButton*>()) if (b2->text() == QStringLiteral("Insert")) { b2->click(); break; }   // o primeiro é o do ASCII
+                            ok = preencheu && textOf(alvo) == "A";
+                        }
+                        painel->close();
+                    }
+                    aceitar("plugin Conversor: o painel converte 41 hexadecimal em A, 65, 101 e 1000001 e insere o caractere no documento", ok);
+                }
+                // --- Explorer: ir para a pasta do arquivo atual
+                {
+                    const QString pasta = td.path() + QStringLiteral("/pasta do explorador é");
+                    QDir().mkpath(pasta);
+                    const QString arq = pasta + QStringLiteral("/um.txt");
+                    { QFile f(arq); if (f.open(QIODevice::WriteOnly)) f.write("x"); }
+                    xp.openFile(arq);
+                    xp.triggerAction("Go to the current file folder");
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+                    QString raiz;
+                    bool visivel = false;
+                    for (QWidget* top : QApplication::topLevelWidgets()) if (auto* d = qobject_cast<QDialog*>(top)) if (d->windowTitle() == QStringLiteral("Explorer")) {
+                        visivel = d->isVisible();
+                        if (auto* le = d->findChild<QLineEdit*>()) raiz = le->text();
+                        d->close();
+                    }
+                    aceitar("plugin Explorer: ir para a pasta do arquivo atual mostra o explorador na pasta do documento", visivel && QDir::cleanPath(raiz) == QDir::cleanPath(pasta));
+                }
+                // --- Exec: o console roda a linha do cursor e mostra a saída com o código de saída
+                {
+                    texto("echo ola-do-console");
+                    xp.currentEditor()->send(SCI_GOTOPOS, 3, 0);   // sem seleção: a linha do cursor
+                    xp.triggerAction("Run selection (or current line)");
+                    QPlainTextEdit* saida = nullptr;
+                    QDialog* console = nullptr;
+                    for (QWidget* top : QApplication::topLevelWidgets()) if (auto* d = qobject_cast<QDialog*>(top)) if (d->windowTitle() == QStringLiteral("Exec console")) { console = d; saida = d->findChild<QPlainTextEdit*>(); }
+                    QElapsedTimer relogio;
+                    relogio.start();
+                    while (saida && relogio.elapsed() < 5000 && !saida->toPlainText().contains(QStringLiteral("[exit code"))) { QCoreApplication::processEvents(QEventLoop::AllEvents, 20); QThread::msleep(10); }
+                    const QString mostrado = saida ? saida->toPlainText() : QString();
+                    if (console) console->close();
+                    xp.triggerAction("Show console");
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                    bool reabriu = false;
+                    for (QWidget* top : QApplication::topLevelWidgets()) if (auto* d = qobject_cast<QDialog*>(top)) if (d->windowTitle() == QStringLiteral("Exec console") && d->isVisible()) { reabriu = true; d->close(); }
+                    aceitar("plugin Exec: o console roda a linha do cursor e mostra a saída e o código de saída", console && mostrado.contains(QStringLiteral("ola-do-console")) && mostrado.contains(QStringLiteral("[exit code 0]")));
+                    aceitar("plugin Exec: Mostrar o console abre a janela do console", reabriu);
+                }
+                // --- NppExport: arquivos RTF e HTML ao lado do documento, opções e área de transferência
+                {
+                    const QString pasta = td.path() + QStringLiteral("/exporta é");
+                    QDir().mkpath(pasta);
+                    const QString fonte = pasta + QStringLiteral("/codigo.c");
+                    { QFile f(fonte); if (f.open(QIODevice::WriteOnly)) f.write("int x; // c\n"); }
+                    xp.openFile(fonte);
+                    ScintillaEditBase* ed = xp.currentEditor();
+                    auto le = [](const QString& caminho) { QFile f(caminho); return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString(); };
+                    auto exporta = [&](const char* comando) { comModal([&]() { xp.triggerAction(comando); }, [](QWidget*) {}); };
+                    QFile::remove(fonte + QStringLiteral(".html"));
+                    QFile::remove(fonte + QStringLiteral(".rtf"));
+                    exporta("Export all formats");
+                    const QString html = le(fonte + QStringLiteral(".html")), rtf = le(fonte + QStringLiteral(".rtf"));
+                    aceitar("plugin NppExport: Exportar todos os formatos grava o RTF e o HTML ao lado do documento, com o texto",
+                            html.contains(QStringLiteral("<span class=\"s")) && html.contains(QStringLiteral("// c")) && html.contains(QStringLiteral("Exported from Quill")) &&
+                                rtf.startsWith(QStringLiteral("{\\rtf1")) && rtf.contains(QStringLiteral("int x;")));
+                    QSettings opcoes("Quill", "Quill");
+                    xp.triggerAction("Option: line numbers in HTML");
+                    QFile::remove(fonte + QStringLiteral(".html"));
+                    exporta("Export to HTML");
+                    const QString comNumeros = le(fonte + QStringLiteral(".html"));
+                    xp.triggerAction("Option: line numbers in HTML");   // volta ao padrão
+                    aceitar("plugin NppExport: a opção de números de linha põe os números no HTML", comNumeros.contains(QStringLiteral("class=\"ln\"")) && !html.contains(QStringLiteral("class=\"ln\"")));
+                    ed->send(SCI_SETSEL, 0, 3);   // só "int"
+                    QFile::remove(fonte + QStringLiteral(".html"));
+                    exporta("Export to HTML");
+                    const QString soSelecao = le(fonte + QStringLiteral(".html"));
+                    xp.triggerAction("Option: export all (ignore the selection)");
+                    QFile::remove(fonte + QStringLiteral(".html"));
+                    exporta("Export to HTML");
+                    const QString tudo = le(fonte + QStringLiteral(".html"));
+                    xp.triggerAction("Option: export all (ignore the selection)");   // volta ao padrão
+                    aceitar("plugin NppExport: com seleção exporta só a seleção; a opção de ignorar a seleção exporta o documento todo",
+                            soSelecao.contains(QStringLiteral(">int<")) && !soSelecao.contains(QStringLiteral("// c")) && tudo.contains(QStringLiteral("// c")));
+                    opcoes.remove(QStringLiteral("nppexport"));
+                    ed->send(SCI_SETSEL, 0, 0);
+                    QGuiApplication::clipboard()->clear();
+                    xp.triggerAction("Copy RTF to clipboard");
+                    const QMimeData* m1 = QGuiApplication::clipboard()->mimeData();
+                    const bool rtfCopiado = m1 && m1->hasFormat(QStringLiteral("text/rtf")) && QString::fromUtf8(m1->data(QStringLiteral("text/rtf"))).startsWith(QStringLiteral("{\\rtf1"));
+                    QGuiApplication::clipboard()->clear();
+                    xp.triggerAction("Copy all formats to clipboard");
+                    const QMimeData* m2 = QGuiApplication::clipboard()->mimeData();
+                    const bool todosCopiados = m2 && m2->hasFormat(QStringLiteral("text/rtf")) && m2->hasHtml() && m2->text().contains(QStringLiteral("int x;"));
+                    aceitar("área de transferência: plugin NppExport copia o RTF, e todos os formatos (RTF, HTML e texto)", rtfCopiado && todosCopiados);
+                }
                 xp.markAllSavedForTests();
             }
 
