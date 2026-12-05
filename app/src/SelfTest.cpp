@@ -6651,6 +6651,30 @@ int runSelfTest() {
                     const bool todosCopiados = m2 && m2->hasFormat(QStringLiteral("text/rtf")) && m2->hasHtml() && m2->text().contains(QStringLiteral("int x;"));
                     aceitar("área de transferência: plugin NppExport copia o RTF, e todos os formatos (RTF, HTML e texto)", rtfCopiado && todosCopiados);
                 }
+                // --- Spell Check (só com o Hunspell e o dicionário en_US instalados): marcas, limpar marcas, sugestões e escolher o dicionário
+                if (QFile::exists(QStringLiteral("/usr/bin/hunspell")) && QFile::exists(QStringLiteral("/usr/share/hunspell/en_US.dic"))) {
+                    QSettings spell("Quill", "Quill");
+                    spell.setValue("spellcheck/dictionaries", "en_US");
+                    ScintillaEditBase* se = texto("good wrold here");
+                    xp.triggerAction("Check document");
+                    int ind = -1;
+                    for (int i = 0; i < 32; ++i) if (se->send(SCI_INDICATORVALUEAT, static_cast<uintptr_t>(i), 5) != 0) ind = i;
+                    const bool marcou = ind >= 0 && se->send(SCI_INDICATORVALUEAT, static_cast<uintptr_t>(ind), 0) == 0;
+                    xp.triggerAction("Clear marks");
+                    const bool limpou = ind >= 0 && se->send(SCI_INDICATORVALUEAT, static_cast<uintptr_t>(ind), 5) == 0;
+                    aceitar("plugin Spell Check: verificar marca a palavra errada e Limpar marcas as tira", marcou && limpou);
+                    se->send(SCI_GOTOPOS, 7, 0);
+                    comModal([&]() { xp.triggerAction("Suggestions for the word at the cursor"); }, [](QWidget*) {});
+                    aceitar("plugin Spell Check: sugestões trocam a palavra errada pela primeira sugestão (wrold -> world)", textOf(se) == "good world here");
+                    QStringList nomes;
+                    for (const char* pastaDic : {"/usr/share/hunspell", "/usr/share/myspell", "/usr/share/myspell/dicts"})
+                        for (const QString& f : QDir(QString::fromLatin1(pastaDic)).entryList({QStringLiteral("*.dic")}, QDir::Files)) nomes << f.left(f.size() - 4);
+                    nomes.removeDuplicates();
+                    nomes.sort();
+                    comModal([&]() { xp.triggerAction("Choose dictionary..."); }, [](QWidget*) {});
+                    aceitar("plugin Spell Check: escolher o dicionário grava o escolhido (o primeiro da lista)", !nomes.isEmpty() && spell.value("spellcheck/dictionaries").toString() == nomes.first());
+                    spell.remove("spellcheck/dictionaries");
+                }
                 xp.markAllSavedForTests();
             }
 
