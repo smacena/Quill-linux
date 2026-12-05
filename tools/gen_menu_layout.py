@@ -48,7 +48,7 @@ EXTRA_IDM = {
  'IDM_VIEW_TOOLBAR_ENLARGE_SET2':'View/Enlarge Toolbar Icons (Set 2)','IDM_VIEW_TOOLBAR_REDUCE':'View/Reduce Toolbar Icons',
  'IDM_VIEW_TOOLBAR_STANDARD':'View/Standard Toolbar Icons','IDM_VIEW_TOOLBAR_HIDE':'View/Hide Toolbar',
  'IDM_WINDOW_COPY_NAME':'Window/Copy Current File Name','IDM_WINDOW_COPY_PATH':'Window/Copy Current File Path',
- 'IDM_DOCLIST_COPYNAMES':'Window/Document List: Copy All Names','IDM_DOCLIST_COPYPATHS':'Window/Document List: Copy All Paths',
+ 'IDM_DOCLIST_COPYNAMES':'Window/Document List: Copy Selected Names','IDM_DOCLIST_COPYPATHS':'Window/Document List: Copy Selected Paths',
  'IDM_DOCLIST_FILESCLOSEOTHERS':'Window/Document List: Close Others','IDM_DOCLIST_FILESCLOSE':'Window/Document List: Close',
  'IDM_EDIT_COPY_LINK':'Edit/Copy Link','IDM_EDIT_TRANSPOSE_LINE':'Edit/Transpose Line','IDM_FILE_RESTORELASTCLOSEDFILE':'File/Restore Last Closed File',
  'IDM_OPEN_ALL_RECENT_FILE':'File/Recent Files/Open All Recent Files','IDM_CLEAN_RECENT_FILE_LIST':'File/Recent Files/Clear Recent Files','IDM_PINTAB':'File/Pin Tab',

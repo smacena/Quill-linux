@@ -1999,8 +1999,8 @@ void MainWindow::createExtraMenus() {
     charPanel->setCheckable(true);
     connect(charPanel, &QAction::toggled, this, [this](bool on) { charDock_->setVisible(on); });
     window->addSeparator();
-    add(tr("Document List: Copy All Names"), [this]() { copyDocumentNames(false, true); });
-    add(tr("Document List: Copy All Paths"), [this]() { copyDocumentNames(true, true); });
+    add(tr("Document List: Copy Selected Names"), [this]() { copyDocumentNames(false, true); });
+    add(tr("Document List: Copy Selected Paths"), [this]() { copyDocumentNames(true, true); });
     add(tr("Document List: Close"), [this]() { closeDocListSelection(false); });
     add(tr("Document List: Close Others"), [this]() { closeDocListSelection(true); });
 }
