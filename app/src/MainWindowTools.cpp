@@ -290,7 +290,12 @@ void MainWindow::addRecent(const std::string& path) {
 
 void MainWindow::rebuildRecentMenu() {
     if (!recentMenu_) return;
-    recentMenu_->clear();
+    // "Limpar" e "Abrir todos" são criados uma vez e só tirados e postos de volta: o QMenu::clear() apagaria as duas ações,
+    // e o comando IDM_CLEAN_RECENT_FILE_LIST / IDM_OPEN_ALL_RECENT_FILE (atalho, plugin) ficaria sem ação depois do primeiro arquivo aberto.
+    for (QAction* old : recentMenu_->actions()) {
+        recentMenu_->removeAction(old);
+        if (old != recentClearAct_ && old != recentOpenAllAct_) old->deleteLater();
+    }
     QSettings settings("Quill", "Quill");
     const QStringList list = settings.value("recentFiles").toStringList();
     const int display = Prefs::number("recentDisplay");  // 0 só o nome, 1 caminho todo, 2 caminho com tamanho máximo
@@ -307,21 +312,25 @@ void MainWindow::rebuildRecentMenu() {
         recentMenu_->addAction(a);
     }
     if (!list.isEmpty()) recentMenu_->addSeparator();
-    QAction* clear = new QAction(tr("Clear Recent Files"), recentMenu_);
-    QObject::connect(clear, &QAction::triggered, recentMenu_, [this]() {
-        QSettings s("Quill", "Quill");
-        s.remove("recentFiles");
-        rebuildRecentMenu();
-    });
-    recentMenu_->addAction(clear);
-    QAction* openAll = new QAction(tr("Open All Recent Files"), recentMenu_);
-    QObject::connect(openAll, &QAction::triggered, recentMenu_, [this]() {
-        const QStringList paths = QSettings("Quill", "Quill").value("recentFiles").toStringList();
-        for (const QString& p : paths) {
-            if (QFileInfo::exists(p)) openFile(p);  // arquivos que sumiram ficam de fora, sem aviso
-        }
-    });
-    recentMenu_->addAction(openAll);
+    if (!recentClearAct_) {
+        recentClearAct_ = new QAction(tr("Clear Recent Files"), this);
+        QObject::connect(recentClearAct_, &QAction::triggered, this, [this]() {
+            QSettings s("Quill", "Quill");
+            s.remove("recentFiles");
+            rebuildRecentMenu();
+        });
+    }
+    recentMenu_->addAction(recentClearAct_);
+    if (!recentOpenAllAct_) {
+        recentOpenAllAct_ = new QAction(tr("Open All Recent Files"), this);
+        QObject::connect(recentOpenAllAct_, &QAction::triggered, this, [this]() {
+            const QStringList paths = QSettings("Quill", "Quill").value("recentFiles").toStringList();
+            for (const QString& p : paths) {
+                if (QFileInfo::exists(p)) openFile(p);  // arquivos que sumiram ficam de fora, sem aviso
+            }
+        });
+    }
+    recentMenu_->addAction(recentOpenAllAct_);
 }
 
 // ---------------------------------------------------------------- sessão

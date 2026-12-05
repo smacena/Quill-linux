@@ -340,22 +340,41 @@ void MainWindow::clearChangeHistory(ScintillaEditBase* e) {
     e->send(SCI_MARKERDELETEALL, 26, 0);
 }
 
+// Notepad_plus::changedHistoryGoTo (Notepad_plus.cpp): vai ao começo do PRÓXIMO (ou ANTERIOR) bloco de linhas alteradas, não à
+// linha alterada seguinte: as linhas seguidas de um bloco contam como uma só parada. Dá a volta no documento. As marcas são as
+// do histórico (aqui 25 = alterada e não salva, 26 = alterada e salva), que acompanham as linhas quando entra ou sai texto.
 void MainWindow::gotoChange(bool next) {
     ScintillaEditBase* e = currentEditor();
     if (!e) return;
-    const auto it = changeLines_.find(e);
-    if (it == changeLines_.end() || it->second.empty()) return;
-    const std::set<intptr_t>& lines = it->second;
-    const intptr_t caret = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0);
-    intptr_t target = 0;
+    const int mask = (1 << 25) | (1 << 26);
+    intptr_t line = -1;
+    intptr_t block = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0);
+    const intptr_t lastLine = e->send(SCI_GETLINECOUNT, 0, 0);
     if (next) {
-        const auto found = lines.upper_bound(caret);
-        target = found == lines.end() ? *lines.begin() : *found;
+        const intptr_t current = block;
+        for (intptr_t i = current; i < lastLine; ++i) {
+            if (e->send(SCI_MARKERGET, static_cast<uintptr_t>(i), 0) & mask) {
+                if (i != block) { line = i; break; }
+                ++block;
+            }
+        }
+        if (line == -1) {
+            for (intptr_t i = 0; i < current + 1; ++i) {
+                if (e->send(SCI_MARKERGET, static_cast<uintptr_t>(i), 0) & mask) { line = i; break; }
+            }
+        }
     } else {
-        const auto found = lines.lower_bound(caret);
-        target = found == lines.begin() ? *lines.rbegin() : *std::prev(found);
+        while (true) {
+            line = e->send(SCI_MARKERPREVIOUS, static_cast<uintptr_t>(block), mask);
+            if (line == -1 || line != block) break;
+            --block;
+        }
+        if (line == -1) line = e->send(SCI_MARKERPREVIOUS, static_cast<uintptr_t>(lastLine - 1), mask);
     }
-    e->send(SCI_GOTOLINE, static_cast<uintptr_t>(target), 0);
+    if (line != -1) {
+        e->send(SCI_ENSUREVISIBLEENFORCEPOLICY, static_cast<uintptr_t>(line), 0);
+        e->send(SCI_GOTOLINE, static_cast<uintptr_t>(line), 0);
+    }
 }
 
 // Editor de colunas (IDD_COLUMNEDIT): texto fixo ou números em sequência, na coluna do cursor, nas linhas da seleção.
@@ -1782,16 +1801,18 @@ void MainWindow::createExtraMenus() {
         window->addAction(a);
         return a;
     };
-    add(tr("Copy Current File Name"), [this]() {
+    // IDM_WINDOW_COPY_NAME / IDM_WINDOW_COPY_PATH (WindowsDlg.cpp, putItemsToClipboard -> buf2Clipboard em Common.cpp): copiam os
+    // itens escolhidos, um por linha e com fim de linha também no último; sem lista aberta, o item é o documento atual (que vem
+    // escolhido ao abrir a janela). Documento sem arquivo entra com o nome "new N" (getFileName/getFullPathName do Buffer).
+    auto copyCurrentName = [this](bool fullPath) {
         const Document* d = documentFor(currentEditor());
-        if (d && !d->path.empty()) {
-            QGuiApplication::clipboard()->setText(QFileInfo(QString::fromStdString(d->path)).fileName());
-        }
-    });
-    add(tr("Copy Current File Path"), [this]() {
-        const Document* d = documentFor(currentEditor());
-        if (d && !d->path.empty()) QGuiApplication::clipboard()->setText(QString::fromStdString(d->path));
-    });
+        if (!d) return;
+        QString item = d->path.empty() ? tr("new %1").arg(d->untitled)
+                                       : (fullPath ? QString::fromStdString(d->path) : QFileInfo(QString::fromStdString(d->path)).fileName());
+        QGuiApplication::clipboard()->setText(item + QLatin1Char('\n'));
+    };
+    add(tr("Copy Current File Name"), [copyCurrentName]() { copyCurrentName(false); });
+    add(tr("Copy Current File Path"), [copyCurrentName]() { copyCurrentName(true); });
     window->addSeparator();
     add(tr("Windows..."), [this]() { showWindowsDialog(); });
     QMenu* sortMenu = window->addMenu(tr("Sort By"));

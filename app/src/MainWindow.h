@@ -147,6 +147,8 @@ private:
     void defineUserLanguage();
     void addPluginMenuItems();
     QMenu* recentMenu_ = nullptr;
+    QAction* recentClearAct_ = nullptr;    // criadas uma vez: o menu refeito não pode apagar o alvo do IDM_
+    QAction* recentOpenAllAct_ = nullptr;
     QFileSystemWatcher* watcher_ = nullptr;
     QSystemTrayIcon* tray_ = nullptr;
     bool sessionEnabled_ = true;
@@ -525,6 +527,7 @@ private:
     std::string languageForPath(const std::string& path, std::string& label);
     void addEncodingActions(QMenu* menu, const std::vector<struct EncodingChoice>& list, bool reinterpret = false);
     void foldLevel(ScintillaEditBase* editor, int level, bool expand);
+    void foldLine(ScintillaEditBase* editor, intptr_t line, bool collapse);
     void setTabColour(int colour);
     bool toggleTabBarOption(const char* which);
     FindOptions currentFindOptions();

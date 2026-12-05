@@ -237,6 +237,7 @@ const Pair kPortuguese[] = {
     {"Copy All File Names", "Copiar todos os nomes de arquivo"},
     {"Copy All File Paths", "Copiar todos os caminhos de arquivo"},
     {"Copy All Styles Text to Clipboard", "Copiar o texto de todos os estilos para a área de transferência"},
+    {"Copy Marked Text (Find Mark Style) to Clipboard", "Copiar o texto marcado (estilo da busca) para a área de transferência"},
     {"Copy Binary", "Copiar binário"},
     {"Copy Bookmarked Lines", "Copiar linhas marcadas"},
     {"Copy Current File Name", "Copiar nome do arquivo atual"},

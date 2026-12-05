@@ -482,7 +482,7 @@
 {IDM_OPEN_ALL_RECENT_FILE, "File/Recent Files/Open All Recent Files"},
 {IDM_CLEAN_RECENT_FILE_LIST, "File/Recent Files/Clear Recent Files"},
 {IDM_PINTAB, "File/Pin Tab"},
-{IDM_SEARCH_MARKEDTOCLIP, "Search/Copy All Styles Text to Clipboard"},
+{IDM_SEARCH_MARKEDTOCLIP, "Search/Copy Marked Text (Find Mark Style) to Clipboard"},
 {IDM_SETTING_PLUGINADM, "Settings/Plugins..."},
 {IDM_SETTING_SHORTCUT_MAPPER_MACRO, "Settings/Shortcut Mapper (Macros)..."},
 {IDM_SETTING_SHORTCUT_MAPPER_RUN, "Settings/Shortcut Mapper (Run Commands)..."},

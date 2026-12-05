@@ -4641,6 +4641,30 @@ int runSelfTest() {
                     if (c3) g_cobA.insert(IDM_SEARCH_PASTEMARKEDLINES);
                     verificados += 3;
                 }
+
+                {   // IDM_SEARCH_MARKEDTOCLIP (NppCommands.cpp): markedTextToClipboard(SCE_UNIVERSAL_FOUND_STYLE): só o "Find Mark Style" (indicador 31),
+                    // nunca os cinco estilos numerados; era o mesmo item de "Todos os estilos".
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo bar foo baz"));
+                    limpaMarcas();
+                    FindOps::unmarkAll(e, FindOps::kDefaultMarkStyle);
+                    fill(31, 0, 3);
+                    fill(31, 8, 11);
+                    fill(8, 4, 7);   // 1º estilo em "bar": não entra
+                    QGuiApplication::clipboard()->clear();
+                    cmd(IDM_SEARCH_MARKEDTOCLIP);
+                    const bool m1 = area() == "foo\nfoo\n";
+                    check(m1, "área de transferência: copiar o texto marcado do estilo padrão (indicador 31) deixa de fora os estilos numerados");
+                    if (m1) g_cobA.insert(IDM_SEARCH_MARKEDTOCLIP);
+                    QGuiApplication::clipboard()->clear();
+                    cmd(IDM_SEARCH_ALLSTYLESTOCLIP);
+                    check(area() == "bar", "área de transferência: \"Todos os estilos\" copia só os cinco estilos numerados, sem o estilo padrão");
+                    FindOps::unmarkAll(e, FindOps::kDefaultMarkStyle);
+                    limpaMarcas();
+                    QGuiApplication::clipboard()->setText(QStringLiteral("antes"));
+                    cmd(IDM_SEARCH_MARKEDTOCLIP);  // sem marca do estilo padrão: a área de transferência não muda
+                    check(area() == "antes", "área de transferência: sem texto no estilo padrão, a área de transferência não muda");
+                    verificados += 3;
+                }
                 mw.markAllSavedForTests();
             }
 
@@ -4890,6 +4914,112 @@ int runSelfTest() {
                 cfg.remove("npcShow");
                 cfg.remove("ccUniEolShow");
                 nw.markAllSavedForTests();
+            }
+
+            {   // Bloco 16: copiar nome e caminho da janela, limpar recentes, dobras e histórico de alterações. Esperado do código do Notepad++:
+                // WindowsDlg.cpp (IDM_WINDOW_COPY_NAME/PATH -> putItemsToClipboard -> buf2Clipboard: um item por linha, fim de linha também no
+                // último); NppCommands.cpp (IDM_CLEAN_RECENT_FILE_LIST -> _lastRecentFileList.clear(), o comando continua ligado depois);
+                // ScintillaEditView.cpp (foldAll: SCI_FOLDALL com SC_FOLDACTION_CONTRACT_EVERY_LEVEL; fold(): numa linha de dentro dobra o
+                // cabeçalho pai; foldIndentationBasedLevel para Python/YAML/VB/Haskell/Nim/CoffeeScript); Notepad_plus.cpp (changedHistoryGoTo:
+                // salta de bloco em bloco de linhas alteradas, dá a volta).
+                QTemporaryDir td;
+                MainWindow tw;
+                ScintillaEditBase* e = tw.currentEditor();
+                e->send(SCI_SETEOLMODE, SC_EOL_LF, 0);
+                auto cmd16 = [&](int idm) {
+                    QAction* a = tw.idmAction(idm);
+                    if (a) a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    return a != nullptr;
+                };
+                auto reg16 = [&](int idm, bool ok, const char* nome) { check(ok, nome); if (ok) g_cobA.insert(idm); ++verificados; };
+                auto area16 = [&]() { return QGuiApplication::clipboard()->text(); };
+                {   // Copiar nome e caminho: documento sem arquivo e documento com arquivo (nome e pasta com acento).
+                    const Document* d0 = tw.documentFor(tw.currentEditor());
+                    QGuiApplication::clipboard()->clear();
+                    const bool a0 = cmd16(IDM_WINDOW_COPY_NAME);
+                    check(a0 && d0 && area16() == MainWindow::tr("new %1").arg(d0->untitled) + QLatin1Char('\n'),
+                          "área de transferência: copiar o nome de um documento sem arquivo (new N) com fim de linha");
+                    ++verificados;
+                    const QString pasta = td.path() + QStringLiteral("/pasta é");
+                    const QString p1 = pasta + QStringLiteral("/ação.txt"), p2 = pasta + QStringLiteral("/dois.txt");
+                    QDir().mkpath(pasta);
+                    for (const QString& p : {p1, p2}) { QFile f(p); if (f.open(QIODevice::WriteOnly)) f.write("x"); }
+                    const bool abriu = td.isValid() && tw.openFile(p1);
+                    check(abriu, "janela: arquivo com acento abriu para os testes de copiar nome e caminho");
+                    ++verificados;
+                    QGuiApplication::clipboard()->clear();
+                    bool a = cmd16(IDM_WINDOW_COPY_NAME);
+                    reg16(IDM_WINDOW_COPY_NAME, abriu && a && area16() == QStringLiteral("ação.txt\n"),
+                          "área de transferência: copiar o nome do arquivo atual, com acento, com fim de linha");
+                    QGuiApplication::clipboard()->clear();
+                    a = cmd16(IDM_WINDOW_COPY_PATH);
+                    reg16(IDM_WINDOW_COPY_PATH, abriu && a && area16() == p1 + QLatin1Char('\n'),
+                          "área de transferência: copiar o caminho do arquivo atual (pasta com acento e espaço) com fim de linha");
+                    // Limpar a lista de recentes: esvazia, e o comando continua valendo depois de o menu ser refeito (o IDM_ aponta para a ação nova).
+                    QSettings cfg("Quill", "Quill");
+                    const bool temRecente = abriu && !cfg.value("recentFiles").toStringList().isEmpty();
+                    check(temRecente, "arquivos recentes: abrir um arquivo o põe na lista");
+                    ++verificados;
+                    a = cmd16(IDM_CLEAN_RECENT_FILE_LIST);
+                    const bool vazia1 = a && cfg.value("recentFiles").toStringList().isEmpty();
+                    tw.openFile(p2);
+                    const bool voltou = !cfg.value("recentFiles").toStringList().isEmpty();
+                    a = cmd16(IDM_CLEAN_RECENT_FILE_LIST);
+                    reg16(IDM_CLEAN_RECENT_FILE_LIST, temRecente && vazia1 && voltou && a && cfg.value("recentFiles").toStringList().isEmpty(),
+                          "comando: limpar arquivos recentes esvazia a lista, e vale de novo depois de o menu ser refeito");
+                    cfg.remove("recentFiles");
+                    tw.newDocument();
+                    e = tw.currentEditor();
+                    e->send(SCI_SETEOLMODE, SC_EOL_LF, 0);
+                }
+                {   // Dobras: Dobrar tudo dobra também os blocos de dentro; Dobrar o atual, numa linha de dentro do bloco, dobra o cabeçalho pai.
+                    tw.runLanguageIdm(IDM_LANG_C);
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("{\n{\nx\n}\n}\n"));
+                    e->send(SCI_COLOURISE, 0, -1);
+                    auto aberta = [&](int l) { return e->send(SCI_GETFOLDEXPANDED, static_cast<uintptr_t>(l), 0) != 0; };
+                    cmd16(IDM_VIEW_UNFOLDALL);
+                    cmd16(IDM_VIEW_FOLDALL);
+                    reg16(IDM_VIEW_FOLDALL, !aberta(0) && !aberta(1), "comando: dobrar tudo dobra o bloco de fora e o de dentro");
+                    cmd16(IDM_VIEW_UNFOLDALL);
+                    reg16(IDM_VIEW_UNFOLDALL, aberta(0) && aberta(1), "comando: desdobrar tudo abre os dois níveis");
+                    e->send(SCI_GOTOLINE, 2, 0);
+                    cmd16(IDM_VIEW_FOLD_CURRENT);
+                    reg16(IDM_VIEW_FOLD_CURRENT, !aberta(1) && aberta(0), "comando: dobrar o atual, numa linha de dentro do bloco, dobra o cabeçalho pai e não o de fora");
+                    e->send(SCI_GOTOLINE, 1, 0);
+                    cmd16(IDM_VIEW_UNFOLD_CURRENT);
+                    reg16(IDM_VIEW_UNFOLD_CURRENT, aberta(1), "comando: desdobrar o atual, no cabeçalho dobrado, abre o bloco");
+                    // Dobra por nível em linguagem de recuo (Python): o nível é a profundidade de cabeçalhos, não o número de espaços.
+                    tw.runLanguageIdm(IDM_LANG_PYTHON);
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("def a():\n    if x:\n        y\n    z\ndef b():\n    w\n"));
+                    e->send(SCI_COLOURISE, 0, -1);
+                    cmd16(IDM_VIEW_UNFOLDALL);
+                    cmd16(IDM_VIEW_FOLD_1);
+                    const bool n1 = !aberta(0) && !aberta(4) && aberta(1);
+                    cmd16(IDM_VIEW_UNFOLDALL);
+                    cmd16(IDM_VIEW_FOLD_2);
+                    const bool n2 = !aberta(1) && aberta(0) && aberta(4);
+                    cmd16(IDM_VIEW_UNFOLDALL);
+                    reg16(IDM_VIEW_FOLD_2, n1 && n2, "comando: dobrar nível 1 e 2 em Python conta cabeçalhos, não espaços de recuo");
+                    tw.runLanguageIdm(IDM_LANG_TEXT);
+                }
+                {   // Histórico de alterações: salta de bloco em bloco de linhas alteradas e dá a volta.
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc\nd\ne\nf\n"));
+                    e->send(SCI_MARKERDELETEALL, 25, 0);
+                    e->send(SCI_MARKERDELETEALL, 26, 0);
+                    for (int l : {1, 2, 4}) e->send(SCI_MARKERADD, static_cast<uintptr_t>(l), 25);
+                    auto linha = [&]() { return e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0); };
+                    e->send(SCI_GOTOLINE, 0, 0);
+                    bool ok = cmd16(IDM_SEARCH_CHANGED_NEXT) && linha() == 1;
+                    ok = ok && cmd16(IDM_SEARCH_CHANGED_NEXT) && linha() == 4;   // pula a linha 2, do mesmo bloco
+                    ok = ok && cmd16(IDM_SEARCH_CHANGED_NEXT) && linha() == 1;   // dá a volta
+                    reg16(IDM_SEARCH_CHANGED_NEXT, ok, "comando: próxima alteração salta de bloco em bloco e dá a volta ao fim");
+                    e->send(SCI_GOTOLINE, 4, 0);
+                    ok = cmd16(IDM_SEARCH_CHANGED_PREV) && linha() == 2;
+                    ok = ok && cmd16(IDM_SEARCH_CHANGED_PREV) && linha() == 4;   // dá a volta
+                    reg16(IDM_SEARCH_CHANGED_PREV, ok, "comando: alteração anterior vai ao bloco de trás e dá a volta ao começo");
+                }
+                tw.markAllSavedForTests();
             }
 
             std::printf("[info] comandos com resultado verificado: %d\n", verificados);

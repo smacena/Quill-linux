@@ -378,6 +378,8 @@ void MainWindow::createSearchMenu() {
         act(tr("Copy Style %1 Text to Clipboard").arg(style), QKeySequence(), [this, style]() { copyMarkedText(style); });
     }
     act(tr("Copy All Styles Text to Clipboard"), QKeySequence(), [this]() { copyMarkedText(0); });
+    // IDM_SEARCH_MARKEDTOCLIP (NppCommands.cpp): markedTextToClipboard(SCE_UNIVERSAL_FOUND_STYLE), só o "Find Mark Style" (estilo 31).
+    act(tr("Copy Marked Text (Find Mark Style) to Clipboard"), QKeySequence(), [this]() { copyMarkedText(FindOps::kDefaultMarkStyle); });
     act(tr("Go to Next Found"), QKeySequence(), [this]() {
         if (ScintillaEditBase* e = currentEditor()) FindOps::findNext(e, currentFindOptions());
     });
@@ -1343,16 +1345,45 @@ int MainWindow::indexOf(ScintillaEditBase* editor) const {
 
 // ---------------------------------------------------------------- menu Exibir
 
+// ScintillaEditView::foldLevel / foldIndentationBasedLevel / fold (ScintillaEditView.cpp). "level" é 1-based como o item de menu;
+// o Notepad++ passa level-1. Linguagens de dobra por recuo (Python, YAML, VB, Haskell, Nim, CoffeeScript) contam a profundidade
+// pela pilha de cabeçalhos, e os filhos de um cabeçalho do nível pedido são pulados.
+void MainWindow::foldLine(ScintillaEditBase* e, intptr_t line, bool collapse) {
+    if (e->send(SCI_GETENDSTYLED, 0, 0) < e->send(SCI_GETTEXTLENGTH, 0, 0)) e->send(SCI_COLOURISE, 0, -1);
+    intptr_t header = line;
+    if (!(e->send(SCI_GETFOLDLEVEL, static_cast<uintptr_t>(line), 0) & SC_FOLDLEVELHEADERFLAG)) {
+        header = e->send(SCI_GETFOLDPARENT, static_cast<uintptr_t>(line), 0);
+        if (header < 0) return;
+    }
+    const bool folded = e->send(SCI_GETFOLDEXPANDED, static_cast<uintptr_t>(header), 0) == 0;
+    if (folded != collapse) e->send(SCI_TOGGLEFOLD, static_cast<uintptr_t>(header), 0);
+}
+
 void MainWindow::foldLevel(ScintillaEditBase* e, int level, bool expand) {
+    const bool collapse = !expand;
     const intptr_t lines = e->send(SCI_GETLINECOUNT, 0, 0);
+    char lexName[64] = {0};
+    e->send(SCI_GETLEXERLANGUAGE, 0, reinterpret_cast<intptr_t>(lexName));
+    const std::string lex = lexName;
+    const bool byIndent = lex == "python" || lex == "coffeescript" || lex == "haskell" || lex == "nimrod" || lex == "vb" || lex == "yaml";
+    if (byIndent) {
+        std::vector<intptr_t> stack;
+        for (intptr_t line = 0; line < lines; ++line) {
+            intptr_t lvl = e->send(SCI_GETFOLDLEVEL, static_cast<uintptr_t>(line), 0);
+            if (!(lvl & SC_FOLDLEVELHEADERFLAG)) continue;
+            lvl &= SC_FOLDLEVELNUMBERMASK;
+            while (!stack.empty() && lvl <= stack.back()) stack.pop_back();
+            stack.push_back(lvl);
+            if (static_cast<int>(stack.size()) == level) {
+                foldLine(e, line, collapse);
+                line = e->send(SCI_GETLASTCHILD, static_cast<uintptr_t>(line), -1);  // os filhos ficam de fora
+            }
+        }
+        return;
+    }
     for (intptr_t line = 0; line < lines; ++line) {
         const intptr_t lvl = e->send(SCI_GETFOLDLEVEL, static_cast<uintptr_t>(line), 0);
-        const bool header = (lvl & SC_FOLDLEVELHEADERFLAG) != 0;
-        const intptr_t depth = (lvl & SC_FOLDLEVELNUMBERMASK) - SC_FOLDLEVELBASE;
-        if (header && depth == level - 1) {
-            e->send(SCI_FOLDLINE, static_cast<uintptr_t>(line),
-                    expand ? SC_FOLDACTION_EXPAND : SC_FOLDACTION_CONTRACT);
-        }
+        if ((lvl & SC_FOLDLEVELHEADERFLAG) && ((lvl - SC_FOLDLEVELBASE) & SC_FOLDLEVELNUMBERMASK) == level - 1) foldLine(e, line, collapse);
     }
 }
 
@@ -1454,20 +1485,28 @@ void MainWindow::createViewMenu() {
         QObject::connect(a, &QAction::triggered, fold, slot);
         fold->addAction(a);
     };
+    // Fold/Unfold Current: ScintillaEditView::foldCurrentPos -> fold(linha atual): numa linha dentro do bloco, dobra o cabeçalho pai.
     foldAct(tr("Fold Current"), [this]() {
         if (ScintillaEditBase* e = currentEditor()) {
-            const intptr_t line = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0);
-            e->send(SCI_FOLDLINE, static_cast<uintptr_t>(line), SC_FOLDACTION_CONTRACT);
+            foldLine(e, e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0), true);
         }
     });
     foldAct(tr("Unfold Current"), [this]() {
         if (ScintillaEditBase* e = currentEditor()) {
-            const intptr_t line = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0);
-            e->send(SCI_FOLDLINE, static_cast<uintptr_t>(line), SC_FOLDACTION_EXPAND);
+            foldLine(e, e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0), false);
         }
     });
-    foldAct(tr("Fold All"), [this]() { if (auto* e = currentEditor()) e->send(SCI_FOLDALL, SC_FOLDACTION_CONTRACT, 0); });
-    foldAct(tr("Unfold All"), [this]() { if (auto* e = currentEditor()) e->send(SCI_FOLDALL, SC_FOLDACTION_EXPAND, 0); });
+    // Fold All: ScintillaEditView::foldAll -> SCI_FOLDALL com SC_FOLDACTION_CONTRACT_EVERY_LEVEL (dobra também os blocos de dentro);
+    // desdobrar tudo mostra o cursor (SCI_SCROLLCARET).
+    foldAct(tr("Fold All"), [this]() {
+        if (auto* e = currentEditor()) e->send(SCI_FOLDALL, SC_FOLDACTION_CONTRACT | SC_FOLDACTION_CONTRACT_EVERY_LEVEL, 0);
+    });
+    foldAct(tr("Unfold All"), [this]() {
+        if (auto* e = currentEditor()) {
+            e->send(SCI_FOLDALL, SC_FOLDACTION_EXPAND | SC_FOLDACTION_CONTRACT_EVERY_LEVEL, 0);
+            e->send(SCI_SCROLLCARET, 0, 0);
+        }
+    });
     fold->addSeparator();
     for (int level = 1; level <= 8; ++level) {
         foldAct(tr("Fold Level %1").arg(level), [this, level]() {
