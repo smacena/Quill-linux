@@ -6077,6 +6077,69 @@ int runSelfTest() {
                 cfg.markAllSavedForTests();
             }
 
+            {   // Bloco 30: Executar e validar atalhos. Esperado do Notepad++ (RunDlg.cpp / NppCommands.cpp IDM_EXECUTE, IDM_EXECUTE_VALIDATE_SHORTCUTSXML):
+                // Executar expande as variáveis ($(FILE_NAME), $(CURRENT_LINE)...) e roda o comando na pasta do arquivo atual; Validar o shortcuts.xml
+                // diz que o arquivo é válido (com o número de atalhos) ou aponta a linha do erro.
+                QTemporaryDir bin, td;
+                const QString log = bin.path() + QStringLiteral("/chamadas.log");
+                { QFile f(bin.path() + QStringLiteral("/quillfalso")); if (f.open(QIODevice::WriteOnly)) f.write(("#!/bin/sh\nprintf '%s\\n' \"$*\" >> '" + log.toUtf8() + "'\npwd >> '" + log.toUtf8() + "'\n").constData());
+                  f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner); }
+                const QByteArray pathAntes = qgetenv("PATH");
+                qputenv("PATH", bin.path().toUtf8() + ":" + pathAntes);
+                const QString pasta = td.path() + QStringLiteral("/pasta é");
+                QDir().mkpath(pasta);
+                const QString arq = pasta + QStringLiteral("/arq é.txt");
+                { QFile f(arq); if (f.open(QIODevice::WriteOnly)) f.write("um\ndois\ntres"); }
+                MainWindow rw3;
+                rw3.show();
+                rw3.openFile(arq);
+                ScintillaEditBase* re3 = rw3.currentEditor();
+                re3->send(SCI_GOTOLINE, 1, 0);
+                QFile::remove(log);
+                comModal([&]() { if (QAction* a2 = rw3.idmAction(IDM_EXECUTE)) a2->trigger(); }, [&](QWidget* m) {
+                    if (auto* cb = m->findChild<QComboBox*>()) cb->setCurrentText(QStringLiteral("quillfalso $(FILE_NAME) $(CURRENT_LINE) $(NAME_PART)"));
+                    for (QPushButton* b2 : m->findChildren<QPushButton*>()) if (b2->text() == QCoreApplication::translate("MainWindow", "Run")) b2->click();
+                });
+                QElapsedTimer relogio;
+                relogio.start();
+                QStringList linhas;
+                while (relogio.elapsed() < 4000) {
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                    QFile f(log);
+                    if (f.open(QIODevice::ReadOnly)) { linhas = QString::fromUtf8(f.readAll()).split(QLatin1Char('\n')); if (linhas.size() >= 3) break; }
+                    QThread::msleep(10);
+                }
+                qputenv("PATH", pathAntes);
+                {
+                    const bool ok = linhas.size() >= 2 && linhas[0] == QStringLiteral("arq é.txt 2 arq é") && linhas[1] == pasta;
+                    if (!ok) std::printf("       log [%s]\n", linhas.join('|').toUtf8().constData());
+                    check(ok, "programa externo: Executar expande as variáveis do arquivo atual e roda na pasta do arquivo");
+                    if (ok) g_cobA.insert(IDM_EXECUTE);
+                    ++verificados;
+                }
+                auto validar = [&](const QByteArray& xml, QMessageBox::Icon& icone) {
+                    const QString f = td.path() + QStringLiteral("/shortcuts-teste.xml");
+                    { QFile fl(f); if (fl.open(QIODevice::WriteOnly)) fl.write(xml); }
+                    External::fileChooserHook() = [f](const QString&, const QString&) { return QStringList{f}; };
+                    QString texto;
+                    comModal([&]() { if (QAction* a2 = rw3.idmAction(IDM_EXECUTE_VALIDATE_SHORTCUTSXML)) a2->trigger(); },
+                             [&](QWidget* m) { if (auto* mb = qobject_cast<QMessageBox*>(m)) { texto = mb->text(); icone = mb->icon(); } });
+                    External::fileChooserHook() = nullptr;
+                    return texto;
+                };
+                QMessageBox::Icon i1 = QMessageBox::NoIcon, i2 = QMessageBox::NoIcon;
+                const QString valido = validar("<NotepadPlus>\n<InternalCommands>\n<Shortcut id=\"41001\" Key=\"78\"/>\n<Shortcut id=\"41002\" Key=\"79\"/>\n</InternalCommands>\n</NotepadPlus>", i1);
+                const QString quebrado = validar("<NotepadPlus>\n<Shortcut id=\"x\" Key=\"1\"/>\n</NotepadPlus>", i2);
+                {
+                    const bool ok = i1 == QMessageBox::Information && valido.contains(QLatin1Char('2')) && i2 == QMessageBox::Warning && quebrado.contains(QLatin1Char('2'));
+                    if (!ok) std::printf("       valido [%s] quebrado [%s]\n", valido.toUtf8().constData(), quebrado.toUtf8().constData());
+                    check(ok, "janela: Validar o shortcuts.xml diz que é válido (com o número de atalhos) ou aponta a linha do erro");
+                    if (ok) g_cobA.insert(IDM_EXECUTE_VALIDATE_SHORTCUTSXML);
+                    ++verificados;
+                }
+                rw3.markAllSavedForTests();
+            }
+
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
                 // (MISC/md5/md5Dlgs.cpp): a janela de texto refaz o resumo a cada alteração do campo (UTF-8, minúsculas), com "tratar cada linha
                 // como um texto separado" gera um por linha (linha vazia dá linha vazia); a janela de arquivos escolhe vários arquivos, lista os
