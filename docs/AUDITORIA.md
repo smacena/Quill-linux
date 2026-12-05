@@ -28,7 +28,6 @@ com cerca de 34 controles. Faltam, por exemplo:
 - Associação de arquivos, tamanho de tabulação por linguagem
 
 Comportamentos:
-- Lista de funções: o original usa 48 arquivos de regras (`functionList`); o Quill usa regras próprias, mais pobres.
 - Verificação visual do conjunto: só vi a janela principal, Preferências e Localizar em captura de tela.
 
 ## 3. O que está feito mas incompleto ou diferente
@@ -53,6 +52,7 @@ Os itens abaixo saíram das seções 2 e 3 depois de conferidos (código lido e 
 - Diálogo de linguagem definida pelo usuário completo (pastas, 8 delimitadores, 8 grupos de palavras). — RESOLVIDO. `UdlDialog.cpp` tem as 8 listas de palavras, os 8 delimitadores (abre, escape, fecha), as 3 dobras e os comentários, e grava/lê o formato do Notepad++; testado: gravar e recarregar a pasta, exportar no formato do Notepad++ e as UDLs que acompanham o Quill (Markdown, Go).
 - Selecionar e localizar o próximo, comentar/descomentar linha única (alternar), selecionar entre chaves, desfazer a última multisseleção, mover/clonar para outra vista ou instância, executar macro várias vezes, vários macros nomeados e salvos (hoje só um macro), atalhos de macros e de comandos "Executar". — RESOLVIDO. Cada comando tem caso de resultado: selecionar e localizar o próximo (bloco 18 do PARITY), alternar comentário de linha, selecionar entre chaves, "Multi-Select Undo" (desfaz a última multisseleção), mover/clonar para a outra vista ou instância (blocos 17 e 32), rodar a macro várias vezes, macros nomeadas e salvas (bloco 25) e atalhos de macros e de comandos do Executar (mapeador de atalhos nas abas Macros e Executar; Executar > Salvar põe o item no menu).
 - Cores das abas pelo menu, impressão com cabeçalho e rodapé, dicas de mouse sobre trechos, comparar nomes de menu com o original (a maioria existe com texto um pouco diferente). — RESOLVIDO. Cores das abas pelo menu (IDM_VIEW_TAB_COLOUR_* com caso de resultado), impressão com cabeçalho e rodapé (autoteste "Impressão em PDF: realce, cabeçalho, rodapé e várias páginas"), dicas do mouse (autoteste "dicas do mouse: sobre um endereço... sobre o favorito da margem") e os nomes de menu contra o original (o CI compara os 503 itens do `Notepad_plus.rc` a cada commit, passo "de-para").
+- Lista de funções: o original usa 48 arquivos de regras (`functionList`); o Quill usa regras próprias, mais pobres. — RESOLVIDO (item velho). O Quill leva os 48 arquivos de regras do `functionList` do Notepad++ (`app/functionList/*.xml`, mesmo formato) e o analisador `FunctionList::parse`; testado: Python (função solta, métodos, comentário ignorado), JavaScript, a regra "regexGlobalTest", e "as regras das linguagens principais estão instaladas" (20 ou mais).
 
 ## 4. O que é impossível ou não faz sentido no Linux
 
