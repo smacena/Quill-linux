@@ -308,7 +308,11 @@ void MainWindow::createSearchMenu() {
 
     act(tr("&Find..."), QKeySequence::Find, [this]() { showFindDialog(); });
     act(tr("Find &Next"), QKeySequence(Qt::Key_F3), [this]() { FindOps::findNext(currentEditor(), currentFindOptions()); });
-    act(tr("Find &Previous"), QKeySequence(Qt::SHIFT | Qt::Key_F3), [this]() { FindOps::findPrev(currentEditor(), currentFindOptions()); });
+    act(tr("Find &Previous"), QKeySequence(Qt::SHIFT | Qt::Key_F3), [this]() {
+        const FindOptions o = currentFindOptions();
+        if (o.regex && !Prefs::flag("regexBackward4PowerUser")) return;  // FindReplaceDlg.cpp: IDM_SEARCH_FINDPREV em regex não faz nada
+        FindOps::findPrev(currentEditor(), o);
+    });
     act(tr("&Replace..."), QKeySequence::Replace, [this]() { showFindDialog(1); });
     act(tr("Find in Projects..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::ALT | Qt::Key_F), [this]() { showFindDialog(3); });
     search->addSeparator();

@@ -241,6 +241,7 @@ const ConfigMap kConfigMap[] = {
     {"FindHistory", "transparencyMode", "find/transparencyMode", 'i', false}, {"FindHistory", "transparency", "find/transparency", 'i', false},
     {"FinderConfig", "purgeBeforeEverySearch", "find/purge", 'b', false},
     {"TabSetting", "replaceBySpace", "useTabs", 'b', true},
+    {"FindHistory", "regexBackward4PowerUser", "regexBackward4PowerUser", 'b', false},
     {"FindHistory", "matchWord", "find/matchWord", 'b', false}, {"FindHistory", "matchCase", "find/matchCase", 'b', false},
     {"FindHistory", "wrap", "find/wrap", 'b', false}, {"FindHistory", "fifRecuisive", "find/fifRecuisive", 'b', false},
     {"FindHistory", "fifInHiddenFolder", "find/fifInHiddenFolder", 'b', false}, {"FindHistory", "dotMatchesNewline", "find/dotNewline", 'b', false},

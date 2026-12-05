@@ -159,6 +159,7 @@ const std::vector<Opt>& options() {
         {"Searching", "findKeepOpen", "Find dialog remains open after search that outputs to results window", 'b', true},
         {"Searching", "inSelectionAutocheckThreshold", "Minimum size for auto-checking \"In selection\" (0: never):", 'i', 1024, 0, 100000},
         {"Searching", "showOnlyOneEntryPerFoundLine", "Search results window: show only one entry per found line", 'b', false},
+        {"Searching", "regexBackward4PowerUser", "Allow backward search with regular expressions (power users)", 'b', false},
         {"Searching", "confirmReplaceInAllOpenDocs", "Confirm Replace All in All Opened Documents", 'b', true},
         {"Searching", "replaceStopsWithoutFindingNext", "Replace: Don't move to the following occurrence", 'b', false},
         {"Searching", "resultsMaxEntries", "Max. number of entries in the results (0: no limit):", 'i', 0, 0, 1000000},

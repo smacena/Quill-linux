@@ -5111,6 +5111,40 @@ int runSelfTest() {
                     verificados += 2;
                 }
 
+                {   // Busca para trás com regex: regexBackward4PowerUser (FindReplaceDlg.cpp: desligada por padrão, "Find Previous" não faz nada)
+                    QSettings sr("Quill", "Quill");
+                    const QVariant antes = sr.value("regexBackward4PowerUser");
+                    sr.remove("regexBackward4PowerUser");
+                    MainWindow rb;
+                    ScintillaEditBase* re = rb.currentEditor();
+                    re->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("aaa bbb aaa"));
+                    rb.triggerAction("Find...");
+                    FindDialog* fb = rb.findChild<FindDialog*>();
+                    QRadioButton* regexRadio = nullptr;
+                    QCheckBox* voltar = nullptr;
+                    for (QRadioButton* r : fb->findChildren<QRadioButton*>()) if (r->text() == "Regular expression") regexRadio = r;
+                    for (QCheckBox* c : fb->findChildren<QCheckBox*>()) if (c->text() == "Backward direction") voltar = c;
+                    bool ok1 = false, ok2 = false, ok3 = false;
+                    if (regexRadio && voltar) {
+                        voltar->setChecked(true);
+                        regexRadio->setChecked(true);
+                        ok1 = !voltar->isEnabled() && !voltar->isChecked();   // regex desliga o "para trás"
+                        fb->setFindText("a+");
+                        re->send(SCI_GOTOPOS, 11, 0);
+                        rb.triggerAction("Find Previous");
+                        ok2 = re->send(SCI_GETSELECTIONSTART, 0, 0) == re->send(SCI_GETSELECTIONEND, 0, 0);   // Find Previous não faz nada
+                        sr.setValue("regexBackward4PowerUser", true);
+                        rb.triggerAction("Find Previous");
+                        ok3 = re->send(SCI_GETSELECTIONEND, 0, 0) > re->send(SCI_GETSELECTIONSTART, 0, 0);    // com a opção, busca
+                    }
+                    if (antes.isValid()) sr.setValue("regexBackward4PowerUser", antes); else sr.remove("regexBackward4PowerUser");
+                    rb.markAllSavedForTests();
+                    check(ok1, "busca para trás com regex: a caixa 'Backward direction' fica desligada e desmarcada no modo expressão regular");
+                    check(ok2, "busca para trás com regex: 'Find Previous' não faz nada com regexBackward4PowerUser desligado");
+                    check(ok3, "busca para trás com regex: com regexBackward4PowerUser ligado 'Find Previous' procura");
+                    verificados += 3;
+                }
+
                 {   // Tamanho do histórico da busca (nbMaxFindHistoryFind etc.: padrão 10, no máximo 30 em Parameters.cpp).
                     QSettings sh("Quill", "Quill");
                     sh.remove("find/nbMaxFindHistoryFind");

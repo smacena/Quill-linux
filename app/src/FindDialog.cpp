@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "FindDialog.h"
+#include "Preferences.h"
 
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -232,6 +233,14 @@ FindDialog::FindDialog(QWidget* parent) : QDialog(parent) {
         for (QComboBox* c : {find_, replace_, filters_, directory_}) c->setFont(mono);
     }
     loadHistory();
+    // FindReplaceDlg.cpp: a busca para trás com expressão regular fica desligada, a menos que regexBackward4PowerUser esteja ligado.
+    auto updateBackwardAllowed = [this]() {
+        const bool allowed = !regex_->isChecked() || Prefs::flag("regexBackward4PowerUser");
+        backward_->setEnabled(allowed);
+        if (!allowed) backward_->setChecked(false);
+    };
+    connect(regex_, &QRadioButton::toggled, this, updateBackwardAllowed);
+    updateBackwardAllowed();
     resize(640, 360);
     applyTab();
 }
