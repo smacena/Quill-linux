@@ -58,6 +58,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QFileInfo>
+#include <QFileDialog>
 #include <QDir>
 #include <QDirIterator>
 #include <QClipboard>
@@ -5173,6 +5174,92 @@ int runSelfTest() {
                 check(ok, "comando: localizar volátil não troca o termo da janela (o próximo ainda procura o termo anterior)");
                 ++verificados;
                 sw.markAllSavedForTests();
+            }
+
+            {   // Bloco 19: janelas de arquivo (Abrir, Salvar como, Salvar uma cópia, Renomear, Salvar e Carregar sessão), respondidas pelo teste:
+                // um temporizador de 1 ms acha a janela modal e escolhe o arquivo, antes de o fechador global (20 ms) a cancelar. Esperado do código do
+                // Notepad++ (NppIO.cpp): Salvar como grava no caminho novo, o documento passa a ter esse caminho, sem alteração pendente, e a linguagem é
+                // redetectada pela extensão nova; Salvar uma cópia grava o texto atual e não muda o documento; Renomear move o arquivo no disco e o
+                // documento segue com o nome novo; Abrir abre o arquivo escolhido; a sessão guarda os caminhos abertos e Carregar sessão os reabre.
+                QTemporaryDir td;
+                MainWindow fw;
+                const QString pasta = td.path() + QStringLiteral("/pasta é");
+                QDir().mkpath(pasta);
+                auto responde = [&](const std::function<void(QFileDialog*)>& fn) {
+                    auto* t = new QTimer;
+                    t->setInterval(1);
+                    QObject::connect(t, &QTimer::timeout, [t, fn]() {
+                        if (QWidget* m = QApplication::activeModalWidget()) {
+                            t->stop();
+                            t->deleteLater();
+                            if (auto* fd = qobject_cast<QFileDialog*>(m)) fn(fd);
+                        }
+                    });
+                    t->start();
+                };
+                auto escolhe = [&](const QString& caminho) {
+                    responde([caminho](QFileDialog* fd) { fd->selectFile(caminho); fd->accept(); });
+                };
+                auto cmdf = [&](int idm) {
+                    QAction* a = fw.idmAction(idm);
+                    if (a) a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    return a != nullptr;
+                };
+                auto regf = [&](int idm, bool ok, const char* nome) { check(ok, nome); if (ok) g_cobA.insert(idm); ++verificados; };
+                auto le = [](const QString& p) { QFile f(p); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("<sem arquivo>"); };
+                auto atual = [&]() { return fw.documentFor(fw.currentEditor()); };
+                ScintillaEditBase* e = fw.currentEditor();
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("conteúdo ação"));
+                const QString novo = pasta + QStringLiteral("/novo é.py");
+                escolhe(novo);
+                bool a = cmdf(IDM_FILE_SAVEAS);
+                regf(IDM_FILE_SAVEAS, a && le(novo) == QByteArray("conteúdo ação") && atual() && atual()->path == novo.toStdString() && !atual()->dirty &&
+                     lexerName(fw.currentEditor()) == "python",
+                     "arquivo: Salvar como grava no caminho novo (nome e pasta com acento), o documento passa a ele, sem alteração pendente, e a linguagem vem da extensão");
+                // Salvar uma cópia: grava o texto atual e deixa o documento como está.
+                fw.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("outro texto"));
+                const QString copia = pasta + QStringLiteral("/cópia.txt");
+                escolhe(copia);
+                a = cmdf(IDM_FILE_SAVECOPYAS);
+                regf(IDM_FILE_SAVECOPYAS, a && le(copia) == QByteArray("outro texto") && atual()->path == novo.toStdString() && atual()->dirty && le(novo) == QByteArray("conteúdo ação"),
+                     "arquivo: Salvar uma cópia grava o texto atual e não muda o caminho, o estado nem o arquivo original");
+                // Renomear: o arquivo muda de nome no disco; o texto não salvo continua pendente no documento.
+                const QString renomeado = pasta + QStringLiteral("/renomeado.py");
+                escolhe(renomeado);
+                a = cmdf(IDM_FILE_RENAME);
+                regf(IDM_FILE_RENAME, a && !QFileInfo::exists(novo) && le(renomeado) == QByteArray("conteúdo ação") && atual()->path == renomeado.toStdString() && atual()->dirty,
+                     "arquivo: Renomear move o arquivo no disco e o documento segue com o nome novo (alteração pendente continua pendente)");
+                // Abrir: o arquivo escolhido vira uma aba.
+                const QString outro = pasta + QStringLiteral("/aberto ü.txt");
+                { QFile f(outro); if (f.open(QIODevice::WriteOnly)) f.write("texto aberto"); }
+                const int abasAntes = fw.tabCount();
+                escolhe(outro);
+                a = cmdf(IDM_FILE_OPEN);
+                regf(IDM_FILE_OPEN, a && fw.tabCount() == abasAntes + 1 && atual() && atual()->path == outro.toStdString() && textOf(fw.currentEditor()) == "texto aberto",
+                     "arquivo: Abrir abre o arquivo escolhido numa aba nova, com o texto do disco");
+                // Sessão: guarda os arquivos abertos; outra janela os reabre.
+                const QString sessao = pasta + QStringLiteral("/sessão.xml");
+                escolhe(sessao);
+                a = cmdf(IDM_FILE_SAVESESSION);
+                const QByteArray xml = le(sessao);
+                regf(IDM_FILE_SAVESESSION, a && xml.contains(renomeado.toUtf8()) && xml.contains(outro.toUtf8()),
+                     "arquivo: Salvar sessão grava os caminhos dos arquivos abertos");
+                MainWindow lw;
+                escolhe(sessao);
+                QAction* carrega = lw.idmAction(IDM_FILE_LOADSESSION);
+                if (carrega) carrega->trigger();
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                int achados = 0;
+                for (int i = 0; i < lw.tabCount(); ++i) {
+                    const Document* d = lw.documentFor(lw.editorAt(i));
+                    if (d && (d->path == renomeado.toStdString() || d->path == outro.toStdString())) ++achados;
+                }
+                check(carrega != nullptr && achados == 2, "arquivo: Carregar sessão reabre os dois arquivos da sessão");
+                if (carrega != nullptr && achados == 2) g_cobA.insert(IDM_FILE_LOADSESSION);
+                ++verificados;
+                lw.markAllSavedForTests();
+                fw.markAllSavedForTests();
             }
 
             std::printf("[info] comandos com resultado verificado: %d\n", verificados);
