@@ -6097,6 +6097,7 @@ int runSelfTest() {
                     QDialog* pa = abreModeless(IDM_SETTING_PLUGINADM, QObject::tr("Plugins Admin"));
                     auto* instalados = pa ? pa->findChild<QTableWidget*>(QStringLiteral("installedPlugins")) : nullptr;
                     const bool ok = pa && instalados;
+                    if (!ok) std::printf("       ação IDM_SETTING_PLUGINADM: %s\n", cfg.idmAction(IDM_SETTING_PLUGINADM) ? cfg.idmAction(IDM_SETTING_PLUGINADM)->text().toUtf8().constData() : "(nenhuma)");
                     if (!ok) { std::printf("       dialogo %d tabela %d; janelas:", pa != nullptr, instalados != nullptr); for (QDialog* dlg : cfg.findChildren<QDialog*>()) std::printf(" [%s|%d]", dlg->windowTitle().toUtf8().constData(), dlg->isVisible()); std::printf("\n"); }
                     check(ok, "janela: Administrador de plugins abre com a lista dos instalados");
                     if (ok) g_cobA.insert(IDM_SETTING_PLUGINADM);
@@ -6384,7 +6385,8 @@ int runSelfTest() {
                                  IDM_ONLINEDOCUMENT, IDM_FORUM, IDM_CMDLINEARGUMENTS, IDM_EXECUTE,
                                  IDM_EDIT_SEARCHONINTERNET, IDM_EDIT_OPENSELECTEDFILETOEDIT,
                                  IDM_EDIT_OPENSELECTEDFILEFOLDERINEXPLORER, IDM_FILE_OPEN_DEFAULT_VIEWER,
-                                 IDM_LANG_USER_DLG, IDM_LANG_OPENUDLDIR, IDM_LANG_UDLCOLLECTION_PROJECT_SITE};   // os três têm caso de resultado próprio (bloco 20)
+                                 IDM_LANG_USER_DLG, IDM_LANG_OPENUDLDIR, IDM_LANG_UDLCOLLECTION_PROJECT_SITE,   // os três têm caso de resultado próprio (bloco 20)
+                                 IDM_DOCLIST_FILESCLOSE, IDM_DOCLIST_FILESCLOSEOTHERS, IDM_EDIT_AUTOCOMPLETE_CURRENTFILE};   // agem sobre a seleção da lista de documentos (bloco 22); sem seleção não fazem nada; a lista de completar (bloco 23) é uma janela do próprio editor
         const int modaisAntes = modaisFechados;  // o fechador global do autoteste já cuida das modais
         int disparados = 0;
         int desligados = 0;

@@ -156,8 +156,11 @@ void MainWindow::applyNppMenuLayout() {
                     for (QAction* a : menu->actions()) {
                         if (a->isSeparator()) continue;
                         const QString name = path + "/" + plain(commandKey(a));
-                        if (a->menu()) coletaJanela(a->menu(), name);
-                        else if (!byPath.contains(name)) byPath.insert(name, a);
+                        if (a->menu()) { coletaJanela(a->menu(), name); continue; }
+                        // Linguagem: só os comandos de linguagem definida pelo usuário; as linguagens em si seguem pelo caminho próprio (runLanguageIdm).
+                        if (english(topName) == QLatin1String("Language") && name != QLatin1String("Language/Define your language...") &&
+                            name != QLatin1String("Language/Open user defined languages folder") && name != QLatin1String("Language/User Defined Language Collection Site")) continue;
+                        if (!byPath.contains(name)) byPath.insert(name, a);
                     }
                 };
                 coletaJanela(top->menu(), topName);
