@@ -29,6 +29,7 @@
 #include <QSystemTrayIcon>
 #include "QuillSdkVersion.h"
 #include "Paths.h"
+#include "CommandLineHelp.h"
 #include "Udl.h"
 #include "WrapTabBar.h"
 #include "Apis.h"
@@ -5473,8 +5474,9 @@ int runSelfTest() {
                          "janela: Ajuda > Sobre mostra o nome, a versão e a licença");
                     t = textoModal(IDM_CMDLINEARGUMENTS);
                     if (!t.contains(QStringLiteral("-multiInst"))) std::printf("       texto obtido: [%s]\n", t.toUtf8().constData());
-                    regx(IDM_CMDLINEARGUMENTS, t.contains(QStringLiteral("-nosession")) && t.contains(QStringLiteral("-ro")) && t.contains(QStringLiteral("-multiInst")),
-                         "janela: Ajuda > Argumentos da linha de comando lista as opções");
+                    regx(IDM_CMDLINEARGUMENTS, t == QString::fromUtf8(commandLineHelpText()) && t.contains(QStringLiteral("-nosession")) && t.contains(QStringLiteral("-openSession")) &&
+                                                   t.contains(QStringLiteral("-settingsDir")) && t.contains(QStringLiteral("-quickPrint")),
+                         "janela: Ajuda > Argumentos da linha de comando mostra a lista completa, a mesma de `quill -options`");
                     t = textoModal(IDM_DEBUGINFO);
                     regx(IDM_DEBUGINFO, t.contains(QStringLiteral("Quill ") + QStringLiteral(QUILL_SDK_VERSION_STRING)) && t.contains(QStringLiteral("Qt ") + QString::fromLatin1(qVersion())),
                          "janela: Ajuda > Informações de depuração mostra versão, Qt, sistema e plugins");

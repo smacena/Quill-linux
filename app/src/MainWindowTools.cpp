@@ -102,6 +102,7 @@
 #include <QSet>
 #include "PluginInterface.h"
 #include "QuillSdkVersion.h"
+#include "CommandLineHelp.h"
 #include "ScintillaEditBase.h"
 
 namespace {
@@ -1136,9 +1137,9 @@ void MainWindow::createHelpMenu() {
     help->addSeparator();
     QAction* args = help->addAction(tr("Command Line Arguments"));
     connect(args, &QAction::triggered, this, [this]() {
-        QMessageBox::information(this, tr("Quill"),
-            tr("-nosession, -ro, -noPlugin, -v, -alwaysOnTop, -notabbar, -systemtray, -fullReadOnly, "
-               "-titleAdd=<texto>, -monitor, -loadingTime, -multiInst"));
+        QMessageBox mb(QMessageBox::Information, tr("Quill"), QString::fromUtf8(commandLineHelpText()), QMessageBox::Ok, this);
+        mb.setTextFormat(Qt::PlainText);   // as opções têm "<" e ">"; texto puro mostra tudo como está
+        mb.exec();
     });
     QAction* debug = help->addAction(tr("Debug Info"));
     connect(debug, &QAction::triggered, this, [this]() {
