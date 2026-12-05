@@ -475,7 +475,7 @@
 {IDM_DOCLIST_COPYNAMES, "Window/Document List: Copy All Names"},
 {IDM_DOCLIST_COPYPATHS, "Window/Document List: Copy All Paths"},
 {IDM_DOCLIST_FILESCLOSEOTHERS, "Window/Document List: Close Others"},
-{IDM_DOCLIST_FILESCLOSE, "File/Close"},
+{IDM_DOCLIST_FILESCLOSE, "Window/Document List: Close"},
 {IDM_EDIT_COPY_LINK, "Edit/Copy Link"},
 {IDM_EDIT_TRANSPOSE_LINE, "Edit/Transpose Line"},
 {IDM_FILE_RESTORELASTCLOSEDFILE, "File/Restore Last Closed File"},

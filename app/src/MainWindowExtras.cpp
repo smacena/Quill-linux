@@ -1576,6 +1576,18 @@ bool MainWindow::reloadEditor(ScintillaEditBase* e) {
 
 // Notepad++ (buf2Clipboard em Common.cpp): cada nome vai seguido de fim de linha, também o último; documento sem arquivo
 // entra com o nome do buffer ("new 1"), como em "Copiar caminho do arquivo atual". Nada para copiar: a área não muda.
+// Notepad++ (NppCommands.cpp IDM_DOCLIST_FILESCLOSE / IDM_DOCLIST_FILESCLOSEOTHERS): agem sobre os itens SELECIONADOS na lista de documentos;
+// Fechar fecha esses; Fechar os outros fecha todos os que NÃO estão selecionados. Sem seleção na lista, nada acontece.
+void MainWindow::closeDocListSelection(bool others) {
+    if (!docListWidget_) return;
+    QSet<int> chosen;
+    for (QListWidgetItem* item : docListWidget_->selectedItems()) chosen.insert(docListWidget_->row(item));
+    if (chosen.isEmpty()) return;
+    QList<int> rows;  // de baixo para cima: fechar uma aba não muda o número das anteriores
+    for (int i = tabs_->count() - 1; i >= 0; --i) if (chosen.contains(i) != others) rows.append(i);
+    for (int row : rows) closeTab(row);
+}
+
 // onlySelectedInList (IDM_DOCLIST_COPYNAMES / COPYPATHS): só os documentos selecionados na lista de documentos, na ordem das abas.
 void MainWindow::copyDocumentNames(bool fullPaths, bool onlySelectedInList) {
     QStringList items;
@@ -1924,12 +1936,8 @@ void MainWindow::createExtraMenus() {
     window->addSeparator();
     add(tr("Document List: Copy All Names"), [this]() { copyDocumentNames(false, true); });
     add(tr("Document List: Copy All Paths"), [this]() { copyDocumentNames(true, true); });
-    add(tr("Document List: Close Others"), [this]() {
-        ScintillaEditBase* cur = currentEditor();
-        for (int i = tabs_->count() - 1; i >= 0; --i) {
-            if (tabs_->widget(i) != cur) closeTab(i);
-        }
-    });
+    add(tr("Document List: Close"), [this]() { closeDocListSelection(false); });
+    add(tr("Document List: Close Others"), [this]() { closeDocListSelection(true); });
 }
 
 // Renomeia o arquivo do documento atual (nome vazio: cancelado). Avisa os plugins em cada etapa.

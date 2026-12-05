@@ -280,6 +280,7 @@ const Pair kPortuguese[] = {
     {"Docking Manager...", "Gerenciador de painéis..."},
     {"Document Change Margin", "Margem de alterações do documento"},
     {"Document List", "Lista de documentos"},
+    {"Document List: Close", "Lista de documentos: fechar"},
     {"Document List: Close Others", "Lista de documentos: fechar os outros"},
     {"Document List: Copy All Names", "Lista de documentos: copiar todos os nomes"},
     {"Document List: Copy All Paths", "Lista de documentos: copiar todos os caminhos"},

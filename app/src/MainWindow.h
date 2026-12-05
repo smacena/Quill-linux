@@ -372,6 +372,7 @@ private:
     bool writeCopy(ScintillaEditBase* editor, const std::string& path);
     std::string documentText(ScintillaEditBase* editor) const;
     void copyDocumentNames(bool fullPaths, bool onlySelectedInList = false);
+    void closeDocListSelection(bool others);  // IDM_DOCLIST_FILESCLOSE / FILESCLOSEOTHERS: fecha os selecionados na lista (ou todos os outros)
     void copyBookmarkedLines(bool alsoDelete);
     void togglePinAt(int index);
     void closeAllButPinned();

@@ -5512,18 +5512,27 @@ int runSelfTest() {
                     if (ok) g_cobA.insert(IDM_DOCLIST_COPYPATHS);
                     ++verificados;
                 }
+                // Fechar e Fechar os outros agem sobre os selecionados na lista (selecionados agora: a.txt e c.txt)
                 cmdd(IDM_DOCLIST_FILESCLOSE);
                 {
-                    const bool ok = dw.documentCount() == 2 && dw.documentFor(dw.currentEditor()) && dw.documentFor(dw.currentEditor())->path != pc.toStdString();
-                    check(ok, "lista de documentos: Fechar fecha só a aba atual");
+                    const Document* d = dw.documentFor(dw.currentEditor());
+                    const bool ok = dw.documentCount() == 1 && d && d->path == pb.toStdString();
+                    check(ok, "lista de documentos: Fechar fecha os documentos selecionados na lista");
                     if (ok) g_cobA.insert(IDM_DOCLIST_FILESCLOSE);
                     ++verificados;
+                }
+                dw.openFile(pa);
+                dw.openFile(pc);
+                dw.setDocListVisible(false);
+                dw.setDocListVisible(true);   // refaz as linhas da lista
+                if (auto* lista = dw.findChild<QDockWidget*>(QStringLiteral("documentList"))) {
+                    if (auto* lw = lista->findChild<QListWidget*>()) { lw->clearSelection(); if (lw->count() == 3) lw->item(1)->setSelected(true); }
                 }
                 cmdd(IDM_DOCLIST_FILESCLOSEOTHERS);
                 {
                     const Document* d = dw.documentFor(dw.currentEditor());
-                    const bool ok = dw.documentCount() == 1 && d && !d->path.empty();
-                    check(ok, "lista de documentos: Fechar os outros deixa só a aba atual");
+                    const bool ok = dw.documentCount() == 1 && d && d->path == pa.toStdString();
+                    check(ok, "lista de documentos: Fechar os outros deixa só o documento selecionado na lista");
                     if (ok) g_cobA.insert(IDM_DOCLIST_FILESCLOSEOTHERS);
                     ++verificados;
                 }

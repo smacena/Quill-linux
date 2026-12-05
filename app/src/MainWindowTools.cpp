@@ -717,10 +717,7 @@ void MainWindow::createDockPanels() {
         QMenu menu(docListWidget_);
         QAction* close = menu.addAction(tr("Close"));
         if (menu.exec(docListWidget_->mapToGlobal(pos)) != close) return;
-        QList<int> rows;  // de baixo para cima: fechar uma aba não muda o número das anteriores
-        for (QListWidgetItem* item : docListWidget_->selectedItems()) rows.append(docListWidget_->row(item));
-        std::sort(rows.begin(), rows.end(), std::greater<int>());
-        for (int row : rows) closeTab(row);
+        closeDocListSelection(false);
     });
 
     fileBrowser_ = new QDockWidget(tr("File Browser"), this);
