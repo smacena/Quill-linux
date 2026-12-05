@@ -6923,6 +6923,51 @@ int runSelfTest() {
                 ww2.markAllSavedForTests();
             }
 
+            {   // Bloco 40: Configurações > Importar / Exportar atalhos (shortcuts.xml do Notepad++). Esperado do Notepad++ (Parameters.cpp, loadShortcuts / shortcuts.xml):
+                // <InternalCommands><Shortcut id Ctrl Alt Shift Key> troca o atalho do comando daquele id; <Macros> traz as macros nomeadas; <UserDefinedCommands> os
+                // comandos do menu Executar. O que se exporta volta a ler igual.
+                QTemporaryDir td;
+                MainWindow sw3;
+                sw3.show();
+                const QString xml = td.path() + QStringLiteral("/atalhos importados.xml");
+                {
+                    QFile f(xml);
+                    if (f.open(QIODevice::WriteOnly)) f.write("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<NotepadPlus>\n<InternalCommands>\n<Shortcut id=\"41001\" Ctrl=\"no\" Alt=\"yes\" Shift=\"yes\" Key=\"78\" />\n</InternalCommands>\n"
+                                                              "<Macros>\n<Macro name=\"Importada ç\" Ctrl=\"no\" Alt=\"no\" Shift=\"no\" Key=\"0\">\n<Action type=\"1\" message=\"2170\" wParam=\"0\" lParam=\"0\" sParam=\"abc\" />\n</Macro>\n</Macros>\n"
+                                                              "<UserDefinedCommands>\n<Command name=\"Comando importado ç\" Ctrl=\"no\" Alt=\"no\" Shift=\"no\" Key=\"0\">echo oi</Command>\n</UserDefinedCommands>\n</NotepadPlus>\n");
+                }
+                External::fileChooserHook() = [xml](const QString&, const QString&) { return QStringList{xml}; };
+                sw3.triggerAction("Import Shortcuts (shortcuts.xml)...");
+                External::fileChooserHook() = nullptr;
+                QAction* novo = sw3.idmAction(IDM_FILE_NEW);
+                const bool atalho = novo && novo->shortcuts().contains(QKeySequence(Qt::ALT | Qt::SHIFT | Qt::Key_N));
+                bool macro = false, executar = false;
+                for (QAction* a2 : sw3.menuBar()->findChildren<QAction*>()) {
+                    if (a2->text() == QStringLiteral("Importada ç")) macro = true;
+                    if (a2->text() == QStringLiteral("Comando importado ç")) executar = true;
+                }
+                const bool aindaResponde = sw3.idmAction(IDM_MACRO_STARTRECORDINGMACRO) != nullptr && sw3.idmAction(IDM_EXECUTE) != nullptr;   // os menus Macro e Executar foram refeitos
+                // exportar: o arquivo traz o atalho trocado
+                const QString saida = td.path() + QStringLiteral("/atalhos exportados.xml");
+                External::fileChooserHook() = [saida](const QString&, const QString&) { return QStringList{saida}; };
+                sw3.triggerAction("Export Shortcuts (shortcuts.xml)...");
+                External::fileChooserHook() = nullptr;
+                QString exportado;
+                { QFile f(saida); if (f.open(QIODevice::ReadOnly)) exportado = QString::fromUtf8(f.readAll()); }
+                const bool voltou = exportado.contains(QStringLiteral("id=\"41001\"")) && exportado.contains(QStringLiteral("Alt=\"yes\"")) && exportado.contains(QStringLiteral("Importada ç")) &&
+                                    exportado.contains(QStringLiteral("Comando importado ç"));
+                const bool ok = atalho && macro && executar && aindaResponde && voltou;
+                if (!ok) std::printf("       atalho %d macro %d executar %d responde %d exportado %d [%s]\n", atalho, macro, executar, aindaResponde, voltou, exportado.left(200).replace('\n', ' ').toUtf8().constData());
+                check(ok, "janela: Importar atalhos troca o atalho do comando, traz as macros e os comandos do Executar, e Exportar os escreve de volta");
+                ++verificados;
+                // limpeza: o que a importação gravou na configuração não pode ficar para os próximos casos
+                QSettings cfg("Quill", "Quill");
+                cfg.remove(QStringLiteral("shortcuts"));
+                QFile::remove(quillConfigDir() + QStringLiteral("/macros.xml"));
+                QFile::remove(quillConfigDir() + QStringLiteral("/runcommands.xml"));
+                sw3.markAllSavedForTests();
+            }
+
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
                 // (MISC/md5/md5Dlgs.cpp): a janela de texto refaz o resumo a cada alteração do campo (UTF-8, minúsculas), com "tratar cada linha
                 // como um texto separado" gera um por linha (linha vazia dá linha vazia); a janela de arquivos escolhe vários arquivos, lista os
