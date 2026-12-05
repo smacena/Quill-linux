@@ -5479,7 +5479,124 @@ int runSelfTest() {
                     if (ok) g_cobA.insert(IDM_DOCLIST_FILESCLOSEOTHERS);
                     ++verificados;
                 }
+                {   // Editar > Colar especial > Colar conteúdo HTML / RTF: o Notepad++ (NppCommands.cpp IDM_EDIT_PASTE_AS_HTML / _RTF) insere no
+                    // documento o conteúdo da área de transferência naquele formato, como texto, sem interpretar; sem esse formato, nada muda.
+                    ScintillaEditBase* me = dw.newDocument();
+                    auto colar = [&](int idm) { if (QAction* a2 = dw.idmAction(idm)) a2->trigger(); QCoreApplication::processEvents(QEventLoop::AllEvents, 10); };
+                    QMimeData* so_texto = new QMimeData;
+                    so_texto->setText(QStringLiteral("simples"));
+                    QGuiApplication::clipboard()->setMimeData(so_texto);
+                    colar(IDM_EDIT_PASTE_AS_HTML);
+                    const bool nadaHtml = textOf(me).empty();
+                    colar(IDM_EDIT_PASTE_AS_RTF);
+                    const bool nadaRtf = textOf(me).empty();
+                    QMimeData* mime = new QMimeData;
+                    mime->setHtml(QStringLiteral("<b>negrito é</b>"));
+                    mime->setData(QStringLiteral("text/rtf"), QByteArray("{\\rtf1 texto}"));
+                    QGuiApplication::clipboard()->setMimeData(mime);
+                    colar(IDM_EDIT_PASTE_AS_HTML);
+                    const std::string html = textOf(me);
+                    me->send(SCI_CLEARALL, 0, 0);
+                    colar(IDM_EDIT_PASTE_AS_RTF);
+                    const std::string rtf = textOf(me);
+                    {
+                        const bool ok = nadaHtml && html == "<b>negrito \xC3\xA9</b>";
+                        check(ok, "área de transferência: Colar conteúdo HTML insere o HTML como texto e nada sem esse formato");
+                        if (ok) g_cobA.insert(IDM_EDIT_PASTE_AS_HTML);
+                        ++verificados;
+                    }
+                    {
+                        const bool ok = nadaRtf && rtf == "{\\rtf1 texto}";
+                        check(ok, "área de transferência: Colar conteúdo RTF insere o RTF como texto e nada sem esse formato");
+                        if (ok) g_cobA.insert(IDM_EDIT_PASTE_AS_RTF);
+                        ++verificados;
+                    }
+                }
                 dw.markAllSavedForTests();
+            }
+
+            {   // Bloco 23: Editar > Autocompletar. Esperado do Notepad++ (Notepad_plus.cpp autoCompFromCurrentFile / showAutoComp / showPathCompletion /
+                // AutoCompletion::showApiComplete): Completar palavra lista as palavras do documento e dos nomes da linguagem que começam com o trecho
+                // antes do cursor; Completar função lista SÓ os nomes da linguagem; Completar caminho lista arquivos e pastas; a dica de parâmetros
+                // aparece ao lado do nome da função aberta; sem candidatos, nada aparece.
+                QTemporaryDir td;
+                MainWindow cw;
+                cw.show();
+                ScintillaEditBase* ce = cw.currentEditor();
+                cw.runLanguageIdm(IDM_LANG_C);
+                auto cmdc = [&](int idm) { if (QAction* a2 = cw.idmAction(idm)) a2->trigger(); QCoreApplication::processEvents(QEventLoop::AllEvents, 10); };
+                auto atual = [&]() {
+                    char buf[256] = {0};
+                    ce->send(SCI_AUTOCGETCURRENTTEXT, 0, reinterpret_cast<intptr_t>(buf));
+                    return std::string(buf);
+                };
+                auto poe = [&](const char* texto) {
+                    ce->send(SCI_AUTOCCANCEL, 0, 0);
+                    ce->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(texto));
+                    ce->send(SCI_GOTOPOS, ce->send(SCI_GETLENGTH, 0, 0), 0);
+                };
+                poe("abortx abor");
+                cmdc(IDM_EDIT_AUTOCOMPLETE_CURRENTFILE);
+                const bool palavraAtiva = ce->send(SCI_AUTOCACTIVE, 0, 0) != 0;
+                ce->send(SCI_AUTOCSELECT, 0, reinterpret_cast<intptr_t>("abortx"));
+                const bool palavraDoc = atual() == "abortx";
+                ce->send(SCI_AUTOCCANCEL, 0, 0);
+                {
+                    const bool ok = palavraAtiva && palavraDoc;
+                    check(ok, "comando: completar palavra lista as palavras do documento junto com os nomes da linguagem");
+                    if (ok) g_cobA.insert(IDM_EDIT_AUTOCOMPLETE_CURRENTFILE);
+                    ++verificados;
+                }
+                poe("abortx abor");
+                cmdc(IDM_EDIT_AUTOCOMPLETE);
+                const bool funcAtiva = ce->send(SCI_AUTOCACTIVE, 0, 0) != 0;
+                ce->send(SCI_AUTOCSELECT, 0, reinterpret_cast<intptr_t>("abortx"));
+                const bool soApi = atual() == "abort";
+                ce->send(SCI_AUTOCCANCEL, 0, 0);
+                poe("zzqq");
+                cmdc(IDM_EDIT_AUTOCOMPLETE);
+                const bool semNada = ce->send(SCI_AUTOCACTIVE, 0, 0) == 0;
+                {
+                    const bool ok = funcAtiva && soApi && semNada;
+                    check(ok, "comando: completar função lista só os nomes da linguagem e nada sem candidatos");
+                    if (ok) g_cobA.insert(IDM_EDIT_AUTOCOMPLETE);
+                    ++verificados;
+                }
+                poe("access(");
+                cmdc(IDM_EDIT_FUNCCALLTIP);
+                const bool dica = ce->send(SCI_CALLTIPACTIVE, 0, 0) != 0;
+                ce->send(SCI_CALLTIPCANCEL, 0, 0);
+                poe("naoexiste(");
+                cmdc(IDM_EDIT_FUNCCALLTIP);
+                const bool semDica = ce->send(SCI_CALLTIPACTIVE, 0, 0) == 0;
+                {
+                    const bool ok = dica && semDica;
+                    check(ok, "comando: dica de parâmetros aparece para função conhecida e não para desconhecida");
+                    if (ok) g_cobA.insert(IDM_EDIT_FUNCCALLTIP);
+                    ++verificados;
+                }
+                // Completar caminho: a partir da pasta do arquivo aberto.
+                const QString pasta = td.path() + QStringLiteral("/pasta é");
+                QDir().mkpath(pasta + QStringLiteral("/sub"));
+                for (const char* n : {"arq1.txt", "arq2.txt"}) { QFile f(pasta + QLatin1Char('/') + QString::fromLatin1(n)); if (f.open(QIODevice::WriteOnly)) f.write("x"); }
+                cw.openFile(pasta + QStringLiteral("/arq1.txt"));
+                ce = cw.currentEditor();
+                poe("arq");
+                cmdc(IDM_EDIT_AUTOCOMPLETE_PATH);
+                const bool caminhoAtivo = ce->send(SCI_AUTOCACTIVE, 0, 0) != 0;
+                const bool primeiro = atual() == "arq1.txt";
+                ce->send(SCI_AUTOCCANCEL, 0, 0);
+                poe("su");
+                cmdc(IDM_EDIT_AUTOCOMPLETE_PATH);   // um só candidato: completa direto
+                const bool completou = textOf(ce) == "sub/";
+                {
+                    const bool ok = caminhoAtivo && primeiro && completou;
+                    check(ok, "comando: completar caminho lista os arquivos da pasta do documento e completa o único candidato");
+                    if (ok) g_cobA.insert(IDM_EDIT_AUTOCOMPLETE_PATH);
+                    ++verificados;
+                }
+                ce->send(SCI_AUTOCCANCEL, 0, 0);
+                cw.markAllSavedForTests();
             }
 
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
