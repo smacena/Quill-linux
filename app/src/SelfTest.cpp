@@ -6487,6 +6487,7 @@ int runSelfTest() {
                 MainWindow ew;
                 ew.setRecordNotifications(true);
                 ew.show();
+                ew.resize(777, 555);
                 ew.openFile(arq);
                 ew.currentEditor()->send(SCI_APPENDTEXT, 5, reinterpret_cast<intptr_t>("-novo"));   // alteração não gravada: a sessão a guarda, sem perguntar
                 QFile::remove(quillConfigDir() + QStringLiteral("/session.xml"));
@@ -6500,6 +6501,13 @@ int runSelfTest() {
                     if (!ok) std::printf("       xml [%s] arquivo %d\n", QString(xml).replace('\n', ' ').left(300).toUtf8().constData(), static_cast<int>(sessao.exists()));
                     check(ok, "comando: Sair avisa os plugins, grava a sessão com o arquivo aberto e fecha a janela");
                     if (ok) g_cobA.insert(IDM_FILE_EXIT);
+                    ++verificados;
+                }
+                {   // o tamanho da janela fica guardado ao sair e a próxima janela abre com ele (Notepad++: tamanho e posição da janela na sessão)
+                    MainWindow proxima;
+                    const bool ok = proxima.size() == QSize(777, 555);
+                    if (!ok) std::printf("       tamanho da janela seguinte %dx%d\n", proxima.width(), proxima.height());
+                    check(ok, "janela: o tamanho da janela é guardado ao sair e restaurado na próxima abertura");
                     ++verificados;
                 }
                 QFile::remove(quillConfigDir() + QStringLiteral("/session.xml"));
