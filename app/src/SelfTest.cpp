@@ -5840,8 +5840,9 @@ int runSelfTest() {
                     if (QAction* a2 = sw2.idmAction(IDM_FOCUS_ON_FOUND_RESULTS)) a2->trigger();
                     QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
                     {
-                        const bool ok = painel->isVisible() && painel->view()->hasFocus();
-                        check(painel->isVisible(), "resultados: Focar nos resultados mostra o painel e leva o foco a ele");
+                        // focusWidget(): para onde o foco vai quando a janela estiver ativa (o teste offscreen não tem janela ativa, então hasFocus() não serve)
+                        const bool ok = painel->isVisible() && sw2.focusWidget() == painel->view();
+                        check(ok, "resultados: Focar nos resultados mostra o painel e leva o foco a ele");
                         if (ok) g_cobA.insert(IDM_FOCUS_ON_FOUND_RESULTS);
                         ++verificados;
                     }
