@@ -6088,6 +6088,7 @@ int runSelfTest() {
                     QDialog* pa = abreModeless(IDM_SETTING_PLUGINADM, QObject::tr("Plugins Admin"));
                     auto* instalados = pa ? pa->findChild<QTableWidget*>(QStringLiteral("installedPlugins")) : nullptr;
                     const bool ok = pa && instalados;
+                    if (!ok) { std::printf("       dialogo %d tabela %d; janelas:", pa != nullptr, instalados != nullptr); for (QDialog* dlg : cfg.findChildren<QDialog*>()) std::printf(" [%s|%d]", dlg->windowTitle().toUtf8().constData(), dlg->isVisible()); std::printf("\n"); }
                     check(ok, "janela: Administrador de plugins abre com a lista dos instalados");
                     if (ok) g_cobA.insert(IDM_SETTING_PLUGINADM);
                     ++verificados;
