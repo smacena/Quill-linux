@@ -1220,19 +1220,52 @@ int runSelfTest() {
         w.closeTab(w.tabCount() - 1);
         w.closeTab(w.tabCount() - 1);
     }
-    {   // config.xml com preferências: importa de um arquivo do Notepad++ e exporta de volta.
-        writeBytes(d + "/config-gui.xml", std::string("<NotepadPlus><GUIConfigs><GUIConfig name=\"TabBar\" dragAndDrop=\"no\" vertical=\"yes\" doubleClick2Close=\"yes\"/>"
-                                                       "<GUIConfig name=\"ScintillaPrimaryView\" lineNumberMargin=\"no\" folderMarkStyle=\"1\"/></GUIConfigs></NotepadPlus>"));
-        check(w.importConfigGuiSettings(d + "/config-gui.xml") == 5, "config.xml: importa as preferências do Notepad++");
+    {   // config.xml com preferências: importa de um arquivo do Notepad++ e exporta de volta. Os formatos são os de Parameters.cpp
+        // (feedGUIParameters e feedScintillaParam): show/hide nas margens e na exibição, nome da lista em folderMarkStyle e
+        // lineWrapMethod, yes/no no resto, o texto do próprio elemento em SaveAllConfirm e MRU, "auto-completion" em minúsculas.
+        writeBytes(d + "/config-gui.xml", std::string(
+            "<NotepadPlus><GUIConfigs>"
+            "<GUIConfig name=\"TabBar\" dragAndDrop=\"no\" vertical=\"yes\" doubleClick2Close=\"yes\" pinButton=\"no\" tabCompactLabelLen=\"12\"/>"
+            "<GUIConfig name=\"ScintillaPrimaryView\" lineNumberMargin=\"hide\" bookMarkMargin=\"show\" folderMarkStyle=\"arrow\" lineWrapMethod=\"indent\" "
+            "whiteSpaceShow=\"show\" eolShow=\"hide\" lineCopyCutWithoutSelection=\"no\" currentLineFrameWidth=\"3\"/>"
+            "<GUIConfig name=\"Caret\" width=\"3\" blinkRate=\"250\"/>"
+            "<GUIConfig name=\"SaveAllConfirm\">no</GUIConfig><GUIConfig name=\"MRU\">yes</GUIConfig>"
+            "<GUIConfig name=\"auto-completion\" autoCAction=\"1\" autoCIgnoreNumbers=\"no\" autoCBrief=\"yes\"/>"
+            "<GUIConfig name=\"Searching\" fillFindWhatThreshold=\"40\" monospacedFontFindDlg=\"yes\"/>"
+            "<GUIConfig name=\"largeFileRestriction\" isEnabled=\"no\" allowBraceMatch=\"yes\" deactivateWordWrap=\"no\"/>"
+            "<GUIConfig name=\"insertDateTime\" customizedFormat=\"yyyy/MM/dd\" reverseDefaultOrder=\"yes\"/>"
+            "<GUIConfig name=\"langsExcluded\" langMenuCompact=\"no\"/>"
+            "</GUIConfigs></NotepadPlus>"));
+        check(w.importConfigGuiSettings(d + "/config-gui.xml") == 28, "config.xml: importa as 28 preferências do Notepad++");
         QSettings cs("Quill", "Quill");
-        check(cs.value("tabLocked").toBool() && cs.value("tabVertical").toBool() && !cs.value("lineNumbers").toBool() && cs.value("foldStyle").toInt() == 1,
-              "config.xml: os valores chegam (dragAndDrop=no vira aba travada)");
+        check(cs.value("tabLocked").toBool() && cs.value("tabVertical").toBool() && cs.value("tabDblClose").toBool() && !cs.value("pinButton").toBool() &&
+                  cs.value("tabCompactLabelLen").toInt() == 12,
+              "config.xml: abas (dragAndDrop=no vira aba travada)");
+        check(!cs.value("lineNumbers").toBool() && cs.value("bookmarkMargin").toBool() && cs.value("foldStyle").toInt() == 1 &&
+                  cs.value("wrapIndentMode").toInt() == 2 && cs.value("whiteSpaceShow").toBool() && !cs.value("eolShow").toBool() &&
+                  !cs.value("lineCopyCutWithoutSelection").toBool() && cs.value("currentLineFrameWidth").toInt() == 3,
+              "config.xml: margens e exibição (show/hide, folderMarkStyle=arrow, lineWrapMethod=indent)");
+        check(cs.value("caretWidth").toInt() == 3 && cs.value("caretBlink").toInt() == 250 && !cs.value("saveAllConfirm").toBool() &&
+                  cs.value("docSwitcherMRU").toBool(),
+              "config.xml: cursor (Caret width/blinkRate) e os elementos de texto SaveAllConfirm e MRU");
+        check(cs.value("autoCompleteEnable").toBool() && cs.value("autoCompleteMode").toInt() == 0 && !cs.value("autoCompleteIgnoreNumbers").toBool() &&
+                  cs.value("autoCBrief").toBool() && cs.value("fillFindWhatThreshold").toInt() == 40 && cs.value("monospacedFontFindDlg").toBool() &&
+                  !cs.value("largeRestriction").toBool() && cs.value("allowBraceMatch").toBool() && !cs.value("deactivateWordWrap").toBool() &&
+                  cs.value("customizedFormat").toString() == "yyyy/MM/dd" && cs.value("dateTimeReverse").toBool() && !cs.value("langMenuCompact").toBool(),
+              "config.xml: auto-completion (autoCAction=1 é só função), busca, arquivo grande, data e hora e menu de linguagem");
         check(w.exportNotepadConfig(d + "/config-out.xml"), "config.xml: exporta");
         QFile co(d + "/config-out.xml");
         co.open(QIODevice::ReadOnly);
         const QByteArray cob = co.readAll();
-        check(cob.contains("name=\"TabBar\"") && cob.contains("vertical=\"yes\"") && cob.contains("dragAndDrop=\"no\""), "config.xml: a exportação leva as preferências");
-        for (const char* k : {"tabLocked", "tabVertical", "tabDblClose", "lineNumbers", "foldStyle"}) cs.remove(k);
+        check(cob.contains("name=\"TabBar\"") && cob.contains("vertical=\"yes\"") && cob.contains("dragAndDrop=\"no\"") &&
+                  cob.contains("lineNumberMargin=\"hide\"") && cob.contains("folderMarkStyle=\"arrow\"") && cob.contains("lineWrapMethod=\"indent\"") &&
+                  cob.contains(">no</GUIConfig>") && cob.contains("name=\"auto-completion\"") && cob.contains("autoCAction=\"1\""),
+              "config.xml: a exportação leva as preferências no formato do Notepad++");
+        for (const char* k : {"tabLocked", "tabVertical", "tabDblClose", "pinButton", "tabCompactLabelLen", "lineNumbers", "bookmarkMargin", "foldStyle", "wrapIndentMode",
+                              "whiteSpaceShow", "eolShow", "lineCopyCutWithoutSelection", "currentLineFrameWidth", "caretWidth", "caretBlink", "saveAllConfirm",
+                              "docSwitcherMRU", "autoCompleteEnable", "autoCompleteMode", "autoCompleteIgnoreNumbers", "autoCBrief", "fillFindWhatThreshold",
+                              "monospacedFontFindDlg", "largeRestriction", "allowBraceMatch", "deactivateWordWrap", "customizedFormat", "dateTimeReverse", "langMenuCompact"})
+            cs.remove(k);
     }
     {   // filesForTesting do Notepad++: o parser regexGlobalTest usa regex recursiva (?R) para achar parênteses balanceados.
         const QString udir = QString::fromStdString(FunctionList::userDirectory());

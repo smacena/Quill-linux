@@ -154,32 +154,66 @@ QByteArray hashBytes(QCryptographicHash::Algorithm alg, const QByteArray& data) 
 // -1 se o arquivo não pôde ser lido como XML. O restante do config.xml não é lido.
 namespace {
 
-// Preferências do config.xml do Notepad++ (<GUIConfigs><GUIConfig name="...">): elemento, atributo, chave nas configurações,
-// tipo (b: yes/no, i: número) e se o valor é invertido (dragAndDrop ligado = aba não travada).
+// Preferências do config.xml do Notepad++ (<GUIConfigs><GUIConfig name="...">): elemento, atributo, chave nas configurações e tipo
+// (Parameters.cpp, NppParameters::feedGUIParameters e feedScintillaParam: b yes/no (getBoolAttribute), h show/hide
+// (STR_BOOL_SHOWHIDE), i número, s texto, e texto de uma lista (índice na lista), t texto do próprio elemento yes/no
+// (getBoolChildTextNode), A autoCAction: 0 desligado, 1 função, 2 palavra, 3 as duas) e se o valor é invertido (dragAndDrop
+// ligado = aba não travada).
 struct ConfigMap {
     const char* element;
     const char* attribute;
     const char* key;
     char type;
     bool invert;
+    const char* values = nullptr;  // tipo e: valores do Notepad++ separados por "|", na ordem das opções do Quill
 };
 const ConfigMap kConfigMap[] = {
-    {"ScintillaPrimaryView", "lineNumberMargin", "lineNumbers", 'b', false}, {"ScintillaPrimaryView", "bookMarkMargin", "bookmarkMargin", 'b', false},
-    {"ScintillaPrimaryView", "folderMarkStyle", "foldStyle", 'i', false}, {"ScintillaPrimaryView", "lineWrapMethod", "wrapIndentMode", 'i', false},
+    {"ScintillaPrimaryView", "lineNumberMargin", "lineNumbers", 'h', false}, {"ScintillaPrimaryView", "lineNumberDynamicWidth", "lineNumberDynamicWidth", 'b', false},
+    {"ScintillaPrimaryView", "bookMarkMargin", "bookmarkMargin", 'h', false},
+    {"ScintillaPrimaryView", "folderMarkStyle", "foldStyle", 'e', false, "simple|arrow|circle|box|none"},
+    {"ScintillaPrimaryView", "lineWrapMethod", "wrapIndentMode", 'e', false, "default|aligned|indent"},
     {"ScintillaPrimaryView", "scrollBeyondLastLine", "scrollBeyondLast", 'b', false}, {"ScintillaPrimaryView", "smoothFont", "smoothFont", 'b', false},
     {"ScintillaPrimaryView", "virtualSpace", "virtualSpace", 'b', false}, {"ScintillaPrimaryView", "multiSelection", "multiEdit", 'b', false},
-    {"ScintillaPrimaryView", "caretWidth", "caretWidth", 'i', false}, {"ScintillaPrimaryView", "caretBlinkRate", "caretBlink", 'i', false},
+    {"ScintillaPrimaryView", "columnSel2MultiEdit", "columnSel2MultiEdit", 'b', false},
+    {"ScintillaPrimaryView", "lineCopyCutWithoutSelection", "lineCopyCutWithoutSelection", 'b', false},
+    {"ScintillaPrimaryView", "currentLineIndicator", "currentLineIndicator", 'i', false},
+    {"ScintillaPrimaryView", "currentLineFrameWidth", "currentLineFrameWidth", 'i', false},
+    {"ScintillaPrimaryView", "paddingLeft", "paddingLeft", 'i', false}, {"ScintillaPrimaryView", "paddingRight", "paddingRight", 'i', false},
+    {"ScintillaPrimaryView", "whiteSpaceShow", "whiteSpaceShow", 'h', false}, {"ScintillaPrimaryView", "eolShow", "eolShow", 'h', false},
+    {"ScintillaPrimaryView", "wrapSymbolShow", "wrapSymbolShow", 'h', false}, {"ScintillaPrimaryView", "indentGuideLine", "indentGuideLine", 'h', false},
+    {"Caret", "width", "caretWidth", 'i', false}, {"Caret", "blinkRate", "caretBlink", 'i', false},
     {"TabBar", "dragAndDrop", "tabLocked", 'b', true}, {"TabBar", "drawTopBar", "tabColoredBar", 'b', false},
     {"TabBar", "drawInactiveTab", "tabInactiveColor", 'b', false}, {"TabBar", "reduce", "tabReduce", 'b', false},
     {"TabBar", "closeButton", "tabCloseButton", 'b', false}, {"TabBar", "doubleClick2Close", "tabDblClose", 'b', false},
     {"TabBar", "vertical", "tabVertical", 'b', false}, {"TabBar", "multiLine", "tabMultiline", 'b', false},
     {"TabBar", "hide", "tabHidden", 'b', false}, {"TabBar", "quitOnEmpty", "tabExitOnLast", 'b', false},
+    {"TabBar", "pinButton", "pinButton", 'b', false}, {"TabBar", "buttonsOninactiveTabs", "buttonsOninactiveTabs", 'b', false},
+    {"TabBar", "tabCompactLabelLen", "tabCompactLabelLen", 'i', false},
     {"Backup", "action", "backupOnSave", 'i', false}, {"Backup", "dir", "backupDir", 's', false},
-    {"MISC", "fileSwitcherWithoutExtColumn", "docSwitcherMRU", 'b', false}, {"MISC", "saveAllConfirm", "saveAllConfirm", 'b', false},
-    {"Auto-completion", "autoCAction", "autoCompleteMode", 'i', false}, {"Auto-completion", "autoCIgnoreNumbers", "autoCompleteIgnoreNumbers", 'b', false},
+    {"MISC", "isFolderDroppedOpenFiles", "isFolderDroppedOpenFiles", 'b', false},
+    {"SaveAllConfirm", "", "saveAllConfirm", 't', false}, {"MRU", "", "docSwitcherMRU", 't', false},
+    {"auto-completion", "autoCAction", "autoCompleteMode", 'A', false}, {"auto-completion", "autoCIgnoreNumbers", "autoCompleteIgnoreNumbers", 'b', false},
+    {"auto-completion", "autoCBrief", "autoCBrief", 'b', false},
     {"Searching", "fillFindFieldWithSelected", "fillFindWithSelection", 'b', false}, {"Searching", "fillFindFieldSelectCaret", "selectWordUnderCaret", 'b', false},
+    {"Searching", "monospacedFontFindDlg", "monospacedFontFindDlg", 'b', false}, {"Searching", "fillFindWhatThreshold", "fillFindWhatThreshold", 'i', false},
+    {"Searching", "inSelectionAutocheckThreshold", "inSelectionAutocheckThreshold", 'i', false},
+    {"Searching", "fillDirFieldFromActiveDoc", "fillDirFieldFromActiveDoc", 'b', false},
+    {"FinderConfig", "showOnlyOneEntryPerFoundLine", "showOnlyOneEntryPerFoundLine", 'b', false},
+    {"NewDocDefaultSettings", "addNewDocumentOnStartup", "addNewDocumentOnStartup", 'b', false},
+    {"NewDocDefaultSettings", "useContentAsTabName", "useContentAsTabName", 'b', false},
+    {"largeFileRestriction", "isEnabled", "largeRestriction", 'b', false}, {"largeFileRestriction", "allowBraceMatch", "allowBraceMatch", 'b', false},
+    {"largeFileRestriction", "allowAutoCompletion", "allowAutoCompletion", 'b', false}, {"largeFileRestriction", "allowSmartHilite", "allowSmartHilite", 'b', false},
+    {"largeFileRestriction", "allowClickableLink", "allowClickableLink", 'b', false}, {"largeFileRestriction", "deactivateWordWrap", "deactivateWordWrap", 'b', false},
+    {"delimiterSelection", "delimiterSelectionOnEntireDocument", "delimiterSelectionOnEntireDocument", 'b', false},
+    {"insertDateTime", "customizedFormat", "customizedFormat", 's', false}, {"insertDateTime", "reverseDefaultOrder", "dateTimeReverse", 'b', false},
+    {"langsExcluded", "langMenuCompact", "langMenuCompact", 'b', false},
     {"GUIConfig:DarkMode", "enable", "darkMode", 'b', false}, {"GUIConfig:DarkMode", "colorTone", "darkTone", 'i', false},
 };
+
+QString configElementOf(const ConfigMap& m) {
+    const QString e = QString::fromLatin1(m.element);
+    return e.startsWith(QLatin1String("GUIConfig:")) ? e.mid(10) : e;
+}
 
 }  // namespace
 
@@ -193,14 +227,33 @@ int MainWindow::importConfigGuiSettings(const QString& path) {
     while (!xml.atEnd()) {
         xml.readNext();
         if (!xml.isStartElement() || xml.name() != QLatin1String("GUIConfig")) continue;
-        const QString name = xml.attributes().value(QLatin1String("name")).toString();
+        const QXmlStreamAttributes attrs = xml.attributes();
+        const QString name = attrs.value(QLatin1String("name")).toString();
+        bool textRead = false;
+        QString text;
         for (const ConfigMap& m : kConfigMap) {
-            if (name != QLatin1String(m.element) && QString(m.element) != QStringLiteral("GUIConfig:") + name) continue;
-            if (!xml.attributes().hasAttribute(QLatin1String(m.attribute))) continue;
-            const QString v = xml.attributes().value(QLatin1String(m.attribute)).toString();
+            if (name != configElementOf(m)) continue;
+            if (m.type == 't') {
+                if (!textRead) { text = xml.readElementText().trimmed(); textRead = true; }
+                if (text != QLatin1String("yes") && text != QLatin1String("no")) continue;
+                settings.setValue(m.key, text == QLatin1String("yes"));
+                ++applied;
+                continue;
+            }
+            if (!attrs.hasAttribute(QLatin1String(m.attribute))) continue;
+            const QString v = attrs.value(QLatin1String(m.attribute)).toString();
             if (m.type == 'b') settings.setValue(m.key, (v == QLatin1String("yes")) != m.invert);
+            else if (m.type == 'h') settings.setValue(m.key, v == QLatin1String("show"));
             else if (m.type == 'i') settings.setValue(m.key, v.toInt());
-            else settings.setValue(m.key, v);
+            else if (m.type == 'e') {
+                const int index = QString::fromLatin1(m.values).split(QLatin1Char('|')).indexOf(v);
+                if (index < 0) continue;
+                settings.setValue(m.key, index);
+            } else if (m.type == 'A') {
+                const int action = qBound(0, v.toInt(), 3);
+                settings.setValue("autoCompleteEnable", action != 0);
+                if (action != 0) settings.setValue(m.key, action - 1);
+            } else settings.setValue(m.key, v);
             ++applied;
         }
     }
@@ -212,19 +265,27 @@ void MainWindow::writeConfigGuiSettings(QXmlStreamWriter& xml) const {
     xml.writeStartElement(QStringLiteral("GUIConfigs"));
     QStringList order;
     for (const ConfigMap& m : kConfigMap) {
-        const QString element = QString::fromLatin1(m.element).startsWith("GUIConfig:") ? QString::fromLatin1(m.element).mid(10) : QString::fromLatin1(m.element);
-        if (!order.contains(element)) order << element;
+        if (!order.contains(configElementOf(m))) order << configElementOf(m);
     }
     for (const QString& element : order) {
         xml.writeStartElement(QStringLiteral("GUIConfig"));
         xml.writeAttribute(QStringLiteral("name"), element);
+        QString text;
         for (const ConfigMap& m : kConfigMap) {
-            const QString e = QString::fromLatin1(m.element).startsWith("GUIConfig:") ? QString::fromLatin1(m.element).mid(10) : QString::fromLatin1(m.element);
-            if (e != element || !settings.contains(m.key)) continue;
+            if (configElementOf(m) != element || !settings.contains(m.key)) continue;
             const QVariant v = settings.value(m.key);
-            if (m.type == 'b') xml.writeAttribute(QString::fromLatin1(m.attribute), (v.toBool() != m.invert) ? "yes" : "no");
-            else xml.writeAttribute(QString::fromLatin1(m.attribute), v.toString());
+            if (m.type == 't') text = v.toBool() ? QStringLiteral("yes") : QStringLiteral("no");
+            else if (m.type == 'b') xml.writeAttribute(QString::fromLatin1(m.attribute), (v.toBool() != m.invert) ? "yes" : "no");
+            else if (m.type == 'h') xml.writeAttribute(QString::fromLatin1(m.attribute), v.toBool() ? "show" : "hide");
+            else if (m.type == 'e') {
+                const QStringList list = QString::fromLatin1(m.values).split(QLatin1Char('|'));
+                const int index = v.toInt();
+                if (index >= 0 && index < list.size()) xml.writeAttribute(QString::fromLatin1(m.attribute), list.at(index));
+            } else if (m.type == 'A') {
+                xml.writeAttribute(QString::fromLatin1(m.attribute), QString::number(settings.value("autoCompleteEnable", true).toBool() ? v.toInt() + 1 : 0));
+            } else xml.writeAttribute(QString::fromLatin1(m.attribute), v.toString());
         }
+        if (!text.isEmpty()) xml.writeCharacters(text);
         xml.writeEndElement();
     }
     xml.writeEndElement();
