@@ -3743,6 +3743,42 @@ int runSelfTest() {
                 cw.idmAction(IDM_EDIT_CLIPBOARDHISTORY_PANEL)->trigger();
                 cw.markAllSavedForTests();
             }
+            {   // Bloco 13: painéis acopláveis (menu Exibir). No Notepad++ cada IDM_ alterna o painel (NppCommands.cpp:
+                // IDM_VIEW_DOC_MAP, IDM_VIEW_FUNC_LIST, IDM_VIEW_DOCLIST, IDM_VIEW_FILEBROWSER, IDM_VIEW_PROJECT_PANEL_n,
+                // IDM_EDIT_CHAR_PANEL, IDM_EDIT_CLIPBOARDHISTORY_PANEL chamam launchXxxPanel / display(!isVisible)): o primeiro
+                // disparo mostra, o segundo esconde, e o item do menu acompanha.
+                struct Painel { int idm; const char* dock; const char* nome; };
+                const Painel paineis[] = {
+                    {IDM_VIEW_DOC_MAP, "documentMap", "Mapa do documento"},
+                    {IDM_VIEW_FUNC_LIST, "functionList", "Lista de funções"},
+                    {IDM_VIEW_DOCLIST, "documentList", "Lista de documentos"},
+                    {IDM_VIEW_FILEBROWSER, "fileBrowser", "Pasta como espaço de trabalho"},
+                    {IDM_VIEW_PROJECT_PANEL_1, "projectPanel1", "Painel de projeto 1"},
+                    {IDM_VIEW_PROJECT_PANEL_2, "projectPanel2", "Painel de projeto 2"},
+                    {IDM_VIEW_PROJECT_PANEL_3, "projectPanel3", "Painel de projeto 3"},
+                    {IDM_EDIT_CHAR_PANEL, "ansiCharacters", "Caracteres ANSI"},
+                    {IDM_EDIT_CLIPBOARDHISTORY_PANEL, "clipboardHistory", "Histórico da área de transferência"},
+                };
+                for (const Painel& p : paineis) {
+                    QAction* a = rw.idmAction(p.idm);
+                    QDockWidget* d = rw.findChild<QDockWidget*>(QString::fromLatin1(p.dock));
+                    const QString n1 = QStringLiteral("comando: %1 abre o painel e marca o item").arg(QString::fromUtf8(p.nome));
+                    const QString n2 = QStringLiteral("comando: %1 de novo fecha o painel e desmarca o item").arg(QString::fromUtf8(p.nome));
+                    if (!a || !d) { check(false, n1.toUtf8().constData()); check(false, n2.toUtf8().constData()); continue; }
+                    const bool inicialmenteFechado = d->isHidden();
+                    a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    const bool abriu = inicialmenteFechado && !d->isHidden() && a->isChecked();
+                    check(abriu, n1.toUtf8().constData());
+                    a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    const bool fechou = d->isHidden() && !a->isChecked();
+                    check(fechou, n2.toUtf8().constData());
+                    if (abriu && fechou) g_cobA.insert(p.idm);
+                    verificados += 2;
+                }
+                rw.markAllSavedForTests();
+            }
             estado(IDM_VIEW_FOLDALL, "comando: dobra tudo", [&]() { return true; });   // sem dobras no texto simples
             estado(IDM_VIEW_UNFOLDALL, "comando: desdobra tudo", [&]() {
                 return e->send(SCI_GETLINEVISIBLE, 1, 0) != 0;
