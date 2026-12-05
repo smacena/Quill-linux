@@ -1058,7 +1058,8 @@ bool MainWindow::saveEditor(ScintillaEditBase* editor, const std::string& path) 
     const int backupMode = Prefs::number("backupOnSave");  // 0 nada, 1 simples (.bak), 2 detalhada (com data)
     if (backupMode > 0 && QFileInfo::exists(QString::fromStdString(path))) {
         const QFileInfo info(QString::fromStdString(path));
-        QString folder = Prefs::value("backupDir").toString();
+        // NppIO.cpp (fileSaveBackup): a pasta personalizada só vale com _useDir (useCustumDir) e caminho não vazio.
+        QString folder = Prefs::flag("useCustumDir") ? Prefs::value("backupDir").toString() : QString();
         if (folder.isEmpty()) folder = backupMode == 2 ? info.absolutePath() + QStringLiteral("/nppBackup") : info.absolutePath();
         QDir().mkpath(folder);
         const QString name = backupMode == 2 ? info.fileName() + QDateTime::currentDateTime().toString("_yyyy-MM-dd_hhmmss") + QStringLiteral(".bak")

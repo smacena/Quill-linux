@@ -190,6 +190,7 @@ const ConfigMap kConfigMap[] = {
     {"TabBar", "pinButton", "pinButton", 'b', false}, {"TabBar", "buttonsOninactiveTabs", "buttonsOninactiveTabs", 'b', false},
     {"TabBar", "tabCompactLabelLen", "tabCompactLabelLen", 'i', false},
     {"Backup", "action", "backupOnSave", 'i', false}, {"Backup", "dir", "backupDir", 's', false},
+    {"Backup", "useCustumDir", "useCustumDir", 'b', false},
     {"MISC", "isFolderDroppedOpenFiles", "isFolderDroppedOpenFiles", 'b', false},
     {"MISC", "backSlashIsEscapeCharacterForSql", "backSlashIsEscapeCharacterForSql", 'b', false},
     {"openSaveDir", "value", "dirMode", 'i', false}, {"openSaveDir", "defaultDirPath", "defaultDirPath", 's', false},

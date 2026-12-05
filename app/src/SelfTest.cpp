@@ -2438,6 +2438,29 @@ int runSelfTest() {
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
         }
+        {   // Backup em pasta própria: useCustumDir (NppIO.cpp: só vale com _useDir ligado e a pasta não vazia)
+            QSettings pref("Quill", "Quill");
+            const QVariant keepBackup = pref.value("backupOnSave"), keepDir = pref.value("backupDir"), keepUse = pref.value("useCustumDir");
+            QDir().mkpath(d + "/bkdir");
+            pref.setValue("backupOnSave", 1);
+            pref.setValue("backupDir", d + "/bkdir");
+            pref.remove("useCustumDir");
+            for (const char* nome : {"bk2.txt", "bk3.txt"}) {
+                if (std::string(nome) == "bk3.txt") pref.setValue("useCustumDir", true);
+                writeBytes(d + "/" + nome, std::string("antigo\n"));
+                check(pw.openFile(d + "/" + nome), "abrir arquivo para o backup em pasta própria");
+                pw.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("novo"));
+                pw.saveDocumentAt(pw.activeIndex());
+                pw.markAllSavedForTests();
+                pw.closeTab(pw.tabCount() - 1);
+            }
+            check(QFile::exists(d + "/bk2.txt.bak") && !QFile::exists(d + "/bkdir/bk2.txt.bak"),
+                  "backup ao salvar: com useCustumDir desligado a pasta personalizada não vale (a cópia fica ao lado do arquivo)");
+            check(QFile::exists(d + "/bkdir/bk3.txt.bak") && !QFile::exists(d + "/bk3.txt.bak"),
+                  "backup ao salvar: com useCustumDir ligado a cópia vai para a pasta personalizada");
+            auto restore = [&](const char* k, const QVariant& v) { if (v.isValid()) pref.setValue(k, v); else pref.remove(k); };
+            restore("backupOnSave", keepBackup); restore("backupDir", keepDir); restore("useCustumDir", keepUse);
+        }
         {   // Endereços clicáveis e seleção entre delimitadores
             ScintillaEditBase* ue = pw.newDocument();
             ue->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("veja https://exemplo.com/a?b=1 e pronto\n\"entre aspas\" fim"));

@@ -95,6 +95,7 @@ const std::vector<Opt>& options() {
         {"Recent Files History", "recentMaxLength", "Customize Maximum Length:", 'i', 60, 10, 400},
         // ---- Backup
         {"Backup", "backupOnSave", "Backup on save", 'c', 0, 0, 0, {"None", "Simple backup", "Verbose backup"}},
+        {"Backup", "useCustumDir", "Custom Backup Directory", 'b', false},
         {"Backup", "backupDir", "Custom Backup Directory:", 's', QString()},
         // ---- Autocompletion
         {"Autocompletion", "autoCompleteEnable", "Enable auto-completion on each input", 'b', true},
