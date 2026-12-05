@@ -6383,7 +6383,8 @@ int runSelfTest() {
         const QSet<int> pular = {IDM_FILE_EXIT, IDM_FILE_PRINTNOW, IDM_UPDATE_NPP, IDM_HOMESWEETHOME, IDM_PROJECTPAGE,
                                  IDM_ONLINEDOCUMENT, IDM_FORUM, IDM_CMDLINEARGUMENTS, IDM_EXECUTE,
                                  IDM_EDIT_SEARCHONINTERNET, IDM_EDIT_OPENSELECTEDFILETOEDIT,
-                                 IDM_EDIT_OPENSELECTEDFILEFOLDERINEXPLORER, IDM_FILE_OPEN_DEFAULT_VIEWER};
+                                 IDM_EDIT_OPENSELECTEDFILEFOLDERINEXPLORER, IDM_FILE_OPEN_DEFAULT_VIEWER,
+                                 IDM_LANG_USER_DLG, IDM_LANG_OPENUDLDIR, IDM_LANG_UDLCOLLECTION_PROJECT_SITE};   // os três têm caso de resultado próprio (bloco 20)
         const int modaisAntes = modaisFechados;  // o fechador global do autoteste já cuida das modais
         int disparados = 0;
         int desligados = 0;
