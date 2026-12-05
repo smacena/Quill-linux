@@ -6502,6 +6502,7 @@ int runSelfTest() {
                 xp.makeHostInstance();
                 check(xp.pluginCount() > 0, "plugins: os plugins do Quill foram carregados para os casos de resultado");
                 ++verificados;
+                auto aceitar = [&](const char* nome, bool ok) { check(ok, nome); ++verificados; return ok; };
                 {   // Cada comando aparece uma vez no menu de cada plugin, e todo plugin tem o "About" que mostra uma mensagem com o nome dele
                     int semRepeticao = 0, submenus = 0, abouts = 0, comTexto = 0;
                     for (QAction* topo : xp.menuBar()->actions()) {
@@ -6542,7 +6543,6 @@ int runSelfTest() {
                     xp.triggerAction(comando);
                     return QString::fromStdString(MainWindow::lastPluginMessage());
                 };
-                auto aceitar = [&](const char* nome, bool ok) { check(ok, nome); ++verificados; return ok; };
                 // --- XML Tools
                 texto("<a><b/></a>");
                 aceitar("plugin XML: verificar a sintaxe de um documento certo diz que não há erro", mensagem("Check XML syntax now") == QStringLiteral("No error detected."));
