@@ -239,7 +239,9 @@ bool comModal(const std::function<void()>& acao, const std::function<void(QWidge
 }
 
 // Como comModal, mas para um comando que abre várias janelas modais em sequência: `fn` recebe cada janela e o número dela (0, 1, ...).
-bool comModais(const std::function<void()>& acao, const std::function<void(QWidget*, int)>& fn) {
+// `fn` devolve verdadeiro para deixar a janela aberta neste passo (o clique que ela agenda abre outra janela; clicar de dentro do temporizador
+// travaria: o Qt não dispara de novo o mesmo temporizador enquanto o tratador dele roda, então a janela de dentro nunca seria respondida).
+bool comModais(const std::function<void()>& acao, const std::function<bool(QWidget*, int)>& fn) {
     int n = 0;
     QWidget* ultima = nullptr;
     QElapsedTimer relogio;
@@ -248,7 +250,7 @@ bool comModais(const std::function<void()>& acao, const std::function<void(QWidg
     QObject::connect(&espia, &QTimer::timeout, [&]() {
         QWidget* m = QApplication::activeModalWidget();
         if (!m || !m->isVisible()) return;
-        if (m != ultima) { ultima = m; fn(m, n++); }
+        if (m != ultima) { ultima = m; if (fn(m, n++)) return; }
         if (!m->isVisible()) return;
         if (auto* dlg = qobject_cast<QDialog*>(m)) dlg->accept(); else m->close();
         if (relogio.elapsed() > 8000) m->close();
@@ -265,6 +267,7 @@ bool comModais(const std::function<void()>& acao, const std::function<void(QWidg
 }  // namespace
 
 int runSelfTest() {
+    std::setvbuf(stdout, nullptr, _IOLBF, 0);   // uma linha por vez: se o autoteste travar, o log mostra o último caso que rodou
     qputenv("QUILL_HEADLESS", "1");
     // Rede de segurança do autoteste inteiro: qualquer janela modal que escape de um guarda de
     // QUILL_HEADLESS é fechada na hora, em vez de travar o teste até o tempo limite do CI.
@@ -1568,6 +1571,7 @@ int runSelfTest() {
                     ScintillaEditBase* le = pw.currentEditor();
                     comModais([&]() { pw.triggerAction("Upload current file"); }, [&](QWidget* m, int) {
                         if (auto* ln = m->findChild<QLineEdit*>()) ln->setText(QStringLiteral("ftp://anonymous:x@127.0.0.1:2199/enviado.txt"));
+                        return false;
                     });
                     auto doServidor = [&]() { QFile f(root + "/enviado.txt"); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("<sem arquivo>"); };
                     check(doServidor() == QByteArray("enviado\n"), "plugin FTP: Enviar o arquivo atual grava no endereço escolhido do servidor");
@@ -1584,6 +1588,7 @@ int runSelfTest() {
                     comModais([&]() { pw.triggerAction("Browse remote folder..."); }, [&](QWidget* m, int n) {
                         if (n == 0) { if (auto* ln = m->findChild<QLineEdit*>()) ln->setText(QStringLiteral("ftp://anonymous:x@127.0.0.1:2199/")); }
                         else if (auto* lista = m->findChild<QListWidget*>()) for (int i = 0; i < lista->count(); ++i) itens << lista->item(i)->text();
+                        return false;
                     });
                     check(itens.contains(QStringLiteral("..")) && itens.contains(QStringLiteral("hello.txt")) && itens.contains(QStringLiteral("enviado.txt")),
                           "plugin FTP: navegar na pasta remota lista os arquivos do servidor");
@@ -6251,12 +6256,15 @@ int runSelfTest() {
                     comModais([&]() { if (QAction* a2 = rw3.idmAction(IDM_EXECUTE)) a2->trigger(); }, [&](QWidget* m, int n) {
                         if (n == 0) {
                             if (auto* cb = m->findChild<QComboBox*>()) cb->setCurrentText(QStringLiteral("quillfalso salvo-$(CURRENT_LINE)"));
-                            for (QPushButton* b2 : m->findChildren<QPushButton*>()) if (b2->text() == QCoreApplication::translate("MainWindow", "Save...")) b2->click();
-                        } else if (n == 1) {
-                            if (auto* le = m->findChild<QLineEdit*>()) le->setText(QStringLiteral("Comando salvo ç"));
-                        } else {
-                            m->close();
+                            for (QPushButton* b2 : m->findChildren<QPushButton*>()) if (b2->text() == QCoreApplication::translate("MainWindow", "Save...")) QTimer::singleShot(0, b2, [b2]() { b2->click(); });
+                            return true;   // deixa a janela Executar aberta: o clique agendado abre a janela do nome
                         }
+                        if (n == 1) {
+                            if (auto* le = m->findChild<QLineEdit*>()) le->setText(QStringLiteral("Comando salvo ç"));
+                            return false;   // aceita a janela do nome
+                        }
+                        m->close();   // de volta à janela Executar
+                        return false;
                     });
                     QAction* salvo = nullptr;
                     for (QAction* a2 : rw3.menuBar()->findChildren<QAction*>()) if (a2->text() == QStringLiteral("Comando salvo ç")) salvo = a2;
