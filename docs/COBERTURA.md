@@ -1,11 +1,11 @@
 # Cobertura medida do Quill
 
-> **Resumo em linguagem simples.** Faltam **405 itens** para o Quill ficar completo pela definição do dono: **287 de código** e **118 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **387 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
+> **Resumo em linguagem simples.** Faltam **392 itens** para o Quill ficar completo pela definição do dono: **282 de código** e **110 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **395 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
 
 Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cenários mediram nesta execução. Não editar à mão. Onde há texto de classificação (motivos, precondições) ele é escrito à mão e está dito; os números são contagens.
 
 - Data: 2026-12-05
-- Autoteste: **1018 verificações passaram**, 0 falharam
+- Autoteste: **1044 verificações passaram**, 0 falharam
 - Ambiente do autoteste: `plataforma=offscreen teclados=0 janela_ativa=1 area_ida_volta=1`
 
 ## Números
@@ -15,12 +15,12 @@ Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cená
 | Itens da lista (folhas do menu do Notepad++ mais IDMs ligados sem folha própria) | 503 |
 | ... com IDM ligado (comandos distintos) | 503 |
 | ... sem IDM (dinâmicos, de plugin, de lista, de barra) | 0 |
-| Comandos distintos em (a) resultado conferido | 387 |
-| Comandos distintos em (b) só disparado sem quebrar | 100 |
+| Comandos distintos em (a) resultado conferido | 395 |
+| Comandos distintos em (b) só disparado sem quebrar | 92 |
 | Comandos distintos em (c) pulado, desligado ou sem ação | 16 |
-| Disparados sem efeito observável | 174 |
-| ... classificados | 152 |
-| ... NÃO classificados | 22 |
+| Disparados sem efeito observável | 171 |
+| ... classificados | 150 |
+| ... NÃO classificados | 21 |
 | Cenários sem teste nesta execução | 1 |
 | Testes de área de transferência aceitos como não aplicáveis no Wayland | 16 |
 
@@ -66,9 +66,9 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 42007 IDM_EDIT_SELECTALL | Edit > Select All | (a) |  |  |
 | 42020 IDM_EDIT_BEGINENDSELECT | Edit > Begin/End Select | (a) |  |  |
 | 42089 IDM_EDIT_BEGINENDSELECT_COLUMNMODE | Edit > Begin/End Select in Column Mode | (a) |  |  |
-| 42084 IDM_EDIT_INSERT_DATETIME_SHORT | Edit > Insert > Date Time (short) | (b) | edita texto, linha, área de transferência ou seleção. | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
-| 42085 IDM_EDIT_INSERT_DATETIME_LONG | Edit > Insert > Date Time (long) | (b) | edita texto, linha, área de transferência ou seleção. | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
-| 42086 IDM_EDIT_INSERT_DATETIME_CUSTOMIZED | Edit > Insert > Date Time (customized) | (b) | edita texto, linha, área de transferência ou seleção. | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
+| 42084 IDM_EDIT_INSERT_DATETIME_SHORT | Edit > Insert > Date Time (short) | (a) |  |  |
+| 42085 IDM_EDIT_INSERT_DATETIME_LONG | Edit > Insert > Date Time (long) | (a) |  |  |
+| 42086 IDM_EDIT_INSERT_DATETIME_CUSTOMIZED | Edit > Insert > Date Time (customized) | (a) |  |  |
 | 42029 IDM_EDIT_FULLPATHTOCLIP | Edit > Copy to Clipboard > Copy Current Full File path | (a) |  |  |
 | 42030 IDM_EDIT_FILENAMETOCLIP | Edit > Copy to Clipboard > Copy Current Filename | (a) |  |  |
 | 42031 IDM_EDIT_CURRENTDIRTOCLIP | Edit > Copy to Clipboard > Copy Current Dir. Path | (a) |  |  |
@@ -117,7 +117,7 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 42023 IDM_EDIT_STREAM_COMMENT | Edit > Comment/Uncomment > Block Comment | (a) |  |  |
 | 42047 IDM_EDIT_STREAM_UNCOMMENT | Edit > Comment/Uncomment > Block Uncomment | (a) |  |  |
 | 50000 IDM_EDIT_AUTOCOMPLETE | Edit > Auto-Completion > Function Completion | (b) | edita texto, linha, área de transferência ou seleção. | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
-| 50001 IDM_EDIT_AUTOCOMPLETE_CURRENTFILE | Edit > Auto-Completion > Word Completion | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
+| 50001 IDM_EDIT_AUTOCOMPLETE_CURRENTFILE | Edit > Auto-Completion > Word Completion | (b) | edita texto, linha, área de transferência ou seleção. | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
 | 50002 IDM_EDIT_FUNCCALLTIP | Edit > Auto-Completion > Function Parameters Hint | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
 | 50010 IDM_EDIT_FUNCCALLTIP_PREVIOUS | Edit > Auto-Completion > Function Parameters Previous Hint | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
 | 50011 IDM_EDIT_FUNCCALLTIP_NEXT | Edit > Auto-Completion > Function Parameters Next Hint | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
@@ -135,9 +135,9 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 42053 IDM_EDIT_SW2TAB_LEADING | Edit > Blank Operations > Space to TAB (Leading) | (a) |  |  |
 | 42038 IDM_EDIT_PASTE_AS_HTML | Edit > Paste Special > Paste HTML Content | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
 | 42039 IDM_EDIT_PASTE_AS_RTF | Edit > Paste Special > Paste RTF Content | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
-| 42048 IDM_EDIT_COPY_BINARY | Edit > Paste Special > Copy Binary Content | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
-| 42049 IDM_EDIT_CUT_BINARY | Edit > Paste Special > Cut Binary Content | (b) | edita texto, linha, área de transferência ou seleção. | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
-| 42050 IDM_EDIT_PASTE_BINARY | Edit > Paste Special > Paste Binary Content | (b) | edita texto, linha, área de transferência ou seleção. | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
+| 42048 IDM_EDIT_COPY_BINARY | Edit > Paste Special > Copy Binary Content | (a) |  |  |
+| 42049 IDM_EDIT_CUT_BINARY | Edit > Paste Special > Cut Binary Content | (a) |  |  |
+| 42050 IDM_EDIT_PASTE_BINARY | Edit > Paste Special > Paste Binary Content | (a) |  |  |
 | 42073 IDM_EDIT_OPENSELECTEDFILETOEDIT | Edit > On Selection > Open File | (c) | abre arquivo com o caminho selecionado | arquivo temporário com o caminho selecionado e conferir a aba aberta |
 | 42074 IDM_EDIT_OPENSELECTEDFILEFOLDERINEXPLORER | Edit > On Selection > Open Containing Folder in Explorer | (c) | abre o gerenciador de arquivos | xdg-open falso e conferir a pasta |
 | 42106 IDM_EDIT_REDACT_SELECTION | Edit > On Selection > Redact Selection █ (Shift: ●) | (a) |  |  |
@@ -236,8 +236,8 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 44103 IDM_VIEW_IN_IE | View > View Current File in > Default Browser | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
 | 44025 IDM_VIEW_TAB_SPACE | View > Show Symbol > Show Space and Tab | (a) |  |  |
 | 44026 IDM_VIEW_EOL | View > Show Symbol > Show End of Line | (a) |  |  |
-| 44130 IDM_VIEW_NPC | View > Show Symbol > Show Non-Printing Characters | (b) | alterna exibição, painel, zoom, dobra ou janela. Também não mudou nada observável no documento de teste (ver seção 2). | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
-| 44131 IDM_VIEW_NPC_CCUNIEOL | View > Show Symbol > Show Control Characters  Unicode EOL | (b) | alterna exibição, painel, zoom, dobra ou janela. | ler o estado pelo Scintilla ou pelo painel e conferir o efeito visível |
+| 44130 IDM_VIEW_NPC | View > Show Symbol > Show Non-Printing Characters | (a) |  |  |
+| 44131 IDM_VIEW_NPC_CCUNIEOL | View > Show Symbol > Show Control Characters  Unicode EOL | (a) |  |  |
 | 44019 IDM_VIEW_ALL_CHARACTERS | View > Show Symbol > Show All Characters | (a) |  |  |
 | 44020 IDM_VIEW_INDENT_GUIDE | View > Show Symbol > Show Indent Guide | (a) |  |  |
 | 44041 IDM_VIEW_WRAP_SYMBOL | View > Show Symbol > Show Wrap Symbol | (a) |  |  |
@@ -534,18 +534,18 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 48016 IDM_SETTING_SHORTCUT_MAPPER_MACRO | (sem item próprio no menu) Settings/Shortcut Mapper (Macros)... | (b) | não classificado pelo gerador. | a definir |
 | 48017 IDM_SETTING_SHORTCUT_MAPPER_RUN | (sem item próprio no menu) Settings/Shortcut Mapper (Run Commands)... | (b) | não classificado pelo gerador. | a definir |
 
-## 2. Comandos disparados que não mudaram nada observável (174)
+## 2. Comandos disparados que não mudaram nada observável (171)
 
 Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondição no documento de teste (dita); **lacuna da medição** = o efeito é um estado que a impressão digital não lê, então precisa de teste de resultado; **artefato corrigido** = a medição não via o efeito e foi consertada, o comando deve SAIR desta lista; **diferença** = comportamento diferente do Notepad++, com o trecho dele.
 
 | Classe | Quantidade |
 |---|---|
 | legítimo (falta precondição) | 116 |
-| lacuna da medição (estado não lido) | 25 |
+| lacuna da medição (estado não lido) | 23 |
 | artefato da medição, corrigido | 11 |
 | diferença contra o Notepad++, corrigida | 0 |
 | diferença contra o Notepad++, ABERTA | 0 |
-| NÃO CLASSIFICADO | 22 |
+| NÃO CLASSIFICADO | 21 |
 
 | IDM | Comando | Classe | Explicação / precondição | Código do Notepad++ |
 |---|---|---|---|---|
@@ -593,7 +593,6 @@ Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondi�
 | 42039 IDM_EDIT_PASTE_AS_RTF | Edit > Paste Special > Paste RTF Content | legítimo (falta precondição) | a área de transferência tem só texto simples, sem tipo HTML nem RTF |  |
 | 42040 IDM_OPEN_ALL_RECENT_FILE | (sem item próprio no menu) File/Recent Files/Open All Recent Files | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
 | 42047 IDM_EDIT_STREAM_UNCOMMENT | Edit > Comment/Uncomment > Block Uncomment | legítimo (falta precondição) | texto sem linguagem não tem símbolo de comentário (o Notepad++ também não faz nada em "Normal text"; com linguagem C o resultado é conferido) |  |
-| 42048 IDM_EDIT_COPY_BINARY | Edit > Paste Special > Copy Binary Content | lacuna da medição (estado não lido) | copia a seleção como dado binário (tipo MIME próprio); a impressão digital lê só o texto da área de transferência |  |
 | 42082 IDM_EDIT_COPY_LINK | (sem item próprio no menu) Edit/Copy Link | legítimo (falta precondição) | o cursor não está sobre um endereço |  |
 | 42090 IDM_EDIT_MULTISELECTALL | Edit > Multi-select All > Ignore Case  Whole Word | legítimo (falta precondição) | seleciona ocorrências de UMA palavra; a seleção do teste é um bloco de várias linhas com uma só ocorrência |  |
 | 42091 IDM_EDIT_MULTISELECTALLMATCHCASE | Edit > Multi-select All > Match Case Only | legítimo (falta precondição) | seleciona ocorrências de UMA palavra; a seleção do teste é um bloco de várias linhas com uma só ocorrência |  |
@@ -713,12 +712,10 @@ Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondi�
 | 44114 IDM_VIEW_TAB_COLOUR_4 | View > Tab > Apply Color 4 | lacuna da medição (estado não lido) | cor da aba é um estado que a impressão digital não lê |  |
 | 44115 IDM_VIEW_TAB_COLOUR_5 | View > Tab > Apply Color 5 | lacuna da medição (estado não lido) | cor da aba é um estado que a impressão digital não lê |  |
 | 44116 IDM_VIEW_TAB_START | View > Tab > First Tab | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
-| 44130 IDM_VIEW_NPC | View > Show Symbol > Show Non-Printing Characters | lacuna da medição (estado não lido) | o efeito é um estado (símbolo de quebra, aba fixada, caracteres de controle, bandeja, sessão) que a impressão digital não lê |  |
 | 45002 IDM_FORMAT_TOUNIX | Edit > EOL Conversion > Unix (LF) | legítimo (falta precondição) | o documento já está em fim de linha Unix |  |
 | 48008 IDM_SETTING_TRAYICON | (sem item próprio no menu) Settings/System Tray Icon | lacuna da medição (estado não lido) | o efeito é um estado (símbolo de quebra, aba fixada, caracteres de controle, bandeja, sessão) que a impressão digital não lê |  |
 | 48010 IDM_SETTING_REMEMBER_LAST_SESSION | (sem item próprio no menu) Settings/Remember Last Session | lacuna da medição (estado não lido) | o efeito é um estado (símbolo de quebra, aba fixada, caracteres de controle, bandeja, sessão) que a impressão digital não lê |  |
 | 48014 IDM_SETTING_OPENPLUGINSDIR | (sem item próprio no menu) Settings/Open Plugins Folder | legítimo (falta precondição) | abre o gerenciador de arquivos externo |  |
-| 50001 IDM_EDIT_AUTOCOMPLETE_CURRENTFILE | Edit > Auto-Completion > Word Completion | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
 | 50002 IDM_EDIT_FUNCCALLTIP | Edit > Auto-Completion > Function Parameters Hint | legítimo (falta precondição) | não há chamada de função com dica no cursor |  |
 | 50006 IDM_EDIT_AUTOCOMPLETE_PATH | Edit > Auto-Completion > Path Completion | legítimo (falta precondição) | o texto sob o cursor não é um caminho |  |
 | 50010 IDM_EDIT_FUNCCALLTIP_PREVIOUS | Edit > Auto-Completion > Function Parameters Previous Hint | legítimo (falta precondição) | não há chamada de função com dica no cursor |  |
@@ -768,7 +765,7 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
   - Impressora de papel: o dono testa na máquina dele. Aqui a impressão foi testada com o CUPS (saída em arquivo PostScript) e em PDF.
   - NVDA: existe só no Windows; este programa é para Linux. O leitor de tela do Linux (Orca) é testado a cada mudança.
   - Máquina ARM: o dono não tem. Só é gerado pacote x86_64.
-- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **116** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
+- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **108** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
 
 ## 5. Volume pendente: código e teste
 
@@ -779,38 +776,38 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
 | Itens de menu do Notepad++ sem equivalente no Quill | 4 | MEDIDO (`NppMenuLayout.inc.unmatched.txt`) |
 | Mensagens `NPPM_` da API de plugins sem tratamento (de 118) | 0 | MEDIDO (nome ausente em PluginHost.cpp) |
 | Notificações `NPPN_` nunca enviadas (de 32) | 0 | MEDIDO (nome ausente no código) |
-| Opções de configuração que o Notepad++ lê (`Parameters.cpp`) e que o Quill não referencia (de 357) | 207 | MEDIDO COMO APROXIMAÇÃO: o Quill pode usar outro nome; cada uma precisa ser classificada em implementada / exclusiva do Windows / falta |
-| Comandos sem efeito que podem ser defeito de código (corrigidos na medição mas ainda sem efeito, mais os não classificados) | 33 | MEDIDO; só um teste de resultado diz quais são defeito |
+| Opções de configuração que o Notepad++ lê (`Parameters.cpp`) e que o Quill não referencia (de 357) | 203 | MEDIDO COMO APROXIMAÇÃO: o Quill pode usar outro nome; cada uma precisa ser classificada em implementada / exclusiva do Windows / falta |
+| Comandos sem efeito que podem ser defeito de código (corrigidos na medição mas ainda sem efeito, mais os não classificados) | 32 | MEDIDO; só um teste de resultado diz quais são defeito |
 | Lacunas conhecidas em `docs/PARITY.md` | 18 | MEDIDO (contagem de itens) |
 | Diferenças abertas contra o Notepad++ (seção 2) | 0 | MEDIDO |
 | Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | 24 | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |
-| **Itens de código a escrever ou avaliar** | **287** | soma; as 209 opções são o maior bloco e dependem de classificação |
-| Tamanho atual do código (linhas em app/src e plugins) | 27275 | MEDIDO, só referência |
+| **Itens de código a escrever ou avaliar** | **282** | soma; as 209 opções são o maior bloco e dependem de classificação |
+| Tamanho atual do código (linhas em app/src e plugins) | 27597 | MEDIDO, só referência |
 | Tamanho do código do Notepad++ (linhas em PowerEditor/src) | 160058 | MEDIDO, só referência (inclui o que é só de Windows) |
 
 Opções de configuração sem referência no Quill (lista completa):
 
-`FiF_ignoreunsavedChangesInOpenedFiles`, `HighLightNonHtmlZone`, `ScintID`, `TagAttrHighLight`, `addNewDocumentOnStartup`, `allowAutoCompletion`, `allowBraceMatch`, `allowClickableLink`, `allowSmartHilite`, `autoCBrief`, `autoUpdateMode`, `backSlashIsEscapeCharacterForSql`, `borderWidth`, `bottomHeight`, `brackets`, `buttonsOninactiveTabs`, `ccShow`, `charsAdded`, `columnSel2MultiEdit`, `confirmReplaceInAllOpenDocs`, `curlyBrackets`, `currentLineFrameWidth`, `currentLineIndicator`, `customColorActive`, `customColorDarkText`, `customColorDisabledEdge`, `customColorDisabledText`, `customColorEdge`, `customColorError`, `customColorHotEdge`, `customColorLinkText`, `customColorMain`, `customColorMenuHotTrack`, `customColorText`, `customColorTop`, `customLength`, `customizedFormat`, `darkModeTheme`, `darkTabIconSet`, `darkTabUseTheme`, `darkTbFluentColor`, `darkTbFluentCustomColor`, `darkTbFluentMono`, `darkThemeName`, `darkToolBarIconSet`, `deactivateWordWrap`, `defaultDirPath`, `delimiterSelectionOnEntireDocument`, `directionDown`, `disableAdvancedScrolling`, `disableSelectedTextDragDrop`, `distractionFreeDivPart`, `docPeekOnMap`, `docPeekOnTab`, `doubleQuotes`, `edgeMultiColumnPos`, `enableFoldCmdToggable`, `enableWindowsMode`, `eolShow`, `excluded`, `fifFilterFollowsDoc`, `fifInHiddenFolder`, `fifProjectPanel1`, `fifProjectPanel2`, `fifProjectPanel3`, `fifRecuisive`, `fileSizeMB`, `fileSwitcherExtWidth`, `fileSwitcherNoGroups`, `fileSwitcherPathWidth`, `fileSwitcherWithoutPathColumn`, `fillDirFieldFromActiveDoc`, `fillFindWhatThreshold`, `findDlgAlwaysVisible`, `findDlgHighlightMatches`, `fluentColor`, `fluentCustomColor`, `fluentMono`, `footerFontName`, `footerFontSize`, `footerFontStyle`, `formFeedPageBreak`, `formatChoice`, `fuctionList`, `funcParams`, `gr0`, `gr1`, `gr10`, `gr11`, `gr12`, `gr2`, `gr3`, `gr4`, `gr5`, `gr6`, `gr7`, `gr8`, `gr9`, `headerFontName`, `headerFontSize`, `headerFontStyle`, `hideMenuRightShortcuts`, `htmlXmlTag`, `inSelectionAutocheckThreshold`, `inSubMenu`, `incrementalCount`, `incrementalHighlightAll`, `incrementalMatchCase`, `incrementalSearchBarAtTop`, `indentGuideLine`, `insertSelectedItemUseENTER`, `insertSelectedItemUseTAB`, `internalID`, `intervalDays`, `isChangeHistoryEnabled`, `isEdgeBgMode`, `isFawSymlinkAllowed`, `isFolderDroppedOpenFiles`, `isLessModeOn`, `isSearch2ButtonsMode`, `isSnapshotMode`, `langMenuCompact`, `lastUsedDirPath`, `latestSelectedItem`, `leadingChoice`, `leftWidth`, `leftmostDelimiter`, `lightTabIconSet`, `lightTabUseTheme`, `lightTbFluentColor`, `lightTbFluentCustomColor`, `lightTbFluentMono`, `lightThemeName`, `lightToolBarIconSet`, `lineCopyCutWithoutSelection`, `lineNumberDynamicWidth`, `mapFirstVisibleDisplayLine`, `mapFirstVisibleDocLine`, `mapHeight`, `mapHigherPos`, `mapIsWrap`, `mapKByteInDoc`, `mapLastVisibleDocLine`, `mapNbLine`, `mapWidth`, `mapWrapIndentMode`, `margeBottom`, `margeLeft`, `margeRight`, `margeTop`, `matchWord`, `modelDate`, `modelFileLastModifiedDate`, `monospacedFontFindDlg`, `muteSounds`, `nbMaxFindHistoryFilter`, `nbMaxFindHistoryFind`, `nbMaxFindHistoryPath`, `nbMaxFindHistoryReplace`, `networkPathWarningMethod`, `nextUpdateDate`, `npcCustomColor`, `npcIncludeCcUniEOL`, `npcMode`, `npcNoInputC0`, `npcShow`, `onAnotherView`, `openAnsiAsUTF8`, `originalFileLastModifTimestamp`, `originalFileLastModifTimestampHigh`, `parentheses`, `pinButton`, `pluginPanels`, `printOption`, `purgeBeforeEverySearch`, `regexBackward4PowerUser`, `replaceBySpace`, `replaceStopsWithoutFindingNext`, `reverseDefaultOrder`, `rightClickKeepsSelection`, `rightWidth`, `rightmostDelimiter`, `saveDlgExtFilterToAllTypes`, `searchEngineChoice`, `selectedTextForegroundSingleColor`, `showOnlyOneEntryPerFoundLine`, `showOnlyPinnedButton`, `sortFunctionList`, `suppress2GBWarning`, `tabColourId`, `tabCompactLabelLen`, `topHeight`, `transparencyMode`, `triggerFromNbChar`, `untitleTabRenamed`, `useContentAsTabName`, `useCustumDir`, `userReadOnly`, `whiteSpaceShow`, `wholeWordOnly`, `workSpaceFile`, `wrapCount`, `wrapSymbolShow`, `wrappedLines`, `writeTechnologyEngine`, `zoom2`, `zoomSync`
+`FiF_ignoreunsavedChangesInOpenedFiles`, `HighLightNonHtmlZone`, `ScintID`, `TagAttrHighLight`, `addNewDocumentOnStartup`, `allowAutoCompletion`, `allowBraceMatch`, `allowClickableLink`, `allowSmartHilite`, `autoCBrief`, `autoUpdateMode`, `backSlashIsEscapeCharacterForSql`, `borderWidth`, `bottomHeight`, `brackets`, `buttonsOninactiveTabs`, `charsAdded`, `columnSel2MultiEdit`, `confirmReplaceInAllOpenDocs`, `curlyBrackets`, `currentLineFrameWidth`, `currentLineIndicator`, `customColorActive`, `customColorDarkText`, `customColorDisabledEdge`, `customColorDisabledText`, `customColorEdge`, `customColorError`, `customColorHotEdge`, `customColorLinkText`, `customColorMain`, `customColorMenuHotTrack`, `customColorText`, `customColorTop`, `customLength`, `customizedFormat`, `darkModeTheme`, `darkTabIconSet`, `darkTabUseTheme`, `darkTbFluentColor`, `darkTbFluentCustomColor`, `darkTbFluentMono`, `darkThemeName`, `darkToolBarIconSet`, `deactivateWordWrap`, `defaultDirPath`, `delimiterSelectionOnEntireDocument`, `directionDown`, `disableAdvancedScrolling`, `disableSelectedTextDragDrop`, `distractionFreeDivPart`, `docPeekOnMap`, `docPeekOnTab`, `doubleQuotes`, `edgeMultiColumnPos`, `enableFoldCmdToggable`, `enableWindowsMode`, `excluded`, `fifFilterFollowsDoc`, `fifInHiddenFolder`, `fifProjectPanel1`, `fifProjectPanel2`, `fifProjectPanel3`, `fifRecuisive`, `fileSizeMB`, `fileSwitcherExtWidth`, `fileSwitcherNoGroups`, `fileSwitcherPathWidth`, `fileSwitcherWithoutPathColumn`, `fillDirFieldFromActiveDoc`, `fillFindWhatThreshold`, `findDlgAlwaysVisible`, `findDlgHighlightMatches`, `fluentColor`, `fluentCustomColor`, `fluentMono`, `footerFontName`, `footerFontSize`, `footerFontStyle`, `formFeedPageBreak`, `formatChoice`, `fuctionList`, `funcParams`, `gr0`, `gr1`, `gr10`, `gr11`, `gr12`, `gr2`, `gr3`, `gr4`, `gr5`, `gr6`, `gr7`, `gr8`, `gr9`, `headerFontName`, `headerFontSize`, `headerFontStyle`, `hideMenuRightShortcuts`, `htmlXmlTag`, `inSelectionAutocheckThreshold`, `inSubMenu`, `incrementalCount`, `incrementalHighlightAll`, `incrementalMatchCase`, `incrementalSearchBarAtTop`, `indentGuideLine`, `insertSelectedItemUseENTER`, `insertSelectedItemUseTAB`, `internalID`, `intervalDays`, `isChangeHistoryEnabled`, `isEdgeBgMode`, `isFawSymlinkAllowed`, `isFolderDroppedOpenFiles`, `isLessModeOn`, `isSearch2ButtonsMode`, `isSnapshotMode`, `langMenuCompact`, `lastUsedDirPath`, `latestSelectedItem`, `leadingChoice`, `leftWidth`, `leftmostDelimiter`, `lightTabIconSet`, `lightTabUseTheme`, `lightTbFluentColor`, `lightTbFluentCustomColor`, `lightTbFluentMono`, `lightThemeName`, `lightToolBarIconSet`, `lineCopyCutWithoutSelection`, `lineNumberDynamicWidth`, `mapFirstVisibleDisplayLine`, `mapFirstVisibleDocLine`, `mapHeight`, `mapHigherPos`, `mapIsWrap`, `mapKByteInDoc`, `mapLastVisibleDocLine`, `mapNbLine`, `mapWidth`, `mapWrapIndentMode`, `margeBottom`, `margeLeft`, `margeRight`, `margeTop`, `matchWord`, `modelDate`, `modelFileLastModifiedDate`, `monospacedFontFindDlg`, `muteSounds`, `nbMaxFindHistoryFilter`, `nbMaxFindHistoryFind`, `nbMaxFindHistoryPath`, `nbMaxFindHistoryReplace`, `networkPathWarningMethod`, `nextUpdateDate`, `npcCustomColor`, `npcIncludeCcUniEOL`, `npcMode`, `npcNoInputC0`, `onAnotherView`, `openAnsiAsUTF8`, `originalFileLastModifTimestamp`, `originalFileLastModifTimestampHigh`, `parentheses`, `pinButton`, `pluginPanels`, `printOption`, `purgeBeforeEverySearch`, `regexBackward4PowerUser`, `replaceBySpace`, `replaceStopsWithoutFindingNext`, `rightClickKeepsSelection`, `rightWidth`, `rightmostDelimiter`, `saveDlgExtFilterToAllTypes`, `searchEngineChoice`, `selectedTextForegroundSingleColor`, `showOnlyOneEntryPerFoundLine`, `showOnlyPinnedButton`, `sortFunctionList`, `suppress2GBWarning`, `tabColourId`, `tabCompactLabelLen`, `topHeight`, `transparencyMode`, `triggerFromNbChar`, `untitleTabRenamed`, `useContentAsTabName`, `useCustumDir`, `userReadOnly`, `whiteSpaceShow`, `wholeWordOnly`, `workSpaceFile`, `wrapCount`, `wrapSymbolShow`, `wrappedLines`, `writeTechnologyEngine`, `zoom2`, `zoomSync`
 
 ### 5b. Volume de TESTE que falta
 
 | Item | Quantidade | Natureza |
 |---|---|---|
-| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 116 | MEDIDO (contagem) |
+| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 108 | MEDIDO (contagem) |
 | ... dos quais só dependem de programa externo falso (xdg-open, programa de Executar) | 13 | MEDIDO |
 | Itens de menu sem IDM sem caso de teste | 0 | MEDIDO |
 | Itens de cenário sem teste a resolver | 1 | MEDIDO (seção 3) |
-| Casos de teste para as 207 opções de configuração (um por opção implementada) | até 207 | MEDIDO como teto; o número real depende da classificação |
+| Casos de teste para as 203 opções de configuração (um por opção implementada) | até 203 | MEDIDO como teto; o número real depende da classificação |
 | Defeitos que esses casos achariam | ? | PALPITE, não medível antes de escrever. Referência desta sessão (não medida pelo CI): os casos de resultado já escritos acharam 4 defeitos reais em cerca de 170 comandos |
 
 ## 6. "100% pronto": definição objetiva e distância
 
 Definição (cada linha é verificável por este arquivo; o que o dono excluiu fica de fora: impressora de papel, NVDA, ARM, uso real):
 
-1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **116** casos de teste.
+1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **108** casos de teste.
 2. Zero diferença aberta e zero lacuna conhecida contra o Notepad++: faltam **22** (diferenças 0, lacunas do PARITY 18, itens de menu sem equivalente 4).
-3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **207** a classificar (aproximação, ver 5a).
-4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **33** suspeitos.
+3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **203** a classificar (aproximação, ver 5a).
+4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **32** suspeitos.
 5. Zero item de cenário sem teste: faltam **1** (seção 3).
 6b. Itens herdados do AUDITORIA.md conferidos contra o código: faltam **24** conferências (seção 7).
 6. API de plugins completa: faltam **0** mensagens e **0** notificações.
@@ -820,7 +817,7 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 
 **Regra de integridade do zero:** o número só vale se ninguém tirou itens da contagem. Por isso: (1) toda mudança em `tools/gen_cobertura.py` que REDUZA o que ele conta precisa de aprovação do dono; (2) toda classificação "só do Windows", "fora de escopo" ou "legítimo" cita o trecho do código do Notepad++ que a justifica; (3) o arquivo só vale se gerado pelo CI, nunca editado à mão.
 
-**Itens de código a escrever ou avaliar: 287. Itens de teste a escrever: 118. Total: 405.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
+**Itens de código a escrever ou avaliar: 282. Itens de teste a escrever: 110. Total: 392.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
 
 ## 7. Pendências herdadas de outros documentos
 
@@ -861,7 +858,7 @@ Cada linha diz por que não é medido, como passaria a ser e se conta para o "co
 | O que não é medido | Por quê | Como passaria a ser medido | Conta para o "completo"? |
 |---|---|---|---|
 | Defeitos que os 341 casos de teste ainda vão achar | só aparecem quando o teste de resultado existe | escrever os casos (seção 5b); cada defeito achado vira item novo aqui | SIM: entram como itens e precisam ser corrigidos |
-| As 207 opções de configuração do Notepad++ | medidas por aproximação: o Quill pode usar outro nome para a mesma opção | classificar uma a uma em implementada, só do Windows (citando o código) ou falta | SIM |
+| As 203 opções de configuração do Notepad++ | medidas por aproximação: o Quill pode usar outro nome para a mesma opção | classificar uma a uma em implementada, só do Windows (citando o código) ou falta | SIM |
 | Itens do AUDITORIA.md (seção 7) | nunca foram conferidos contra o código | conferir um a um e marcar aberto, resolvido ou só do Windows | SIM |
 | Uso real do programa pelo dono | não é automatizável | manual de aceitação para o dono (a escrever) | NÃO: excluído pelo dono |
 | Aparência e alinhamento visual | o autoteste confere estado, não pixels | capturas de tela comparadas com referência (QUILL_SCREENSHOT existe) | NÃO: excluído pelo dono |

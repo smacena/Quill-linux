@@ -6,8 +6,8 @@ Arquivo gerado pela máquina em cada execução do CI (`tools/gen_testes_md.py`)
 
 - Data da execução: 2026-12-05
 - Notepad++ conferido no commit: b32f629
-- Verificações do autoteste: **1018 passaram**, 0 falharam
-- Comandos de menu com **resultado** verificado: **450** (destes, 94 são comandos de linguagem)
+- Verificações do autoteste: **1044 passaram**, 0 falharam
+- Comandos de menu com **resultado** verificado: **476** (destes, 94 são comandos de linguagem)
 - Comandos de menu disparados sem quebrar o programa: **393**
 
 ## Cenários de sistema (tools/test_scenarios.sh)
@@ -23,10 +23,11 @@ Arquivo gerado pela máquina em cada execução do CI (`tools/gen_testes_md.py`)
 - gravar com o disco cheio falha com aviso
 - o programa continua de pé depois do disco cheio
 - a memória não dobra depois de abrir e fechar 300 arquivos
+- comando: marca o documento como só de leitura
 - comando: desmarca só de leitura
 - abre numa tela com dois monitores
 - abre numa sessão Wayland
-- autoteste completo numa sessão Wayland (986 verificações; 29 da área de transferência não se aplicam ao weston sem teclado)
+- autoteste completo numa sessão Wayland (1007 verificações; 34 da área de transferência não se aplicam ao weston sem teclado)
 
 ## Não testado nesta execução
 
