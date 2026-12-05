@@ -6392,6 +6392,47 @@ int runSelfTest() {
                 QGuiApplication::setQuitOnLastWindowClosed(saiaAoFechar);
             }
 
+            {   // Bloco 35: Configurações > Importar plugin / Editar o menu de contexto. Esperado do Notepad++ (NppCommands.cpp IDM_SETTING_IMPORTPLUGIN,
+                // IDM_SETTING_EDITCONTEXTMENU): importar copia o arquivo do plugin para a pasta de plugins do usuário e avisa que é preciso reiniciar; editar o
+                // menu de contexto abre o arquivo contextMenu.xml do usuário (criado com o menu padrão se não existir) numa aba.
+                QTemporaryDir td;
+                MainWindow iw;
+                iw.show();
+                const QString origem = td.path() + QStringLiteral("/plugin-teste-importado.so");
+                { QFile f(origem); if (f.open(QIODevice::WriteOnly)) f.write("conteudo-do-plugin"); }
+                const QString destino = QDir::homePath() + QStringLiteral("/.local/share/quill/plugins/plugin-teste-importado.so");
+                QFile::remove(destino);
+                External::fileChooserHook() = [origem](const QString&, const QString&) { return QStringList{origem}; };
+                QString aviso;
+                comModal([&]() { if (QAction* a2 = iw.idmAction(IDM_SETTING_IMPORTPLUGIN)) a2->trigger(); },
+                         [&](QWidget* m) { if (auto* mb = qobject_cast<QMessageBox*>(m)) aviso = mb->text(); });
+                External::fileChooserHook() = nullptr;
+                {
+                    QFile f(destino);
+                    const bool copiou = f.open(QIODevice::ReadOnly) && f.readAll() == "conteudo-do-plugin";
+                    f.close();
+                    QFile::remove(destino);
+                    const bool ok = copiou && !aviso.isEmpty();
+                    check(ok, "comando: Importar plugin copia o arquivo para a pasta de plugins do usuário e avisa");
+                    if (ok) g_cobA.insert(IDM_SETTING_IMPORTPLUGIN);
+                    ++verificados;
+                }
+                const QString menuCtx = quillConfigDir() + QStringLiteral("/contextMenu.xml");
+                const bool existia = QFileInfo::exists(menuCtx);
+                if (QAction* a2 = iw.idmAction(IDM_SETTING_EDITCONTEXTMENU)) a2->trigger();
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                {
+                    const Document* d = iw.documentFor(iw.currentEditor());
+                    const bool ok = d && QFileInfo(QString::fromStdString(d->path)).canonicalFilePath() == QFileInfo(menuCtx).canonicalFilePath() &&
+                                    textOf(iw.currentEditor()).find("ScintillaContextMenu") != std::string::npos;
+                    check(ok, "comando: Editar o menu de contexto abre o contextMenu.xml do usuário com o menu padrão");
+                    if (ok) g_cobA.insert(IDM_SETTING_EDITCONTEXTMENU);
+                    ++verificados;
+                }
+                iw.markAllSavedForTests();
+                if (!existia) QFile::remove(menuCtx);
+            }
+
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
                 // (MISC/md5/md5Dlgs.cpp): a janela de texto refaz o resumo a cada alteração do campo (UTF-8, minúsculas), com "tratar cada linha
                 // como um texto separado" gera um por linha (linha vazia dá linha vazia); a janela de arquivos escolhe vários arquivos, lista os
