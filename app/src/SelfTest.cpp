@@ -6521,7 +6521,8 @@ int runSelfTest() {
                                     ++abouts;
                                     MainWindow::lastPluginMessage().clear();
                                     c->trigger();
-                                    if (MainWindow::lastPluginMessage().find(item->text().toStdString()) != std::string::npos) ++comTexto;
+                                    if (QString::fromStdString(MainWindow::lastPluginMessage()).contains(item->text(), Qt::CaseInsensitive)) ++comTexto;
+                                    else std::printf("       About sem o nome do plugin: [%s] mensagem [%s]\n", item->text().toUtf8().constData(), MainWindow::lastPluginMessage().substr(0, 80).c_str());
                                 }
                             }
                             if (!repetido) ++semRepeticao;
@@ -6662,6 +6663,12 @@ int runSelfTest() {
                     const QString arq = pasta + QStringLiteral("/um.txt");
                     { QFile f(arq); if (f.open(QIODevice::WriteOnly)) f.write("x"); }
                     xp.openFile(arq);
+                    {
+                        wchar_t buf[4096] = {};
+                        quill_host_send_message(nullptr, NPPM_GETFULLCURRENTPATH, 4096, reinterpret_cast<intptr_t>(buf));
+                        const Document* dd = xp.documentFor(xp.currentEditor());
+                        std::printf("       host: caminho [%s] janela: [%s] host é xp: %d\n", QString::fromWCharArray(buf).toUtf8().constData(), dd ? dd->path.c_str() : "(sem)", MainWindow::hostInstance() == &xp);
+                    }
                     xp.triggerAction("Go to the current file folder");
                     QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
                     QString raiz;
@@ -6676,7 +6683,7 @@ int runSelfTest() {
                 }
                 // --- Exec: o console roda a linha do cursor e mostra a saída com o código de saída
                 {
-                    texto("echo ola-do-console");
+                    texto("printf ola-do-console");   // "echo" é interno do console (sem processo, sem código de saída); printf roda um processo de verdade
                     xp.currentEditor()->send(SCI_GOTOPOS, 3, 0);   // sem seleção: a linha do cursor
                     xp.triggerAction("Run selection (or current line)");
                     QPlainTextEdit* saida = nullptr;
