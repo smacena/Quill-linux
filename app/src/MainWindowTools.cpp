@@ -214,6 +214,12 @@ const ConfigMap kConfigMap[] = {
     {"GUIConfig:DarkMode", "enable", "darkMode", 'b', false}, {"GUIConfig:DarkMode", "colorTone", "darkTone", 'i', false},
     // <GUIConfig name="Print" ...> (Parameters.cpp): printOption 0 a 3 (as mesmas quatro cores do Quill), margens em milímetros (Printer.cpp:
     // marge*100 centésimos de milímetro), cabeçalho e rodapé, e headerFontStyle/footerFontStyle com FONTSTYLE_BOLD = 1 e FONTSTYLE_ITALIC = 2.
+    {"ScintillaPrimaryView", "isChangeHistoryEnabled", "changeMargin", 'C', false},  // 0 desligado; 1 margem, 2 indicador, 3 os dois (changeHistoryState)
+    {"Backup", "isSnapshotMode", "hotExit", 'b', false},
+    {"auto-completion", "triggerFromNbChar", "autoCompleteMin", 'i', false}, {"auto-completion", "funcParams", "callTips", 'b', false},
+    {"auto-insert", "htmlXmlTag", "autoCloseTags", 'b', false},
+    {"MISC", "isFawSymlinkAllowed", "folderNoSymlinks", 'b', true},
+    {"TagsMatchHighLight", "", "tagHighlight", 't', false},
     {"Print", "lineNumber", "printLineNumbers", 'b', false}, {"Print", "printOption", "printOption", 'i', false},
     {"Print", "headerLeft", "printHeaderLeft", 's', false}, {"Print", "headerMiddle", "printHeaderMiddle", 's', false},
     {"Print", "headerRight", "printHeaderRight", 's', false}, {"Print", "footerLeft", "printFooterLeft", 's', false},
@@ -265,6 +271,7 @@ int MainWindow::importConfigGuiSettings(const QString& path) {
             const QString v = attrs.value(QLatin1String(m.attribute)).toString();
             if (m.type == 'b') settings.setValue(m.key, (v == QLatin1String("yes")) != m.invert);
             else if (m.type == 'h') settings.setValue(m.key, v == QLatin1String("show"));
+            else if (m.type == 'C') settings.setValue(m.key, v.toInt() != 0);
             else if (m.type == 'i') settings.setValue(m.key, v.toInt());
             else if (m.type == 'S') {  // estilo da fonte: bit 1 negrito (a chave), bit 2 itálico (a chave em `values`)
                 settings.setValue(m.key, (v.toInt() & 1) != 0);
@@ -301,6 +308,7 @@ void MainWindow::writeConfigGuiSettings(QXmlStreamWriter& xml) const {
             if (m.type == 't') text = v.toBool() ? QStringLiteral("yes") : QStringLiteral("no");
             else if (m.type == 'b') xml.writeAttribute(QString::fromLatin1(m.attribute), (v.toBool() != m.invert) ? "yes" : "no");
             else if (m.type == 'h') xml.writeAttribute(QString::fromLatin1(m.attribute), v.toBool() ? "show" : "hide");
+            else if (m.type == 'C') xml.writeAttribute(QString::fromLatin1(m.attribute), v.toBool() ? "1" : "0");
             else if (m.type == 'S') xml.writeAttribute(QString::fromLatin1(m.attribute), QString::number((v.toBool() ? 1 : 0) | (settings.value(m.values, false).toBool() ? 2 : 0)));
             else if (m.type == 'e') {
                 const QStringList list = QString::fromLatin1(m.values).split(QLatin1Char('|'));
