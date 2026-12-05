@@ -6246,6 +6246,7 @@ int runSelfTest() {
                     QSettings("Quill", "Quill").remove(QStringLiteral("runHistory"));
                 }
                 {   // Salvar o comando na janela Executar põe um item no menu Executar, que roda o comando; e o IDM_EXECUTE continua respondendo depois de o menu ser refeito
+                    qputenv("PATH", bin.path().toUtf8() + ":" + pathAntes);   // o programa falso volta ao PATH para este caso
                     QFile::remove(log);
                     comModais([&]() { if (QAction* a2 = rw3.idmAction(IDM_EXECUTE)) a2->trigger(); }, [&](QWidget* m, int n) {
                         if (n == 0) {
@@ -6277,6 +6278,7 @@ int runSelfTest() {
                     check(ok, "janela: Executar > Salvar põe o comando no menu Executar, ele roda com as variáveis, e o IDM do Executar continua respondendo");
                     ++verificados;
                     QFile::remove(quillConfigDir() + QStringLiteral("/runcommands.xml"));
+                    qputenv("PATH", pathAntes);
                 }
                 auto validar = [&](const QByteArray& xml, QMessageBox::Icon& icone) {
                     const QString f = td.path() + QStringLiteral("/shortcuts-teste.xml");
