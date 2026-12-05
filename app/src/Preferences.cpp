@@ -54,42 +54,42 @@ const std::vector<Opt>& options() {
         {"Tab Bar", "tabMultiline", "Multi-line tab bar", 'b', false},
         {"Tab Bar", "tabCloseButton", "Show the close button on each tab", 'b', true},
         {"Tab Bar", "tabBottom", "Show the tab bar at the bottom", 'b', false},
-        {"Tab Bar", "tabCloseInactive", "Show buttons on inactive tabs", 'b', true},
+        {"Tab Bar", "buttonsOninactiveTabs", "Show buttons on inactive tabs", 'b', true},
         {"Tab Bar", "tabBarColor", "Color of the bar on the active tab", 'c', 0, 0, 0, {"Orange", "Purple", "Olive", "Blue", "Green", "Red", "System accent"}},
-        {"Tab Bar", "tabMaxLabel", "Max. tab label length:", 'i', 0, 0, 200},
+        {"Tab Bar", "tabCompactLabelLen", "Max. tab label length:", 'i', 0, 0, 200},
         // ---- Editing
         {"Editing", "caretWidth", "Caret Settings Width:", 'i', 1, 1, 3},
         {"Editing", "caretBlink", "Blink rate (ms, 0 = no blinking):", 'i', 500, 0, 2500},
         {"Editing", "smoothFont", "Enable smooth font", 'b', true},
         {"Editing", "scrollBeyondLast", "Enable scrolling beyond last line", 'b', false},
         {"Editing", "virtualSpace", "Enable virtual space", 'b', false},
-        {"Editing", "copyLineNoSelection", "Enable Copy/Cut Line without selection", 'b', true},
+        {"Editing", "lineCopyCutWithoutSelection", "Enable Copy/Cut Line without selection", 'b', true},
         {"Editing", "wrapDefault", "Enable word wrap by default for each document", 'b', false},
         {"Editing", "wrapIndentMode", "Line Wrap indent", 'c', 0, 0, 0, {"Default", "Aligned", "Indent"}},
-        {"Editing", "currentLineMode", "Current Line Indicator", 'c', 1, 0, 0, {"None", "Highlight Background", "Frame"}},
-        {"Editing", "currentLineFrame", "Current line frame Width:", 'i', 1, 1, 6},
+        {"Editing", "currentLineIndicator", "Current Line Indicator", 'c', 1, 0, 0, {"None", "Highlight Background", "Frame"}},
+        {"Editing", "currentLineFrameWidth", "Current line frame Width:", 'i', 1, 1, 6},
         {"Editing", "multiEdit", "Enable Multi-Editing (Ctrl+Mouse click/selection)", 'b', true},
-        {"Editing", "columnToMulti", "Enable Column Selection to Multi-Editing", 'b', true},
+        {"Editing", "columnSel2MultiEdit", "Enable Column Selection to Multi-Editing", 'b', true},
         // ---- Indentation
         {"Indentation", "backspaceUnindents", "Backspace key unindents instead of removing single space", 'b', false},
         // ---- Margin, Border and Edge
         {"Margin, Border and Edge", "foldStyle", "Fold Margin Style", 'c', 3, 0, 0, {"Simple", "Arrow", "Circle tree", "Box tree", "None"}},
         {"Margin, Border and Edge", "lineNumbers", "Line Number Display", 'b', true},
-        {"Margin, Border and Edge", "lineNumbersDynamic", "Dynamic width", 'b', true},
+        {"Margin, Border and Edge", "lineNumberDynamicWidth", "Dynamic width", 'b', true},
         {"Margin, Border and Edge", "bookmarkMargin", "Display bookmark", 'b', true},
         {"Margin, Border and Edge", "paddingLeft", "Padding Left", 'i', 0, 0, 30},
         {"Margin, Border and Edge", "paddingRight", "Padding Right", 'i', 0, 0, 30},
         // ---- New Document
-        {"New Document", "firstLineTabName", "Use the first line of document as untitled tab name", 'b', false},
-        {"New Document", "alwaysNewAtStartup", "Always open a new document in addition at startup", 'b', false},
+        {"New Document", "useContentAsTabName", "Use the first line of document as untitled tab name", 'b', false},
+        {"New Document", "addNewDocumentOnStartup", "Always open a new document in addition at startup", 'b', false},
         // ---- Default Directory
         {"Default Directory", "dirMode", "Default Open/Save file Directory", 'c', 0, 0, 0, {"Follow current document", "Remember last used directory", "Use the folder above"}},
-        {"Default Directory", "dropFolderOpensFiles", "Open all files of folder instead of launching Folder as Workspace on folder dropping", 'b', false},
+        {"Default Directory", "isFolderDroppedOpenFiles", "Open all files of folder instead of launching Folder as Workspace on folder dropping", 'b', false},
         // ---- Searching
         {"Searching", "selectWordUnderCaret", "Select Word Under Caret when Nothing Selected", 'b', false},
-        {"Searching", "findMaxFill", "Max Characters to Auto-Fill Find Field from Selection:", 'i', 200, 10, 2000},
-        {"Searching", "findMonospace", "Use monospaced font in Find dialog (needs a restart)", 'b', false},
-        {"Searching", "findInFilesFillDir", "Fill Find in Files Directory Field Based On Active Document", 'b', true},
+        {"Searching", "fillFindWhatThreshold", "Max Characters to Auto-Fill Find Field from Selection:", 'i', 200, 10, 2000},
+        {"Searching", "monospacedFontFindDlg", "Use monospaced font in Find dialog (needs a restart)", 'b', false},
+        {"Searching", "fillDirFieldFromActiveDoc", "Fill Find in Files Directory Field Based On Active Document", 'b', true},
         // ---- Recent Files History
         {"Recent Files History", "recentDisplay", "Display", 'c', 2, 0, 0, {"Only File Name", "Full File Name Path", "Customize Maximum Length"}},
         {"Recent Files History", "recentMaxLength", "Customize Maximum Length:", 'i', 60, 10, 400},
@@ -100,7 +100,7 @@ const std::vector<Opt>& options() {
         {"Autocompletion", "autoCompleteEnable", "Enable auto-completion on each input", 'b', true},
         {"Autocompletion", "autoCompleteMode", "Auto-Completion source", 'c', 2, 0, 0, {"Function completion", "Word completion", "Function and word completion"}},
         {"Autocompletion", "autoCompleteIgnoreNumbers", "Ignore numbers", 'b', false},
-        {"Autocompletion", "autoCompleteBrief", "Make auto-completion list brief", 'b', false},
+        {"Autocompletion", "autoCBrief", "Make auto-completion list brief", 'b', false},
         {"Autocompletion", "pair1Open", "Auto-Insert Matched pair 1: Open", 's', QString()},
         {"Autocompletion", "pair1Close", "Matched pair 1: Close", 's', QString()},
         {"Autocompletion", "pair2Open", "Matched pair 2: Open", 's', QString()},
@@ -108,16 +108,16 @@ const std::vector<Opt>& options() {
         {"Autocompletion", "pair3Open", "Matched pair 3: Open", 's', QString()},
         {"Autocompletion", "pair3Close", "Matched pair 3: Close", 's', QString()},
         // ---- Delimiter
-        {"Delimiter", "delimOpen", "Delimiter selection settings (Ctrl + Mouse double click) Open", 's', QString()},
-        {"Delimiter", "delimClose", "Delimiter selection settings Close", 's', QString()},
-        {"Delimiter", "delimMultiline", "Allow on several lines", 'b', false},
+        {"Delimiter", "leftmostDelimiter", "Delimiter selection settings (Ctrl + Mouse double click) Open", 's', QString()},
+        {"Delimiter", "rightmostDelimiter", "Delimiter selection settings Close", 's', QString()},
+        {"Delimiter", "delimiterSelectionOnEntireDocument", "Allow on several lines", 'b', false},
         // ---- Performance
         {"Performance", "largeRestriction", "Enable Large File Restriction (no syntax highlighting)", 'b', true},
-        {"Performance", "largeAllowBrace", "Allow Brace Match", 'b', false},
-        {"Performance", "largeAllowAutoComplete", "Allow Auto-Completion", 'b', false},
-        {"Performance", "largeAllowSmart", "Allow Smart Highlighting", 'b', false},
-        {"Performance", "wrapGlobalOff", "Deactivate Word Wrap globally", 'b', false},
-        {"Performance", "urlClickable", "Allow URL Clickable Link", 'b', true},
+        {"Performance", "allowBraceMatch", "Allow Brace Match", 'b', false},
+        {"Performance", "allowAutoCompletion", "Allow Auto-Completion", 'b', false},
+        {"Performance", "allowSmartHilite", "Allow Smart Highlighting", 'b', false},
+        {"Performance", "deactivateWordWrap", "Deactivate Word Wrap globally", 'b', false},
+        {"Performance", "allowClickableLink", "Allow URL Clickable Link", 'b', true},
         {"Performance", "urlSchemes", "URI customized schemes:", 's', QString()},
         // ---- Miscellaneous
         {"Miscellaneous", "fileAutoDetect", "File Status Auto-Detection", 'c', 0, 0, 0, {"Enable for all opened files", "Disable"}},
@@ -151,16 +151,16 @@ const std::vector<Opt>& options() {
         {"Margin, Border and Edge", "edgeColumn", "Vertical edge column:", 'i', 80, 1, 400},
         // ---- Searching (janela Localizar)
         {"Searching", "findKeepOpen", "Find dialog remains open after search that outputs to results window", 'b', true},
-        {"Searching", "findInSelAutoMin", "Minimum size for auto-checking \"In selection\" (0: never):", 'i', 1024, 0, 100000},
-        {"Searching", "resultsOnePerLine", "Search results window: show only one entry per found line", 'b', false},
+        {"Searching", "inSelectionAutocheckThreshold", "Minimum size for auto-checking \"In selection\" (0: never):", 'i', 1024, 0, 100000},
+        {"Searching", "showOnlyOneEntryPerFoundLine", "Search results window: show only one entry per found line", 'b', false},
         {"Searching", "resultsMaxEntries", "Max. number of entries in the results (0: no limit):", 'i', 0, 0, 1000000},
         // ---- Miscellaneous
         {"Miscellaneous", "scrollAfterUpdate", "Scroll to the last line after the file is updated", 'b', false},
         {"Miscellaneous", "dateTimeReverse", "Reverse default date time order (short and long formats)", 'b', false},
-        {"Miscellaneous", "dateTimeFormat", "Date Time (customized) format:", 's', QStringLiteral("yyyy-MM-dd HH:mm:ss")},
-        {"Miscellaneous", "pinTabs", "Enable pin tab feature", 'b', true},
+        {"Miscellaneous", "customizedFormat", "Date Time (customized) format:", 's', QStringLiteral("yyyy-MM-dd HH:mm:ss")},
+        {"Miscellaneous", "pinButton", "Enable pin tab feature", 'b', true},
         {"Miscellaneous", "folderNoSymlinks", "Do not follow symlinks in Folder as Workspace panel", 'b', false},
-        {"Miscellaneous", "languageMenuCompact", "Make language menu compact (submenus by letter)", 'b', true},
+        {"Miscellaneous", "langMenuCompact", "Make language menu compact (submenus by letter)", 'b', true},
         {"Miscellaneous", "sessionExt", "Session file ext.:", 's', QStringLiteral("xml")},
         {"Miscellaneous", "workspaceExt", "Workspace file ext.:", 's', QStringLiteral("xml")},
         {"Dark Mode", "darkFollowSystem", "Follow the system (dark when the system palette is dark; applies on restart)", 'b', false},
@@ -320,11 +320,11 @@ void MainWindow::applyEditorPreferences(ScintillaEditBase* e) {
     e->send(SCI_SETVIRTUALSPACEOPTIONS, SCVS_RECTANGULARSELECTION | (flag("virtualSpace") ? SCVS_USERACCESSIBLE : 0), 0);
     e->send(SCI_SETBACKSPACEUNINDENTS, flag("backspaceUnindents") ? 1 : 0, 0);
     e->send(SCI_SETWRAPINDENTMODE, static_cast<uintptr_t>(number("wrapIndentMode")), 0);
-    const int line = number("currentLineMode");
+    const int line = number("currentLineIndicator");
     e->send(SCI_SETCARETLINEVISIBLE, line == 0 ? 0 : 1, 0);
-    e->send(SCI_SETCARETLINEFRAME, line == 2 ? static_cast<uintptr_t>(number("currentLineFrame")) : 0, 0);
+    e->send(SCI_SETCARETLINEFRAME, line == 2 ? static_cast<uintptr_t>(number("currentLineFrameWidth")) : 0, 0);
     e->send(SCI_SETMULTIPLESELECTION, flag("multiEdit") ? 1 : 0, 0);
-    e->send(SCI_SETADDITIONALSELECTIONTYPING, flag("columnToMulti") ? 1 : 0, 0);
+    e->send(SCI_SETADDITIONALSELECTIONTYPING, flag("columnSel2MultiEdit") ? 1 : 0, 0);
     e->send(SCI_SETMARGINLEFT, 0, number("paddingLeft"));
     e->send(SCI_SETMARGINRIGHT, 0, number("paddingRight"));
     // Margens: números de linha (0), marcadores (1) e dobras (2).
@@ -347,17 +347,17 @@ void MainWindow::applyEditorPreferences(ScintillaEditBase* e) {
         e->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDERMIDTAIL, tree ? SC_MARK_TCORNER : SC_MARK_EMPTY);
     }
     if (flag("wrapDefault") && e->send(SCI_GETLENGTH, 0, 0) == 0) e->send(SCI_SETWRAPMODE, SC_WRAP_WORD, 0);
-    if (flag("wrapGlobalOff")) e->send(SCI_SETWRAPMODE, SC_WRAP_NONE, 0);
+    if (flag("deactivateWordWrap")) e->send(SCI_SETWRAPMODE, SC_WRAP_NONE, 0);
 }
 
 // Largura da margem de números: cabe os dígitos (dinâmica) ou fica fixa em 5 dígitos.
 void MainWindow::updateLineNumberWidth(ScintillaEditBase* e) {
     if (!Prefs::flag("lineNumbers")) return;
     const int lines = static_cast<int>(e->send(SCI_GETLINECOUNT, 0, 0));
-    int digits = Prefs::flag("lineNumbersDynamic") ? 1 : 5;
+    int digits = Prefs::flag("lineNumberDynamicWidth") ? 1 : 5;
     for (int n = lines; n >= 10; n /= 10) ++digits;
-    if (Prefs::flag("lineNumbersDynamic") && digits < 3) digits = 3;
-    if (!Prefs::flag("lineNumbersDynamic") && digits < 5) digits = 5;
+    if (Prefs::flag("lineNumberDynamicWidth") && digits < 3) digits = 3;
+    if (!Prefs::flag("lineNumberDynamicWidth") && digits < 5) digits = 5;
     const std::string sample(static_cast<size_t>(digits), '9');
     const intptr_t width = e->send(SCI_TEXTWIDTH, STYLE_LINENUMBER, reinterpret_cast<intptr_t>(sample.c_str())) + 8;
     if (e->send(SCI_GETMARGINWIDTHN, 0, 0) != width) e->send(SCI_SETMARGINWIDTHN, 0, width);
@@ -398,7 +398,7 @@ void MainWindow::applyWindowPreferences() {
 
 // "Show buttons on inactive tabs" desligado: só a aba ativa mostra o botão de fechar.
 void MainWindow::updateCloseButtons() {
-    const bool all = Prefs::flag("tabCloseInactive");
+    const bool all = Prefs::flag("buttonsOninactiveTabs");
     for (QTabWidget* t : {tabs_, subTabs_}) {
         if (!t) continue;
         for (int i = 0; i < t->count(); ++i) {

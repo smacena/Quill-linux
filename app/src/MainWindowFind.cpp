@@ -272,7 +272,7 @@ void MainWindow::showFindDialog(int tab) {
         }
         const intptr_t s2 = e->send(SCI_GETSELECTIONSTART, 0, 0);
         const intptr_t t2 = e->send(SCI_GETSELECTIONEND, 0, 0);
-        if (t2 > s2 && t2 - s2 < Prefs::number("findMaxFill") && QSettings("Quill", "Quill").value("fillFindWithSelection", true).toBool()) {
+        if (t2 > s2 && t2 - s2 < Prefs::number("fillFindWhatThreshold") && QSettings("Quill", "Quill").value("fillFindWithSelection", true).toBool()) {
             std::vector<char> buf(static_cast<size_t>(t2 - s2) + 1, '\0');
             e->send(SCI_GETSELTEXT, 0, reinterpret_cast<intptr_t>(buf.data()));
             const std::string selected(buf.data());
@@ -280,11 +280,11 @@ void MainWindow::showFindDialog(int tab) {
                 findDialog_->setFindText(QString::fromUtf8(selected.c_str()));
             }
         }
-        const int autoMin = Prefs::number("findInSelAutoMin");  // seleção grande de várias linhas: marca "Na seleção"
+        const int autoMin = Prefs::number("inSelectionAutocheckThreshold");  // seleção grande de várias linhas: marca "Na seleção"
         const bool multiLine = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(t2), 0) != e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(s2), 0);
         findDialog_->setInSelection(autoMin > 0 && multiLine && t2 - s2 >= autoMin && (tab == FindDialog::FindTab || tab == FindDialog::ReplaceTab || tab == FindDialog::MarkTab));
         const Document* d = documentFor(e);
-        if (tab == FindDialog::FindInFilesTab && d && !d->path.empty() && Prefs::flag("findInFilesFillDir") && (findDialog_->followCurrentDocument() || findDialog_->directory().isEmpty())) {
+        if (tab == FindDialog::FindInFilesTab && d && !d->path.empty() && Prefs::flag("fillDirFieldFromActiveDoc") && (findDialog_->followCurrentDocument() || findDialog_->directory().isEmpty())) {
             findDialog_->setDirectory(QFileInfo(QString::fromStdString(d->path)).absolutePath());
         }
     }

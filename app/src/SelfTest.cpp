@@ -17,6 +17,7 @@
 #include <QMimeData>
 #include <QDockWidget>
 #include <QListWidget>
+#include "Preferences.h"
 #include "FindDialog.h"
 #include "Translations.h"
 #include "Themes.h"
@@ -1203,7 +1204,7 @@ int runSelfTest() {
         check(PluginsAdmin::checkUpdates(ud).value(0).newer == false, "plugins: depois de atualizar não há mais versão nova");
     }
     {   // Botões só na aba ativa, quando a opção "mostrar nas inativas" está desligada.
-        QSettings("Quill", "Quill").setValue("tabCloseInactive", false);
+        QSettings("Quill", "Quill").setValue("buttonsOninactiveTabs", false);
         ScintillaEditBase* t1 = w.newDocument();
         ScintillaEditBase* t2 = w.newDocument();
         Q_UNUSED(t1);
@@ -1213,7 +1214,7 @@ int runSelfTest() {
         QWidget* b0 = mainTabs->tabBar()->tabButton(0, QTabBar::RightSide);
         QWidget* b1 = mainTabs->tabBar()->tabButton(mainTabs->currentIndex(), QTabBar::RightSide);
         check(b0 && b1 && !b0->isVisibleTo(mainTabs) && b1->isVisibleTo(mainTabs), "abas: botão de fechar só na aba ativa");
-        QSettings("Quill", "Quill").remove("tabCloseInactive");
+        QSettings("Quill", "Quill").remove("buttonsOninactiveTabs");
         w.applyWindowPreferences();
         w.markAllSavedForTests();
         w.closeTab(w.tabCount() - 1);
@@ -2322,7 +2323,7 @@ int runSelfTest() {
         }
         {   // Preferências: backup ao salvar, título, nome da aba, arquivos recentes
             QSettings pref("Quill", "Quill");
-            const QVariant keepBackup = pref.value("backupOnSave"), keepTitle = pref.value("titleNameOnly"), keepFirst = pref.value("firstLineTabName");
+            const QVariant keepBackup = pref.value("backupOnSave"), keepTitle = pref.value("titleNameOnly"), keepFirst = pref.value("useContentAsTabName");
             writeBytes(d + "/bk.txt", std::string("antigo\n"));
             pref.setValue("backupOnSave", 1);
             check(pw.openFile(d + "/bk.txt"), "abrir arquivo para o backup");
@@ -2338,12 +2339,12 @@ int runSelfTest() {
             pw.activateIndex(pw.activeIndex());
             check(pw.windowTitle() == "bk.txt - Quill", "título: sem asterisco quando salvo e sem sufixo de somente leitura");
             pw.closeTab(pw.tabCount() - 1);
-            pref.setValue("firstLineTabName", true);
+            pref.setValue("useContentAsTabName", true);
             ScintillaEditBase* ft = pw.newDocument();
             ft->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("Minha primeira linha\noutra"));
             pw.activateIndex(pw.activeIndex());
             auto restore = [&](const char* k, const QVariant& v) { if (v.isValid()) pref.setValue(k, v); else pref.remove(k); };
-            restore("backupOnSave", keepBackup); restore("titleNameOnly", keepTitle); restore("firstLineTabName", keepFirst);
+            restore("backupOnSave", keepBackup); restore("titleNameOnly", keepTitle); restore("useContentAsTabName", keepFirst);
             pw.markAllSavedForTests();
             pw.closeTab(pw.tabCount() - 1);
         }
@@ -4791,6 +4792,33 @@ int runSelfTest() {
             }
 
 
+            {   // Bloco 30: as opções das Preferências usam o nome do atributo do config.xml do Notepad++ (Parameters.cpp:
+                // getBoolAttribute/getRangeDefaultAttribute lêem estes nomes), para a configuração dele poder ser importada.
+                static const char* const nomes[] = {
+                    "lineCopyCutWithoutSelection", "addNewDocumentOnStartup", "isFolderDroppedOpenFiles", "fillFindWhatThreshold",
+                    "monospacedFontFindDlg", "fillDirFieldFromActiveDoc", "allowBraceMatch", "allowAutoCompletion", "allowSmartHilite",
+                    "deactivateWordWrap", "allowClickableLink", "autoCBrief", "leftmostDelimiter", "rightmostDelimiter",
+                    "delimiterSelectionOnEntireDocument", "buttonsOninactiveTabs", "showOnlyOneEntryPerFoundLine",
+                    "inSelectionAutocheckThreshold", "lineNumberDynamicWidth", "useContentAsTabName", "pinButton", "langMenuCompact",
+                    "currentLineFrameWidth", "currentLineIndicator", "tabCompactLabelLen", "columnSel2MultiEdit", "customizedFormat"};
+                static const char* const antigos[] = {
+                    "copyLineNoSelection", "alwaysNewAtStartup", "dropFolderOpensFiles", "findMaxFill", "findMonospace", "findInFilesFillDir",
+                    "largeAllowBrace", "largeAllowAutoComplete", "largeAllowSmart", "wrapGlobalOff", "urlClickable", "autoCompleteBrief",
+                    "delimOpen", "delimClose", "delimMultiline", "tabCloseInactive", "resultsOnePerLine", "findInSelAutoMin",
+                    "lineNumbersDynamic", "firstLineTabName", "pinTabs", "languageMenuCompact", "currentLineFrame", "currentLineMode",
+                    "tabMaxLabel", "columnToMulti", "dateTimeFormat"};
+                auto naTabela = [](const char* k) {
+                    for (const Prefs::Opt& o : Prefs::options()) if (std::strcmp(o.key, k) == 0) return true;
+                    return false;
+                };
+                bool todos = true, nenhumAntigo = true;
+                for (const char* k : nomes) todos = todos && naTabela(k);
+                for (const char* k : antigos) nenhumAntigo = nenhumAntigo && !naTabela(k);
+                check(todos, "opções: as 27 opções usam o nome do atributo do Notepad++ (Parameters.cpp)");
+                check(nenhumAntigo, "opções: nenhum nome antigo (próprio do Quill) ficou na tabela");
+                verificados += 2;
+            }
+
             {   // Bloco 11: copiar caminhos e nomes de arquivo e o atributo de só leitura do sistema, com arquivos no disco, nome com acento
                 // e pasta com acento e espaço. Esperado do código do Notepad++: NppCommands.cpp (IDM_EDIT_FULLPATHTOCLIP,
                 // IDM_EDIT_CURRENTDIRTOCLIP, IDM_EDIT_COPY_ALL_NAMES/PATHS -> buf2Clipboard em Common.cpp, com fim de linha depois de
@@ -4863,7 +4891,7 @@ int runSelfTest() {
                 // SCI_ADDTEXT com os NUL; sem ele, cola o texto como um colar comum.
                 MainWindow dw;
                 QSettings cfg("Quill", "Quill");
-                const QVariant reversoAntes = cfg.value("dateTimeReverse"), formatoAntes = cfg.value("dateTimeFormat");
+                const QVariant reversoAntes = cfg.value("dateTimeReverse"), formatoAntes = cfg.value("customizedFormat");
                 ScintillaEditBase* e = dw.currentEditor();
                 e->send(SCI_SETEOLMODE, SC_EOL_LF, 0);
                 auto cmdd = [&](int idm) {
@@ -4928,14 +4956,14 @@ int runSelfTest() {
                 check(depoisInv.startsWith(dataCurta) || depoisInv.startsWith(loc.toString(QDate::currentDate().addDays(-1), QLocale::ShortFormat)),
                       "comando: com a ordem invertida nas Preferências, a data vem antes da hora");
                 ++verificados;
-                cfg.setValue("dateTimeFormat", QStringLiteral("yyyy-MM-dd"));
+                cfg.setValue("customizedFormat", QStringLiteral("yyyy-MM-dd"));
                 poe("x", 0, -1);
                 const std::string d0 = QDate::currentDate().toString("yyyy-MM-dd").toStdString();
                 a = cmdd(IDM_EDIT_INSERT_DATETIME_CUSTOMIZED);
                 reg(IDM_EDIT_INSERT_DATETIME_CUSTOMIZED, a && contem(d0, QDate::currentDate().toString("yyyy-MM-dd").toStdString(), textOf(e)),
                     "comando: data e hora personalizada usa o formato das Preferências, sem janela, e troca a seleção");
                 if (reversoAntes.isValid()) cfg.setValue("dateTimeReverse", reversoAntes); else cfg.remove("dateTimeReverse");
-                if (formatoAntes.isValid()) cfg.setValue("dateTimeFormat", formatoAntes); else cfg.remove("dateTimeFormat");
+                if (formatoAntes.isValid()) cfg.setValue("customizedFormat", formatoAntes); else cfg.remove("customizedFormat");
 
                 // Binário: o conteúdo inteiro, com NUL, volta pelo Colar binário.
                 const std::string bin("a\0b\nc", 5);

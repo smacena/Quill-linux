@@ -172,7 +172,7 @@ bool MainWindow::tabBarExpanding() const {
 
 // Fixar aba: a aba fixada não fecha com "Fechar todas, exceto fixadas".
 void MainWindow::togglePinAt(int index) {
-    if (!Prefs::flag("pinTabs")) return;  // Preferências: recurso de fixar abas desligado
+    if (!Prefs::flag("pinButton")) return;  // Preferências: recurso de fixar abas desligado
     ScintillaEditBase* e = editorAt(index);
     if (!e) return;
     if (!pinned_.erase(e)) pinned_.insert(e);
@@ -564,7 +564,7 @@ void MainWindow::pasteBinary() {
 void MainWindow::insertDateTimeCustom() {
     ScintillaEditBase* e = currentEditor();
     if (!e) return;
-    const std::string text = customDateTime(Prefs::value("dateTimeFormat").toString());
+    const std::string text = customDateTime(Prefs::value("customizedFormat").toString());
     e->send(SCI_BEGINUNDOACTION, 0, 0);
     e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(""));
     e->send(SCI_ADDTEXT, text.size(), reinterpret_cast<intptr_t>(text.data()));

@@ -2382,7 +2382,7 @@ void MainWindow::dragEnterEvent(QDragEnterEvent* event) {
 // por isso o soltar em cima do texto também chega aqui.
 void MainWindow::openDroppedPath(const QString& local) {
     if (QFileInfo(local).isDir()) {
-        if (Prefs::flag("dropFolderOpensFiles")) {  // abre todos os arquivos da pasta
+        if (Prefs::flag("isFolderDroppedOpenFiles")) {  // abre todos os arquivos da pasta
             for (const QFileInfo& f : QDir(local).entryInfoList(QDir::Files, QDir::Name)) openFile(f.absoluteFilePath());
         } else {
             openFolderAsWorkspace(local);

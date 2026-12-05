@@ -211,7 +211,7 @@ void MainWindow::createMenus() {
         ScintillaEditBase* e = currentEditor();
         if (!e) return;
         const bool nothingSelected = e->send(SCI_GETSELECTIONSTART, 0, 0) == e->send(SCI_GETSELECTIONEND, 0, 0);
-        e->send(nothingSelected && Prefs::flag("copyLineNoSelection") ? wholeLine : plain, 0, 0);
+        e->send(nothingSelected && Prefs::flag("lineCopyCutWithoutSelection") ? wholeLine : plain, 0, 0);
     };
     add(edit, tr("Cu&t"), QKeySequence::Cut, [lineAware]() { lineAware(SCI_CUT, SCI_LINECUT); });
     add(edit, tr("&Copy"), QKeySequence::Copy, [lineAware]() { lineAware(SCI_COPY, SCI_COPYALLOWLINE); });
@@ -742,12 +742,12 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         QSettings prefs("Quill", "Quill");  // Preferências: Realce
         syncScrollTo(editor);
         const bool large = isLargeDocument(editor);
-        if ((!large || Prefs::flag("largeAllowSmart")) && prefs.value("smartHighlight", true).toBool()) {
+        if ((!large || Prefs::flag("allowSmartHilite")) && prefs.value("smartHighlight", true).toBool()) {
             const bool useFind = Prefs::flag("smartUseFindSettings") && findDialog_;
             FindOps::highlightSelection(editor, useFind ? findDialog_->matchCase() : Prefs::flag("smartMatchCase"), useFind ? findDialog_->wholeWord() : Prefs::flag("smartWholeWord"));
         }
-        if ((!large || Prefs::flag("largeAllowBrace")) && prefs.value("braceHighlight", true).toBool()) FindOps::highlightBraces(editor);
-        if (Prefs::flag("urlClickable") && !large) {
+        if ((!large || Prefs::flag("allowBraceMatch")) && prefs.value("braceHighlight", true).toBool()) FindOps::highlightBraces(editor);
+        if (Prefs::flag("allowClickableLink") && !large) {
             std::vector<std::string> schemes = {"https?://", "ftp://", "file://", "mailto:"};
             for (const QString& custom : prefs.value("urlSchemes").toString().split(' ', Qt::SkipEmptyParts)) schemes.push_back(custom.toStdString());
             FindOps::markUrls(editor, schemes);
@@ -785,7 +785,7 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
             for (int m = 0; m < 5; ++m) marginsWidth += editor->send(SCI_GETMARGINWIDTHN, static_cast<uintptr_t>(m), 0);
             if (n->position >= 0 && mx >= marginsWidth) {
                 const std::string url = FindOps::urlAt(editor, n->position);
-                if (!url.empty() && Prefs::flag("urlClickable")) tip = QString::fromStdString(url) + QStringLiteral("\n") + tr("Click to open");
+                if (!url.empty() && Prefs::flag("allowClickableLink")) tip = QString::fromStdString(url) + QStringLiteral("\n") + tr("Click to open");
             } else if (n->position >= 0) {
                 const int marks = static_cast<int>(editor->send(SCI_MARKERGET, static_cast<uintptr_t>(line), 0));
                 if (marks & 2) tip = tr("Bookmark");
@@ -797,14 +797,14 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         } else if (static_cast<int>(n->nmhdr.code) == SCN_DWELLEND) {
             QToolTip::hideText();
         }
-        if (static_cast<int>(n->nmhdr.code) == SCN_INDICATORRELEASE && Prefs::flag("urlClickable")) {
+        if (static_cast<int>(n->nmhdr.code) == SCN_INDICATORRELEASE && Prefs::flag("allowClickableLink")) {
             const std::string url = FindOps::urlAt(editor, n->position);
             if (!url.empty()) External::openUrl(QUrl::fromUserInput(QString::fromStdString(url)));
         }
         if (static_cast<int>(n->nmhdr.code) == SCN_DOUBLECLICK && (static_cast<int>(n->modifiers) & SCMOD_CTRL)) {
             const QSettings p("Quill", "Quill");  // Ctrl + duplo clique: seleciona entre os delimitadores (Preferências > Delimitadores)
-            FindOps::selectBetweenDelimiters(editor, n->position, p.value("delimOpen").toString().toStdString(), p.value("delimClose").toString().toStdString(),
-                                             p.value("delimMultiline", false).toBool());
+            FindOps::selectBetweenDelimiters(editor, n->position, p.value("leftmostDelimiter").toString().toStdString(), p.value("rightmostDelimiter").toString().toStdString(),
+                                             p.value("delimiterSelectionOnEntireDocument", false).toBool());
         }
         if (static_cast<int>(n->nmhdr.code) == SCN_MODIFIED &&
             (static_cast<int>(n->modificationType) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))) {
@@ -851,10 +851,10 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
             const Apis::Api* api = nullptr;
             if (docs_.count(editor)) api = Apis::load(Apis::keyForLanguage(docs_[editor].language));
             const int mode = Prefs::number("autoCompleteMode");  // 0 funções, 1 palavras, 2 as duas
-            const bool allowed = Prefs::flag("autoCompleteEnable") && (!isLargeDocument(editor) || Prefs::flag("largeAllowAutoComplete"));
+            const bool allowed = Prefs::flag("autoCompleteEnable") && (!isLargeDocument(editor) || Prefs::flag("allowAutoCompletion"));
             if (allowed && minLen > 0 && pos - start >= minLen) {
                 FindOps::autoCompleteWords(editor, mode != 1 && prefs.value("autoCompleteApi", true).toBool() ? api : nullptr, mode != 0,
-                                           Prefs::flag("autoCompleteIgnoreNumbers"), Prefs::flag("autoCompleteBrief"));
+                                           Prefs::flag("autoCompleteIgnoreNumbers"), Prefs::flag("autoCBrief"));
             }
             if (api && prefs.value("callTips", true).toBool()) updateCallTip(editor, *api, static_cast<char>(n->ch));
             if (n->ch == '>' && QSettings("Quill", "Quill").value("autoCloseTags", false).toBool()) {
@@ -1246,7 +1246,7 @@ void MainWindow::updateTab(ScintillaEditBase* editor) {
     QString name = !doc.path.empty()                ? QFileInfo(QString::fromStdString(doc.path)).fileName()
                    : !doc.untitledName.empty()      ? QString::fromStdString(doc.untitledName)
                                                     : tr("Untitled %1").arg(doc.untitled);
-    if (doc.path.empty() && doc.untitledName.empty() && Prefs::flag("firstLineTabName") && editor->send(SCI_GETLENGTH, 0, 0) > 0) {
+    if (doc.path.empty() && doc.untitledName.empty() && Prefs::flag("useContentAsTabName") && editor->send(SCI_GETLENGTH, 0, 0) > 0) {
         const intptr_t end = editor->send(SCI_GETLINEENDPOSITION, 0, 0);
         const int wanted = static_cast<int>(qMin<intptr_t>(end, 40));
         QByteArray first(wanted + 1, '\0');  // +1: o Scintilla grava o terminador no fim do intervalo pedido
@@ -1259,7 +1259,7 @@ void MainWindow::updateTab(ScintillaEditBase* editor) {
         if (!line.isEmpty()) name = line;
     }
     if (doc.dirty) name += "*";
-    const int maxLabel = Prefs::number("tabMaxLabel");  // Preferências: tamanho máximo do título da aba (0: sem limite)
+    const int maxLabel = Prefs::number("tabCompactLabelLen");  // Preferências: tamanho máximo do título da aba (0: sem limite)
     const QString full = name;
     if (maxLabel > 0 && name.size() > maxLabel) name = name.left(maxLabel - 1) + QStringLiteral("…");
     {   // Ícone de estado: disco azul (salvo), vermelho (alterado) e cadeado (somente leitura), como o Notepad++.
@@ -1769,7 +1769,7 @@ void MainWindow::createLanguageMenu() {
             lang->addAction(a);
             return;
         }
-        if (!Prefs::flag("languageMenuCompact")) {  // menu comprido: todas as linguagens soltas
+        if (!Prefs::flag("langMenuCompact")) {  // menu comprido: todas as linguagens soltas
             lang->addAction(a);
             return;
         }

@@ -217,7 +217,7 @@ FindDialog::FindDialog(QWidget* parent) : QDialog(parent) {
         }
     });
 
-    if (QSettings("Quill", "Quill").value("findMonospace", false).toBool()) {  // fonte de largura fixa nos campos
+    if (QSettings("Quill", "Quill").value("monospacedFontFindDlg", false).toBool()) {  // fonte de largura fixa nos campos
         QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
         for (QComboBox* c : {find_, replace_, filters_, directory_}) c->setFont(mono);
     }

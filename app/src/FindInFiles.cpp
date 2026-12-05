@@ -268,7 +268,7 @@ void ResultsPanel::addFile(const FileHits& fh) {
     static int shownThisRun = 0;
     if (lines_.size() <= 1) shownThisRun = 0;
     const int maxEntries = QSettings("Quill", "Quill").value("resultsMaxEntries", 0).toInt();
-    const bool onePerLine = QSettings("Quill", "Quill").value("resultsOnePerLine", false).toBool();
+    const bool onePerLine = QSettings("Quill", "Quill").value("showOnlyOneEntryPerFoundLine", false).toBool();
     int lastLine = -1;
     for (const Hit& h : fh.hits) {
         if (maxEntries > 0 && shownThisRun >= maxEntries) break;
