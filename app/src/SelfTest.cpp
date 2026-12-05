@@ -6381,6 +6381,7 @@ int runSelfTest() {
                 {
                     const bool ok = !ew.isVisible() && sawNotification(ew, NPPN_BEFORESHUTDOWN, 0) && sawNotification(ew, NPPN_SHUTDOWN, 0) && xml.contains(QStringLiteral("sair é.txt"));
                     if (!ok) std::printf("       visivel %d antes %d shutdown %d sessao %d\n", ew.isVisible(), sawNotification(ew, NPPN_BEFORESHUTDOWN, 0), sawNotification(ew, NPPN_SHUTDOWN, 0), xml.contains(QStringLiteral("sair é.txt")));
+                    if (!ok) std::printf("       xml [%s] arquivo %d\n", QString(xml).replace('\n', ' ').left(300).toUtf8().constData(), static_cast<int>(sessao.exists()));
                     check(ok, "comando: Sair avisa os plugins, grava a sessão com o arquivo aberto e fecha a janela");
                     if (ok) g_cobA.insert(IDM_FILE_EXIT);
                     ++verificados;
