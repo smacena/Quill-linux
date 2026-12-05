@@ -58,7 +58,7 @@ jobs:
 
       - name: Autoteste para o docs/TESTES.md
         timeout-minutes: 6
-        run: QT_QPA_PLATFORM=offscreen build/app/quill --selftest > /tmp/autoteste.txt 2>&1 || (tail -40 /tmp/autoteste.txt; false)
+        run: QT_QPA_PLATFORM=offscreen build/app/quill --selftest > /tmp/autoteste.txt 2>&1 || (grep -E -A2 "^\[FALHOU\]" /tmp/autoteste.txt | cut -c1-250 | head -40; tail -5 /tmp/autoteste.txt; false)
 
       - name: Empacotar o SDK e provar que ele compila um plugin
         run: |
