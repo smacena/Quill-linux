@@ -6434,6 +6434,119 @@ int runSelfTest() {
                 if (!existia) QFile::remove(menuCtx);
             }
 
+            {   // Bloco 36: comandos dos plugins que acompanham o Quill, pelo RESULTADO (XML Tools, JSON Viewer, Hex Editor). Esperado: o que o menu de cada
+                // comando promete (e, no XML Tools/JSON, o que o plugin equivalente do Notepad++ faz): erro de sintaxe com linha e coluna e cursor no erro;
+                // caminho do elemento sob o cursor; XPath num documento novo; validação por DTD/XSD e transformação XSLT com as ferramentas do sistema.
+                QTemporaryDir td;
+                const QString bundled = QCoreApplication::applicationDirPath() + QStringLiteral("/../plugins-out");
+                const QString pluginDir = td.path() + QStringLiteral("/plugins");
+                QDir().mkpath(pluginDir);
+                for (const QFileInfo& so : QDir(bundled).entryInfoList({QStringLiteral("*.so")})) QFile::copy(so.filePath(), pluginDir + QLatin1Char('/') + so.fileName());
+                MainWindow xp;
+                xp.show();
+                xp.loadPlugins(pluginDir.toStdString());
+                xp.makeHostInstance();
+                check(xp.pluginCount() > 0, "plugins: os plugins do Quill foram carregados para os casos de resultado");
+                ++verificados;
+                auto texto = [&](const char* conteudo) {
+                    ScintillaEditBase* e = xp.newDocument();
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(conteudo));
+                    e->send(SCI_GOTOPOS, 0, 0);
+                    return e;
+                };
+                auto mensagem = [&](const char* comando) {   // roda o comando e devolve o texto da caixa de mensagem que ele mostra
+                    QString t;
+                    comModal([&]() { xp.triggerAction(comando); }, [&](QWidget* m) { if (auto* mb = qobject_cast<QMessageBox*>(m)) t = mb->text(); });
+                    return t;
+                };
+                auto aceitar = [&](const char* nome, bool ok) { check(ok, nome); ++verificados; return ok; };
+                // --- XML Tools
+                texto("<a><b/></a>");
+                aceitar("plugin XML: verificar a sintaxe de um documento certo diz que não há erro", mensagem("Check XML syntax now") == QStringLiteral("No error detected."));
+                ScintillaEditBase* ruim = texto("<a>\n<b></a>");
+                {
+                    const QString t = mensagem("Check XML syntax now");
+                    aceitar("plugin XML: verificar a sintaxe de um documento com erro diz a linha e leva o cursor ao erro",
+                            t.startsWith(QStringLiteral("XML error at line 2")) && ruim->send(SCI_GETCURRENTPOS, 0, 0) > 4);
+                }
+                ScintillaEditBase* caminho = texto("<r><a><b>x</b></a></r>");
+                caminho->send(SCI_GOTOPOS, 10, 0);
+                aceitar("plugin XML: o caminho do elemento sob o cursor", mensagem("Current XML path") == QStringLiteral("/r/a/b"));
+                {
+                    texto("<r><b>1</b><c/><b>2</b></r>");
+                    const int antes = xp.tabCount();
+                    comModal([&]() { xp.triggerAction("Evaluate XPath..."); }, [&](QWidget* m) { if (auto* le = m->findChild<QLineEdit*>()) le->setText(QStringLiteral("//b")); });
+                    aceitar("plugin XML: XPath //b abre um documento novo com os dois elementos",
+                            xp.tabCount() == antes + 1 && textOf(xp.currentEditor()) == "<b>1</b>\n<b>2</b>\n");
+                }
+                {
+                    const QString dtd = td.path() + QStringLiteral("/esquema.dtd"), xsd = td.path() + QStringLiteral("/esquema.xsd"), xsl = td.path() + QStringLiteral("/folha.xsl");
+                    { QFile f(dtd); if (f.open(QIODevice::WriteOnly)) f.write("<!ELEMENT r (a)>\n<!ELEMENT a (#PCDATA)>\n"); }
+                    { QFile f(xsd); if (f.open(QIODevice::WriteOnly)) f.write("<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"><xs:element name=\"r\" type=\"xs:string\"/></xs:schema>"); }
+                    { QFile f(xsl); if (f.open(QIODevice::WriteOnly)) f.write("<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:output method=\"text\"/><xsl:template match=\"/\"><xsl:value-of select=\"count(//b)\"/></xsl:template></xsl:stylesheet>"); }
+                    qputenv("QUILL_XMLTOOLS_FILE", dtd.toLocal8Bit());
+                    texto("<r><a>x</a></r>");
+                    const QString dtdBom = mensagem("Validate with DTD...");
+                    texto("<r><z/></r>");
+                    const QString dtdRuim = mensagem("Validate with DTD...");
+                    aceitar("plugin XML: validar por DTD aceita o documento certo e recusa o errado com o motivo",
+                            dtdBom == QStringLiteral("The document is valid.") && dtdRuim != dtdBom && dtdRuim.contains(QStringLiteral("(document)")));
+                    qputenv("QUILL_XMLTOOLS_FILE", xsd.toLocal8Bit());
+                    texto("<r>x</r>");
+                    const QString xsdBom = mensagem("Validate with XSD schema...");
+                    texto("<q/>");
+                    const QString xsdRuim = mensagem("Validate with XSD schema...");
+                    aceitar("plugin XML: validar por XSD aceita o documento certo e recusa o errado com o motivo",
+                            xsdBom == QStringLiteral("The document is valid.") && xsdRuim != xsdBom && xsdRuim.contains(QStringLiteral("(document)")));
+                    qputenv("QUILL_XMLTOOLS_FILE", xsl.toLocal8Bit());
+                    texto("<a><b/><b/></a>");
+                    const int antes = xp.tabCount();
+                    xp.triggerAction("Transform with XSLT...");
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                    aceitar("plugin XML: transformar por XSLT abre um documento novo com o resultado (2 elementos b)",
+                            xp.tabCount() == antes + 1 && textOf(xp.currentEditor()) == "2");
+                    qunsetenv("QUILL_XMLTOOLS_FILE");
+                }
+                // --- JSON Viewer
+                texto("{\"a\":{\"b\":[1,2,3]},\"c\":4}");
+                aceitar("plugin JSON: validar um JSON certo diz que é válido", mensagem("Validate JSON") == QStringLiteral("The JSON is valid."));
+                texto("{\"a\":");
+                aceitar("plugin JSON: validar um JSON quebrado diz a linha e a coluna", mensagem("Validate JSON").startsWith(QStringLiteral("Invalid JSON at line 1")));
+                ScintillaEditBase* json = texto("{\"a\":{\"b\":[1,2,3]},\"c\":4}");
+                json->send(SCI_GOTOPOS, 18, 0);   // depois do 3 dentro de a.b
+                aceitar("plugin JSON: o caminho sob o cursor", mensagem("Show path at cursor") == QStringLiteral("$.a.b[2]"));
+                {
+                    texto("{\"a\":{\"b\":[1,2,3]},\"c\":4}");
+                    xp.triggerAction("Show tree");
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                    QTreeWidget* arvore = nullptr;
+                    for (QWidget* top : QApplication::topLevelWidgets()) if (QTreeWidget* t = top->findChild<QTreeWidget*>(QStringLiteral("jsonTree"))) arvore = t;
+                    const bool ok = arvore && arvore->topLevelItemCount() == 1 && arvore->topLevelItem(0)->text(0) == QStringLiteral("{ } root") &&
+                                    arvore->topLevelItem(0)->childCount() == 2 && arvore->topLevelItem(0)->child(1)->text(0) == QStringLiteral("c: 4");
+                    aceitar("plugin JSON: a árvore mostra a raiz e as chaves (a e c: 4)", ok);
+                    if (arvore) arvore->window()->close();
+                }
+                // --- Hex Editor
+                {
+                    const QString saida = td.path() + QStringLiteral("/bytes.bin");
+                    texto("ABC");
+                    xp.triggerAction("View in HEX");
+                    ScintillaEditBase* dump = xp.currentEditor();
+                    const bool temDump = textOf(dump).find("41 42 43") != std::string::npos;
+                    qputenv("QUILL_HEXEDITOR_FILE", saida.toLocal8Bit());
+                    xp.triggerAction("Write HEX bytes to a file...");
+                    qunsetenv("QUILL_HEXEDITOR_FILE");
+                    QFile f(saida);
+                    const bool gravou = f.open(QIODevice::ReadOnly) && f.readAll() == "ABC";
+                    aceitar("plugin Hex: ver em hexadecimal e gravar os bytes de volta num arquivo devolve o conteúdo original", temDump && gravou);
+                    dump->send(SCI_GOTOPOS, 0, 0);
+                    comModal([&]() { xp.triggerAction("Go to offset..."); }, [&](QWidget* m) { if (auto* le = m->findChild<QLineEdit*>()) le->setText(QStringLiteral("2")); });
+                    // deslocamento 2 da primeira linha: coluna 10 + 2*3
+                    aceitar("plugin Hex: ir ao deslocamento 2 põe o cursor sobre o terceiro byte do despejo", dump->send(SCI_GETCURRENTPOS, 0, 0) == 16);
+                }
+                xp.markAllSavedForTests();
+            }
+
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
                 // (MISC/md5/md5Dlgs.cpp): a janela de texto refaz o resumo a cada alteração do campo (UTF-8, minúsculas), com "tratar cada linha
                 // como um texto separado" gera um por linha (linha vazia dá linha vazia); a janela de arquivos escolhe vários arquivos, lista os
