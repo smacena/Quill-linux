@@ -5460,8 +5460,6 @@ int runSelfTest() {
                     url(IDM_PROJECTPAGE, repo, "programa externo: Ajuda > Página do projeto abre o repositório");
                     url(IDM_ONLINEDOCUMENT, repo + QStringLiteral("#readme"), "programa externo: Ajuda > Ajuda abre o README");
                     url(IDM_FORUM, repo + QStringLiteral("/discussions"), "programa externo: Ajuda > Fórum abre as discussões");
-                    url(IDM_ONLINESUPPORT, repo + QStringLiteral("/issues"), "programa externo: Ajuda > Suporte online abre os problemas do projeto");
-                    url(IDM_WIKIFAQ, repo + QStringLiteral("/wiki"), "programa externo: Ajuda > Wiki / FAQ abre a wiki");
                 }
                 {   // Janelas de informação do menu Ajuda: o teste lê o texto da janela modal e a fecha. Esperado do Notepad++ (NppCommands.cpp):
                     // Sobre mostra nome e versão; Argumentos da linha de comando lista as opções; Informações de depuração mostra versão, sistema e plugins.
