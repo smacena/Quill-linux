@@ -29,6 +29,8 @@
 #include <QToolTip>
 #include <QFileSystemModel>
 #include <QTreeView>
+#include <QGroupBox>
+#include <QSlider>
 #include <QRadioButton>
 #include <QSystemTrayIcon>
 #include "QuillSdkVersion.h"
@@ -1236,7 +1238,8 @@ int runSelfTest() {
             "<GUIConfig name=\"insertDateTime\" customizedFormat=\"yyyy/MM/dd\" reverseDefaultOrder=\"yes\"/>"
             "<GUIConfig name=\"langsExcluded\" langMenuCompact=\"no\"/>"
             "<FindHistory nbMaxFindHistoryFind=\"3\" nbMaxFindHistoryReplace=\"2\" nbMaxFindHistoryFilter=\"4\" nbMaxFindHistoryPath=\"5\" matchWord=\"yes\" "
-            "matchCase=\"yes\" wrap=\"no\" fifRecuisive=\"no\" fifInHiddenFolder=\"yes\" dotMatchesNewline=\"yes\"/>"
+            "matchCase=\"yes\" wrap=\"no\" fifRecuisive=\"no\" fifInHiddenFolder=\"yes\" dotMatchesNewline=\"yes\" transparencyMode=\"2\" transparency=\"90\"/>"
+            "<GUIConfig name=\"FinderConfig\" purgeBeforeEverySearch=\"yes\"/><GUIConfig name=\"TabSetting\" replaceBySpace=\"yes\"/>"
             "<GUIConfig name=\"Print\" lineNumber=\"yes\" printOption=\"2\" headerLeft=\"$(FULL_CURRENT_PATH)\" footerRight=\"Pag $(CURRENT_PRINTING_PAGE)\" "
             "headerFontStyle=\"3\" footerFontStyle=\"1\" margeLeft=\"20\" margeTop=\"21\" margeRight=\"22\" margeBottom=\"23\"/>"
             "<GUIConfig name=\"Backup\" isSnapshotMode=\"no\"/><GUIConfig name=\"auto-insert\" htmlXmlTag=\"yes\"/>"
@@ -1244,7 +1247,7 @@ int runSelfTest() {
             "<GUIConfig name=\"MISC\" backSlashIsEscapeCharacterForSql=\"no\" isFawSymlinkAllowed=\"yes\"/>"
             "<GUIConfig name=\"openSaveDir\" value=\"2\" defaultDirPath=\"/tmp/pasta-npp\" lastUsedDirPath=\"/tmp/ultima-npp\"/>"
             "</GUIConfigs></NotepadPlus>"));
-        check(w.importConfigGuiSettings(d + "/config-gui.xml") == 60, "config.xml: importa as 60 preferências do Notepad++");
+        check(w.importConfigGuiSettings(d + "/config-gui.xml") == 64, "config.xml: importa as 64 preferências do Notepad++");
         QSettings cs("Quill", "Quill");
         check(cs.value("tabLocked").toBool() && cs.value("tabVertical").toBool() && cs.value("tabDblClose").toBool() && !cs.value("pinButton").toBool() &&
                   cs.value("tabCompactLabelLen").toInt() == 12,
@@ -1278,6 +1281,19 @@ int runSelfTest() {
         check(cs.value("changeMargin").toBool() && !cs.value("hotExit").toBool() && cs.value("autoCompleteMin").toInt() == 3 && !cs.value("callTips").toBool() &&
                   cs.value("autoCloseTags").toBool() && !cs.value("folderNoSymlinks").toBool() && !cs.value("tagHighlight").toBool(),
               "config.xml: histórico de alterações, sessão (isSnapshotMode), auto-completar (triggerFromNbChar, funcParams), htmlXmlTag, isFawSymlinkAllowed e TagsMatchHighLight");
+        check(cs.value("find/transparencyMode").toInt() == 2 && cs.value("find/transparency").toInt() == 90 && cs.value("find/purge").toBool() &&
+                  !cs.value("useTabs").toBool(),
+              "config.xml: transparência da janela Localizar, purgeBeforeEverySearch e TabSetting replaceBySpace (troca tab por espaços)");
+        {   // a janela Localizar abre com a transparência do config.xml (transparencyMode 2 = sempre)
+            FindDialog fdt;
+            QGroupBox* caixaT = nullptr;
+            for (QGroupBox* g : fdt.findChildren<QGroupBox*>()) if (g->isCheckable()) caixaT = g;
+            QSlider* volume = fdt.findChild<QSlider*>();
+            QRadioButton* sempre = nullptr;
+            for (QRadioButton* r : fdt.findChildren<QRadioButton*>()) if (r->text() == "Always") sempre = r;
+            check(caixaT && caixaT->isChecked() && volume && volume->value() == 90 && sempre && sempre->isChecked(),
+                  "janela Localizar: transparencyMode=2 e transparency=90 do config.xml chegam à janela (Sempre, volume 90)");
+        }
         check(w.exportNotepadConfig(d + "/config-out.xml"), "config.xml: exporta");
         QFile co(d + "/config-out.xml");
         co.open(QIODevice::ReadOnly);
@@ -1298,7 +1314,7 @@ int runSelfTest() {
                               "find/matchWord", "find/matchCase", "find/wrap", "find/fifRecuisive", "find/fifInHiddenFolder", "find/dotNewline",
                               "printLineNumbers", "printOption", "printHeaderLeft", "printFooterRight", "printHeaderBold", "printHeaderItalic", "printFooterBold",
                               "printFooterItalic", "margeLeft", "margeTop", "margeRight", "margeBottom", "changeMargin", "hotExit", "autoCompleteMin", "callTips",
-                              "autoCloseTags", "folderNoSymlinks", "tagHighlight"})
+                              "autoCloseTags", "folderNoSymlinks", "tagHighlight", "find/transparencyMode", "find/transparency", "find/purge", "useTabs"})
             cs.remove(k);
     }
     {   // filesForTesting do Notepad++: o parser regexGlobalTest usa regex recursiva (?R) para achar parênteses balanceados.

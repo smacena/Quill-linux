@@ -246,6 +246,14 @@ void FindDialog::loadHistory() {
     trimHistory(replace_, "nbMaxFindHistoryReplace");
     trimHistory(filters_, "nbMaxFindHistoryFilter");
     trimHistory(directory_, "nbMaxFindHistoryPath");
+    // Parameters.cpp (FindHistory): transparencyMode 0 nenhuma, 1 ao perder o foco, 2 sempre; transparency (volume).
+    {
+        const int mode = qBound(0, s.value("find/transparencyMode", 0).toInt(), 2);
+        transSlider_->setValue(qBound(transSlider_->minimum(), s.value("find/transparency", transSlider_->value()).toInt(), transSlider_->maximum()));
+        transAlways_->setChecked(mode == 2);
+        transOnBlur_->setChecked(mode != 2);
+        transparencyBox_->setChecked(mode != 0);
+    }
     find_->setCurrentText(QString());
     replace_->setCurrentText(QString());
     if (filters_->count()) filters_->setCurrentIndex(0);
@@ -281,6 +289,8 @@ void FindDialog::rememberSearch() {
     s.setValue("find/mode", searchMode());
     s.setValue("find/dotNewline", dotMatchesNewline());
     s.setValue("find/purge", purgeForEachSearch());
+    s.setValue("find/transparencyMode", !transparencyBox_->isChecked() ? 0 : (transAlways_->isChecked() ? 2 : 1));
+    s.setValue("find/transparency", transSlider_->value());
     s.setValue("find/bookmarkLine", bookmarkLine());
 }
 

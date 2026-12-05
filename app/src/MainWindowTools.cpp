@@ -230,6 +230,9 @@ const ConfigMap kConfigMap[] = {
     // Elemento <FindHistory ...> (fora de GUIConfigs; Parameters.cpp, feedFindHistoryParameters), com as chaves "find/..." da janela Localizar.
     {"FindHistory", "nbMaxFindHistoryPath", "find/nbMaxFindHistoryPath", 'i', false}, {"FindHistory", "nbMaxFindHistoryFilter", "find/nbMaxFindHistoryFilter", 'i', false},
     {"FindHistory", "nbMaxFindHistoryFind", "find/nbMaxFindHistoryFind", 'i', false}, {"FindHistory", "nbMaxFindHistoryReplace", "find/nbMaxFindHistoryReplace", 'i', false},
+    {"FindHistory", "transparencyMode", "find/transparencyMode", 'i', false}, {"FindHistory", "transparency", "find/transparency", 'i', false},
+    {"FinderConfig", "purgeBeforeEverySearch", "find/purge", 'b', false},
+    {"TabSetting", "replaceBySpace", "useTabs", 'b', true},
     {"FindHistory", "matchWord", "find/matchWord", 'b', false}, {"FindHistory", "matchCase", "find/matchCase", 'b', false},
     {"FindHistory", "wrap", "find/wrap", 'b', false}, {"FindHistory", "fifRecuisive", "find/fifRecuisive", 'b', false},
     {"FindHistory", "fifInHiddenFolder", "find/fifInHiddenFolder", 'b', false}, {"FindHistory", "dotMatchesNewline", "find/dotNewline", 'b', false},
