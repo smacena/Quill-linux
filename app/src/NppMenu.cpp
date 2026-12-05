@@ -98,23 +98,25 @@ int MainWindow::langIdmByName(const std::string& idmName) const {
     return 0;
 }
 
-// rebuildMacroMenu cria ações novas; o mapa IDM -> ação e os atalhos padrão do Notepad++ do menu Macro apontavam para as antigas, e
-// depois de salvar uma macro os comandos IDM_MACRO_* (menu, teclado, plugins) deixavam de responder.
+// rebuildMacroMenu e rebuildRunMenu criam ações novas; o mapa IDM -> ação e os atalhos padrão do Notepad++ daquele menu apontavam para as
+// antigas, e depois de salvar uma macro ou um comando do menu Executar os comandos IDM_MACRO_* / IDM_EXECUTE (menu, teclado, plugins)
+// deixavam de responder.
 void MainWindow::bindPluginsAdminIdm(QAction* admin) {
     if (!idmActions_.isEmpty()) idmActions_.insert(IDM_SETTING_PLUGINADM, admin);
 }
 
-void MainWindow::rebindMacroIdms() {
-    if (!macroMenu_ || idmActions_.isEmpty()) return;
+void MainWindow::rebindMenuIdms(QMenu* menu, const char* top) {
+    if (!menu || idmActions_.isEmpty()) return;
     QHash<QString, QAction*> byName;
-    for (QAction* a : macroMenu_->actions()) {
+    for (QAction* a : menu->actions()) {
         if (!a->isSeparator() && !a->menu()) byName.insert(plain(commandKey(a)), a);
     }
+    const QString prefix = QString::fromLatin1(top) + QLatin1Char('/');
     QSet<int> rebound;
     for (const IdmRow& r : kIdm) {
         const QString path = QString::fromUtf8(r.quill);
-        if (!path.startsWith(QLatin1String("Macro/"))) continue;
-        if (QAction* a = byName.value(path.mid(6))) {
+        if (!path.startsWith(prefix)) continue;
+        if (QAction* a = byName.value(path.mid(prefix.size()))) {
             idmActions_.insert(r.idm, a);
             rebound.insert(r.idm);
         }

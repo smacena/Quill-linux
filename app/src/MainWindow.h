@@ -364,7 +364,7 @@ public:
     void loadMacros(const QString& path = QString());
     void rebuildMacroMenu();
     void bindPluginsAdminIdm(QAction* admin);  // IDM_SETTING_PLUGINADM -> "Plugins Admin..." quando o menu Plugins é refeito (NppMenu.cpp)
-    void rebindMacroIdms();  // refaz IDM_MACRO_* -> ação depois de o menu Macro ser refeito (NppMenu.cpp)
+    void rebindMenuIdms(QMenu* menu, const char* top);  // refaz IDM_ -> ação (e o atalho padrão do Notepad++) depois de um menu (Macro, Run) ser refeito (NppMenu.cpp)
     void createMacroMenu();
     bool isRecording() const { return recording_; }
     void toggleLineComment();  // comenta, ou descomenta se todas as linhas já estão comentadas

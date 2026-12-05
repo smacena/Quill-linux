@@ -6245,6 +6245,39 @@ int runSelfTest() {
                     ++verificados;
                     QSettings("Quill", "Quill").remove(QStringLiteral("runHistory"));
                 }
+                {   // Salvar o comando na janela Executar põe um item no menu Executar, que roda o comando; e o IDM_EXECUTE continua respondendo depois de o menu ser refeito
+                    QFile::remove(log);
+                    comModais([&]() { if (QAction* a2 = rw3.idmAction(IDM_EXECUTE)) a2->trigger(); }, [&](QWidget* m, int n) {
+                        if (n == 0) {
+                            if (auto* cb = m->findChild<QComboBox*>()) cb->setCurrentText(QStringLiteral("quillfalso salvo-$(CURRENT_LINE)"));
+                            for (QPushButton* b2 : m->findChildren<QPushButton*>()) if (b2->text() == QCoreApplication::translate("MainWindow", "Save...")) b2->click();
+                        } else if (n == 1) {
+                            if (auto* le = m->findChild<QLineEdit*>()) le->setText(QStringLiteral("Comando salvo ç"));
+                        } else {
+                            m->close();
+                        }
+                    });
+                    QAction* salvo = nullptr;
+                    for (QAction* a2 : rw3.menuBar()->findChildren<QAction*>()) if (a2->text() == QStringLiteral("Comando salvo ç")) salvo = a2;
+                    if (salvo) salvo->trigger();
+                    QElapsedTimer relogio2;
+                    relogio2.start();
+                    QStringList linhas2;
+                    while (relogio2.elapsed() < 4000) {
+                        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                        QFile f(log);
+                        if (f.open(QIODevice::ReadOnly)) { linhas2 = QString::fromUtf8(f.readAll()).split(QLatin1Char('\n')); if (linhas2.size() >= 3) break; }
+                        QThread::msleep(10);
+                    }
+                    const bool aindaResponde = rw3.idmAction(IDM_EXECUTE) != nullptr;
+                    bool abriuDeNovo = false;
+                    if (aindaResponde) abriuDeNovo = comModal([&]() { rw3.idmAction(IDM_EXECUTE)->trigger(); }, [&](QWidget* m) { m->close(); });
+                    const bool ok = salvo && !linhas2.isEmpty() && linhas2[0] == QStringLiteral("salvo-2") && abriuDeNovo;
+                    if (!ok) std::printf("       salvo %d log [%s] responde %d abre %d\n", salvo != nullptr, linhas2.join('|').toUtf8().constData(), aindaResponde, abriuDeNovo);
+                    check(ok, "janela: Executar > Salvar põe o comando no menu Executar, ele roda com as variáveis, e o IDM do Executar continua respondendo");
+                    ++verificados;
+                    QFile::remove(quillConfigDir() + QStringLiteral("/runcommands.xml"));
+                }
                 auto validar = [&](const QByteArray& xml, QMessageBox::Icon& icone) {
                     const QString f = td.path() + QStringLiteral("/shortcuts-teste.xml");
                     { QFile fl(f); if (fl.open(QIODevice::WriteOnly)) fl.write(xml); }

@@ -174,6 +174,7 @@ void MainWindow::rebuildRunMenu() {
     if (!runCommands_.empty()) runMenu_->addSeparator();
     QAction* edit = runMenu_->addAction(tr("Modify Shortcut/Delete Command..."));
     connect(edit, &QAction::triggered, this, [this]() { showRunCommandsEditor(); });
+    rebindMenuIdms(runMenu_, "Run");
 }
 
 void MainWindow::showRunDialog() {
