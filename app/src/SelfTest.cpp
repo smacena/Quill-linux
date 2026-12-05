@@ -212,7 +212,7 @@ bool g_donoDaModal = false;
 
 // Roda `acao` (que abre uma janela modal) e, quando a janela aparece, chama `fn` nela e a aceita (QDialog) ou fecha. Devolve se a janela
 // apareceu. Se `fn` não vier em 5 s, a janela é fechada do mesmo jeito, para o teste não travar.
-bool comModal(const std::function<void()>& acao, const std::function<void(QWidget*)>& fn) {
+bool comModal(const std::function<void()>& acao, const std::function<void(QWidget*)>& fn, int esperaMs = 0) {
     bool achou = false;
     QElapsedTimer relogio;
     relogio.start();
@@ -228,6 +228,8 @@ bool comModal(const std::function<void()>& acao, const std::function<void(QWidge
     g_donoDaModal = true;
     espia.start(1);
     acao();
+    // janela que só aparece depois de um processo externo (esperaMs): continua girando o laço até ela vir
+    while (!achou && relogio.elapsed() < esperaMs) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
     espia.stop();
     g_donoDaModal = false;
     QCoreApplication::processEvents(QEventLoop::AllEvents, 30);
@@ -6138,6 +6140,76 @@ int runSelfTest() {
                     ++verificados;
                 }
                 rw3.markAllSavedForTests();
+            }
+
+            {   // Bloco 31: Ajuda > Verificar atualizações. Esperado (NppCommands.cpp IDM_UPDATE_NPP, aqui pela API de releases do GitHub): pergunta
+                // pela release mais nova; sem versão nova diz que está em dia; com versão nova pergunta se abre a página de download (Sim abre o
+                // endereço da última release); se a consulta falha avisa; o proxy definido vai ao curl (-x). O curl e o xdg-open são programas FALSOS.
+                QTemporaryDir bin;
+                const QString log = bin.path() + QStringLiteral("/chamadas.log"), json = bin.path() + QStringLiteral("/resposta.json"), codigo = bin.path() + QStringLiteral("/codigo");
+                auto escreve = [](const QString& caminho, const QByteArray& conteudo, bool exec) {
+                    QFile f(caminho);
+                    if (f.open(QIODevice::WriteOnly)) f.write(conteudo);
+                    f.close();
+                    if (exec) QFile::setPermissions(caminho, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+                };
+                escreve(bin.path() + QStringLiteral("/curl"), "#!/bin/sh\nprintf 'curl|%s\\n' \"$*\" >> '" + log.toUtf8() + "'\ncat '" + json.toUtf8() + "'\nexit $(cat '" + codigo.toUtf8() + "')\n", true);
+                escreve(bin.path() + QStringLiteral("/xdg-open"), "#!/bin/sh\nprintf 'xdg-open|%s\\n' \"$*\" >> '" + log.toUtf8() + "'\n", true);
+                const QByteArray pathAntes = qgetenv("PATH");
+                qputenv("PATH", bin.path().toUtf8() + ":" + pathAntes);
+                qputenv("QUILL_FAKE_OPENERS", "1");
+                MainWindow uw;
+                uw.show();
+                auto consulta = [&](const QByteArray& resposta, int saida, bool clicaSim, QString& texto, QMessageBox::Icon& icone) {
+                    QFile::remove(log);
+                    escreve(json, resposta, false);
+                    escreve(codigo, QByteArray::number(saida), false);
+                    comModal([&]() { if (QAction* a2 = uw.idmAction(IDM_UPDATE_NPP)) a2->trigger(); }, [&](QWidget* m) {
+                        if (auto* mb = qobject_cast<QMessageBox*>(m)) {
+                            texto = mb->text();
+                            icone = mb->icon();
+                            if (clicaSim && mb->button(QMessageBox::Yes)) mb->button(QMessageBox::Yes)->click();
+                        }
+                    }, 8000);
+                    QElapsedTimer relogio;
+                    relogio.start();
+                    while (clicaSim && relogio.elapsed() < 3000) {   // o xdg-open falso roda solto
+                        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                        QFile f(log);
+                        if (f.open(QIODevice::ReadOnly) && QString::fromUtf8(f.readAll()).contains(QStringLiteral("xdg-open|"))) break;
+                        QThread::msleep(10);
+                    }
+                    QFile f(log);
+                    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+                };
+                QString t1, t2, t3;
+                QMessageBox::Icon i1 = QMessageBox::NoIcon, i2 = QMessageBox::NoIcon, i3 = QMessageBox::NoIcon;
+                const QString l1 = consulta("{\"tag_name\":\"linux-v" + QByteArray(QUILL_SDK_VERSION_STRING) + "\"}", 0, false, t1, i1);
+                const QString l2 = consulta("{\"tag_name\":\"linux-v99.0.0\"}", 0, true, t2, i2);
+                const QString l3 = consulta("", 22, false, t3, i3);
+                {
+                    const bool ok = i1 == QMessageBox::Information && t1.contains(QStringLiteral(QUILL_SDK_VERSION_STRING)) &&
+                                    l1.contains(QStringLiteral("api.github.com/repos/smacena/Quill-linux/releases/latest")) && !l1.contains(QStringLiteral("xdg-open|"));
+                    if (!ok) std::printf("       1: [%s] [%s]\n", t1.toUtf8().constData(), l1.toUtf8().constData());
+                    check(ok, "janela: Verificar atualizações com a versão em dia diz que está em dia e não abre página");
+                    ++verificados;
+                }
+                {
+                    const bool ok = i2 == QMessageBox::Question && t2.contains(QStringLiteral("99.0.0")) &&
+                                    l2.contains(QStringLiteral("xdg-open|https://github.com/smacena/Quill-linux/releases/latest"));
+                    if (!ok) std::printf("       2: [%s] [%s]\n", t2.toUtf8().constData(), l2.toUtf8().constData());
+                    check(ok, "janela: Verificar atualizações com versão nova pergunta e, com Sim, abre a página da última release");
+                    ++verificados;
+                }
+                {
+                    const bool ok = i3 == QMessageBox::Warning;
+                    check(ok, "janela: Verificar atualizações com falha na consulta avisa");
+                    ++verificados;
+                    if (i1 == QMessageBox::Information && i2 == QMessageBox::Question && ok) g_cobA.insert(IDM_UPDATE_NPP);
+                }
+                qputenv("PATH", pathAntes);
+                qunsetenv("QUILL_FAKE_OPENERS");
+                uw.markAllSavedForTests();
             }
 
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
