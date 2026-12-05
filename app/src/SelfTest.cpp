@@ -237,6 +237,30 @@ bool comModal(const std::function<void()>& acao, const std::function<void(QWidge
     return achou;
 }
 
+// Como comModal, mas para um comando que abre várias janelas modais em sequência: `fn` recebe cada janela e o número dela (0, 1, ...).
+bool comModais(const std::function<void()>& acao, const std::function<void(QWidget*, int)>& fn) {
+    int n = 0;
+    QWidget* ultima = nullptr;
+    QElapsedTimer relogio;
+    relogio.start();
+    QTimer espia;
+    QObject::connect(&espia, &QTimer::timeout, [&]() {
+        QWidget* m = QApplication::activeModalWidget();
+        if (!m || !m->isVisible()) return;
+        if (m != ultima) { ultima = m; fn(m, n++); }
+        if (!m->isVisible()) return;
+        if (auto* dlg = qobject_cast<QDialog*>(m)) dlg->accept(); else m->close();
+        if (relogio.elapsed() > 8000) m->close();
+    });
+    g_donoDaModal = true;
+    espia.start(1);
+    acao();
+    espia.stop();
+    g_donoDaModal = false;
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 30);
+    return n > 0;
+}
+
 }  // namespace
 
 int runSelfTest() {
@@ -1533,6 +1557,35 @@ int runSelfTest() {
                     check(onServer.readAll() == QByteArray("um\ndois\n"), "FTP: salvar envia o arquivo de volta ao servidor");
                     pw.markAllSavedForTests();
                     pw.closeTab(pw.tabCount() - 1);
+                    pw.markAllSavedForTests();
+                    pw.closeTab(pw.tabCount() - 1);
+                }
+                if (listening) {   // Enviar o arquivo atual, a opção de enviar ao salvar e navegar na pasta remota
+                    const QString local = d + "/para-enviar.txt";
+                    writeBytes(local, std::string("enviado\n"));
+                    pw.openFile(local);
+                    ScintillaEditBase* le = pw.currentEditor();
+                    comModais([&]() { pw.triggerAction("Upload current file"); }, [&](QWidget* m, int) {
+                        if (auto* ln = m->findChild<QLineEdit*>()) ln->setText(QStringLiteral("ftp://anonymous:x@127.0.0.1:2199/enviado.txt"));
+                    });
+                    auto doServidor = [&]() { QFile f(root + "/enviado.txt"); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("<sem arquivo>"); };
+                    check(doServidor() == QByteArray("enviado\n"), "plugin FTP: Enviar o arquivo atual grava no endereço escolhido do servidor");
+                    le->send(SCI_APPENDTEXT, 5, reinterpret_cast<intptr_t>("mais\n"));
+                    pw.triggerAction("Save");
+                    check(doServidor() == QByteArray("enviado\nmais\n"), "plugin FTP: salvar um documento enviado antes manda a nova versão ao servidor (enviar ao salvar ligado)");
+                    pw.triggerAction("Upload when saving");   // desliga
+                    le->send(SCI_APPENDTEXT, 2, reinterpret_cast<intptr_t>("x\n"));
+                    pw.triggerAction("Save");
+                    const bool semEnvio = doServidor() == QByteArray("enviado\nmais\n");
+                    pw.triggerAction("Upload when saving");   // volta a ligar
+                    check(semEnvio, "plugin FTP: com a opção de enviar ao salvar desligada, salvar não manda ao servidor");
+                    QStringList itens;
+                    comModais([&]() { pw.triggerAction("Browse remote folder..."); }, [&](QWidget* m, int n) {
+                        if (n == 0) { if (auto* ln = m->findChild<QLineEdit*>()) ln->setText(QStringLiteral("ftp://anonymous:x@127.0.0.1:2199/")); }
+                        else if (auto* lista = m->findChild<QListWidget*>()) for (int i = 0; i < lista->count(); ++i) itens << lista->item(i)->text();
+                    });
+                    check(itens.contains(QStringLiteral("..")) && itens.contains(QStringLiteral("hello.txt")) && itens.contains(QStringLiteral("enviado.txt")),
+                          "plugin FTP: navegar na pasta remota lista os arquivos do servidor");
                     pw.markAllSavedForTests();
                     pw.closeTab(pw.tabCount() - 1);
                 }
