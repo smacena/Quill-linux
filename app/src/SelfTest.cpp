@@ -4908,12 +4908,12 @@ int runSelfTest() {
                     };
                     sq.remove("backSlashIsEscapeCharacterForSql");
                     MainWindow s1;
-                    if (QAction* ls = s1.idmAction(IDM_LANG_SQL)) ls->trigger();
-                    std::printf("[info] SQL: lexer=%s propriedade='%s' idm=%d\n", lexerName(s1.currentEditor()).c_str(), propriedade(s1.currentEditor()).c_str(), s1.idmAction(IDM_LANG_SQL) != nullptr);
+                    s1.triggerAction("SQL");
+                    std::printf("[info] SQL: lexer=%s propriedade='%s' idm=%d\n", lexerName(s1.currentEditor()).c_str(), propriedade(s1.currentEditor()).c_str(), 0);
                     const bool padraoLigado = propriedade(s1.currentEditor()) == "1";
                     sq.setValue("backSlashIsEscapeCharacterForSql", false);
                     MainWindow s2;
-                    if (QAction* ls = s2.idmAction(IDM_LANG_SQL)) ls->trigger();
+                    s2.triggerAction("SQL");
                     const bool desligado = propriedade(s2.currentEditor()) == "0";
                     if (antes.isValid()) sq.setValue("backSlashIsEscapeCharacterForSql", antes); else sq.remove("backSlashIsEscapeCharacterForSql");
                     check(padraoLigado, "opções: sql.backslash.escapes começa em 1 (backSlashIsEscapeCharacterForSql ligado por padrão)");
