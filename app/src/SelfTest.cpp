@@ -5908,6 +5908,35 @@ int runSelfTest() {
                     regx(IDM_SETTING_SHORTCUT_MAPPER, abaDoMapa(IDM_SETTING_SHORTCUT_MAPPER) == 0, "janela: o mapeador de atalhos abre na aba dos menus");
                     regx(IDM_SETTING_SHORTCUT_MAPPER_MACRO, abaDoMapa(IDM_SETTING_SHORTCUT_MAPPER_MACRO) == 1, "janela: o mapeador de atalhos de macros abre na aba das macros");
                     regx(IDM_SETTING_SHORTCUT_MAPPER_RUN, abaDoMapa(IDM_SETTING_SHORTCUT_MAPPER_RUN) == 2, "janela: o mapeador de atalhos de comandos abre na aba de executar");
+                    {   // O mapeador atribui uma tecla livre a um comando e a remove (Notepad++: ShortcutMapper, botões Modify e Clear)
+                        QAction* alvo = xw.idmAction(IDM_EDIT_SORTLINES_LEXICOGRAPHIC_ASCENDING);
+                        const QString nomeAlvo = alvo ? QString(alvo->text()).remove('&') : QString();
+                        const QKeySequence livre(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::Key_F9);
+                        const QKeySequence antes = alvo ? alvo->shortcut() : QKeySequence();
+                        bool achouLinha = false, atribuiu = false, removeu = false;
+                        QString passo;
+                        comModal([&]() { if (QAction* a = xw.idmAction(IDM_SETTING_SHORTCUT_MAPPER)) a->trigger(); },
+                                 [&](QWidget* m) {
+                                     QTabWidget* tw = m->findChild<QTabWidget*>();
+                                     QKeySequenceEdit* campo = m->findChild<QKeySequenceEdit*>();
+                                     QPushButton *atribuir = nullptr, *remover = nullptr;
+                                     for (QPushButton* b : m->findChildren<QPushButton*>()) { if (b->text() == "Assign") atribuir = b; if (b->text() == "Remove") remover = b; }
+                                     QTableWidget* tab = tw ? qobject_cast<QTableWidget*>(tw->widget(0)) : nullptr;
+                                     if (!tab || !campo || !atribuir || !remover) { passo = "widgets"; return; }
+                                     for (int r = 0; r < tab->rowCount(); ++r) if (tab->item(r, 0)->text() == nomeAlvo) { tab->setCurrentCell(r, 0); achouLinha = true; break; }
+                                     if (!achouLinha) { passo = "linha"; return; }
+                                     campo->setKeySequence(livre);
+                                     atribuir->click();
+                                     atribuiu = alvo && alvo->shortcut() == livre;
+                                     passo = "atribuiu=" + QString::number(atribuiu) + " atalho=" + (alvo ? alvo->shortcut().toString() : QString());
+                                     remover->click();
+                                     removeu = alvo && alvo->shortcut().isEmpty();
+                                 });
+                        if (!(achouLinha && atribuiu && removeu)) std::printf("       mapeador: nome=[%s] passo=[%s]\n", nomeAlvo.toUtf8().constData(), passo.toUtf8().constData());
+                        regx(IDM_SETTING_SHORTCUT_MAPPER, achouLinha && atribuiu, "janela: o mapeador atribui uma tecla livre a um comando da aba dos menus");
+                        check(removeu, "janela: o mapeador remove a tecla de um comando (botão Remove)");
+                        if (alvo) alvo->setShortcut(antes);
+                    }
                     l = cmdx(IDM_SETTING_OPENPLUGINSDIR);
                     regx(IDM_SETTING_OPENPLUGINSDIR, doNome(l) == "xdg-open" && igualLocal(doArg(l), QDir::homePath() + QStringLiteral("/.local/share/quill/plugins")),
                          "programa externo: abrir a pasta de plugins passa a pasta dos plugins do usuário");
