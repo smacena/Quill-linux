@@ -4844,6 +4844,27 @@ int runSelfTest() {
                     if (antes.isValid()) cfgv.setValue(x.chave, antes); else cfgv.remove(x.chave);
                     verificados += 2;
                 }
+
+                {   // Histórico da busca: chaves do FindHistory do Notepad++ (Parameters.cpp: matchWord, fifRecuisive, fifInHiddenFolder).
+                    QSettings sf("Quill", "Quill");
+                    const QVariant a1 = sf.value("find/matchWord"), a2 = sf.value("find/fifRecuisive"), a3 = sf.value("find/fifInHiddenFolder");
+                    sf.setValue("find/matchWord", true);
+                    sf.setValue("find/fifRecuisive", false);
+                    sf.setValue("find/fifInHiddenFolder", true);
+                    FindDialog fdh;
+                    const bool lidas = fdh.wholeWord() && !fdh.subfolders() && fdh.hiddenFolders();
+                    sf.remove("find/matchWord");
+                    sf.remove("find/fifRecuisive");
+                    sf.remove("find/fifInHiddenFolder");
+                    FindDialog fdp;
+                    const bool padrao = !fdp.wholeWord() && fdp.subfolders() && !fdp.hiddenFolders();
+                    if (a1.isValid()) sf.setValue("find/matchWord", a1);
+                    if (a2.isValid()) sf.setValue("find/fifRecuisive", a2);
+                    if (a3.isValid()) sf.setValue("find/fifInHiddenFolder", a3);
+                    check(lidas, "opções: a janela Localizar lê matchWord, fifRecuisive e fifInHiddenFolder da configuração");
+                    check(padrao, "opções: sem configuração, a janela Localizar começa com palavra inteira desligada, subpastas ligadas e ocultas desligadas");
+                    verificados += 2;
+                }
             }
 
             {   // Bloco 11: copiar caminhos e nomes de arquivo e o atributo de só leitura do sistema, com arquivos no disco, nome com acento

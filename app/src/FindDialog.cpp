@@ -238,10 +238,10 @@ void FindDialog::loadHistory() {
     if (directory_->count()) directory_->setCurrentIndex(0);
     else directory_->setCurrentText(QDir::homePath());
     matchCase_->setChecked(s.value("find/matchCase", false).toBool());
-    wholeWord_->setChecked(s.value("find/wholeWord", false).toBool());
+    wholeWord_->setChecked(s.value("find/matchWord", false).toBool());
     wrap_->setChecked(s.value("find/wrap", true).toBool());
-    subfolders_->setChecked(s.value("find/subfolders", true).toBool());
-    hidden_->setChecked(s.value("find/hidden", false).toBool());
+    subfolders_->setChecked(s.value("find/fifRecuisive", true).toBool());
+    hidden_->setChecked(s.value("find/fifInHiddenFolder", false).toBool());
     const int mode = s.value("find/mode", 0).toInt();
     (mode == 1 ? extended_ : mode == 2 ? regex_ : normal_)->setChecked(true);
     dotNewline_->setChecked(s.value("find/dotNewline", false).toBool());
@@ -260,10 +260,10 @@ void FindDialog::rememberSearch() {
     s.setValue("find/filterHistory", items(filters_));
     s.setValue("find/directoryHistory", items(directory_));
     s.setValue("find/matchCase", matchCase());
-    s.setValue("find/wholeWord", wholeWord());
+    s.setValue("find/matchWord", wholeWord());
     s.setValue("find/wrap", wrap());
-    s.setValue("find/subfolders", subfolders());
-    s.setValue("find/hidden", hiddenFolders());
+    s.setValue("find/fifRecuisive", subfolders());
+    s.setValue("find/fifInHiddenFolder", hiddenFolders());
     s.setValue("find/mode", searchMode());
     s.setValue("find/dotNewline", dotMatchesNewline());
     s.setValue("find/purge", purgeForEachSearch());
