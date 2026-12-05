@@ -1,11 +1,11 @@
 # Cobertura medida do Quill
 
-> **Resumo em linguagem simples.** Faltam **283 itens** para o Quill ficar completo pela definição do dono: **279 de código** e **4 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **501 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
+> **Resumo em linguagem simples.** Faltam **281 itens** para o Quill ficar completo pela definição do dono: **278 de código** e **3 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **502 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
 
 Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cenários mediram nesta execução. Não editar à mão. Onde há texto de classificação (motivos, precondições) ele é escrito à mão e está dito; os números são contagens.
 
 - Data: 2026-12-05
-- Autoteste: **1181 verificações passaram**, 0 falharam
+- Autoteste: **1212 verificações passaram**, 0 falharam
 - Ambiente do autoteste: `plataforma=offscreen teclados=0 janela_ativa=1 area_ida_volta=1`
 
 ## Números
@@ -15,12 +15,12 @@ Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cená
 | Itens da lista (folhas do menu do Notepad++ mais IDMs ligados sem folha própria) | 503 |
 | ... com IDM ligado (comandos distintos) | 503 |
 | ... sem IDM (dinâmicos, de plugin, de lista, de barra) | 0 |
-| Comandos distintos em (a) resultado conferido | 501 |
-| Comandos distintos em (b) só disparado sem quebrar | 2 |
+| Comandos distintos em (a) resultado conferido | 502 |
+| Comandos distintos em (b) só disparado sem quebrar | 1 |
 | Comandos distintos em (c) pulado, desligado ou sem ação | 0 |
-| Disparados sem efeito observável | 167 |
+| Disparados sem efeito observável | 166 |
 | ... classificados | 149 |
-| ... NÃO classificados | 18 |
+| ... NÃO classificados | 17 |
 | Cenários sem teste nesta execução | 1 |
 | Testes de área de transferência aceitos como não aplicáveis no Wayland | 16 |
 
@@ -171,7 +171,7 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 43015 IDM_SEARCH_VOLATILE_FINDPREV | Search > Find (Volatile) Previous | (a) |  |  |
 | 43003 IDM_SEARCH_REPLACE | Search > Replace... | (a) |  |  |
 | 43011 IDM_SEARCH_FINDINCREMENT | Search > Incremental Search | (a) |  |  |
-| 43045 IDM_FOCUS_ON_FOUND_RESULTS | Search > Search Results Window | (b) | busca, marca, favorito ou salto. | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
+| 43045 IDM_FOCUS_ON_FOUND_RESULTS | Search > Search Results Window | (a) |  |  |
 | 43046 IDM_SEARCH_GOTONEXTFOUND | Search > Next Search Result | (a) |  |  |
 | 43047 IDM_SEARCH_GOTOPREVFOUND | Search > Previous Search Result | (a) |  |  |
 | 43004 IDM_SEARCH_GOTOLINE | Search > Go to... | (a) |  |  |
@@ -534,7 +534,7 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 48016 IDM_SETTING_SHORTCUT_MAPPER_MACRO | (sem item próprio no menu) Settings/Shortcut Mapper (Macros)... | (a) |  |  |
 | 48017 IDM_SETTING_SHORTCUT_MAPPER_RUN | (sem item próprio no menu) Settings/Shortcut Mapper (Run Commands)... | (a) |  |  |
 
-## 2. Comandos disparados que não mudaram nada observável (167)
+## 2. Comandos disparados que não mudaram nada observável (166)
 
 Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondição no documento de teste (dita); **lacuna da medição** = o efeito é um estado que a impressão digital não lê, então precisa de teste de resultado; **artefato corrigido** = a medição não via o efeito e foi consertada, o comando deve SAIR desta lista; **diferença** = comportamento diferente do Notepad++, com o trecho dele.
 
@@ -545,7 +545,7 @@ Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondi�
 | artefato da medição, corrigido | 11 |
 | diferença contra o Notepad++, corrigida | 0 |
 | diferença contra o Notepad++, ABERTA | 0 |
-| NÃO CLASSIFICADO | 18 |
+| NÃO CLASSIFICADO | 17 |
 
 | IDM | Comando | Classe | Explicação / precondição | Código do Notepad++ |
 |---|---|---|---|---|
@@ -685,7 +685,6 @@ Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondi�
 | 44067 IDM_VIEW_UNFOLD_7 | View > Unfold Level > 7 | legítimo (falta precondição) | texto sem linguagem não tem pontos de dobra |  |
 | 44068 IDM_VIEW_UNFOLD_8 | View > Unfold Level > 8 | legítimo (falta precondição) | texto sem linguagem não tem pontos de dobra |  |
 | 44072 IDM_VIEW_SWITCHTO_OTHER_VIEW | View > Focus on Another View | legítimo (falta precondição) | precisa de duas vistas |  |
-| 44089 IDM_VIEW_TAB4 | View > Tab > 4th Tab | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
 | 44090 IDM_VIEW_TAB5 | View > Tab > 5th Tab | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
 | 44091 IDM_VIEW_TAB6 | View > Tab > 6th Tab | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
 | 44092 IDM_VIEW_TAB7 | View > Tab > 7th Tab | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
@@ -761,7 +760,7 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
   - Impressora de papel: o dono testa na máquina dele. Aqui a impressão foi testada com o CUPS (saída em arquivo PostScript) e em PDF.
   - NVDA: existe só no Windows; este programa é para Linux. O leitor de tela do Linux (Orca) é testado a cada mudança.
   - Máquina ARM: o dono não tem. Só é gerado pacote x86_64.
-- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **2** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
+- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **1** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
 
 ## 5. Volume pendente: código e teste
 
@@ -773,12 +772,12 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
 | Mensagens `NPPM_` da API de plugins sem tratamento (de 118) | 0 | MEDIDO (nome ausente em PluginHost.cpp) |
 | Notificações `NPPN_` nunca enviadas (de 32) | 0 | MEDIDO (nome ausente no código) |
 | Opções de configuração que o Notepad++ lê (`Parameters.cpp`) e que o Quill não referencia (de 357) | 203 | MEDIDO COMO APROXIMAÇÃO: o Quill pode usar outro nome; cada uma precisa ser classificada em implementada / exclusiva do Windows / falta |
-| Comandos sem efeito que podem ser defeito de código (corrigidos na medição mas ainda sem efeito, mais os não classificados) | 29 | MEDIDO; só um teste de resultado diz quais são defeito |
+| Comandos sem efeito que podem ser defeito de código (corrigidos na medição mas ainda sem efeito, mais os não classificados) | 28 | MEDIDO; só um teste de resultado diz quais são defeito |
 | Lacunas conhecidas em `docs/PARITY.md` | 18 | MEDIDO (contagem de itens) |
 | Diferenças abertas contra o Notepad++ (seção 2) | 0 | MEDIDO |
 | Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | 24 | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |
-| **Itens de código a escrever ou avaliar** | **279** | soma; as 209 opções são o maior bloco e dependem de classificação |
-| Tamanho atual do código (linhas em app/src e plugins) | 29729 | MEDIDO, só referência |
+| **Itens de código a escrever ou avaliar** | **278** | soma; as 209 opções são o maior bloco e dependem de classificação |
+| Tamanho atual do código (linhas em app/src e plugins) | 30080 | MEDIDO, só referência |
 | Tamanho do código do Notepad++ (linhas em PowerEditor/src) | 160058 | MEDIDO, só referência (inclui o que é só de Windows) |
 
 Opções de configuração sem referência no Quill (lista completa):
@@ -789,7 +788,7 @@ Opções de configuração sem referência no Quill (lista completa):
 
 | Item | Quantidade | Natureza |
 |---|---|---|
-| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 2 | MEDIDO (contagem) |
+| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 1 | MEDIDO (contagem) |
 | ... dos quais só dependem de programa externo falso (xdg-open, programa de Executar) | 13 | MEDIDO |
 | Itens de menu sem IDM sem caso de teste | 0 | MEDIDO |
 | Itens de cenário sem teste a resolver | 1 | MEDIDO (seção 3) |
@@ -800,10 +799,10 @@ Opções de configuração sem referência no Quill (lista completa):
 
 Definição (cada linha é verificável por este arquivo; o que o dono excluiu fica de fora: impressora de papel, NVDA, ARM, uso real):
 
-1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **2** casos de teste.
+1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **1** casos de teste.
 2. Zero diferença aberta e zero lacuna conhecida contra o Notepad++: faltam **22** (diferenças 0, lacunas do PARITY 18, itens de menu sem equivalente 4).
 3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **203** a classificar (aproximação, ver 5a).
-4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **29** suspeitos.
+4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **28** suspeitos.
 5. Zero item de cenário sem teste: faltam **1** (seção 3).
 6b. Itens herdados do AUDITORIA.md conferidos contra o código: faltam **24** conferências (seção 7).
 6. API de plugins completa: faltam **0** mensagens e **0** notificações.
@@ -813,7 +812,7 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 
 **Regra de integridade do zero:** o número só vale se ninguém tirou itens da contagem. Por isso: (1) toda mudança em `tools/gen_cobertura.py` que REDUZA o que ele conta precisa de aprovação do dono; (2) toda classificação "só do Windows", "fora de escopo" ou "legítimo" cita o trecho do código do Notepad++ que a justifica; (3) o arquivo só vale se gerado pelo CI, nunca editado à mão.
 
-**Itens de código a escrever ou avaliar: 279. Itens de teste a escrever: 4. Total: 283.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
+**Itens de código a escrever ou avaliar: 278. Itens de teste a escrever: 3. Total: 281.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
 
 ## 7. Pendências herdadas de outros documentos
 
