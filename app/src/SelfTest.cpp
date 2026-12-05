@@ -6292,6 +6292,50 @@ int runSelfTest() {
                 nw.markAllSavedForTests();
             }
 
+            {   // Bloco 33: Arquivo > Imprimir / Imprimir agora. Esperado do Notepad++ (NppCommands.cpp IDM_FILE_PRINT / IDM_FILE_PRINTNOW -> Printer::doPrint):
+                // imprime o documento atual inteiro, uma página a cada tantas linhas; sem impressora o teste usa um PDF (QUILL_PRINT_PDF): curto = 1 página, longo = várias.
+                QTemporaryDir td;
+                MainWindow pw;
+                pw.show();
+                ScintillaEditBase* pe = pw.currentEditor();
+                auto paginas = [](const QString& arq) {
+                    QFile f(arq);
+                    if (!f.open(QIODevice::ReadOnly)) return -1;
+                    const QByteArray b = f.readAll();
+                    if (!b.startsWith("%PDF")) return -2;
+                    int n = 0;
+                    for (int i = b.indexOf("/Type /Page"); i >= 0; i = b.indexOf("/Type /Page", i + 1)) if (!b.mid(i, 12).startsWith("/Type /Pages")) ++n;
+                    return n;
+                };
+                std::string longo;
+                for (int i = 0; i < 400; ++i) longo += "linha de teste " + std::to_string(i) + " com acentua\xC3\xA7\xC3\xA3o\n";
+                const QString p1 = td.path() + QStringLiteral("/agora é.pdf"), p2 = td.path() + QStringLiteral("/dialogo.pdf"), p3 = td.path() + QStringLiteral("/longo.pdf");
+                pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("curto\nsó duas linhas"));
+                qputenv("QUILL_PRINT_PDF", p1.toLocal8Bit());
+                if (QAction* a2 = pw.idmAction(IDM_FILE_PRINTNOW)) a2->trigger();
+                qputenv("QUILL_PRINT_PDF", p2.toLocal8Bit());
+                if (QAction* a2 = pw.idmAction(IDM_FILE_PRINT)) a2->trigger();
+                pe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(longo.c_str()));
+                qputenv("QUILL_PRINT_PDF", p3.toLocal8Bit());
+                if (QAction* a2 = pw.idmAction(IDM_FILE_PRINTNOW)) a2->trigger();
+                qunsetenv("QUILL_PRINT_PDF");
+                const int n1 = paginas(p1), n2 = paginas(p2), n3 = paginas(p3);
+                {
+                    const bool ok = n1 == 1 && n3 > 1;
+                    if (!ok) std::printf("       paginas %d %d %d\n", n1, n2, n3);
+                    check(ok, "impressão: Imprimir agora grava o documento atual (curto: 1 página, longo: várias)");
+                    if (ok) g_cobA.insert(IDM_FILE_PRINTNOW);
+                    ++verificados;
+                }
+                {
+                    const bool ok = n2 == 1;
+                    check(ok, "impressão: Imprimir... com a saída em PDF grava o documento atual");
+                    if (ok) g_cobA.insert(IDM_FILE_PRINT);
+                    ++verificados;
+                }
+                pw.markAllSavedForTests();
+            }
+
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
                 // (MISC/md5/md5Dlgs.cpp): a janela de texto refaz o resumo a cada alteração do campo (UTF-8, minúsculas), com "tratar cada linha
                 // como um texto separado" gera um por linha (linha vazia dá linha vazia); a janela de arquivos escolhe vários arquivos, lista os

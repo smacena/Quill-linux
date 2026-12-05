@@ -1728,6 +1728,12 @@ void MainWindow::createExtraMenus() {
             ScintillaEditBase* e = currentEditor();
             if (!e) return;
             QPrinter printer;
+            if (qEnvironmentVariableIsSet("QUILL_PRINT_PDF")) {  // sem impressora (testes e servidores): sem diálogo, grava num PDF
+                printer.setOutputFormat(QPrinter::PdfFormat);
+                printer.setOutputFileName(QString::fromLocal8Bit(qgetenv("QUILL_PRINT_PDF")));
+                printEditor(&printer, e);
+                return;
+            }
             QPrintDialog dialog(&printer, this);
             if (dialog.exec() != QDialog::Accepted) return;
             printEditor(&printer, e);
