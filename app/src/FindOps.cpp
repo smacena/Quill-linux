@@ -975,6 +975,28 @@ void autoCompleteWords(ScintillaEditBase* e, const Apis::Api* api, bool wordsOn,
     e->send(SCI_AUTOCSHOW, prefix.size(), reinterpret_cast<intptr_t>(list.c_str()));
 }
 
+bool findCharInRange(ScintillaEditBase* e, int lo, int hi, bool forward, bool wrap) {
+    const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
+    auto bate = [&](intptr_t p) {
+        const int c = static_cast<unsigned char>(e->send(SCI_GETCHARAT, static_cast<uintptr_t>(p), 0));
+        return c >= lo && c <= hi;
+    };
+    auto escolhe = [&](intptr_t p) {
+        // um caractere inteiro: de p até a posição seguinte (UTF-8 de vários bytes)
+        e->send(SCI_SETSEL, static_cast<uintptr_t>(p), e->send(SCI_POSITIONAFTER, static_cast<uintptr_t>(p), 0));
+    };
+    if (forward) {
+        const intptr_t start = e->send(SCI_GETSELECTIONEND, 0, 0);
+        for (intptr_t p = start; p < length; ++p) if (bate(p)) { escolhe(p); return true; }
+        if (wrap) for (intptr_t p = 0; p < start && p < length; ++p) if (bate(p)) { escolhe(p); return true; }
+    } else {
+        const intptr_t start = e->send(SCI_GETSELECTIONSTART, 0, 0);
+        for (intptr_t p = start - 1; p >= 0; --p) if (bate(p)) { escolhe(p); return true; }
+        if (wrap) for (intptr_t p = length - 1; p >= start; --p) if (bate(p)) { escolhe(p); return true; }
+    }
+    return false;
+}
+
 void hideSelectedLines(ScintillaEditBase* e, bool hide) {
     if (hide) {
         const intptr_t first = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETSELECTIONSTART, 0, 0)), 0);

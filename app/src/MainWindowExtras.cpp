@@ -1037,24 +1037,75 @@ void MainWindow::splitLongLines() {
 }
 
 // Localizar caractere num intervalo: "a-f" ou "0-9" (um caractere de cada lado), a partir do cursor.
+// Janela de Localizar caracteres no intervalo (FindCharsInRangeDlg do Notepad++): Não-ASCII (0x80-0xFF), ASCII (0x00-0x7F) ou Meu
+// intervalo (dois números de 0 a 255), sentido para cima ou para baixo e "Dar a volta"; "Localizar" procura o próximo e a janela fica aberta.
 void MainWindow::findCharacterInRange() {
-    ScintillaEditBase* e = currentEditor();
-    if (!e) return;
-    bool ok = false;
-    const QString range = QInputDialog::getText(this, tr("Find Characters in Range"), tr("Range (for example a-f):"),
-                                                QLineEdit::Normal, QString(), &ok);
-    if (!ok || range.size() != 3 || range.at(1) != QLatin1Char('-')) return;
-    const unsigned char lo = static_cast<unsigned char>(range.at(0).toLatin1());
-    const unsigned char hi = static_cast<unsigned char>(range.at(2).toLatin1());
-    const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
-    const intptr_t caret = e->send(SCI_GETCURRENTPOS, 0, 0);
-    for (intptr_t p = caret; p < length; ++p) {
-        const auto c = static_cast<unsigned char>(e->send(SCI_GETCHARAT, static_cast<uintptr_t>(p), 0));
-        if (c >= lo && c <= hi) {
-            e->send(SCI_SETSEL, static_cast<uintptr_t>(p), p + 1);
-            return;
-        }
+    if (QDialog* open = findChild<QDialog*>(QStringLiteral("findCharsInRange"))) {
+        open->show();
+        open->raise();
+        return;
     }
+    QDialog* dialog = new QDialog(this);
+    dialog->setObjectName(QStringLiteral("findCharsInRange"));
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle(tr("Find characters in range"));
+    QVBoxLayout* root = new QVBoxLayout(dialog);
+    QRadioButton* nonAscii = new QRadioButton(tr("Non-ASCII Characters (128-255)"), dialog);
+    QRadioButton* ascii = new QRadioButton(tr("ASCII Characters (0-127)"), dialog);
+    QRadioButton* mine = new QRadioButton(tr("My range:"), dialog);
+    nonAscii->setObjectName(QStringLiteral("rangeNonAscii"));
+    ascii->setObjectName(QStringLiteral("rangeAscii"));
+    mine->setObjectName(QStringLiteral("rangeMine"));
+    nonAscii->setChecked(true);
+    QSpinBox* from = new QSpinBox(dialog);
+    QSpinBox* to = new QSpinBox(dialog);
+    from->setObjectName(QStringLiteral("rangeFrom"));
+    to->setObjectName(QStringLiteral("rangeTo"));
+    from->setRange(0, 255);
+    to->setRange(0, 255);
+    to->setValue(255);
+    from->setEnabled(false);
+    to->setEnabled(false);
+    connect(mine, &QRadioButton::toggled, from, &QWidget::setEnabled);
+    connect(mine, &QRadioButton::toggled, to, &QWidget::setEnabled);
+    QRadioButton* down = new QRadioButton(tr("Down"), dialog);
+    QRadioButton* up = new QRadioButton(tr("Up"), dialog);
+    down->setObjectName(QStringLiteral("rangeDown"));
+    up->setObjectName(QStringLiteral("rangeUp"));
+    down->setChecked(true);
+    QCheckBox* wrap = new QCheckBox(tr("Wrap around"), dialog);
+    wrap->setObjectName(QStringLiteral("rangeWrap"));
+    QPushButton* find = new QPushButton(tr("Find"), dialog);
+    find->setObjectName(QStringLiteral("rangeFind"));
+    find->setDefault(true);
+    QPushButton* close = new QPushButton(tr("Close"), dialog);
+    root->addWidget(nonAscii);
+    root->addWidget(ascii);
+    QHBoxLayout* mineRow = new QHBoxLayout;
+    mineRow->addWidget(mine);
+    mineRow->addWidget(from);
+    mineRow->addWidget(new QLabel(QStringLiteral("-"), dialog));
+    mineRow->addWidget(to);
+    root->addLayout(mineRow);
+    QHBoxLayout* dirRow = new QHBoxLayout;
+    dirRow->addWidget(down);
+    dirRow->addWidget(up);
+    dirRow->addWidget(wrap);
+    root->addLayout(dirRow);
+    QHBoxLayout* buttons = new QHBoxLayout;
+    buttons->addWidget(find);
+    buttons->addWidget(close);
+    root->addLayout(buttons);
+    connect(close, &QPushButton::clicked, dialog, &QDialog::close);
+    connect(find, &QPushButton::clicked, this, [this, nonAscii, ascii, from, to, down, wrap]() {
+        ScintillaEditBase* e = currentEditor();
+        if (!e) return;
+        int lo = from->value(), hi = to->value();
+        if (nonAscii->isChecked()) { lo = 128; hi = 255; }
+        else if (ascii->isChecked()) { lo = 0; hi = 127; }
+        if (!FindOps::findCharInRange(e, lo, hi, down->isChecked(), wrap->isChecked())) statusBar()->showMessage(tr("Find: Can't find the text"), 3000);
+    });
+    dialog->show();
 }
 
 void MainWindow::gotoLineColumn(int line, int column) {

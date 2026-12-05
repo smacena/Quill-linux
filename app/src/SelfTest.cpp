@@ -5782,6 +5782,37 @@ int runSelfTest() {
                         ++verificados;
                     }
                 }
+                {   // Localizar caracteres no intervalo (FindCharsInRangeDlg / Notepad_plus::findCharsInRange): janela com Não-ASCII, ASCII e Meu intervalo,
+                    // sentido, volta; "Localizar" seleciona o próximo caractere do intervalo e a janela fica aberta.
+                    MainWindow rw2;
+                    rw2.show();
+                    ScintillaEditBase* re = rw2.currentEditor();
+                    re->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("abc \xC3\xA9 def"));
+                    re->send(SCI_GOTOPOS, 0, 0);
+                    auto sel = [&]() { return std::make_pair(re->send(SCI_GETSELECTIONSTART, 0, 0), re->send(SCI_GETSELECTIONEND, 0, 0)); };
+                    using P = std::pair<intptr_t, intptr_t>;
+                    const bool f1 = FindOps::findCharInRange(re, 128, 255, true, false) && sel() == P(4, 6);
+                    re->send(SCI_GOTOPOS, 0, 0);
+                    const bool f2 = FindOps::findCharInRange(re, 'd', 'f', true, false) && sel() == P(7, 8);
+                    re->send(SCI_GOTOPOS, 10, 0);
+                    const bool f3 = FindOps::findCharInRange(re, 'd', 'f', false, false) && sel() == P(9, 10);
+                    re->send(SCI_GOTOPOS, 8, 0);
+                    const bool f4 = !FindOps::findCharInRange(re, 'a', 'a', true, false) && FindOps::findCharInRange(re, 'a', 'a', true, true) && sel() == P(0, 1);
+                    check(f1 && f2 && f3 && f4, "pesquisar: localizar caracteres no intervalo (não ASCII, meu intervalo, para cima, volta)");
+                    ++verificados;
+                    re->send(SCI_GOTOPOS, 0, 0);
+                    if (QAction* a2 = rw2.idmAction(IDM_SEARCH_FINDCHARINRANGE)) a2->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    QDialog* jd = rw2.findChild<QDialog*>(QStringLiteral("findCharsInRange"));
+                    QPushButton* bt = jd ? jd->findChild<QPushButton*>(QStringLiteral("rangeFind")) : nullptr;
+                    if (bt) bt->click();
+                    const bool ok = jd && jd->isVisible() && bt && sel() == P(4, 6);
+                    check(ok, "janela: Localizar caracteres no intervalo abre a janela e o botão Localizar seleciona o primeiro não ASCII");
+                    if (ok) g_cobA.insert(IDM_SEARCH_FINDCHARINRANGE);
+                    ++verificados;
+                    if (jd) jd->close();
+                    rw2.markAllSavedForTests();
+                }
                 {   // busca incremental
                     MainWindow iw;
                     iw.show();

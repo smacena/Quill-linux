@@ -110,6 +110,10 @@ void autoCloseTag(ScintillaEditBase* editor);
 void hideSelectedLines(ScintillaEditBase* editor, bool hide);
 // Vai à próxima (ou à anterior) faixa marcada com o estilo; com ele, dá a volta no documento.
 bool gotoMark(ScintillaEditBase* editor, int style, bool next);
+
+// Procurar > Localizar caracteres no intervalo (Notepad_plus::findCharsInRange): o primeiro caractere cujo primeiro byte está entre lo e hi
+// (0..255), a partir do fim da seleção (para baixo) ou do começo dela (para cima); com `wrap`, dá a volta no documento. Seleciona o caractere.
+bool findCharInRange(ScintillaEditBase* editor, int lo, int hi, bool forward, bool wrap);
 // Texto das faixas marcadas com o estilo (0: todos), uma por linha. Sem repetir trechos sobrepostos.
 std::string markedText(ScintillaEditBase* editor, int style);
 
