@@ -23,6 +23,7 @@
 #include <QEventLoop>
 #include <QElapsedTimer>
 #include <QMessageBox>
+#include <QToolTip>
 #include <QFileSystemModel>
 #include <QTreeView>
 #include <QRadioButton>
@@ -6867,6 +6868,33 @@ int runSelfTest() {
                 std::printf("[info] atalhos padrão do Notepad++: %d conferidos, %d sem ação no Quill\n", conferidos, sem);
                 check(errados.isEmpty() && conferidos > 80, "atalhos: cada comando do Quill responde ao atalho padrão do Notepad++");
                 ++verificados;
+            }
+
+            {   // Bloco 38: dicas do mouse (Notepad++: calltips ao parar o ponteiro): sobre um endereço mostra o endereço e "Click to open"; sobre uma marca da margem
+                // diz o que ela é (favorito, linha alterada). O teste envia ao editor a notificação de "ponteiro parado" (SCN_DWELLSTART) que o Scintilla enviaria.
+                MainWindow tw;
+                tw.show();
+                ScintillaEditBase* te = tw.currentEditor();
+                te->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("veja https://x.io/a agora\nsegunda linha"));
+                auto parar = [&](intptr_t posicao, int x) {
+                    QToolTip::hideText();
+                    Scintilla::NotificationData nd{};
+                    nd.nmhdr.code = static_cast<Scintilla::Notification>(SCN_DWELLSTART);
+                    nd.position = posicao;
+                    nd.x = x;
+                    emit te->notify(&nd);
+                    return QToolTip::text();
+                };
+                const QString sobreUrl = parar(8, 2000);   // dentro do endereço, longe das margens
+                te->send(SCI_MARKERADD, 1, 1);               // favorito na linha 2 (marcador 1 = bit 2)
+                const QString sobreMarca = parar(static_cast<intptr_t>(te->send(SCI_POSITIONFROMLINE, 1, 0)), 0);
+                const bool ok = sobreUrl == QStringLiteral("https://x.io/a\n") + QCoreApplication::translate("MainWindow", "Click to open") &&
+                                sobreMarca == QCoreApplication::translate("MainWindow", "Bookmark");
+                if (!ok) std::printf("       dica sobre o endereço [%s] sobre a marca [%s]\n", sobreUrl.toUtf8().constData(), sobreMarca.toUtf8().constData());
+                check(ok, "dicas do mouse: sobre um endereço mostra o endereço e como abrir; sobre o favorito da margem diz o que é");
+                ++verificados;
+                QToolTip::hideText();
+                tw.markAllSavedForTests();
             }
 
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
