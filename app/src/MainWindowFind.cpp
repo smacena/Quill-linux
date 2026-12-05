@@ -89,6 +89,13 @@ int MainWindow::replaceAllIn(ScintillaEditBase* editor, const FindOptions& optio
 }
 
 void MainWindow::replaceAllInOpened() {
+    // FindReplaceDlg.cpp (replaceInOpenDocsConfirmCheck): com confirmReplaceInAllOpenDocs, pergunta antes (OK/Cancelar, Cancelar é o padrão).
+    if (Prefs::flag("confirmReplaceInAllOpenDocs")) {
+        QMessageBox box(QMessageBox::Question, tr("Are you sure?"), tr("Are you sure you want to replace all occurrences in all open documents?"),
+                        QMessageBox::Ok | QMessageBox::Cancel, this);
+        box.setDefaultButton(QMessageBox::Cancel);
+        if (box.exec() != QMessageBox::Ok) return;
+    }
     FindOptions o = currentFindOptions();
     o.rangeStart = o.rangeEnd = -1;  // em todos os documentos, o intervalo não vale
     int total = 0;
@@ -189,12 +196,14 @@ void MainWindow::showFindDialog(int tab) {
             ScintillaEditBase* e = currentEditor();
             if (!e) return;
             const FindOptions o = currentFindOptions();
+            const bool stops = Prefs::flag("replaceStopsWithoutFindingNext");  // Parameters.cpp: replaceStopsWithoutFindingNext
             if (findDialog_->backward()) {
                 // Substitui a seleção se for o termo e volta ao anterior.
-                FindOps::replaceOne(e, o, findDialog_->replaceText().toStdString());
-                FindOps::findPrev(e, o);
+                const bool replaced = FindOps::replaceOne(e, o, findDialog_->replaceText().toStdString(), !stops);
+                if (!(stops && replaced)) FindOps::findPrev(e, o);
             } else {
-                FindOps::replaceOne(e, o, findDialog_->replaceText().toStdString());
+                const bool replaced = FindOps::replaceOne(e, o, findDialog_->replaceText().toStdString(), !stops);
+                if (stops && replaced) findDialog_->setStatus(tr("Replace: 1 occurrence was replaced."));
             }
         });
         connect(findDialog_, &FindDialog::replaceAllRequested, this, [this]() {

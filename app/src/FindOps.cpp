@@ -161,7 +161,7 @@ bool findPrev(ScintillaEditBase* e, const FindOptions& opts) {
     return true;
 }
 
-bool replaceOne(ScintillaEditBase* e, const FindOptions& opts, const std::string& replacement) {
+bool replaceOne(ScintillaEditBase* e, const FindOptions& opts, const std::string& replacement, bool findNextAfter) {
     if (opts.text.empty()) return false;
     const intptr_t selStart = e->send(SCI_GETSELECTIONSTART, 0, 0);
     const intptr_t selEnd = e->send(SCI_GETSELECTIONEND, 0, 0);
@@ -170,9 +170,14 @@ bool replaceOne(ScintillaEditBase* e, const FindOptions& opts, const std::string
         const intptr_t hit = searchForward(e, opts, selStart, selEnd);
         if (hit == selStart && e->send(SCI_GETTARGETEND, 0, 0) == selEnd) {
             e->send(SCI_BEGINUNDOACTION, 0, 0);
-            replaceTarget(e, opts, replacement, selStart, selEnd);
+            const intptr_t inserted = replaceTarget(e, opts, replacement, selStart, selEnd);
             e->send(SCI_ENDUNDOACTION, 0, 0);
             replaced = true;
+            // FindReplaceDlg.cpp (IDREPLACE): com _replaceStopsWithoutFindingNext o cursor fica depois do texto trocado e não há nova busca.
+            if (!findNextAfter) {
+                e->send(SCI_SETSEL, static_cast<uintptr_t>(selStart + inserted), selStart + inserted);
+                return true;
+            }
         }
     }
     findNext(e, opts);

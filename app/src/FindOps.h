@@ -30,7 +30,7 @@ bool findNext(ScintillaEditBase* editor, const FindOptions& opts);
 bool findPrev(ScintillaEditBase* editor, const FindOptions& opts);
 
 // Substitui a seleção, se ela for o termo, e procura o próximo. Devolve true se algo foi substituído.
-bool replaceOne(ScintillaEditBase* editor, const FindOptions& opts, const std::string& replacement);
+bool replaceOne(ScintillaEditBase* editor, const FindOptions& opts, const std::string& replacement, bool findNextAfter = true);
 
 // Substitui todas as ocorrências. Devolve o número de substituições.
 int replaceAll(ScintillaEditBase* editor, const FindOptions& opts, const std::string& replacement);

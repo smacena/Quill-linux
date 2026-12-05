@@ -2982,7 +2982,9 @@ int runSelfTest() {
             // Em todos os documentos abertos.
             ScintillaEditBase* ft2 = w.newDocument();
             ft2->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("ab"));
+            QSettings("Quill", "Quill").setValue("confirmReplaceInAllOpenDocs", false);  // sem a pergunta de confirmação
             emit fd->replaceAllOpenedRequested();
+            QSettings("Quill", "Quill").remove("confirmReplaceInAllOpenDocs");
             const intptr_t len2 = ft->send(SCI_GETLENGTH, 0, 0);
             check(len2 == static_cast<intptr_t>(std::string("X X\nX cd").size()) && ft2->send(SCI_GETLENGTH, 0, 0) == 1,
                   "Substituir em todos os documentos abertos");
@@ -4904,6 +4906,52 @@ int runSelfTest() {
                     check(padraoLigado, "opções: sql.backslash.escapes começa em 1 (backSlashIsEscapeCharacterForSql ligado por padrão)");
                     check(desligado, "opções: backSlashIsEscapeCharacterForSql desligado põe sql.backslash.escapes em 0 em todos os editores");
                     verificados += 2;
+                }
+
+                {   // Substituir: confirmReplaceInAllOpenDocs (FindReplaceDlg.cpp, replaceInOpenDocsConfirmCheck: OK/Cancelar, padrão ligado) e
+                    // replaceStopsWithoutFindingNext (o botão Substituir troca e não procura a próxima ocorrência).
+                    QSettings cr("Quill", "Quill");
+                    const QVariant r1 = cr.value("confirmReplaceInAllOpenDocs"), r2 = cr.value("replaceStopsWithoutFindingNext");
+                    cr.remove("confirmReplaceInAllOpenDocs");
+                    cr.remove("replaceStopsWithoutFindingNext");
+                    MainWindow rw;
+                    ScintillaEditBase* d1 = rw.currentEditor();
+                    d1->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("ab ab"));
+                    rw.triggerAction("Replace...");
+                    FindDialog* fr = rw.findChild<FindDialog*>();
+                    fr->setFindText("ab");
+                    fr->findChildren<QComboBox*>().at(1)->lineEdit()->setText("X");
+                    auto clicar = [](QMessageBox::StandardButton b) {
+                        return [b](QWidget* m) { if (auto* mb = qobject_cast<QMessageBox*>(m)) if (mb->button(b)) mb->button(b)->click(); };
+                    };
+                    const bool perguntou1 = comModal([&]() { emit fr->replaceAllOpenedRequested(); }, clicar(QMessageBox::Cancel));
+                    const bool cancelou = perguntou1 && textOf(d1) == "ab ab";
+                    const bool perguntou2 = comModal([&]() { emit fr->replaceAllOpenedRequested(); }, clicar(QMessageBox::Ok));
+                    const bool confirmou = perguntou2 && textOf(d1) == "X X";
+                    d1->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("ab ab"));
+                    cr.setValue("confirmReplaceInAllOpenDocs", false);
+                    const bool perguntou3 = comModal([&]() { emit fr->replaceAllOpenedRequested(); }, [](QWidget*) {});
+                    const bool semPergunta = !perguntou3 && textOf(d1) == "X X";
+                    check(cancelou, "substituir em todos os abertos: a pergunta aparece por padrão e Cancelar não troca nada");
+                    check(confirmou, "substituir em todos os abertos: OK na pergunta troca em todos");
+                    check(semPergunta, "substituir em todos os abertos: com confirmReplaceInAllOpenDocs desligado troca sem perguntar");
+                    // Substituir (um de cada vez).
+                    d1->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("ab ab ab"));
+                    d1->send(SCI_SETSEL, 0, 2);
+                    cr.setValue("replaceStopsWithoutFindingNext", true);
+                    emit fr->replaceRequested();
+                    const bool parou = textOf(d1) == "X ab ab" && d1->send(SCI_GETSELECTIONSTART, 0, 0) == 1 && d1->send(SCI_GETSELECTIONEND, 0, 0) == 1;
+                    d1->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("ab ab ab"));
+                    d1->send(SCI_SETSEL, 0, 2);
+                    cr.setValue("replaceStopsWithoutFindingNext", false);
+                    emit fr->replaceRequested();
+                    const bool seguiu = textOf(d1) == "X ab ab" && d1->send(SCI_GETSELECTIONSTART, 0, 0) == 2 && d1->send(SCI_GETSELECTIONEND, 0, 0) == 4;
+                    check(parou, "Substituir com replaceStopsWithoutFindingNext: troca e deixa o cursor depois do texto, sem selecionar a próxima");
+                    check(seguiu, "Substituir sem a opção: troca e já seleciona a próxima ocorrência");
+                    if (r1.isValid()) cr.setValue("confirmReplaceInAllOpenDocs", r1); else cr.remove("confirmReplaceInAllOpenDocs");
+                    if (r2.isValid()) cr.setValue("replaceStopsWithoutFindingNext", r2); else cr.remove("replaceStopsWithoutFindingNext");
+                    rw.markAllSavedForTests();
+                    verificados += 5;
                 }
 
                 {   // Histórico da busca: chaves do FindHistory do Notepad++ (Parameters.cpp: matchWord, fifRecuisive, fifInHiddenFolder).
