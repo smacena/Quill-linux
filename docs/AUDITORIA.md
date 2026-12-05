@@ -29,9 +29,6 @@ com cerca de 34 controles. Faltam, por exemplo:
 
 Comportamentos:
 - Lista de funções: o original usa 48 arquivos de regras (`functionList`); o Quill usa regras próprias, mais pobres.
-- Selecionar e localizar o próximo, comentar/descomentar linha única (alternar), selecionar entre chaves,
-  desfazer a última multisseleção, mover/clonar para outra vista ou instância, executar macro várias vezes,
-  vários macros nomeados e salvos (hoje só um macro), atalhos de macros e de comandos "Executar".
 - Cores das abas pelo menu, impressão com cabeçalho e rodapé, dicas de mouse sobre trechos, comparar
   nomes de menu com o original (a maioria existe com texto um pouco diferente).
 - Verificação visual do conjunto: só vi a janela principal, Preferências e Localizar em captura de tela.
@@ -56,6 +53,7 @@ Os itens abaixo saíram das seções 2 e 3 depois de conferidos (código lido e 
 - Idiomas da interface: só inglês e português, por decisão do dono. — RESOLVIDO (a decisão mudou). Os 96 idiomas do Notepad++ carregam, cada um com os mesmos 674 itens de menu (`tools/check_languages.py`, no CI).
 - Salvar e restaurar o tamanho e a posição da janela. — RESOLVIDO. `MainWindow::closeEvent` guarda geometria e estado dos painéis e o construtor os restaura; testado: "janela: o tamanho da janela é guardado ao sair e restaurado" (777x555), em X11 e Wayland.
 - Diálogo de linguagem definida pelo usuário completo (pastas, 8 delimitadores, 8 grupos de palavras). — RESOLVIDO. `UdlDialog.cpp` tem as 8 listas de palavras, os 8 delimitadores (abre, escape, fecha), as 3 dobras e os comentários, e grava/lê o formato do Notepad++; testado: gravar e recarregar a pasta, exportar no formato do Notepad++ e as UDLs que acompanham o Quill (Markdown, Go).
+- Selecionar e localizar o próximo, comentar/descomentar linha única (alternar), selecionar entre chaves, desfazer a última multisseleção, mover/clonar para outra vista ou instância, executar macro várias vezes, vários macros nomeados e salvos (hoje só um macro), atalhos de macros e de comandos "Executar". — RESOLVIDO. Cada comando tem caso de resultado: selecionar e localizar o próximo (bloco 18 do PARITY), alternar comentário de linha, selecionar entre chaves, "Multi-Select Undo" (desfaz a última multisseleção), mover/clonar para a outra vista ou instância (blocos 17 e 32), rodar a macro várias vezes, macros nomeadas e salvas (bloco 25) e atalhos de macros e de comandos do Executar (mapeador de atalhos nas abas Macros e Executar; Executar > Salvar põe o item no menu).
 
 ## 4. O que é impossível ou não faz sentido no Linux
 
