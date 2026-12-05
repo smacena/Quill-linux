@@ -1080,9 +1080,17 @@ bool MainWindow::saveEditor(ScintillaEditBase* editor, const std::string& path) 
         if (!qEnvironmentVariableIsSet("QUILL_HEADLESS")) QMessageBox::warning(this, tr("Quill"), QString::fromStdString(error));
         return false;
     }
+    const bool pathChanged = doc.path != path;
     doc.path = path;
     doc.format = out;
     editor->send(SCI_SETSAVEPOINT, 0, 0);
+    if (pathChanged && editor == currentEditor()) {
+        // Notepad++ (Buffer.cpp, Buffer::setFileName): ao mudar o nome do arquivo (Salvar como, Renomear), a linguagem é redetectada pela
+        // extensão nova; se a extensão não é reconhecida, a linguagem atual fica.
+        std::string label;
+        const std::string lexer = languageForPath(path, label);
+        if (label != "Normal text" && label != doc.language) setLanguage(lexer, label);
+    }
     updateTab(editor);
     updateStatus();
     if (tray_ && tray_->isVisible()) tray_->showMessage(tr("Quill"), tr("Saved: %1").arg(QString::fromStdString(path)));
