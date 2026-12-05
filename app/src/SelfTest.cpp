@@ -206,6 +206,34 @@ void iniciarVigia() {
 // janela modal comparam este contador antes e depois, em vez de montar o próprio temporizador.
 int modaisFechados = 0;
 
+// Enquanto um teste responde a uma janela modal por conta própria (comModal), o fechador global não a fecha antes: com a janela lenta
+// de abrir, os dois temporizadores ficam vencidos juntos e o global (mais antigo) disparava primeiro.
+bool g_donoDaModal = false;
+
+// Roda `acao` (que abre uma janela modal) e, quando a janela aparece, chama `fn` nela e a aceita (QDialog) ou fecha. Devolve se a janela
+// apareceu. Se `fn` não vier em 5 s, a janela é fechada do mesmo jeito, para o teste não travar.
+bool comModal(const std::function<void()>& acao, const std::function<void(QWidget*)>& fn) {
+    bool achou = false;
+    QElapsedTimer relogio;
+    relogio.start();
+    QTimer espia;
+    QObject::connect(&espia, &QTimer::timeout, [&]() {
+        QWidget* m = QApplication::activeModalWidget();
+        if (!m || !m->isVisible()) return;
+        if (!achou) { achou = true; fn(m); }
+        if (!m->isVisible()) return;   // `fn` já a fechou (cancelou)
+        if (auto* dlg = qobject_cast<QDialog*>(m)) dlg->accept(); else m->close();
+        if (relogio.elapsed() > 5000) m->close();
+    });
+    g_donoDaModal = true;
+    espia.start(1);
+    acao();
+    espia.stop();
+    g_donoDaModal = false;
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 30);
+    return achou;
+}
+
 }  // namespace
 
 int runSelfTest() {
@@ -214,6 +242,7 @@ int runSelfTest() {
     // QUILL_HEADLESS é fechada na hora, em vez de travar o teste até o tempo limite do CI.
     QTimer fechaModaisGlobal;
     QObject::connect(&fechaModaisGlobal, &QTimer::timeout, []() {
+        if (g_donoDaModal) return;
         if (QWidget* modal = QApplication::activeModalWidget()) { ++modaisFechados; modal->close(); }
     });
     fechaModaisGlobal.start(20);
@@ -5375,19 +5404,8 @@ int runSelfTest() {
                     // Sobre mostra nome e versão; Argumentos da linha de comando lista as opções; Informações de depuração mostra versão, sistema e plugins.
                     auto textoModal = [&](int idm) {
                         QString texto;
-                        QTimer espia;
-                        QObject::connect(&espia, &QTimer::timeout, [&]() {
-                            if (QWidget* m = QApplication::activeModalWidget()) {
-                                if (!m->isVisible()) return;   // a janela anterior ainda não foi apagada
-                                if (auto* mb = qobject_cast<QMessageBox*>(m)) texto = mb->text();
-                                m->close();
-                            }
-                        });
-                        espia.start(1);
-                        QAction* a = xw.idmAction(idm);
-                        if (a) a->trigger();
-                        espia.stop();
-                        QCoreApplication::processEvents(QEventLoop::AllEvents, 30);
+                        comModal([&]() { if (QAction* a = xw.idmAction(idm)) a->trigger(); },
+                                 [&](QWidget* m) { if (auto* mb = qobject_cast<QMessageBox*>(m)) texto = mb->text(); });
                         return texto;
                     };
                     QString t = textoModal(IDM_ABOUT);
@@ -5406,16 +5424,8 @@ int runSelfTest() {
                     // (Notepad++: NppCommands.cpp IDM_SETTING_SHORTCUT_MAPPER*, IDM_SETTING_OPENPLUGINSDIR, IDM_SETTING_REMEMBER_LAST_SESSION, IDM_SETTING_TRAYICON).
                     auto abaDoMapa = [&](int idm) {
                         int aba = -1;
-                        QTimer espia;
-                        QObject::connect(&espia, &QTimer::timeout, [&]() {
-                            if (QWidget* m = QApplication::activeModalWidget()) {
-                                if (QTabWidget* tw = m->findChild<QTabWidget*>()) aba = tw->currentIndex();
-                                m->close();
-                            }
-                        });
-                        espia.start(1);
-                        if (QAction* a = xw.idmAction(idm)) a->trigger();
-                        espia.stop();
+                        comModal([&]() { if (QAction* a = xw.idmAction(idm)) a->trigger(); },
+                                 [&](QWidget* m) { if (QTabWidget* tw = m->findChild<QTabWidget*>()) aba = tw->currentIndex(); });
                         return aba;
                     };
                     regx(IDM_SETTING_SHORTCUT_MAPPER, abaDoMapa(IDM_SETTING_SHORTCUT_MAPPER) == 0, "janela: o mapeador de atalhos abre na aba dos menus");
@@ -5612,21 +5622,7 @@ int runSelfTest() {
                 gw.show();
                 ScintillaEditBase* ge = gw.currentEditor();
                 auto preenche = [&](int idm, const std::function<void(QWidget*)>& fn) {
-                    bool achou = false;
-                    QTimer espia;
-                    QObject::connect(&espia, &QTimer::timeout, [&]() {
-                        if (QWidget* m = QApplication::activeModalWidget()) {
-                            achou = true;
-                            fn(m);
-                            if (auto* dlg = qobject_cast<QDialog*>(m)) dlg->accept(); else m->close();
-                            espia.stop();
-                        }
-                    });
-                    espia.start(1);
-                    if (QAction* a2 = gw.idmAction(idm)) a2->trigger();
-                    espia.stop();
-                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-                    return achou;
+                    return comModal([&]() { if (QAction* a2 = gw.idmAction(idm)) a2->trigger(); }, fn);
                 };
                 auto linhaDe = [&]() { return ge->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(ge->send(SCI_GETCURRENTPOS, 0, 0)), 0); };
                 ge->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc\nd"));
@@ -5910,17 +5906,8 @@ int runSelfTest() {
                 }
                 {   // Mudar o buscador: as Preferências abrem na página do buscador
                     QString pagina;
-                    QTimer espia;
-                    QObject::connect(&espia, &QTimer::timeout, [&]() {
-                        if (QWidget* m = QApplication::activeModalWidget()) {
-                            if (!m->isVisible()) return;
-                            if (QListWidget* lw = m->findChild<QListWidget*>()) if (lw->currentItem()) pagina = lw->currentItem()->text();
-                            m->close();
-                        }
-                    });
-                    espia.start(1);
-                    cmdo(IDM_EDIT_CHANGESEARCHENGINE);
-                    espia.stop();
+                    comModal([&]() { cmdo(IDM_EDIT_CHANGESEARCHENGINE); },
+                             [&](QWidget* m) { if (QListWidget* lw = m->findChild<QListWidget*>()) if (lw->currentItem()) pagina = lw->currentItem()->text(); m->close(); });
                     const bool ok = pagina == QCoreApplication::translate("MainWindow", "Search Engine");
                     if (!ok) std::printf("       página obtida: [%s]\n", pagina.toUtf8().constData());
                     check(ok, "janela: Mudar o buscador abre as Preferências na página do buscador");
