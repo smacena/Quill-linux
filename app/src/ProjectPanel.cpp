@@ -4,6 +4,8 @@
 #include "ProjectPanel.h"
 
 #include <QDir>
+#include <QSettings>
+#include "ExternalOpen.h"
 #include <QDirIterator>
 #include <QFile>
 #include <QFileDialog>
@@ -22,6 +24,22 @@ constexpr int kKind = Qt::UserRole;      // 0 raiz, 1 pasta, 2 arquivo
 constexpr int kPath = Qt::UserRole + 1;  // caminho absoluto do arquivo
 }  // namespace
 
+namespace {
+
+// Preferências > Diversos > "Workspace file ext." (padrão xml): a extensão das janelas de abrir e salvar o espaço de trabalho, e a que se acrescenta a um nome sem extensão.
+QString workspaceExtension() {
+    QString ext = QSettings("Quill", "Quill").value("workspaceExt", "xml").toString().trimmed();
+    if (ext.startsWith(QLatin1Char('.'))) ext.remove(0, 1);
+    return ext.isEmpty() ? QStringLiteral("xml") : ext;
+}
+
+QString withWorkspaceExtension(QString file) {
+    if (!file.isEmpty() && QFileInfo(file).suffix().isEmpty()) file += QLatin1Char('.') + workspaceExtension();
+    return file;
+}
+
+}  // namespace
+
 ProjectPanel::ProjectPanel(QWidget* parent) : QWidget(parent) {
     QVBoxLayout* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -32,19 +50,19 @@ ProjectPanel::ProjectPanel(QWidget* parent) : QWidget(parent) {
     QMenu* menu = new QMenu(workspace);
     connect(menu->addAction(tr("New Workspace")), &QAction::triggered, this, [this]() { newWorkspace(); });
     connect(menu->addAction(tr("Open Workspace...")), &QAction::triggered, this, [this]() {
-        const QString file = QFileDialog::getOpenFileName(this, tr("Open Workspace"), QString(), tr("Workspace (*.xml)"));
+        const QString file = External::openFile(this, tr("Open Workspace"), QString(), tr("Workspace (*.%1)").arg(workspaceExtension()));
         if (!file.isEmpty() && !openWorkspace(file)) QMessageBox::warning(this, tr("Workspace"), tr("The workspace file could not be read."));
     });
     connect(menu->addAction(tr("Reload Workspace")), &QAction::triggered, this, [this]() { if (!path_.isEmpty()) openWorkspace(path_); });
     menu->addSeparator();
     connect(menu->addAction(tr("Save")), &QAction::triggered, this, [this]() {
         if (!saveWorkspace()) {
-            const QString file = QFileDialog::getSaveFileName(this, tr("Save Workspace"), QString(), tr("Workspace (*.xml)"));
+            const QString file = withWorkspaceExtension(External::saveFile(this, tr("Save Workspace"), QString(), tr("Workspace (*.%1)").arg(workspaceExtension())));
             if (!file.isEmpty()) saveWorkspaceAs(file);
         }
     });
     connect(menu->addAction(tr("Save As...")), &QAction::triggered, this, [this]() {
-        const QString file = QFileDialog::getSaveFileName(this, tr("Save Workspace As"), path_, tr("Workspace (*.xml)"));
+        const QString file = withWorkspaceExtension(External::saveFile(this, tr("Save Workspace As"), path_, tr("Workspace (*.%1)").arg(workspaceExtension())));
         if (!file.isEmpty()) saveWorkspaceAs(file);
     });
     workspace->setMenu(menu);

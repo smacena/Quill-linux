@@ -901,7 +901,7 @@ const Pair kPortuguese[] = {
     {"Warn when a file is on a network path", "Avisar quando o arquivo estiver num caminho de rede"},
     {"Wiki / FAQ", "Wiki / Perguntas frequentes"},
     {"Workspace", "Espaço de trabalho"},
-    {"Workspace (*.xml)", "Espaço de trabalho (*.xml)"},
+    {"Workspace (*.%1)", "Espaço de trabalho (*.%1)"},
     {"Workspace menu", "Menu do espaço de trabalho"},
     {"Yellow", "Amarelo"},
     {"You have the latest version (%1).", "Você tem a versão mais recente (%1)."},

@@ -23,6 +23,7 @@
 #include <QEventLoop>
 #include <QElapsedTimer>
 #include <QMessageBox>
+#include <QToolButton>
 #include <QToolTip>
 #include <QFileSystemModel>
 #include <QTreeView>
@@ -6895,6 +6896,29 @@ int runSelfTest() {
                 ++verificados;
                 QToolTip::hideText();
                 tw.markAllSavedForTests();
+            }
+
+            {   // Bloco 39: Preferências > Diversos > extensão do arquivo de espaço de trabalho (Notepad++: workSpaceExt). A janela de salvar usa a extensão pedida e, num nome sem
+                // extensão, a acrescenta; antes a opção existia na janela mas nada a lia (as janelas tinham "*.xml" fixo).
+                QTemporaryDir td;
+                QSettings("Quill", "Quill").setValue("workspaceExt", "wsp");
+                MainWindow ww2;
+                ww2.show();
+                QToolButton* botao = nullptr;
+                for (QToolButton* b2 : ww2.findChildren<QToolButton*>()) if (b2->text() == QCoreApplication::translate("ProjectPanel", "Workspace") && b2->menu()) { botao = b2; break; }
+                QAction* salvarComo = nullptr;
+                if (botao) for (QAction* a2 : botao->menu()->actions()) if (a2->text() == QCoreApplication::translate("ProjectPanel", "Save As...")) salvarComo = a2;
+                const QString alvo = td.path() + QStringLiteral("/meu espaço");
+                QString filtro;
+                External::fileChooserHook() = [&](const QString& tipo, const QString& titulo) { Q_UNUSED(titulo); filtro = tipo; return QStringList{alvo}; };
+                if (salvarComo) salvarComo->trigger();
+                External::fileChooserHook() = nullptr;
+                QSettings("Quill", "Quill").remove("workspaceExt");
+                const bool ok = salvarComo && QFile::exists(alvo + QStringLiteral(".wsp")) && !QFile::exists(alvo + QStringLiteral(".xml"));
+                if (!ok) std::printf("       botão %d ação %d wsp %d xml %d\n", botao != nullptr, salvarComo != nullptr, QFile::exists(alvo + QStringLiteral(".wsp")), QFile::exists(alvo + QStringLiteral(".xml")));
+                check(ok, "preferências: a extensão do arquivo de espaço de trabalho vale ao salvar (nome sem extensão ganha .wsp)");
+                ++verificados;
+                ww2.markAllSavedForTests();
             }
 
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
