@@ -234,6 +234,7 @@ void MainWindow::createMenus() {
     createExtraMenus();
     createToolsAndMacroMenus();
     createHelpMenu();
+    addPluginMenuItems();   // o menu Plugins nasce com o Administrador; loadPlugins o refaz com os plugins
     createToolBar();
     g_hostInstance = this;
     createViewExtras();
@@ -2019,7 +2020,7 @@ void MainWindow::loadPlugins(const std::string& directory) {
 }
 
 void MainWindow::addPluginMenuItems() {
-    if (!plugins_) return;
+    // O menu Plugins existe sempre, com o Administrador de plugins (no Notepad++ também, mesmo com -noPlugin); os plugins carregados entram depois.
     if (!pluginsMenu_) {
         pluginsMenu_ = addTopMenu(menuBar(), "&Plugins");
         orderMenuBar();
@@ -2027,7 +2028,8 @@ void MainWindow::addPluginMenuItems() {
     pluginsMenu_->clear();
     pluginCmdActions_.clear();
     int nextCmd = 22000;  // faixa de comandos de plugin do Notepad++ (ID_PLUGINS_CMD)
-    for (const PluginEntry& pe : plugins_->plugins()) {
+    static const std::vector<PluginEntry> noPlugins;
+    for (const PluginEntry& pe : plugins_ ? plugins_->plugins() : noPlugins) {
         QMenu* sub = pluginsMenu_->addMenu(QString::fromStdString(pe.name));
         for (int i = 0; i < pe.funcCount; ++i) {
             FuncItem* item = &pe.funcs[i];
