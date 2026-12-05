@@ -1242,12 +1242,13 @@ int runSelfTest() {
             "<GUIConfig name=\"FinderConfig\" purgeBeforeEverySearch=\"yes\"/><GUIConfig name=\"TabSetting\" replaceBySpace=\"yes\"/>"
             "<GUIConfig name=\"Print\" lineNumber=\"yes\" printOption=\"2\" headerLeft=\"$(FULL_CURRENT_PATH)\" footerRight=\"Pag $(CURRENT_PRINTING_PAGE)\" "
             "headerFontStyle=\"3\" footerFontStyle=\"1\" margeLeft=\"20\" margeTop=\"21\" margeRight=\"22\" margeBottom=\"23\"/>"
-            "<GUIConfig name=\"Backup\" isSnapshotMode=\"no\"/><GUIConfig name=\"auto-insert\" htmlXmlTag=\"yes\"/>"
+            "<GUIConfig name=\"Backup\" isSnapshotMode=\"no\"/><GUIConfig name=\"auto-insert\" htmlXmlTag=\"yes\" parentheses=\"yes\" brackets=\"no\" curlyBrackets=\"yes\" quotes=\"no\" doubleQuotes=\"yes\"/>"
+            "<GUIConfig name=\"wordCharList\" useDefault=\"no\" charsAdded=\"-$\"/>"
             "<GUIConfig name=\"TagsMatchHighLight\" TagAttrHighLight=\"yes\">no</GUIConfig>"
             "<GUIConfig name=\"MISC\" backSlashIsEscapeCharacterForSql=\"no\" isFawSymlinkAllowed=\"yes\"/>"
             "<GUIConfig name=\"openSaveDir\" value=\"2\" defaultDirPath=\"/tmp/pasta-npp\" lastUsedDirPath=\"/tmp/ultima-npp\"/>"
             "</GUIConfigs></NotepadPlus>"));
-        check(w.importConfigGuiSettings(d + "/config-gui.xml") == 64, "config.xml: importa as 64 preferências do Notepad++");
+        check(w.importConfigGuiSettings(d + "/config-gui.xml") == 70, "config.xml: importa as 70 preferências do Notepad++");
         QSettings cs("Quill", "Quill");
         check(cs.value("tabLocked").toBool() && cs.value("tabVertical").toBool() && cs.value("tabDblClose").toBool() && !cs.value("pinButton").toBool() &&
                   cs.value("tabCompactLabelLen").toInt() == 12,
@@ -1294,6 +1295,9 @@ int runSelfTest() {
             check(caixaT && caixaT->isChecked() && volume && volume->value() == 90 && sempre && sempre->isChecked(),
                   "janela Localizar: transparencyMode=2 e transparency=90 do config.xml chegam à janela (Sempre, volume 90)");
         }
+        check(cs.value("autoClose.paren").toBool() && !cs.value("autoClose.bracket").toBool() && cs.value("autoClose.brace").toBool() &&
+                  !cs.value("autoClose.squote").toBool() && cs.value("autoClose.dquote").toBool() && cs.value("wordChars").toString() == "-$",
+              "config.xml: auto-insert (parentheses, brackets, curlyBrackets, quotes, doubleQuotes) e wordCharList (charsAdded com useDefault=no)");
         check(w.exportNotepadConfig(d + "/config-out.xml"), "config.xml: exporta");
         QFile co(d + "/config-out.xml");
         co.open(QIODevice::ReadOnly);
@@ -1303,7 +1307,8 @@ int runSelfTest() {
                   cob.contains(">no</GUIConfig>") && cob.contains("name=\"auto-completion\"") && cob.contains("autoCAction=\"1\"") &&
                   cob.contains("<FindHistory") && cob.contains("nbMaxFindHistoryFind=\"3\"") && cob.contains("fifRecuisive=\"no\"") &&
                   cob.contains("headerFontStyle=\"3\"") && cob.contains("footerFontStyle=\"1\"") && cob.contains("margeLeft=\"20\"") && cob.contains("printOption=\"2\"") &&
-                  cob.contains("isChangeHistoryEnabled=\"1\"") && cob.contains("htmlXmlTag=\"yes\"") && cob.contains("isFawSymlinkAllowed=\"yes\""),
+                  cob.contains("isChangeHistoryEnabled=\"1\"") && cob.contains("htmlXmlTag=\"yes\"") && cob.contains("isFawSymlinkAllowed=\"yes\"") &&
+                  cob.contains("curlyBrackets=\"yes\"") && cob.contains("useDefault=\"no\"") && cob.contains("charsAdded=\"-$\""),
               "config.xml: a exportação leva as preferências no formato do Notepad++");
         for (const char* k : {"tabLocked", "tabVertical", "tabDblClose", "pinButton", "tabCompactLabelLen", "lineNumbers", "bookmarkMargin", "foldStyle", "wrapIndentMode",
                               "whiteSpaceShow", "eolShow", "lineCopyCutWithoutSelection", "currentLineFrameWidth", "caretWidth", "caretBlink", "saveAllConfirm",
@@ -1314,7 +1319,8 @@ int runSelfTest() {
                               "find/matchWord", "find/matchCase", "find/wrap", "find/fifRecuisive", "find/fifInHiddenFolder", "find/dotNewline",
                               "printLineNumbers", "printOption", "printHeaderLeft", "printFooterRight", "printHeaderBold", "printHeaderItalic", "printFooterBold",
                               "printFooterItalic", "margeLeft", "margeTop", "margeRight", "margeBottom", "changeMargin", "hotExit", "autoCompleteMin", "callTips",
-                              "autoCloseTags", "folderNoSymlinks", "tagHighlight", "find/transparencyMode", "find/transparency", "find/purge", "useTabs"})
+                              "autoCloseTags", "folderNoSymlinks", "tagHighlight", "find/transparencyMode", "find/transparency", "find/purge", "useTabs", "autoClose.paren", "autoClose.bracket", "autoClose.brace",
+                              "autoClose.squote", "autoClose.dquote", "wordChars"})
             cs.remove(k);
     }
     {   // filesForTesting do Notepad++: o parser regexGlobalTest usa regex recursiva (?R) para achar parênteses balanceados.
