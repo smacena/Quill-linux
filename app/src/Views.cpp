@@ -115,9 +115,13 @@ void MainWindow::focusOtherView() {
 bool MainWindow::openInNewInstance(bool move) {
     const Document* d = documentFor(currentEditor());
     if (!d || d->path.empty()) return false;
-    const bool started = std::getenv("QUILL_HEADLESS") ? true  // nos testes não abre outro programa
-                         : QProcess::startDetached(QCoreApplication::applicationFilePath(), {QStringLiteral("-multiInst"), QStringLiteral("-nosession"), QString::fromStdString(d->path)});
-    if (started && move && !std::getenv("QUILL_HEADLESS")) {
+    // Autoteste: QUILL_TEST_INSTANCE_PROGRAM troca o programa lançado por um falso; sem ele, nos testes (QUILL_HEADLESS) nada é aberto.
+    const QString fake = qEnvironmentVariable("QUILL_TEST_INSTANCE_PROGRAM");
+    const bool headless = std::getenv("QUILL_HEADLESS") && fake.isEmpty();
+    const bool started = headless ? true
+                         : QProcess::startDetached(fake.isEmpty() ? QCoreApplication::applicationFilePath() : fake,
+                                                   {QStringLiteral("-multiInst"), QStringLiteral("-nosession"), QString::fromStdString(d->path)});
+    if (started && move && !headless) {
         if (activeSub_) closeSubTab(subTabs_->currentIndex());
         else closeTab(tabs_->currentIndex());
     }

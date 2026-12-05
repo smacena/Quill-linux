@@ -6212,6 +6212,58 @@ int runSelfTest() {
                 uw.markAllSavedForTests();
             }
 
+            {   // Bloco 32: Exibir > Mover/Clonar documento > Abrir / Mover para nova instância. Esperado do Notepad++ (NppCommands.cpp IDM_VIEW_GOTO_NEW_INSTANCE /
+                // IDM_VIEW_LOAD_IN_NEW_INSTANCE -> loadCommandlineParams com -multiInst -nosession): lança outro programa com o arquivo atual; Mover
+                // também fecha a aba daqui; sem arquivo gravado, nada acontece. O outro programa é um script FALSO.
+                QTemporaryDir bin, td;
+                const QString log = bin.path() + QStringLiteral("/chamadas.log");
+                { QFile f(bin.path() + QStringLiteral("/outra-instancia")); if (f.open(QIODevice::WriteOnly)) f.write(("#!/bin/sh\nprintf '%s\\n' \"$*\" >> '" + log.toUtf8() + "'\n").constData());
+                  f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner); }
+                qputenv("QUILL_TEST_INSTANCE_PROGRAM", (bin.path() + QStringLiteral("/outra-instancia")).toUtf8());
+                const QString pasta = td.path() + QStringLiteral("/pasta é");
+                QDir().mkpath(pasta);
+                const QString a1 = pasta + QStringLiteral("/um é.txt"), a2 = pasta + QStringLiteral("/dois.txt");
+                for (const QString& c : {a1, a2}) { QFile f(c); if (f.open(QIODevice::WriteOnly)) f.write("x"); }
+                MainWindow nw;
+                nw.show();
+                nw.openFile(a1);
+                nw.openFile(a2);
+                auto linhaDoLog = [&]() {
+                    QElapsedTimer relogio;
+                    relogio.start();
+                    while (relogio.elapsed() < 3000) {
+                        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                        QFile f(log);
+                        if (f.open(QIODevice::ReadOnly)) { const QString t = QString::fromUtf8(f.readAll()); if (t.contains(QLatin1Char('\n'))) return t.trimmed(); }
+                        QThread::msleep(10);
+                    }
+                    return QString();
+                };
+                QFile::remove(log);
+                const int antes = nw.documentCount();
+                if (QAction* a3 = nw.idmAction(IDM_VIEW_LOAD_IN_NEW_INSTANCE)) a3->trigger();
+                const QString l1 = linhaDoLog();
+                {
+                    const bool ok = l1 == QStringLiteral("-multiInst -nosession ") + a2 && nw.documentCount() == antes;
+                    if (!ok) std::printf("       log [%s]\n", l1.toUtf8().constData());
+                    check(ok, "programa externo: Abrir em nova instância lança o programa com o arquivo atual e mantém a aba");
+                    if (ok) g_cobA.insert(IDM_VIEW_LOAD_IN_NEW_INSTANCE);
+                    ++verificados;
+                }
+                QFile::remove(log);
+                if (QAction* a3 = nw.idmAction(IDM_VIEW_GOTO_NEW_INSTANCE)) a3->trigger();
+                const QString l2 = linhaDoLog();
+                {
+                    const bool ok = l2 == QStringLiteral("-multiInst -nosession ") + a2 && nw.documentCount() == antes - 1 && !nw.activatePath(a2.toStdString());
+                    if (!ok) std::printf("       log [%s]\n", l2.toUtf8().constData());
+                    check(ok, "programa externo: Mover para nova instância lança o programa com o arquivo atual e fecha a aba daqui");
+                    if (ok) g_cobA.insert(IDM_VIEW_GOTO_NEW_INSTANCE);
+                    ++verificados;
+                }
+                qunsetenv("QUILL_TEST_INSTANCE_PROGRAM");
+                nw.markAllSavedForTests();
+            }
+
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
                 // (MISC/md5/md5Dlgs.cpp): a janela de texto refaz o resumo a cada alteração do campo (UTF-8, minúsculas), com "tratar cada linha
                 // como um texto separado" gera um por linha (linha vazia dá linha vazia); a janela de arquivos escolhe vários arquivos, lista os
