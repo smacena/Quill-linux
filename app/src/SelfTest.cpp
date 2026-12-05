@@ -6674,11 +6674,13 @@ int runSelfTest() {
                     QString raiz;
                     bool visivel = false;
                     for (QWidget* top : QApplication::topLevelWidgets()) if (auto* d = qobject_cast<QDialog*>(top)) if (d->windowTitle() == QStringLiteral("Explorer")) {
-                        visivel = d->isVisible();
-                        if (auto* le = d->findChild<QLineEdit*>()) raiz = le->text();
+                        // pode haver outro explorador, de um caso anterior (outra cópia do plugin): vale o que está na pasta do documento
+                        QString r;
+                        if (auto* le = d->findChild<QLineEdit*>()) r = le->text();
+                        if (d->isVisible() && QDir::cleanPath(r) == QDir::cleanPath(pasta)) { visivel = true; raiz = r; }
                         d->close();
                     }
-                    if (!(visivel && QDir::cleanPath(raiz) == QDir::cleanPath(pasta))) std::printf("       explorador visivel %d raiz [%s] esperado [%s]\n", visivel, raiz.toUtf8().constData(), pasta.toUtf8().constData());
+                    if (raiz.isEmpty()) raiz = QStringLiteral("(nenhum explorador na pasta do documento)");
                     aceitar("plugin Explorer: ir para a pasta do arquivo atual mostra o explorador na pasta do documento", visivel && QDir::cleanPath(raiz) == QDir::cleanPath(pasta));
                 }
                 // --- Exec: o console roda a linha do cursor e mostra a saída com o código de saída
