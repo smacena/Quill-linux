@@ -828,7 +828,7 @@ int runSelfTest() {
           "Fechar todas menos a atual deixa só o documento atual");
 
     QGuiApplication::clipboard()->clear();
-    check(w.triggerAction("Copy Current File Name") && QGuiApplication::clipboard()->text() == "x2.txt",
+    check(w.triggerAction("Copy Current File Name") && QGuiApplication::clipboard()->text() == "x2.txt\n",   // como buf2Clipboard: fim de linha depois do item
           "Copiar o nome do arquivo atual");
 
     ScintillaEditBase* ex = w.currentEditor();
