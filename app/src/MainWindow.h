@@ -369,7 +369,7 @@ private:
     bool reloadEditor(ScintillaEditBase* editor);
     bool writeCopy(ScintillaEditBase* editor, const std::string& path);
     std::string documentText(ScintillaEditBase* editor) const;
-    void copyDocumentNames(bool fullPaths);
+    void copyDocumentNames(bool fullPaths, bool onlySelectedInList = false);
     void copyBookmarkedLines(bool alsoDelete);
     void togglePinAt(int index);
     void closeAllButPinned();

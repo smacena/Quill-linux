@@ -5468,19 +5468,33 @@ int runSelfTest() {
                 check(abriu && dw.documentCount() == 3, "lista de documentos: os três arquivos de teste abriram (pasta e nome com acento)");
                 ++verificados;
                 auto cmdd = [&](int idm) { if (QAction* a2 = dw.idmAction(idm)) a2->trigger(); QCoreApplication::processEvents(QEventLoop::AllEvents, 10); };
+                // Esperado do Notepad++ (NppCommands.cpp IDM_DOCLIST_COPYNAMES / COPYPATHS): copiam os nomes / caminhos dos itens SELECIONADOS na lista de
+                // documentos, um por linha, fim de linha também no último; sem seleção na lista, a área de transferência não muda.
+                QGuiApplication::clipboard()->setText(QStringLiteral("antes"));
+                cmdd(IDM_DOCLIST_COPYNAMES);
+                const bool semSelecao = QGuiApplication::clipboard()->text() == QStringLiteral("antes");
+                if (QAction* alista = dw.idmAction(IDM_VIEW_DOCLIST)) alista->trigger();   // mostra a lista de documentos
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                if (auto* lista = dw.findChild<QDockWidget*>(QStringLiteral("documentList"))) {
+                    if (auto* lw = lista->findChild<QListWidget*>()) {
+                        lw->clearSelection();
+                        lw->item(0)->setSelected(true);
+                        lw->item(2)->setSelected(true);
+                    }
+                }
                 QGuiApplication::clipboard()->clear();
                 cmdd(IDM_DOCLIST_COPYNAMES);
                 {
-                    const bool ok = QGuiApplication::clipboard()->text() == QStringLiteral("a.txt\nb é.txt\nc.txt\n");
-                    check(ok, "área de transferência: lista de documentos copia os nomes, um por linha");
+                    const bool ok = semSelecao && QGuiApplication::clipboard()->text() == QStringLiteral("a.txt\nc.txt\n");
+                    check(ok, "área de transferência: lista de documentos copia os nomes dos selecionados, um por linha, e nada sem seleção");
                     if (ok) g_cobA.insert(IDM_DOCLIST_COPYNAMES);
                     ++verificados;
                 }
                 QGuiApplication::clipboard()->clear();
                 cmdd(IDM_DOCLIST_COPYPATHS);
                 {
-                    const bool ok = QGuiApplication::clipboard()->text() == pa + QLatin1Char('\n') + pb + QLatin1Char('\n') + pc + QLatin1Char('\n');
-                    check(ok, "área de transferência: lista de documentos copia os caminhos inteiros, um por linha");
+                    const bool ok = QGuiApplication::clipboard()->text() == pa + QLatin1Char('\n') + pc + QLatin1Char('\n');
+                    check(ok, "área de transferência: lista de documentos copia os caminhos inteiros dos selecionados, um por linha");
                     if (ok) g_cobA.insert(IDM_DOCLIST_COPYPATHS);
                     ++verificados;
                 }

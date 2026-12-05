@@ -1563,9 +1563,17 @@ bool MainWindow::reloadEditor(ScintillaEditBase* e) {
 
 // Notepad++ (buf2Clipboard em Common.cpp): cada nome vai seguido de fim de linha, também o último; documento sem arquivo
 // entra com o nome do buffer ("new 1"), como em "Copiar caminho do arquivo atual". Nada para copiar: a área não muda.
-void MainWindow::copyDocumentNames(bool fullPaths) {
+// onlySelectedInList (IDM_DOCLIST_COPYNAMES / COPYPATHS): só os documentos selecionados na lista de documentos, na ordem das abas.
+void MainWindow::copyDocumentNames(bool fullPaths, bool onlySelectedInList) {
     QStringList items;
+    QSet<int> chosen;
+    if (onlySelectedInList) {
+        if (!docListWidget_) return;
+        for (QListWidgetItem* it : docListWidget_->selectedItems()) chosen.insert(docListWidget_->row(it));
+        if (chosen.isEmpty()) return;
+    }
     for (int i = 0; i < tabs_->count(); ++i) {
+        if (onlySelectedInList && !chosen.contains(i)) continue;
         ScintillaEditBase* e = qobject_cast<ScintillaEditBase*>(tabs_->widget(i));
         const Document* d = documentFor(e);
         if (!d) continue;
@@ -1901,8 +1909,8 @@ void MainWindow::createExtraMenus() {
     charPanel->setCheckable(true);
     connect(charPanel, &QAction::toggled, this, [this](bool on) { charDock_->setVisible(on); });
     window->addSeparator();
-    add(tr("Document List: Copy All Names"), [this]() { copyDocumentNames(false); });
-    add(tr("Document List: Copy All Paths"), [this]() { copyDocumentNames(true); });
+    add(tr("Document List: Copy All Names"), [this]() { copyDocumentNames(false, true); });
+    add(tr("Document List: Copy All Paths"), [this]() { copyDocumentNames(true, true); });
     add(tr("Document List: Close Others"), [this]() {
         ScintillaEditBase* cur = currentEditor();
         for (int i = tabs_->count() - 1; i >= 0; --i) {
