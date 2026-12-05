@@ -19,6 +19,7 @@
 #include <QMessageBox>
 #include <QPrintDialog>
 #include <QPrinter>
+#include <QStatusBar>
 #include <QUrlQuery>
 #include <QTabWidget>
 #include <QTextDocument>
