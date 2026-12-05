@@ -5909,10 +5909,10 @@ int runSelfTest() {
                     regx(IDM_SETTING_SHORTCUT_MAPPER_MACRO, abaDoMapa(IDM_SETTING_SHORTCUT_MAPPER_MACRO) == 1, "janela: o mapeador de atalhos de macros abre na aba das macros");
                     regx(IDM_SETTING_SHORTCUT_MAPPER_RUN, abaDoMapa(IDM_SETTING_SHORTCUT_MAPPER_RUN) == 2, "janela: o mapeador de atalhos de comandos abre na aba de executar");
                     {   // O mapeador atribui uma tecla livre a um comando e a remove (Notepad++: ShortcutMapper, botões Modify e Clear)
-                        QAction* alvo = xw.idmAction(IDM_EDIT_SORTLINES_LEXICOGRAPHIC_ASCENDING);
-                        const QString nomeAlvo = alvo ? QString(alvo->text()).remove('&') : QString();
+                        QAction* alvo = nullptr;
+                        QString nomeAlvo;
                         const QKeySequence livre(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::Key_F9);
-                        const QKeySequence antes = alvo ? alvo->shortcut() : QKeySequence();
+                        QKeySequence antes;
                         bool achouLinha = false, atribuiu = false, removeu = false;
                         QString passo;
                         comModal([&]() { if (QAction* a = xw.idmAction(IDM_SETTING_SHORTCUT_MAPPER)) a->trigger(); },
@@ -5923,14 +5923,24 @@ int runSelfTest() {
                                      for (QPushButton* b : m->findChildren<QPushButton*>()) { if (b->text() == "Assign") atribuir = b; if (b->text() == "Remove") remover = b; }
                                      QTableWidget* tab = tw ? qobject_cast<QTableWidget*>(tw->widget(0)) : nullptr;
                                      if (!tab || !campo || !atribuir || !remover) { passo = "widgets"; return; }
-                                     for (int r = 0; r < tab->rowCount(); ++r) if (tab->item(r, 0)->text() == nomeAlvo) { tab->setCurrentCell(r, 0); achouLinha = true; break; }
-                                     if (!achouLinha) { passo = "linha"; return; }
+                                     // a primeira linha cujo comando não tem tecla e cujo nome é único entre as ações da janela
+                                     for (int r = 0; r < tab->rowCount() && !achouLinha; ++r) {
+                                         const QString nome = tab->item(r, 0)->text();
+                                         QAction* unico = nullptr;
+                                         int quantos = 0;
+                                         for (QAction* a : xw.findChildren<QAction*>()) if (QString(a->text()).remove('&') == nome) { unico = a; ++quantos; }
+                                         if (quantos == 1 && unico->shortcut().isEmpty() && !nome.isEmpty()) {
+                                             alvo = unico; nomeAlvo = nome; antes = unico->shortcut(); achouLinha = true;
+                                             tab->setCurrentCell(r, 0);
+                                         }
+                                     }
+                                     if (!achouLinha) { passo = "linha (" + QString::number(tab->rowCount()) + " linhas)"; return; }
                                      campo->setKeySequence(livre);
                                      atribuir->click();
-                                     atribuiu = alvo && alvo->shortcut() == livre;
-                                     passo = "atribuiu=" + QString::number(atribuiu) + " atalho=" + (alvo ? alvo->shortcut().toString() : QString());
+                                     atribuiu = alvo->shortcut() == livre;
+                                     passo = "atribuiu=" + QString::number(atribuiu) + " atalho=" + alvo->shortcut().toString();
                                      remover->click();
-                                     removeu = alvo && alvo->shortcut().isEmpty();
+                                     removeu = alvo->shortcut().isEmpty();
                                  });
                         if (!(achouLinha && atribuiu && removeu)) std::printf("       mapeador: nome=[%s] passo=[%s]\n", nomeAlvo.toUtf8().constData(), passo.toUtf8().constData());
                         regx(IDM_SETTING_SHORTCUT_MAPPER, achouLinha && atribuiu, "janela: o mapeador atribui uma tecla livre a um comando da aba dos menus");
