@@ -27,6 +27,7 @@ for l in rc[start + 1:]:
 quill = [l.split('\t')[0] for l in open(dump_path).read().split('\n') if l.strip() and '/' in l.split('\t')[0]]
 quill = [p for p in quill if not p.startswith('File/Recent Files//') and not p.startswith('Plugins/')]
 quill_set = set(quill)
+quill_set.add('Plugins/Plugins Admin...')   # o menu Plugins fica fora do mapa por nome, mas o Administrador de plugins tem o IDM_SETTING_PLUGINADM (existe sempre; MainWindow::addPluginMenuItems)
 
 O = {}  # idm -> caminho no Quill
 def o(idm, path): O[idm] = path
