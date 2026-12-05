@@ -23,6 +23,7 @@
 #include <QEventLoop>
 #include <QElapsedTimer>
 #include <QMessageBox>
+#include <QRadioButton>
 #include <QSystemTrayIcon>
 #include "QuillSdkVersion.h"
 #include "Udl.h"
@@ -5597,6 +5598,110 @@ int runSelfTest() {
                 }
                 ce->send(SCI_AUTOCCANCEL, 0, 0);
                 cw.markAllSavedForTests();
+            }
+
+            {   // Bloco 24: comandos que abrem uma janela, PREENCHIDA e confirmada pelo teste (um temporizador de 1 ms acha a janela modal, mexe nos
+                // campos e aceita, antes do fechador global de 20 ms). Esperado do Notepad++ (NppCommands.cpp): Ir para a linha vai à linha pedida;
+                // o Editor de coluna insere o texto, ou a sequência de números, na coluna do cursor em cada linha da seleção; Salvar macro grava a
+                // macro com o nome pedido e a põe no menu; Rodar a macro várias vezes a repete o número de vezes pedido; Resumo informa caracteres,
+                // palavras, linhas e bytes; a dica do modo coluna fala de Alt; o proxy do atualizador é guardado.
+                MainWindow gw;
+                gw.show();
+                ScintillaEditBase* ge = gw.currentEditor();
+                auto preenche = [&](int idm, const std::function<void(QWidget*)>& fn) {
+                    bool achou = false;
+                    QTimer espia;
+                    QObject::connect(&espia, &QTimer::timeout, [&]() {
+                        if (QWidget* m = QApplication::activeModalWidget()) {
+                            achou = true;
+                            fn(m);
+                            if (auto* dlg = qobject_cast<QDialog*>(m)) dlg->accept(); else m->close();
+                            espia.stop();
+                        }
+                    });
+                    espia.start(1);
+                    if (QAction* a2 = gw.idmAction(idm)) a2->trigger();
+                    espia.stop();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    return achou;
+                };
+                auto linhaDe = [&]() { return ge->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(ge->send(SCI_GETCURRENTPOS, 0, 0)), 0); };
+                ge->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc\nd"));
+                ge->send(SCI_GOTOPOS, 0, 0);
+                {
+                    const bool abriu = preenche(IDM_SEARCH_GOTOLINE, [](QWidget* m) { if (auto* sp = m->findChild<QSpinBox*>()) sp->setValue(3); });
+                    const bool ok = abriu && linhaDe() == 2;
+                    check(ok, "janela: Ir para a linha 3 leva o cursor à terceira linha");
+                    if (ok) g_cobA.insert(IDM_SEARCH_GOTOLINE);
+                    ++verificados;
+                }
+                ge->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("aa\nbb\ncc"));
+                ge->send(SCI_SETSEL, 0, 8);
+                {
+                    const bool abriu = preenche(IDM_EDIT_COLUMNMODE, [](QWidget* m) { m->findChildren<QLineEdit*>().at(0)->setText(QStringLiteral("X")); });
+                    const bool ok = abriu && textOf(ge) == "aaX\nbbX\nccX";
+                    check(ok, "janela: Editor de coluna insere o texto na coluna do cursor em cada linha da seleção");
+                    if (ok) g_cobA.insert(IDM_EDIT_COLUMNMODE);
+                    ++verificados;
+                }
+                ge->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc"));
+                ge->send(SCI_SETSEL, 0, 5);
+                {
+                    const bool abriu = preenche(IDM_EDIT_COLUMNMODE, [](QWidget* m) {
+                        m->findChildren<QRadioButton*>().at(1)->setChecked(true);
+                        const auto edits = m->findChildren<QLineEdit*>();
+                        edits.at(1)->setText(QStringLiteral("5"));
+                        edits.at(2)->setText(QStringLiteral("2"));
+                    });
+                    check(abriu && textOf(ge) == "a5\nb7\nc9", "janela: Editor de coluna insere a sequência de números (início 5, passo 2) uma por linha");
+                    ++verificados;
+                }
+                ge->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("ação é\nb c"));
+                {
+                    QString texto;
+                    preenche(IDM_VIEW_SUMMARY, [&](QWidget* m) { if (auto* mb = qobject_cast<QMessageBox*>(m)) texto = mb->text(); });
+                    QStringList n;
+                    for (const QString& linha : texto.split(QLatin1Char('\n'))) n << linha.section(QLatin1Char(':'), -1).trimmed();
+                    const bool ok = n == QStringList({QStringLiteral("10"), QStringLiteral("4"), QStringLiteral("2"), QStringLiteral("13")});
+                    check(ok, "janela: Resumo informa caracteres, palavras, linhas e bytes do documento");
+                    if (ok) g_cobA.insert(IDM_VIEW_SUMMARY);
+                    ++verificados;
+                }
+                {
+                    QString texto;
+                    preenche(IDM_EDIT_COLUMNMODETIP, [&](QWidget* m) { if (auto* mb = qobject_cast<QMessageBox*>(m)) texto = mb->text(); });
+                    const bool ok = texto.contains(QStringLiteral("Alt"));
+                    check(ok, "janela: a dica do modo coluna fala de Alt");
+                    if (ok) g_cobA.insert(IDM_EDIT_COLUMNMODETIP);
+                    ++verificados;
+                }
+                {
+                    preenche(IDM_CONFUPDATERPROXY, [](QWidget* m) { if (auto* le = m->findChild<QLineEdit*>()) le->setText(QStringLiteral("http://proxy:3128")); });
+                    const bool ok = QSettings("Quill", "Quill").value("updaterProxy").toString() == QStringLiteral("http://proxy:3128");
+                    QSettings("Quill", "Quill").remove("updaterProxy");
+                    check(ok, "janela: Definir proxy do atualizador guarda o endereço digitado");
+                    if (ok) g_cobA.insert(IDM_CONFUPDATERPROXY);
+                    ++verificados;
+                }
+                {   // Macros: gravar "zz", salvar com nome e rodar várias vezes
+                    ge->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(""));
+                    if (QAction* a2 = gw.idmAction(IDM_MACRO_STARTRECORDINGMACRO)) a2->trigger();
+                    ge->macroRecord(static_cast<Scintilla::Message>(SCI_REPLACESEL), 0, reinterpret_cast<intptr_t>("zz"));
+                    if (QAction* a2 = gw.idmAction(IDM_MACRO_STOPRECORDINGMACRO)) a2->trigger();
+                    const bool salvou = preenche(IDM_MACRO_SAVECURRENTMACRO, [](QWidget* m) { m->findChild<QLineEdit*>()->setText(QStringLiteral("Macro ação")); });
+                    bool noMenu = false;
+                    for (QAction* a2 : gw.menuBar()->findChildren<QAction*>()) if (a2->text().remove(QLatin1Char('&')) == QStringLiteral("Macro ação")) noMenu = true;
+                    check(salvou && noMenu, "janela: Salvar a macro gravada com um nome a põe no menu Macro");
+                    if (salvou && noMenu) g_cobA.insert(IDM_MACRO_SAVECURRENTMACRO);
+                    ++verificados;
+                    ge->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(""));
+                    const bool rodou = preenche(IDM_MACRO_RUNMULTIMACRODLG, [](QWidget* m) { m->findChild<QSpinBox*>()->setValue(3); });
+                    const bool ok = rodou && textOf(ge) == "zzzzzz";
+                    check(ok, "janela: Rodar a macro várias vezes a repete 3 vezes");
+                    if (ok) g_cobA.insert(IDM_MACRO_RUNMULTIMACRODLG);
+                    ++verificados;
+                }
+                gw.markAllSavedForTests();
             }
 
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
