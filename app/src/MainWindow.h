@@ -463,6 +463,8 @@ private:
     QElapsedTimer mruTimer_;
     QTabWidget* subTabs_ = nullptr;   // a segunda vista
     class QSplitter* split_ = nullptr;
+    intptr_t syncLine_ = 0;           // diferença de linha entre as vistas guardada ao ligar a rolagem sincronizada
+    intptr_t syncColumn_ = 0;
     bool activeSub_ = false;          // o foco está na segunda vista
     bool closingAll_ = false;
     bool tabBarHiddenByCommand_ = false;  // -notabbar e NPPM_HIDETABBAR
@@ -478,6 +480,7 @@ private:
     void syncOtherView();
     void syncZoomFrom(ScintillaEditBase* from);
     void syncScrollTo(ScintillaEditBase* from);
+    void resetSyncOffsets();
     void showDockingManager();
     QWidget* incBar_ = nullptr;   // barra de busca incremental (criada na primeira vez)
     intptr_t incStart_ = 0;       // onde a busca incremental começa
@@ -497,6 +500,7 @@ private:
     bool saveForbidden_ = false;    // -fullReadOnlySavingForbidden: não grava nada
 public:
     void setSaveForbidden(bool on) { saveForbidden_ = on; }
+    void syncScrollForTests(ScintillaEditBase* from) { syncScrollTo(from); }  // o autoteste não pinta a janela: chama a sincronia como o aviso de rolagem chamaria
     bool toolBarHidden() const;
     void setToolBarHidden(bool hidden);
 private:

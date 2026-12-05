@@ -1202,9 +1202,47 @@ void MainWindow::syncZoomFrom(ScintillaEditBase* from) {
     if (to->send(SCI_GETZOOM, 0, 0) != zoom) to->send(SCI_SETZOOM, static_cast<uintptr_t>(zoom), 0);
 }
 
-// Rolagem da aba atual vai para a segunda vista (vertical e/ou horizontal, conforme os menus).
+namespace {
+// Coluna do primeiro caractere visível: SCI_GETXOFFSET dividido pela largura de "P" (Notepad_plus::getSyncInfo / NppCommands.cpp).
+intptr_t firstColumn(ScintillaEditBase* v) {
+    const intptr_t pixel = v->send(SCI_TEXTWIDTH, STYLE_DEFAULT, reinterpret_cast<intptr_t>("P"));
+    return pixel > 0 ? v->send(SCI_GETXOFFSET, 0, 0) / pixel : 0;
+}
+}  // namespace
+
+// IDM_VIEW_SYNSCROLLV / SYNSCROLLH (NppCommands.cpp): ao ligar, guarda a diferença entre as duas vistas (linha e coluna do primeiro
+// ponto visível); dali em diante a rolagem de uma vista move a outra para manter essa diferença.
+void MainWindow::resetSyncOffsets() {
+    if (!subTabs_) return;
+    auto* mainE = qobject_cast<ScintillaEditBase*>(tabs_->currentWidget());
+    auto* subE = qobject_cast<ScintillaEditBase*>(subTabs_->currentWidget());
+    if (!mainE || !subE) return;
+    if (syncScrollV_) syncLine_ = mainE->send(SCI_GETFIRSTVISIBLELINE, 0, 0) - subE->send(SCI_GETFIRSTVISIBLELINE, 0, 0);
+    if (syncScrollH_) syncColumn_ = firstColumn(mainE) - firstColumn(subE);
+}
+
+// Rolagem da aba atual vai para a outra vista (Notepad_plus::synchronizeScroll em Notepad_plus.cpp): com a segunda vista aberta,
+// a diferença guardada ao ligar é mantida; sem ela, o espelho do painel "Outra vista" (mesmo documento) acompanha a posição.
 void MainWindow::syncScrollTo(ScintillaEditBase* from) {
-    if (!otherView_ || !otherDock_ || otherDock_->isHidden() || (!syncScrollV_ && !syncScrollH_)) return;
+    if (!syncScrollV_ && !syncScrollH_) return;
+    if (subViewVisible()) {
+        auto* mainE = qobject_cast<ScintillaEditBase*>(tabs_->currentWidget());
+        auto* subE = qobject_cast<ScintillaEditBase*>(subTabs_->currentWidget());
+        if (!mainE || !subE || (from != mainE && from != subE)) return;
+        const bool fromMain = from == mainE;
+        intptr_t line = 0, column = 0;
+        if (syncScrollV_) {
+            const intptr_t m = mainE->send(SCI_GETFIRSTVISIBLELINE, 0, 0), sb = subE->send(SCI_GETFIRSTVISIBLELINE, 0, 0);
+            line = fromMain ? m - syncLine_ - sb : sb + syncLine_ - m;
+        }
+        if (syncScrollH_) {
+            const intptr_t m = firstColumn(mainE), sb = firstColumn(subE);
+            column = fromMain ? m - syncColumn_ - sb : sb + syncColumn_ - m;
+        }
+        if (line != 0 || column != 0) (fromMain ? subE : mainE)->send(SCI_LINESCROLL, static_cast<uintptr_t>(column), line);
+        return;
+    }
+    if (!otherView_ || !otherDock_ || otherDock_->isHidden()) return;
     if (from != currentEditor()) return;
     if (syncScrollV_) otherView_->send(SCI_SETFIRSTVISIBLELINE, from->send(SCI_GETFIRSTVISIBLELINE, 0, 0), 0);
     if (syncScrollH_) otherView_->send(SCI_SETXOFFSET, from->send(SCI_GETXOFFSET, 0, 0), 0);
@@ -2644,10 +2682,10 @@ void MainWindow::createViewExtras() {
     connect(orientation, &QAction::triggered, this, [this]() { setSubViewOrientation(split_->orientation() == Qt::Horizontal ? Qt::Vertical : Qt::Horizontal); });
     QAction* syncV = view->addAction(tr("Synchronize Vertical Scrolling"));
     syncV->setCheckable(true);
-    connect(syncV, &QAction::toggled, this, [this](bool on) { syncScrollV_ = on; });
+    connect(syncV, &QAction::toggled, this, [this](bool on) { syncScrollV_ = on; if (on) resetSyncOffsets(); });
     QAction* syncH = view->addAction(tr("Synchronize Horizontal Scrolling"));
     syncH->setCheckable(true);
-    connect(syncH, &QAction::toggled, this, [this](bool on) { syncScrollH_ = on; });
+    connect(syncH, &QAction::toggled, this, [this](bool on) { syncScrollH_ = on; if (on) resetSyncOffsets(); });
     QAction* syncZ = view->addAction(tr("Synchronize Zoom"));
     syncZ->setCheckable(true);
     connect(syncZ, &QAction::toggled, this, [this](bool on) { syncZoom_ = on; });

@@ -323,45 +323,53 @@ void MainWindow::createSearchMenu() {
     search->addSeparator();
 
     // Localizar a seleção (sem mudar o termo, ou definindo-o).
-    auto selectionText = [this]() -> std::string {
+    // ScintillaEditView::getSelectedTextToWChar(expand): sem seleção e com `expand`, a palavra sob o cursor passa a ser a seleção.
+    auto selectionText = [this](bool expand) -> std::string {
         ScintillaEditBase* e = currentEditor();
         if (!e) return {};
-        const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
-        const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
+        intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
+        intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
+        if (s == t && expand) {
+            s = e->send(SCI_WORDSTARTPOSITION, static_cast<uintptr_t>(s), 1);
+            t = e->send(SCI_WORDENDPOSITION, static_cast<uintptr_t>(t), 1);
+            if (s < t) e->send(SCI_SETSEL, static_cast<uintptr_t>(s), t);
+        }
         if (s == t) return {};
         std::string buf(static_cast<size_t>(t - s) + 1, '\0');
         e->send(SCI_GETSELTEXT, 0, reinterpret_cast<intptr_t>(buf.data()));
         buf.resize(static_cast<size_t>(t - s));
         return buf;
     };
-    act(tr("Select and Find Next"), QKeySequence(Qt::CTRL | Qt::Key_F3), [this, selectionText]() {
-        const std::string sel = selectionText();
+    // IDM_SEARCH_SETANDFINDNEXT/PREV (NppCommands.cpp): o termo vira a seleção (ou a palavra sob o cursor), a busca é normal
+    // (sem expressão regular nem modo estendido, op._searchType = FindNormal) e a direção é a do comando.
+    auto setAndFind = [this, selectionText](bool next) {
+        const std::string sel = selectionText(true);
         if (sel.empty()) return;
         lastFind_.text = sel;
         if (findDialog_) findDialog_->setFindText(QString::fromStdString(sel));
-        FindOps::findNext(currentEditor(), currentFindOptions());
-    });
-    act(tr("Select and Find Previous"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F3), [this, selectionText]() {
-        const std::string sel = selectionText();
+        FindOptions opts = currentFindOptions();
+        opts.regex = false;
+        opts.extended = false;
+        if (next) FindOps::findNext(currentEditor(), opts);
+        else FindOps::findPrev(currentEditor(), opts);
+    };
+    act(tr("Select and Find Next"), QKeySequence(Qt::CTRL | Qt::Key_F3), [setAndFind]() { setAndFind(true); });
+    act(tr("Select and Find Previous"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F3), [setAndFind]() { setAndFind(false); });
+    // IDM_SEARCH_VOLATILE_FINDNEXT/PREV: só a seleção (não expande), sem mexer no termo da janela e com opções próprias:
+    // sem diferenciar maiúsculas, sem palavra inteira, sem expressão regular, dando a volta no documento.
+    auto volatileFind = [this, selectionText](bool next) {
+        const std::string sel = selectionText(false);
         if (sel.empty()) return;
-        lastFind_.text = sel;
-        if (findDialog_) findDialog_->setFindText(QString::fromStdString(sel));
-        FindOps::findPrev(currentEditor(), currentFindOptions());
-    });
-    act(tr("Volatile Find Next"), QKeySequence(), [this, selectionText]() {
-        const std::string sel = selectionText();
-        if (sel.empty()) return;
-        FindOptions tmp = currentFindOptions();
+        FindOptions tmp;
         tmp.text = sel;
-        FindOps::findNext(currentEditor(), tmp);
-    });
-    act(tr("Volatile Find Previous"), QKeySequence(), [this, selectionText]() {
-        const std::string sel = selectionText();
-        if (sel.empty()) return;
-        FindOptions tmp = currentFindOptions();
-        tmp.text = sel;
-        FindOps::findPrev(currentEditor(), tmp);
-    });
+        tmp.matchCase = false;
+        tmp.wholeWord = false;
+        tmp.wrap = true;
+        if (next) FindOps::findNext(currentEditor(), tmp);
+        else FindOps::findPrev(currentEditor(), tmp);
+    };
+    act(tr("Volatile Find Next"), QKeySequence(), [volatileFind]() { volatileFind(true); });
+    act(tr("Volatile Find Previous"), QKeySequence(), [volatileFind]() { volatileFind(false); });
     search->addSeparator();
 
     // Marcadores (bookmarks).

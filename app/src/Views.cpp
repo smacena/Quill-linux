@@ -35,13 +35,30 @@ void MainWindow::setSubViewOrientation(Qt::Orientation orientation) {
 }
 
 // Leva o documento atual para a outra vista; com `clone`, deixa o original onde está e abre uma cópia sobre o mesmo documento.
+// Notepad_plus::docGotoAnotherEditView (Notepad_plus.cpp): mover o único documento da vista para uma vista que não está aberta não
+// faz nada; se o documento já está na outra vista (um clone), ela só é ativada, e mover ainda fecha o de cá, sem duplicar.
 bool MainWindow::moveToOtherView(bool clone) {
     ScintillaEditBase* source = currentEditor();
     if (!source) return false;
     QTabWidget* from = tabsOf(source);
     QTabWidget* to = from == tabs_ ? subTabs_ : tabs_;
+    if (!clone && from->count() == 1 && to == subTabs_ && !subViewVisible()) return false;
     ScintillaEditBase* shown = source;
-    if (clone) {
+    ScintillaEditBase* existing = nullptr;
+    const intptr_t docPointer = source->send(SCI_GETDOCPOINTER, 0, 0);
+    for (int i = 0; i < to->count(); ++i) {
+        auto* other = qobject_cast<ScintillaEditBase*>(to->widget(i));
+        if (other && other != source && other->send(SCI_GETDOCPOINTER, 0, 0) == docPointer) existing = other;
+    }
+    if (existing) {
+        shown = existing;
+        if (!clone) {
+            from->removeTab(from->indexOf(source));
+            docs_.erase(source);
+            changeLines_.erase(source);
+            source->deleteLater();
+        }
+    } else if (clone) {
         ScintillaEditBase* copy = new ScintillaEditBase(to);
         connectEditor(copy);
         docs_[copy] = docs_.at(source);

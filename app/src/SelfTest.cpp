@@ -5022,6 +5022,158 @@ int runSelfTest() {
                 tw.markAllSavedForTests();
             }
 
+            {   // Bloco 17: duas vistas. Esperado do código do Notepad++: Notepad_plus::docGotoAnotherEditView (mover o único documento da vista
+                // para uma vista fechada não faz nada; documento que já está na outra vista só ativa essa cópia, e mover ainda fecha a daqui),
+                // IDM_VIEW_SWITCHTO_OTHER_VIEW (alterna entre as vistas abertas; com a outra fechada, fica), IDM_VIEW_SYNSCROLLV/H e
+                // Notepad_plus::synchronizeScroll (ao ligar guarda a diferença de linha/coluna; depois a rolagem de uma vista move a outra
+                // para manter a diferença).
+                MainWindow vw;
+                auto cmdv = [&](int idm) {
+                    QAction* a = vw.idmAction(idm);
+                    if (a) a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    return a != nullptr;
+                };
+                auto regv = [&](int idm, bool ok, const char* nome) { check(ok, nome); if (ok) g_cobA.insert(idm); ++verificados; };
+                ScintillaEditBase* e1 = vw.currentEditor();
+                e1->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("um"));
+                const int abas0 = vw.tabCount();
+                cmdv(IDM_VIEW_GOTO_ANOTHER_VIEW);
+                check(vw.tabCount() == abas0 && vw.subTabCount() == 0 && !vw.subViewVisible() && vw.currentEditor() == e1,
+                      "comando: mover o único documento para a outra vista, que está fechada, não faz nada");
+                ++verificados;
+                cmdv(IDM_VIEW_SWITCHTO_OTHER_VIEW);
+                check(vw.currentEditor() == e1, "comando: ir para a outra vista, fechada, fica onde está");
+                ++verificados;
+                ScintillaEditBase* e2 = vw.newDocument();
+                e2->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("dois"));
+                const int abas1 = vw.tabCount();
+                bool a = cmdv(IDM_VIEW_GOTO_ANOTHER_VIEW);
+                regv(IDM_VIEW_GOTO_ANOTHER_VIEW, a && vw.tabCount() == abas1 - 1 && vw.subTabCount() == 1 && vw.subViewVisible() &&
+                     vw.subEditorAt(0) == e2 && vw.currentEditor() == e2,
+                     "comando: mover o documento atual para a outra vista abre a vista, tira da primeira e fica nele");
+                a = cmdv(IDM_VIEW_SWITCHTO_OTHER_VIEW);
+                const bool volta = a && vw.currentEditor() != e2;
+                a = cmdv(IDM_VIEW_SWITCHTO_OTHER_VIEW);
+                regv(IDM_VIEW_SWITCHTO_OTHER_VIEW, volta && a && vw.currentEditor() == e2,
+                     "comando: ir para a outra vista alterna o foco entre as duas vistas abertas");
+                cmdv(IDM_VIEW_SWITCHTO_OTHER_VIEW);   // de volta à primeira vista
+                ScintillaEditBase* e3 = vw.currentEditor();
+                const intptr_t docE3 = e3->send(SCI_GETDOCPOINTER, 0, 0);
+                a = cmdv(IDM_VIEW_CLONE_TO_ANOTHER_VIEW);
+                ScintillaEditBase* copia = vw.currentEditor();
+                const bool clonou = a && vw.subTabCount() == 2 && copia != e3 && copia->send(SCI_GETDOCPOINTER, 0, 0) == docE3 && vw.tabCount() == abas1 - 1;
+                cmdv(IDM_VIEW_SWITCHTO_OTHER_VIEW);   // volta ao original na primeira vista
+                a = cmdv(IDM_VIEW_CLONE_TO_ANOTHER_VIEW);   // já existe cópia na outra vista: só ativa, não duplica
+                regv(IDM_VIEW_CLONE_TO_ANOTHER_VIEW, clonou && a && vw.subTabCount() == 2 && vw.currentEditor() == copia && vw.tabCount() == abas1 - 1,
+                     "comando: clonar para a outra vista cria a cópia sobre o mesmo documento e, de novo, só ativa a que já existe");
+                // Rolagem sincronizada: duas vistas sobre o mesmo texto comprido (a cópia é a aba atual da segunda vista); a diferença de linhas vista ao ligar é mantida.
+                std::string longo;
+                for (int i = 0; i < 200; ++i) longo += "linha " + std::to_string(i) + "\n";
+                e3->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(longo.c_str()));
+                e3->send(SCI_SETFIRSTVISIBLELINE, 10, 0);
+                copia->send(SCI_SETFIRSTVISIBLELINE, 0, 0);
+                a = cmdv(IDM_VIEW_SYNSCROLLV);   // liga: diferença guardada = 10
+                e3->send(SCI_LINESCROLL, 0, 5);
+                vw.syncScrollForTests(e3);
+                const bool paraBaixo = e3->send(SCI_GETFIRSTVISIBLELINE, 0, 0) == 15 && copia->send(SCI_GETFIRSTVISIBLELINE, 0, 0) == 5;
+                copia->send(SCI_LINESCROLL, 0, 3);
+                vw.syncScrollForTests(copia);
+                const bool daOutra = e3->send(SCI_GETFIRSTVISIBLELINE, 0, 0) == 18 && copia->send(SCI_GETFIRSTVISIBLELINE, 0, 0) == 8;
+                a = cmdv(IDM_VIEW_SYNSCROLLV) && a;   // desliga
+                e3->send(SCI_LINESCROLL, 0, 4);
+                vw.syncScrollForTests(e3);
+                const bool desligada = copia->send(SCI_GETFIRSTVISIBLELINE, 0, 0) == 8;
+                regv(IDM_VIEW_SYNSCROLLV, a && paraBaixo && daOutra && desligada,
+                     "comando: rolagem vertical sincronizada mantém a diferença de linhas nos dois sentidos e some ao desligar");
+                std::string largo;
+                for (int i = 0; i < 20; ++i) largo += std::string(300, 'x') + "\n";
+                e3->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(largo.c_str()));
+                e3->send(SCI_SETXOFFSET, 0, 0);
+                copia->send(SCI_SETXOFFSET, 0, 0);
+                a = cmdv(IDM_VIEW_SYNSCROLLH);
+                e3->send(SCI_LINESCROLL, 12, 0);
+                vw.syncScrollForTests(e3);
+                const intptr_t px = e3->send(SCI_TEXTWIDTH, STYLE_DEFAULT, reinterpret_cast<intptr_t>("P"));
+                // O Notepad++ mede a coluna pela largura de "P" e rola pela de um espaço (SCI_LINESCROLL), então o resultado é esse mesmo cálculo.
+                const intptr_t esp = e3->send(SCI_TEXTWIDTH, STYLE_DEFAULT, reinterpret_cast<intptr_t>(" "));
+                const intptr_t xPrincipal = e3->send(SCI_GETXOFFSET, 0, 0);
+                const bool colunas = px > 0 && xPrincipal > 0 && copia->send(SCI_GETXOFFSET, 0, 0) == (xPrincipal / px) * esp;
+                a = cmdv(IDM_VIEW_SYNSCROLLH) && a;
+                regv(IDM_VIEW_SYNSCROLLH, a && colunas, "comando: rolagem horizontal sincronizada leva a outra vista pela mesma coluna (cálculo do Notepad++)");
+                // Mover um documento que já tem cópia na outra vista: ativa a cópia e fecha o de cá, sem duplicar.
+                cmdv(IDM_VIEW_SWITCHTO_OTHER_VIEW);
+                ScintillaEditBase* atual = vw.currentEditor();
+                const int subAntes = vw.subTabCount();
+                const int abasAntes = vw.tabCount();
+                cmdv(IDM_VIEW_GOTO_ANOTHER_VIEW);
+                check(atual == e3 && subAntes == 2 && abasAntes == 1 && vw.subTabCount() == 2 && vw.currentEditor() == copia,
+                      "comando: mover um documento que já tem cópia na outra vista não duplica a aba");
+                ++verificados;
+                vw.markAllSavedForTests();
+            }
+
+            {   // Bloco 18: Pesquisar > Localizar próximo/anterior, Selecionar e localizar e Localizar volátil. Esperado do código do Notepad++
+                // (NppCommands.cpp): SETANDFINDNEXT/PREV usam a seleção ou, sem seleção, a palavra sob o cursor (getSelectedTextToWChar(true)),
+                // viram o termo da janela e buscam em modo normal (FindNormal) na direção do comando; FINDNEXT/PREV repetem o termo e dão a
+                // volta; VOLATILE_FINDNEXT/PREV só usam a seleção (sem expandir), sem mexer no termo, sem diferenciar maiúsculas, com volta.
+                MainWindow sw;
+                ScintillaEditBase* e = sw.currentEditor();
+                auto cmds = [&](int idm) {
+                    QAction* a = sw.idmAction(idm);
+                    if (a) a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    return a != nullptr;
+                };
+                auto regs = [&](int idm, bool ok, const char* nome) { check(ok, nome); if (ok) g_cobA.insert(idm); ++verificados; };
+                auto sel = [&](intptr_t a, intptr_t b) { return e->send(SCI_GETSELECTIONSTART, 0, 0) == a && e->send(SCI_GETSELECTIONEND, 0, 0) == b; };
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo bar foo baz foo"));
+                e->send(SCI_SETSEL, 0, 3);
+                bool ok = cmds(IDM_SEARCH_SETANDFINDNEXT) && sel(8, 11);
+                regs(IDM_SEARCH_SETANDFINDNEXT, ok, "comando: selecionar e localizar o próximo usa a seleção como termo e vai à próxima ocorrência");
+                ok = cmds(IDM_SEARCH_FINDNEXT) && sel(16, 19);
+                ok = ok && cmds(IDM_SEARCH_FINDNEXT) && sel(0, 3);   // dá a volta
+                regs(IDM_SEARCH_FINDNEXT, ok, "comando: localizar próximo repete o termo e dá a volta no fim do documento");
+                ok = cmds(IDM_SEARCH_FINDPREV) && sel(16, 19);   // de (0,3), para trás dá a volta
+                ok = ok && cmds(IDM_SEARCH_FINDPREV) && sel(8, 11);
+                regs(IDM_SEARCH_FINDPREV, ok, "comando: localizar anterior repete o termo e dá a volta no começo do documento");
+                e->send(SCI_SETSEL, 8, 11);
+                ok = cmds(IDM_SEARCH_SETANDFINDPREV) && sel(0, 3);
+                regs(IDM_SEARCH_SETANDFINDPREV, ok, "comando: selecionar e localizar o anterior usa a seleção como termo e vai à ocorrência de trás");
+                // Sem seleção: a palavra sob o cursor vira o termo (e a seleção).
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo bar foo bar"));
+                e->send(SCI_SETEMPTYSELECTION, 13, 0);
+                ok = cmds(IDM_SEARCH_SETANDFINDNEXT) && sel(4, 7);   // a palavra era (12,15); a próxima dá a volta
+                check(ok, "comando: selecionar e localizar o próximo, sem seleção, usa a palavra sob o cursor");
+                ++verificados;
+                e->send(SCI_SETEMPTYSELECTION, 5, 0);
+                ok = cmds(IDM_SEARCH_SETANDFINDPREV) && sel(12, 15);
+                check(ok, "comando: selecionar e localizar o anterior, sem seleção, usa a palavra sob o cursor e dá a volta");
+                ++verificados;
+                // Volátil: seleção sem expandir, sem diferenciar maiúsculas, com volta, sem trocar o termo.
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("Foo foo FOO"));
+                e->send(SCI_SETSEL, 0, 3);
+                ok = cmds(IDM_SEARCH_VOLATILE_FINDNEXT) && sel(4, 7);
+                ok = ok && cmds(IDM_SEARCH_VOLATILE_FINDNEXT) && sel(8, 11);
+                ok = ok && cmds(IDM_SEARCH_VOLATILE_FINDNEXT) && sel(0, 3);
+                regs(IDM_SEARCH_VOLATILE_FINDNEXT, ok, "comando: localizar volátil próximo ignora maiúsculas e dá a volta");
+                ok = cmds(IDM_SEARCH_VOLATILE_FINDPREV) && sel(8, 11);
+                regs(IDM_SEARCH_VOLATILE_FINDPREV, ok, "comando: localizar volátil anterior ignora maiúsculas e dá a volta");
+                e->send(SCI_SETEMPTYSELECTION, 5, 0);
+                cmds(IDM_SEARCH_VOLATILE_FINDNEXT);
+                check(sel(5, 5), "comando: localizar volátil sem seleção não faz nada (não expande para a palavra)");
+                ++verificados;
+                e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("foo bar foo bar"));
+                e->send(SCI_SETSEL, 4, 7);
+                cmds(IDM_SEARCH_SETANDFINDNEXT);   // termo da janela: "bar"
+                e->send(SCI_SETSEL, 0, 3);
+                cmds(IDM_SEARCH_VOLATILE_FINDNEXT);   // volátil: "foo", sem trocar o termo
+                ok = sel(8, 11) && cmds(IDM_SEARCH_FINDNEXT) && sel(12, 15);
+                check(ok, "comando: localizar volátil não troca o termo da janela (o próximo ainda procura o termo anterior)");
+                ++verificados;
+                sw.markAllSavedForTests();
+            }
+
             std::printf("[info] comandos com resultado verificado: %d\n", verificados);
             check(verificados >= 53, "a verificação de resultado cobre pelo menos 53 comandos");
         }
