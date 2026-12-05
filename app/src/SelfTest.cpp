@@ -5376,6 +5376,7 @@ int runSelfTest() {
                         QTimer espia;
                         QObject::connect(&espia, &QTimer::timeout, [&]() {
                             if (QWidget* m = QApplication::activeModalWidget()) {
+                                if (!m->isVisible()) return;   // a janela anterior ainda não foi apagada
                                 if (auto* mb = qobject_cast<QMessageBox*>(m)) texto = mb->text();
                                 m->close();
                             }
@@ -5384,12 +5385,14 @@ int runSelfTest() {
                         QAction* a = xw.idmAction(idm);
                         if (a) a->trigger();
                         espia.stop();
+                        QCoreApplication::processEvents(QEventLoop::AllEvents, 30);
                         return texto;
                     };
                     QString t = textoModal(IDM_ABOUT);
                     regx(IDM_ABOUT, t.contains(QStringLiteral("Quill ") + QStringLiteral(QUILL_SDK_VERSION_STRING)) && t.contains(QStringLiteral("GPL-3.0")),
                          "janela: Ajuda > Sobre mostra o nome, a versão e a licença");
                     t = textoModal(IDM_CMDLINEARGUMENTS);
+                    if (!t.contains(QStringLiteral("-multiInst"))) std::printf("       texto obtido: [%s]\n", t.toUtf8().constData());
                     regx(IDM_CMDLINEARGUMENTS, t.contains(QStringLiteral("-nosession")) && t.contains(QStringLiteral("-ro")) && t.contains(QStringLiteral("-multiInst")),
                          "janela: Ajuda > Argumentos da linha de comando lista as opções");
                     t = textoModal(IDM_DEBUGINFO);
@@ -5536,11 +5539,10 @@ int runSelfTest() {
                     ce->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(texto));
                     ce->send(SCI_GOTOPOS, ce->send(SCI_GETLENGTH, 0, 0), 0);
                 };
-                poe("abortx abor");
+                poe("aboa abo");
                 cmdc(IDM_EDIT_AUTOCOMPLETE_CURRENTFILE);
                 const bool palavraAtiva = ce->send(SCI_AUTOCACTIVE, 0, 0) != 0;
-                ce->send(SCI_AUTOCSELECT, 0, reinterpret_cast<intptr_t>("abortx"));
-                const bool palavraDoc = atual() == "abortx";
+                const bool palavraDoc = atual() == "aboa";   // a lista é ordenada: "aboa" (do documento) vem antes de "abort" (da linguagem)
                 ce->send(SCI_AUTOCCANCEL, 0, 0);
                 {
                     const bool ok = palavraAtiva && palavraDoc;
@@ -5548,11 +5550,10 @@ int runSelfTest() {
                     if (ok) g_cobA.insert(IDM_EDIT_AUTOCOMPLETE_CURRENTFILE);
                     ++verificados;
                 }
-                poe("abortx abor");
+                poe("aboa abo");
                 cmdc(IDM_EDIT_AUTOCOMPLETE);
                 const bool funcAtiva = ce->send(SCI_AUTOCACTIVE, 0, 0) != 0;
-                ce->send(SCI_AUTOCSELECT, 0, reinterpret_cast<intptr_t>("abortx"));
-                const bool soApi = atual() == "abort";
+                const bool soApi = atual() == "abort";   // sem as palavras do documento, o primeiro é o da linguagem
                 ce->send(SCI_AUTOCCANCEL, 0, 0);
                 poe("zzqq");
                 cmdc(IDM_EDIT_AUTOCOMPLETE);
