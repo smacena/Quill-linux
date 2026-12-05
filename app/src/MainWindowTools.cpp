@@ -91,6 +91,7 @@
 #include "FindOps.h"
 #include "PluginManager.h"
 #include "MainWindow.h"
+#include "ExternalOpen.h"
 #include "Translations.h"
 #include <QThread>
 #include <QSysInfo>
@@ -1113,7 +1114,7 @@ void MainWindow::createHelpMenu() {
                 .arg(QUILL_SDK_API_VERSION));
     });
     QAction* project = help->addAction(tr("Quill Project Page"));
-    connect(project, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo)); });
+    connect(project, &QAction::triggered, this, [repo]() { External::openUrl(QUrl(repo)); });
     QAction* updates = help->addAction(tr("Check for Updates..."));
     connect(updates, &QAction::triggered, this, [this]() { checkForUpdates(); });
     QAction* updaterProxy = help->addAction(tr("Set Updater Proxy..."));
@@ -1125,16 +1126,16 @@ void MainWindow::createHelpMenu() {
         if (ok) prefs.setValue("updaterProxy", proxy.trimmed());
     });
     QAction* helpPage = help->addAction(tr("Help"));
-    connect(helpPage, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo + "#readme")); });
+    connect(helpPage, &QAction::triggered, this, [repo]() { External::openUrl(QUrl(repo + "#readme")); });
     QAction* support = help->addAction(tr("Online Support"));
-    connect(support, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo + "/issues")); });
+    connect(support, &QAction::triggered, this, [repo]() { External::openUrl(QUrl(repo + "/issues")); });
     QAction* pluginsHome = help->addAction(tr("Plugins Home"));
     connect(pluginsHome, &QAction::triggered, this,
-            [repo]() { QDesktopServices::openUrl(QUrl(repo + "/tree/main/sdk/docs")); });
+            [repo]() { External::openUrl(QUrl(repo + "/tree/main/sdk/docs")); });
     QAction* forum = help->addAction(tr("Community Forum"));
-    connect(forum, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo + "/discussions")); });
+    connect(forum, &QAction::triggered, this, [repo]() { External::openUrl(QUrl(repo + "/discussions")); });
     QAction* wiki = help->addAction(tr("Wiki / FAQ"));
-    connect(wiki, &QAction::triggered, this, [repo]() { QDesktopServices::openUrl(QUrl(repo + "/wiki")); });
+    connect(wiki, &QAction::triggered, this, [repo]() { External::openUrl(QUrl(repo + "/wiki")); });
     help->addSeparator();
     QAction* args = help->addAction(tr("Command Line Arguments"));
     connect(args, &QAction::triggered, this, [this]() {
@@ -1641,7 +1642,7 @@ void MainWindow::openRecent(const QString& path) {
     root.cdUp();  // a pasta de cima: acha arquivos movidos para uma pasta irmã
     QString found = locateMoved(path, root.absolutePath());
     if (found.isEmpty()) {
-        found = QFileDialog::getOpenFileName(this, tr("File not found: locate it"), root.absolutePath(),
+        found = External::openFile(this, tr("File not found: locate it"), root.absolutePath(),
                                              QFileInfo(path).fileName());
     }
     if (found.isEmpty()) return;
@@ -1664,11 +1665,11 @@ void MainWindow::createUserLanguageMenu(QMenu* lang) {
     QAction* folder = lang->addAction(tr("Open user defined languages folder"));
     connect(folder, &QAction::triggered, this, [this]() {
         QDir().mkpath(Udl::directory());
-        QDesktopServices::openUrl(QUrl::fromLocalFile(Udl::directory()));
+        External::openUrl(QUrl::fromLocalFile(Udl::directory()));
     });
     QAction* site = lang->addAction(tr("User Defined Language Collection Site"));
     connect(site, &QAction::triggered, this, [this]() {
-        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/notepad-plus-plus/userDefinedLanguages")));
+        External::openUrl(QUrl(QStringLiteral("https://github.com/notepad-plus-plus/userDefinedLanguages")));
     });
     lang->addSeparator();
 }
@@ -1858,7 +1859,7 @@ void MainWindow::rebuildThemesMenu() {
 
 // Copia tema(s) XML escolhido(s) para ~/.local/share/quill/themes e atualiza o menu.
 void MainWindow::importStyleThemes() {
-    const QStringList files = QFileDialog::getOpenFileNames(this, tr("Import Style Theme"), QDir::homePath(),
+    const QStringList files = External::openFiles(this, tr("Import Style Theme"), QDir::homePath(),
                                                             tr("Style themes (*.xml)"));
     if (files.isEmpty()) return;
     const QString folder = QDir::homePath() + QStringLiteral("/.local/share/quill/themes");
@@ -2480,7 +2481,7 @@ void MainWindow::showHashFromFiles(int algorithm, const QString& name) {
     layout->addWidget(result);
     layout->addWidget(copy);
     connect(choose, &QPushButton::clicked, dlg, [dlg, alg, paths, result]() {
-        const QStringList files = QFileDialog::getOpenFileNames(dlg, tr("Open"));
+        const QStringList files = External::openFiles(dlg, tr("Open"));
         QString list, digests;
         for (const QString& path : files) {
             QFile file(path);
@@ -2582,14 +2583,14 @@ void MainWindow::createToolsAndMacroMenus() {
     connect(mapperRun, &QAction::triggered, this, [this]() { showShortcutMapper(tr("Run")); });
     QAction* importShortcuts = settings->addAction(tr("Import Shortcuts (shortcuts.xml)..."));
     connect(importShortcuts, &QAction::triggered, this, [this]() {
-        const QString file = QFileDialog::getOpenFileName(this, tr("Import Shortcuts"), QDir::homePath(), tr("XML (*.xml)"));
+        const QString file = External::openFile(this, tr("Import Shortcuts"), QDir::homePath(), tr("XML (*.xml)"));
         if (file.isEmpty()) return;
         const int count = importShortcutsFile(file);
         statusBar()->showMessage(count < 0 ? tr("The shortcuts file could not be read.") : tr("Shortcuts imported: %1").arg(count), 5000);
     });
     QAction* exportShortcuts = settings->addAction(tr("Export Shortcuts (shortcuts.xml)..."));
     connect(exportShortcuts, &QAction::triggered, this, [this]() {
-        const QString file = QFileDialog::getSaveFileName(this, tr("Export Shortcuts"), QDir::homePath() + QStringLiteral("/shortcuts.xml"), tr("XML (*.xml)"));
+        const QString file = External::saveFile(this, tr("Export Shortcuts"), QDir::homePath() + QStringLiteral("/shortcuts.xml"), tr("XML (*.xml)"));
         if (!file.isEmpty()) exportShortcutsFile(file);
     });
     QAction* defaultEditor = settings->addAction(tr("Set Quill as the Default Text Editor"));
@@ -2604,7 +2605,7 @@ void MainWindow::createToolsAndMacroMenus() {
     });
     QAction* validateShortcuts = settings->addAction(tr("Validate shortcuts.xml..."));
     connect(validateShortcuts, &QAction::triggered, this, [this]() {
-        const QString file = QFileDialog::getOpenFileName(this, tr("Validate shortcuts.xml"), QDir::homePath(), tr("XML (*.xml)"));
+        const QString file = External::openFile(this, tr("Validate shortcuts.xml"), QDir::homePath(), tr("XML (*.xml)"));
         if (file.isEmpty()) return;
         QString error;
         const int count = validateShortcutsFile(file, error);
@@ -2615,7 +2616,7 @@ void MainWindow::createToolsAndMacroMenus() {
     connect(editContext, &QAction::triggered, this, [this]() { editContextMenuFile(); });
     QAction* importNpp = settings->addAction(tr("Import Notepad++ Settings..."));
     connect(importNpp, &QAction::triggered, this, [this]() {
-        const QString file = QFileDialog::getOpenFileName(this, tr("Import Notepad++ Settings"), QDir::homePath(),
+        const QString file = External::openFile(this, tr("Import Notepad++ Settings"), QDir::homePath(),
                                                           tr("Notepad++ settings (config.xml)"));
         if (file.isEmpty()) return;
         const int count = importNotepadConfig(file);
@@ -2624,7 +2625,7 @@ void MainWindow::createToolsAndMacroMenus() {
     });
     QAction* exportCfg = settings->addAction(tr("Export Settings as XML..."));
     connect(exportCfg, &QAction::triggered, this, [this]() {
-        const QString file = QFileDialog::getSaveFileName(this, tr("Export Settings as XML"),
+        const QString file = External::saveFile(this, tr("Export Settings as XML"),
                                                           QDir::homePath() + QStringLiteral("/config.xml"), tr("XML (*.xml)"));
         if (!file.isEmpty()) exportNotepadConfig(file);
     });
@@ -2645,7 +2646,7 @@ void MainWindow::createToolsAndMacroMenus() {
     settings->addAction(remember);
     QAction* pluginsFolder = new QAction(tr("Open Plugins Folder"), settings);
     QObject::connect(pluginsFolder, &QAction::triggered, settings, [this]() {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(QDir::homePath() + "/.local/share/quill/plugins"));
+        External::openUrl(QUrl::fromLocalFile(QDir::homePath() + "/.local/share/quill/plugins"));
     });
     settings->addAction(pluginsFolder);
     QAction* tray = new QAction(tr("System Tray Icon"), settings);
@@ -2912,7 +2913,7 @@ void MainWindow::checkForUpdates() {
             QMessageBox::information(this, tr("Check for Updates"), tr("You have the latest version (%1).").arg(QStringLiteral(QUILL_SDK_VERSION_STRING)));
         } else if (QMessageBox::question(this, tr("Check for Updates"), tr("Quill %1 is available (you have %2). Open the download page?")
                                                                            .arg(latest, QStringLiteral(QUILL_SDK_VERSION_STRING))) == QMessageBox::Yes) {
-            QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/smacena/Quill-linux/releases/latest")));
+            External::openUrl(QUrl(QStringLiteral("https://github.com/smacena/Quill-linux/releases/latest")));
         }
     });
     process->start(curl, args);

@@ -93,6 +93,7 @@ QString searchEngineTemplate() {
 #include "LangKeywords.h"
 #include "FileIO.h"
 #include "MainWindow.h"
+#include "ExternalOpen.h"
 #include "WrapTabBar.h"
 #include "Translations.h"
 #include "Preferences.h"
@@ -1082,7 +1083,7 @@ void MainWindow::setLineNumberWidthDynamic(bool dynamic) {
 
 // Importar um plugin: copia o .so para a pasta de plugins do usuário (vale na próxima abertura).
 void MainWindow::importPlugin() {
-    const QString source = QFileDialog::getOpenFileName(this, tr("Import Plugin"), QDir::homePath(), tr("Plugins (*.so)"));
+    const QString source = External::openFile(this, tr("Import Plugin"), QDir::homePath(), tr("Plugins (*.so)"));
     if (source.isEmpty()) return;
     const QString dir = QDir::homePath() + QStringLiteral("/.local/share/quill/plugins");
     QDir().mkpath(dir);
@@ -1572,7 +1573,7 @@ void MainWindow::createExtraMenus() {
         add(tr("Save a Copy As..."), [this]() {
             ScintillaEditBase* e = currentEditor();
             if (!e) return;
-            const QString path = QFileDialog::getSaveFileName(this, tr("Save a Copy As"));
+            const QString path = External::saveFile(this, tr("Save a Copy As"));
             if (!path.isEmpty()) writeCopy(e, QFileInfo(path).absoluteFilePath().toStdString());
         });
         add(tr("Reload from Disk"), [this]() {
@@ -1582,17 +1583,17 @@ void MainWindow::createExtraMenus() {
             ScintillaEditBase* e = currentEditor();
             const Document* d = documentFor(e);
             if (!d || d->path.empty()) return;
-            const QString newName = QFileDialog::getSaveFileName(this, tr("Rename"), QString::fromStdString(d->path));
+            const QString newName = External::saveFile(this, tr("Rename"), QString::fromStdString(d->path));
             renameCurrentFile(newName);  // vazio: o usuário cancelou
         });
         add(tr("Delete (Move to Trash)"), [this]() { deleteCurrentFile(); });
         add(tr("Save Session As..."), [this]() {
-            QString path = QFileDialog::getSaveFileName(this, tr("Save Session As"), QString(), tr("Session (*.%1)").arg(QSettings("Quill", "Quill").value("sessionExt", "xml").toString()));
+            QString path = External::saveFile(this, tr("Save Session As"), QString(), tr("Session (*.%1)").arg(QSettings("Quill", "Quill").value("sessionExt", "xml").toString()));
             if (!path.isEmpty() && QFileInfo(path).suffix().isEmpty()) path += "." + QSettings("Quill", "Quill").value("sessionExt", "xml").toString();
             if (!path.isEmpty()) saveSessionFile(path);
         });
         add(tr("Load Session..."), [this]() {
-            const QString path = QFileDialog::getOpenFileName(this, tr("Load Session"));
+            const QString path = External::openFile(this, tr("Load Session"));
             if (!path.isEmpty()) loadSessionFile(path);
         });
         add(tr("Open Folder as Workspace"), [this]() {
@@ -1630,12 +1631,12 @@ void MainWindow::createExtraMenus() {
         file->addSeparator();
         add(tr("Open in Default Viewer"), [this]() {
             const Document* d = documentFor(currentEditor());
-            if (d && !d->path.empty()) QDesktopServices::openUrl(QUrl::fromLocalFile(QString::fromStdString(d->path)));
+            if (d && !d->path.empty()) External::openUrl(QUrl::fromLocalFile(QString::fromStdString(d->path)));
         });
         add(tr("Open Containing Folder"), [this]() {
             const Document* d = documentFor(currentEditor());
             if (d && !d->path.empty()) {
-                QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(QString::fromStdString(d->path)).absolutePath()));
+                External::openUrl(QUrl::fromLocalFile(QFileInfo(QString::fromStdString(d->path)).absolutePath()));
             }
         });
         add(tr("Print Now"), [this]() { printNow(); });
@@ -1700,7 +1701,7 @@ void MainWindow::createExtraMenus() {
         add(tr("Open Selected File's Folder"), [selected]() {
             const std::string path = selected();
             if (!path.empty()) {
-                QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(QString::fromStdString(path)).absolutePath()));
+                External::openUrl(QUrl::fromLocalFile(QFileInfo(QString::fromStdString(path)).absolutePath()));
             }
         });
         add(tr("Search on Internet"), [this]() {
@@ -1723,7 +1724,7 @@ void MainWindow::createExtraMenus() {
             }
             QString address = searchEngineTemplate();
             address.replace("$(CURRENT_WORD)", QString::fromUtf8(QUrl::toPercentEncoding(QString::fromStdString(text))));
-            QDesktopServices::openUrl(QUrl::fromUserInput(address));
+            External::openUrl(QUrl::fromUserInput(address));
         });
         // Notepad++ (NppCommands.cpp, IDM_EDIT_TRIMALL): doTrim(lineBoth) e depois eol2ws(): corta as duas pontas de cada
         // linha e troca os fins de linha por espaço.

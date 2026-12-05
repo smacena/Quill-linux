@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
+#include "ExternalOpen.h"
 #include "Accessibility.h"
 #include "Translations.h"
 #include <QApplication>
@@ -186,7 +187,7 @@ void MainWindow::createMenus() {
     };
     add(file, tr("&New"), QKeySequence::New, [this]() { newDocument(); });
     add(file, tr("&Open..."), QKeySequence::Open, [this]() {
-        const QStringList paths = QFileDialog::getOpenFileNames(this, tr("Open"), startDirectory());
+        const QStringList paths = External::openFiles(this, tr("Open"), startDirectory());
         if (!paths.isEmpty()) QSettings("Quill", "Quill").setValue("lastOpenDir", QFileInfo(paths.first()).absolutePath());
         for (const QString& p : paths) openFile(p);
     });
@@ -806,7 +807,7 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         }
         if (static_cast<int>(n->nmhdr.code) == SCN_INDICATORRELEASE && Prefs::flag("urlClickable")) {
             const std::string url = FindOps::urlAt(editor, n->position);
-            if (!url.empty()) QDesktopServices::openUrl(QUrl::fromUserInput(QString::fromStdString(url)));
+            if (!url.empty()) External::openUrl(QUrl::fromUserInput(QString::fromStdString(url)));
         }
         if (static_cast<int>(n->nmhdr.code) == SCN_DOUBLECLICK && (static_cast<int>(n->modifiers) & SCMOD_CTRL)) {
             const QSettings p("Quill", "Quill");  // Ctrl + duplo clique: seleciona entre os delimitadores (Preferências > Delimitadores)
@@ -1099,7 +1100,7 @@ bool MainWindow::saveCurrent() {
 }
 
 bool MainWindow::saveCurrentAs() {
-    const QString path = QFileDialog::getSaveFileName(this, tr("Save As"));
+    const QString path = External::saveFile(this, tr("Save As"));
     if (path.isEmpty()) return false;
     return saveCurrentTo(path);
 }
@@ -1124,7 +1125,7 @@ bool MainWindow::promptSaveIfDirty(ScintillaEditBase* editor) {
     box.exec();
     if (box.clickedButton() == save) {
         if (it->second.path.empty()) {
-            const QString path = QFileDialog::getSaveFileName(this, tr("Save As"));
+            const QString path = External::saveFile(this, tr("Save As"));
             if (path.isEmpty()) return false;
             return saveEditor(editor, QFileInfo(path).absoluteFilePath().toStdString());
         }
@@ -1796,7 +1797,7 @@ void MainWindow::createLanguageMenu() {
     QAction* openLexers = lang->addAction(tr("Open External Lexers Folder"));
     connect(openLexers, &QAction::triggered, this, []() {
         QDir().mkpath(QString::fromStdString(ExternalLexers::userDirectory()));
-        QDesktopServices::openUrl(QUrl::fromLocalFile(QString::fromStdString(ExternalLexers::userDirectory())));
+        External::openUrl(QUrl::fromLocalFile(QString::fromStdString(ExternalLexers::userDirectory())));
     });
 }
 
@@ -2110,7 +2111,7 @@ void MainWindow::setTrayVisible(bool visible) {
             if (ScintillaEditBase* e = currentEditor()) e->send(SCI_PASTE, 0, 0);
         });
         item(tr("Open File..."), [this]() {
-            const QString p = QFileDialog::getOpenFileName(this, tr("Open"));
+            const QString p = External::openFile(this, tr("Open"));
             if (!p.isEmpty()) openFile(p);
         });
         item(tr("Close"), [this]() { close(); });

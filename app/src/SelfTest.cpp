@@ -102,6 +102,7 @@
 #include "ILexer.h"
 #include "Lexilla.h"
 #include "MainWindow.h"
+#include "ExternalOpen.h"
 #include "ScintillaEditBase.h"
 #include <cstring>
 #include <functional>
@@ -5189,20 +5190,9 @@ int runSelfTest() {
                 MainWindow fw;
                 const QString pasta = td.path() + QStringLiteral("/pasta é");
                 QDir().mkpath(pasta);
-                auto responde = [&](const std::function<void(QFileDialog*)>& fn) {
-                    auto* t = new QTimer;
-                    t->setInterval(1);
-                    QObject::connect(t, &QTimer::timeout, [t, fn]() {
-                        if (QWidget* m = QApplication::activeModalWidget()) {
-                            t->stop();
-                            t->deleteLater();
-                            if (auto* fd = qobject_cast<QFileDialog*>(m)) fn(fd);
-                        }
-                    });
-                    t->start();
-                };
+                // A janela de arquivos é do Qt; o teste responde no lugar dela (External::fileChooserHook) e confere o que o comando faz com o caminho.
                 auto escolhe = [&](const QString& caminho) {
-                    responde([caminho](QFileDialog* fd) { fd->selectFile(caminho); static_cast<QDialog*>(fd)->accept(); });
+                    External::fileChooserHook() = [caminho](const QString&, const QString&) { return QStringList{caminho}; };
                 };
                 auto cmdf = [&](int idm) {
                     QAction* a = fw.idmAction(idm);
@@ -5264,6 +5254,7 @@ int runSelfTest() {
                 ++verificados;
                 lw.markAllSavedForTests();
                 fw.markAllSavedForTests();
+                External::fileChooserHook() = nullptr;
             }
 
             {   // Bloco 20: comandos que lançam outro programa, com programas FALSOS no PATH (script que grava o nome, os argumentos e a pasta atual).
@@ -5286,6 +5277,7 @@ int runSelfTest() {
                 check(prontos, "programas externos: os programas falsos foram criados");
                 ++verificados;
                 qputenv("PATH", bin.path().toUtf8() + ":" + pathAntes);
+                qputenv("QUILL_FAKE_OPENERS", "1");   // sem serviços de plataforma (offscreen), o Quill cai em xdg-open, que aqui é o falso
                 MainWindow xw;
                 auto cmdx = [&](int idm) {
                     QFile::remove(log);
@@ -5350,6 +5342,7 @@ int runSelfTest() {
                 l = cmdx(IDM_FILE_OPEN_POWERSHELL);
                 regx(IDM_FILE_OPEN_POWERSHELL, doNome(l) == "x-terminal-emulator" && l.size() > 1 && l[1] == pasta, "programa externo: abrir o segundo terminal aqui também começa na pasta do arquivo atual");
                 qputenv("PATH", pathAntes);
+                qunsetenv("QUILL_FAKE_OPENERS");
                 xw.markAllSavedForTests();
             }
 
@@ -5416,16 +5409,7 @@ int runSelfTest() {
                     auto* saidaF = df ? df->findChild<QPlainTextEdit*>("hashResult") : nullptr;
                     bool okF = df && escolher && caminhos && saidaF && df->windowTitle() == MainWindow::tr("Generate %1 digest from files").arg(QString::fromLatin1(h.nome));
                     if (okF) {
-                        auto* t = new QTimer;
-                        t->setInterval(1);
-                        QObject::connect(t, &QTimer::timeout, [t, arq]() {
-                            if (QWidget* m = QApplication::activeModalWidget()) {
-                                t->stop();
-                                t->deleteLater();
-                                if (auto* fd = qobject_cast<QFileDialog*>(m)) { fd->selectFile(arq); static_cast<QDialog*>(fd)->accept(); }
-                            }
-                        });
-                        t->start();
+                        External::fileChooserHook() = [arq](const QString&, const QString&) { return QStringList{arq}; };
                         escolher->click();
                         okF = caminhos->toPlainText() == arq + QLatin1Char('\n') && saidaF->toPlainText() == QString::fromLatin1(h.abc) + QStringLiteral("  açã.txt\n");
                     }
@@ -5433,6 +5417,7 @@ int runSelfTest() {
                     check(okF, nomeF.constData());
                     if (okF) g_cobA.insert(h.idmArquivos);
                     ++verificados;
+                    External::fileChooserHook() = nullptr;
                     if (df) df->close();
                     QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
                 }

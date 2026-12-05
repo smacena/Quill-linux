@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Paths.h"
 #include "MainWindow.h"
+#include "ExternalOpen.h"
 #include "Translations.h"
 #include "ScintillaEditBase.h"
 #include "Scintilla.h"
@@ -82,12 +83,12 @@ QString MainWindow::expandRunVariables(QString text) const {
 bool MainWindow::runCommandText(const QString& raw) {
     QString cmd = expandRunVariables(raw).trimmed();
     if (cmd.isEmpty()) return false;
-    if (cmd.startsWith("http://") || cmd.startsWith("https://") || cmd.startsWith("file://")) return QDesktopServices::openUrl(QUrl::fromUserInput(cmd));
+    if (cmd.startsWith("http://") || cmd.startsWith("https://") || cmd.startsWith("file://")) return External::openUrl(QUrl::fromUserInput(cmd));
     ScintillaEditBase* e = currentEditor();
     const Document* d = e ? documentFor(e) : nullptr;
     QString dir = d && !d->path.empty() ? QFileInfo(QString::fromStdString(d->path)).absolutePath() : QDir::homePath();
     // Um arquivo existente abre no programa padrão (como o ShellExecute).
-    if (QFileInfo::exists(cmd) && QFileInfo(cmd).isFile() && !QFileInfo(cmd).isExecutable()) return QDesktopServices::openUrl(QUrl::fromLocalFile(cmd));
+    if (QFileInfo::exists(cmd) && QFileInfo(cmd).isFile() && !QFileInfo(cmd).isExecutable()) return External::openUrl(QUrl::fromLocalFile(cmd));
     return QProcess::startDetached("/bin/sh", {"-c", cmd}, dir);
 }
 
@@ -212,7 +213,7 @@ void MainWindow::showRunDialog() {
         dialog.accept();
     });
     connect(browse, &QPushButton::clicked, &dialog, [&]() {
-        const QString file = QFileDialog::getOpenFileName(&dialog, tr("Run"), QDir::homePath());
+        const QString file = External::openFile(&dialog, tr("Run"), QDir::homePath());
         if (!file.isEmpty()) combo->setCurrentText("\"" + file + "\"");
     });
     connect(saveButton, &QPushButton::clicked, &dialog, [&]() {
