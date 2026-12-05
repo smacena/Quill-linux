@@ -1450,25 +1450,25 @@ void MainWindow::createViewMenu() {
         const bool tudo = e->send(SCI_GETVIEWWS, 0, 0) != SCWS_INVISIBLE && e->send(SCI_GETVIEWEOL, 0, 0) != 0
                           && invisibleCharsFlag("npcShow", false) && invisibleCharsFlag("ccUniEolShow", true);
         const bool on = !tudo;
-        e->send(SCI_SETVIEWWS, on ? SCWS_VISIBLEALWAYS : SCWS_INVISIBLE, 0);
-        e->send(SCI_SETVIEWEOL, on ? 1 : 0, 0);
+        setViewFlag("whiteSpaceShow", on);
+        setViewFlag("eolShow", on);
         setInvisibleCharsFlag("npcShow", on);
         setInvisibleCharsFlag("ccUniEolShow", on);
     });
-    act(tr("Show Space and Tab"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
-        e->send(SCI_SETVIEWWS, e->send(SCI_GETVIEWWS, 0, 0) ? SCWS_INVISIBLE : SCWS_VISIBLEALWAYS, 0);
+    act(tr("Show Space and Tab"), QKeySequence(), onEditor([this](ScintillaEditBase* e) {
+        setViewFlag("whiteSpaceShow", e->send(SCI_GETVIEWWS, 0, 0) == SCWS_INVISIBLE);
     }), true);
-    act(tr("Show End of Line"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
-        e->send(SCI_SETVIEWEOL, e->send(SCI_GETVIEWEOL, 0, 0) ? 0 : 1, 0);
+    act(tr("Show End of Line"), QKeySequence(), onEditor([this](ScintillaEditBase* e) {
+        setViewFlag("eolShow", e->send(SCI_GETVIEWEOL, 0, 0) == 0);
     }), true);
     act(tr("Word Wrap"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
         e->send(SCI_SETWRAPMODE, e->send(SCI_GETWRAPMODE, 0, 0) == SC_WRAP_NONE ? SC_WRAP_WORD : SC_WRAP_NONE, 0);
     }), true);
-    act(tr("Wrap Symbol"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
-        e->send(SCI_SETWRAPVISUALFLAGS, e->send(SCI_GETWRAPVISUALFLAGS, 0, 0) ? 0 : SC_WRAPVISUALFLAG_END, 0);
+    act(tr("Wrap Symbol"), QKeySequence(), onEditor([this](ScintillaEditBase* e) {
+        setViewFlag("wrapSymbolShow", e->send(SCI_GETWRAPVISUALFLAGS, 0, 0) == 0);
     }), true);
-    act(tr("Indent Guide"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
-        e->send(SCI_SETINDENTATIONGUIDES, e->send(SCI_GETINDENTATIONGUIDES, 0, 0) ? SC_IV_NONE : SC_IV_LOOKBOTH, 0);
+    act(tr("Indent Guide"), QKeySequence(), onEditor([this](ScintillaEditBase* e) {
+        setViewFlag("indentGuideLine", e->send(SCI_GETINDENTATIONGUIDES, 0, 0) == SC_IV_NONE);
     }), true);
     act(tr("Line Numbers"), QKeySequence(), onEditor([](ScintillaEditBase* e) {
         e->send(SCI_SETMARGINWIDTHN, 0, e->send(SCI_GETMARGINWIDTHN, 0, 0) ? 0 : 40);

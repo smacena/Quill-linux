@@ -4817,6 +4817,33 @@ int runSelfTest() {
                 check(todos, "opções: as 27 opções usam o nome do atributo do Notepad++ (Parameters.cpp)");
                 check(nenhumAntigo, "opções: nenhum nome antigo (próprio do Quill) ficou na tabela");
                 verificados += 2;
+
+                // Exibição (espaço e tab, fim de linha, símbolo de quebra, guia de indentação): vale para todas as abas, fica gravada
+                // e o documento novo já abre com ela (Parameters.cpp: whiteSpaceShow, eolShow, wrapSymbolShow, indentGuideLine).
+                struct Exibicao { int idm; const char* chave; int get; };
+                const Exibicao exibicoes[] = {{IDM_VIEW_TAB_SPACE, "whiteSpaceShow", SCI_GETVIEWWS}, {IDM_VIEW_EOL, "eolShow", SCI_GETVIEWEOL},
+                                              {IDM_VIEW_WRAP_SYMBOL, "wrapSymbolShow", SCI_GETWRAPVISUALFLAGS},
+                                              {IDM_VIEW_INDENT_GUIDE, "indentGuideLine", SCI_GETINDENTATIONGUIDES}};
+                QSettings cfgv("Quill", "Quill");
+                for (const Exibicao& x : exibicoes) {
+                    const QVariant antes = cfgv.value(x.chave);
+                    cfgv.setValue(x.chave, false);
+                    MainWindow vw;
+                    ScintillaEditBase* primeiro = vw.currentEditor();
+                    QAction* a = vw.idmAction(x.idm);
+                    if (a) a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    ScintillaEditBase* segundo = vw.newDocument();
+                    const bool ligou = a && primeiro && segundo && primeiro != segundo && cfgv.value(x.chave).toBool()
+                                       && primeiro->send(x.get, 0, 0) != 0 && segundo->send(x.get, 0, 0) != 0;
+                    check(ligou, QString("exibição: %1 liga em todas as abas, grava e o documento novo já abre ligado").arg(x.chave).toStdString().c_str());
+                    if (a) a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    const bool desligou = !cfgv.value(x.chave).toBool() && primeiro->send(x.get, 0, 0) == 0 && segundo->send(x.get, 0, 0) == 0;
+                    check(desligou, QString("exibição: %1 desliga em todas as abas e grava").arg(x.chave).toStdString().c_str());
+                    if (antes.isValid()) cfgv.setValue(x.chave, antes); else cfgv.remove(x.chave);
+                    verificados += 2;
+                }
             }
 
             {   // Bloco 11: copiar caminhos e nomes de arquivo e o atributo de só leitura do sistema, com arquivos no disco, nome com acento

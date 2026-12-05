@@ -288,8 +288,30 @@ void applyInvisibleChars(ScintillaEditBase* e) {
 }
 }  // namespace
 
+// Notepad++ (Parameters.cpp, ScintillaViewParams: whiteSpaceShow, eolShow, wrapSymbolShow, indentGuideLine; NppCommands.cpp
+// IDM_VIEW_TAB_SPACE etc. -> ::SendMessage(.., SCI_SETVIEWWS) nas DUAS vistas + _pEditView->showWSAndTab): as quatro exibições
+// valem para todos os documentos, são gravadas na configuração e um documento novo já abre com elas.
+void MainWindow::applyViewFlags(ScintillaEditBase* e) {
+    QSettings cfg("Quill", "Quill");
+    e->send(SCI_SETVIEWWS, cfg.value("whiteSpaceShow", false).toBool() ? SCWS_VISIBLEALWAYS : SCWS_INVISIBLE, 0);
+    e->send(SCI_SETVIEWEOL, cfg.value("eolShow", false).toBool() ? 1 : 0, 0);
+    e->send(SCI_SETWRAPVISUALFLAGS, cfg.value("wrapSymbolShow", false).toBool() ? SC_WRAPVISUALFLAG_END : 0, 0);
+    e->send(SCI_SETINDENTATIONGUIDES, cfg.value("indentGuideLine", false).toBool() ? SC_IV_LOOKBOTH : SC_IV_NONE, 0);
+}
+
+void MainWindow::setViewFlag(const char* key, bool on) {
+    QSettings("Quill", "Quill").setValue(key, on);
+    for (int i = 0; i < tabs_->count(); ++i) {
+        if (ScintillaEditBase* e = editorAt(i)) {
+            applyViewFlags(e);
+            e->update();
+        }
+    }
+}
+
 void MainWindow::applyEditorPreferences(ScintillaEditBase* e) {
     using namespace Prefs;
+    applyViewFlags(e);
     e->send(SCI_SETCARETWIDTH, static_cast<uintptr_t>(number("caretWidth")), 0);
     {   // Cor do texto selecionado, aparência dos caracteres de controle e linha vertical.
         const QColor sel(value("selForeColor").toString());
