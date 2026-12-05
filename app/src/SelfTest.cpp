@@ -5200,7 +5200,7 @@ int runSelfTest() {
                     t->start();
                 };
                 auto escolhe = [&](const QString& caminho) {
-                    responde([caminho](QFileDialog* fd) { fd->selectFile(caminho); fd->accept(); });
+                    responde([caminho](QFileDialog* fd) { fd->selectFile(caminho); static_cast<QDialog*>(fd)->accept(); });
                 };
                 auto cmdf = [&](int idm) {
                     QAction* a = fw.idmAction(idm);
