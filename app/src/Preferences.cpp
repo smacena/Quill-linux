@@ -141,7 +141,7 @@ const std::vector<Opt>& options() {
         {"Print", "printFooterBold", "Footer Bold", 'b', false},
         {"Print", "printFooterItalic", "Footer Italic", 'b', false},
         // ---- Editing (aparência e seleção)
-        {"Editing", "selForeEnable", "Apply custom color to selected text foreground", 'b', false},
+        {"Editing", "selectedTextForegroundSingleColor", "Apply custom color to selected text foreground", 'b', false},
         {"Editing", "selForeColor", "Selected text foreground color (#RRGGBB):", 's', QStringLiteral("#FFFFFF")},
         {"Editing", "ctrlCharMode", "Control characters (C0) shown as", 'c', 0, 0, 0, {"Abbreviation", "Codepoint"}},
         {"Editing", "ctrlCharPlain", "Show control characters as plain text (no box)", 'b', false},
@@ -158,6 +158,7 @@ const std::vector<Opt>& options() {
         {"Miscellaneous", "scrollAfterUpdate", "Scroll to the last line after the file is updated", 'b', false},
         {"Miscellaneous", "dateTimeReverse", "Reverse default date time order (short and long formats)", 'b', false},
         {"Miscellaneous", "customizedFormat", "Date Time (customized) format:", 's', QStringLiteral("yyyy-MM-dd HH:mm:ss")},
+        {"Miscellaneous", "backSlashIsEscapeCharacterForSql", "SQL: backslash is an escape character in strings", 'b', true},
         {"Miscellaneous", "pinButton", "Enable pin tab feature", 'b', true},
         {"Miscellaneous", "folderNoSymlinks", "Do not follow symlinks in Folder as Workspace panel", 'b', false},
         {"Miscellaneous", "langMenuCompact", "Make language menu compact (submenus by letter)", 'b', true},
@@ -240,10 +241,10 @@ QString MainWindow::startDirectory() {
     if (mode == 0) {
         const Document* d = documentFor(currentEditor());
         if (d && !d->path.empty()) return QFileInfo(QString::fromStdString(d->path)).absolutePath();
-    } else if (mode == 1 && s.contains("lastOpenDir")) {
-        return s.value("lastOpenDir").toString();
+    } else if (mode == 1 && s.contains("lastUsedDirPath")) {
+        return s.value("lastUsedDirPath").toString();
     }
-    return s.value("defaultDir", QDir::homePath()).toString();
+    return s.value("defaultDirPath", QDir::homePath()).toString();
 }
 
 namespace {
@@ -312,11 +313,13 @@ void MainWindow::setViewFlag(const char* key, bool on) {
 void MainWindow::applyEditorPreferences(ScintillaEditBase* e) {
     using namespace Prefs;
     applyViewFlags(e);
+    // ScintillaEditView.h (setSqlLexer): sql.backslash.escapes recebe "1" ou "0" de _backSlashIsEscapeCharacterForSql.
+    e->send(SCI_SETPROPERTY, reinterpret_cast<uintptr_t>("sql.backslash.escapes"), reinterpret_cast<intptr_t>(flag("backSlashIsEscapeCharacterForSql") ? "1" : "0"));
     e->send(SCI_SETCARETWIDTH, static_cast<uintptr_t>(number("caretWidth")), 0);
     {   // Cor do texto selecionado, aparência dos caracteres de controle e linha vertical.
         const QColor sel(value("selForeColor").toString());
-        if (flag("selForeEnable") && sel.isValid()) e->send(SCI_SETSELFORE, 1, sel.red() | (sel.green() << 8) | (sel.blue() << 16));
-        else if (!flag("selForeEnable")) e->send(SCI_SETSELFORE, 0, 0);
+        if (flag("selectedTextForegroundSingleColor") && sel.isValid()) e->send(SCI_SETSELFORE, 1, sel.red() | (sel.green() << 8) | (sel.blue() << 16));
+        else if (!flag("selectedTextForegroundSingleColor")) e->send(SCI_SETSELFORE, 0, 0);
         const bool codepoint = number("ctrlCharMode") == 1;
         const QColor custom(value("ctrlCharCustomColor").toString());
         static const char* const abbreviations[32] = {"NUL","SOH","STX","ETX","EOT","ENQ","ACK","BEL","BS","HT","LF","VT","FF","CR","SO","SI",

@@ -1227,7 +1227,7 @@ int runSelfTest() {
             "<NotepadPlus><GUIConfigs>"
             "<GUIConfig name=\"TabBar\" dragAndDrop=\"no\" vertical=\"yes\" doubleClick2Close=\"yes\" pinButton=\"no\" tabCompactLabelLen=\"12\"/>"
             "<GUIConfig name=\"ScintillaPrimaryView\" lineNumberMargin=\"hide\" bookMarkMargin=\"show\" folderMarkStyle=\"arrow\" lineWrapMethod=\"indent\" "
-            "whiteSpaceShow=\"show\" eolShow=\"hide\" lineCopyCutWithoutSelection=\"no\" currentLineFrameWidth=\"3\"/>"
+            "whiteSpaceShow=\"show\" eolShow=\"hide\" lineCopyCutWithoutSelection=\"no\" currentLineFrameWidth=\"3\" selectedTextForegroundSingleColor=\"yes\"/>"
             "<GUIConfig name=\"Caret\" width=\"3\" blinkRate=\"250\"/>"
             "<GUIConfig name=\"SaveAllConfirm\">no</GUIConfig><GUIConfig name=\"MRU\">yes</GUIConfig>"
             "<GUIConfig name=\"auto-completion\" autoCAction=\"1\" autoCIgnoreNumbers=\"no\" autoCBrief=\"yes\"/>"
@@ -1235,8 +1235,10 @@ int runSelfTest() {
             "<GUIConfig name=\"largeFileRestriction\" isEnabled=\"no\" allowBraceMatch=\"yes\" deactivateWordWrap=\"no\"/>"
             "<GUIConfig name=\"insertDateTime\" customizedFormat=\"yyyy/MM/dd\" reverseDefaultOrder=\"yes\"/>"
             "<GUIConfig name=\"langsExcluded\" langMenuCompact=\"no\"/>"
+            "<GUIConfig name=\"MISC\" backSlashIsEscapeCharacterForSql=\"no\"/>"
+            "<GUIConfig name=\"openSaveDir\" value=\"2\" defaultDirPath=\"/tmp/pasta-npp\" lastUsedDirPath=\"/tmp/ultima-npp\"/>"
             "</GUIConfigs></NotepadPlus>"));
-        check(w.importConfigGuiSettings(d + "/config-gui.xml") == 28, "config.xml: importa as 28 preferências do Notepad++");
+        check(w.importConfigGuiSettings(d + "/config-gui.xml") == 33, "config.xml: importa as 33 preferências do Notepad++");
         QSettings cs("Quill", "Quill");
         check(cs.value("tabLocked").toBool() && cs.value("tabVertical").toBool() && cs.value("tabDblClose").toBool() && !cs.value("pinButton").toBool() &&
                   cs.value("tabCompactLabelLen").toInt() == 12,
@@ -1253,6 +1255,10 @@ int runSelfTest() {
                   !cs.value("largeRestriction").toBool() && cs.value("allowBraceMatch").toBool() && !cs.value("deactivateWordWrap").toBool() &&
                   cs.value("customizedFormat").toString() == "yyyy/MM/dd" && cs.value("dateTimeReverse").toBool() && !cs.value("langMenuCompact").toBool(),
               "config.xml: auto-completion (autoCAction=1 é só função), busca, arquivo grande, data e hora e menu de linguagem");
+        check(!cs.value("backSlashIsEscapeCharacterForSql").toBool() && cs.value("dirMode").toInt() == 2 &&
+                  cs.value("defaultDirPath").toString() == "/tmp/pasta-npp" && cs.value("lastUsedDirPath").toString() == "/tmp/ultima-npp" &&
+                  cs.value("selectedTextForegroundSingleColor").toBool(),
+              "config.xml: openSaveDir (value, defaultDirPath, lastUsedDirPath), SQL e cor única do texto selecionado");
         check(w.exportNotepadConfig(d + "/config-out.xml"), "config.xml: exporta");
         QFile co(d + "/config-out.xml");
         co.open(QIODevice::ReadOnly);
@@ -1264,7 +1270,8 @@ int runSelfTest() {
         for (const char* k : {"tabLocked", "tabVertical", "tabDblClose", "pinButton", "tabCompactLabelLen", "lineNumbers", "bookmarkMargin", "foldStyle", "wrapIndentMode",
                               "whiteSpaceShow", "eolShow", "lineCopyCutWithoutSelection", "currentLineFrameWidth", "caretWidth", "caretBlink", "saveAllConfirm",
                               "docSwitcherMRU", "autoCompleteEnable", "autoCompleteMode", "autoCompleteIgnoreNumbers", "autoCBrief", "fillFindWhatThreshold",
-                              "monospacedFontFindDlg", "largeRestriction", "allowBraceMatch", "deactivateWordWrap", "customizedFormat", "dateTimeReverse", "langMenuCompact"})
+                              "monospacedFontFindDlg", "largeRestriction", "allowBraceMatch", "deactivateWordWrap", "customizedFormat", "dateTimeReverse", "langMenuCompact",
+                              "backSlashIsEscapeCharacterForSql", "dirMode", "defaultDirPath", "lastUsedDirPath", "selectedTextForegroundSingleColor"})
             cs.remove(k);
     }
     {   // filesForTesting do Notepad++: o parser regexGlobalTest usa regex recursiva (?R) para achar parênteses balanceados.
@@ -4875,6 +4882,27 @@ int runSelfTest() {
                     const bool desligou = !cfgv.value(x.chave).toBool() && primeiro->send(x.get, 0, 0) == 0 && segundo->send(x.get, 0, 0) == 0;
                     check(desligou, QString("exibição: %1 desliga em todas as abas e grava").arg(x.chave).toStdString().c_str());
                     if (antes.isValid()) cfgv.setValue(x.chave, antes); else cfgv.remove(x.chave);
+                    verificados += 2;
+                }
+
+                {   // SQL: backSlashIsEscapeCharacterForSql (padrão ligado) vira sql.backslash.escapes "1" ou "0" em cada editor
+                    // (ScintillaEditView.h, setSqlLexer).
+                    QSettings sq("Quill", "Quill");
+                    const QVariant antes = sq.value("backSlashIsEscapeCharacterForSql");
+                    auto propriedade = [](ScintillaEditBase* ed) {
+                        char buf[16] = {};
+                        ed->send(SCI_GETPROPERTY, reinterpret_cast<uintptr_t>("sql.backslash.escapes"), reinterpret_cast<intptr_t>(buf));
+                        return std::string(buf);
+                    };
+                    sq.remove("backSlashIsEscapeCharacterForSql");
+                    MainWindow s1;
+                    const bool padraoLigado = propriedade(s1.currentEditor()) == "1";
+                    sq.setValue("backSlashIsEscapeCharacterForSql", false);
+                    MainWindow s2;
+                    const bool desligado = propriedade(s2.currentEditor()) == "0" && propriedade(s2.newDocument()) == "0";
+                    if (antes.isValid()) sq.setValue("backSlashIsEscapeCharacterForSql", antes); else sq.remove("backSlashIsEscapeCharacterForSql");
+                    check(padraoLigado, "opções: sql.backslash.escapes começa em 1 (backSlashIsEscapeCharacterForSql ligado por padrão)");
+                    check(desligado, "opções: backSlashIsEscapeCharacterForSql desligado põe sql.backslash.escapes em 0 em todos os editores");
                     verificados += 2;
                 }
 

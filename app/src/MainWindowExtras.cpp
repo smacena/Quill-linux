@@ -677,7 +677,7 @@ void MainWindow::showPreferences(const QString& page) {
     newDocumentLayout->addRow(tr("Encoding of new documents:"), newEncoding);
     addPage(tr("New Document"), newDocument);
 
-    QLineEdit* defaultDir = new QLineEdit(settings.value("defaultDir", QDir::homePath()).toString());
+    QLineEdit* defaultDir = new QLineEdit(settings.value("defaultDirPath", QDir::homePath()).toString());
     QWidget* directory = new QWidget;
     QFormLayout* directoryLayout = new QFormLayout(directory);
     directoryLayout->addRow(tr("Folder offered when opening files:"), defaultDir);
@@ -990,7 +990,7 @@ void MainWindow::showPreferences(const QString& page) {
 
     settings.setValue("newEol", newEol->currentIndex());
     settings.setValue("newEncoding", newEncoding->currentIndex());
-    settings.setValue("defaultDir", defaultDir->text());
+    settings.setValue("defaultDirPath", defaultDir->text());
     settings.setValue("recentMax", recentMax->value());
     settings.setValue("backupSeconds", backupSeconds->value());
     if (backupTimer_) backupTimer_->setInterval(backupSeconds->value() * 1000);

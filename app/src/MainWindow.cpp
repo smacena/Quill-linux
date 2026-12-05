@@ -188,7 +188,7 @@ void MainWindow::createMenus() {
     add(file, tr("&New"), QKeySequence::New, [this]() { newDocument(); });
     add(file, tr("&Open..."), QKeySequence::Open, [this]() {
         const QStringList paths = External::openFiles(this, tr("Open"), startDirectory());
-        if (!paths.isEmpty()) QSettings("Quill", "Quill").setValue("lastOpenDir", QFileInfo(paths.first()).absolutePath());
+        if (!paths.isEmpty()) QSettings("Quill", "Quill").setValue("lastUsedDirPath", QFileInfo(paths.first()).absolutePath());
         for (const QString& p : paths) openFile(p);
     });
     add(file, tr("&Save"), QKeySequence::Save, [this]() { saveCurrent(); });
