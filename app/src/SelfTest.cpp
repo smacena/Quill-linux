@@ -23,6 +23,7 @@
 #include <QEventLoop>
 #include <QElapsedTimer>
 #include <QMessageBox>
+#include <QSystemTrayIcon>
 #include "QuillSdkVersion.h"
 #include "Udl.h"
 #include "WrapTabBar.h"
@@ -3670,6 +3671,10 @@ int runSelfTest() {
                 e->send(SCI_GOTOLINE, 3, 0);
                 estado(IDM_VIEW_FOLD_CURRENT, "comando: dobra o nível do cursor", [&]() { return !expandida(3); });
                 estado(IDM_VIEW_UNFOLD_CURRENT, "comando: desdobra o nível do cursor", [&]() { return expandida(3); });
+                // Os IDM_VIEW_FOLD e IDM_VIEW_UNFOLD "puros" (44050 e 44060) são a base das faixas de nível; o Quill os liga a Dobrar/Desdobrar o atual.
+                e->send(SCI_GOTOLINE, 3, 0);
+                estado(IDM_VIEW_FOLD, "comando: Dobrar (base 44050) dobra o nível do cursor", [&]() { return !expandida(3); });
+                estado(IDM_VIEW_UNFOLD, "comando: Desdobrar (base 44060) desdobra o nível do cursor", [&]() { return expandida(3); });
                 rw.runLanguageIdm(IDM_LANG_TEXT);
                 e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("linha um\nlinha dois\n"));
                 e->send(SCI_GOTOLINE, 0, 0);
@@ -4275,9 +4280,10 @@ int runSelfTest() {
 
             {   // Painéis (Notepad++ NppCommands.cpp: IDM_VIEW_SWITCHTO_PROJECT_PANEL_n e IDM_VIEW_SWITCHTO_FUNC_LIST abrem o painel).
                 const int idms[] = {IDM_VIEW_SWITCHTO_PROJECT_PANEL_1, IDM_VIEW_SWITCHTO_PROJECT_PANEL_2,
-                                    IDM_VIEW_SWITCHTO_PROJECT_PANEL_3, IDM_VIEW_SWITCHTO_FUNC_LIST};
-                const char* docks[] = {"projectPanel1", "projectPanel2", "projectPanel3", "functionList"};
-                for (int i = 0; i < 4; ++i) {
+                                    IDM_VIEW_SWITCHTO_PROJECT_PANEL_3, IDM_VIEW_SWITCHTO_FUNC_LIST,
+                                    IDM_VIEW_SWITCHTO_DOCLIST, IDM_VIEW_SWITCHTO_FILEBROWSER};
+                const char* docks[] = {"projectPanel1", "projectPanel2", "projectPanel3", "functionList", "documentList", "fileBrowser"};
+                for (int i = 0; i < 6; ++i) {
                     MainWindow mw;
                     QDockWidget* d = mw.findChild<QDockWidget*>(QString::fromLatin1(docks[i]));
                     QAction* a = mw.idmAction(idms[i]);
@@ -5389,9 +5395,91 @@ int runSelfTest() {
                     regx(IDM_DEBUGINFO, t.contains(QStringLiteral("Quill ") + QStringLiteral(QUILL_SDK_VERSION_STRING)) && t.contains(QStringLiteral("Qt ") + QString::fromLatin1(qVersion())),
                          "janela: Ajuda > Informações de depuração mostra versão, Qt, sistema e plugins");
                 }
+                {   // Configurações: o mapeador de atalhos abre na aba certa (Geral, Macros, Executar), Abrir a pasta de plugins manda a pasta ao
+                    // programa externo, Lembrar a última sessão liga e desliga a sessão e o ícone da bandeja é criado ao ligar e escondido ao desligar
+                    // (Notepad++: NppCommands.cpp IDM_SETTING_SHORTCUT_MAPPER*, IDM_SETTING_OPENPLUGINSDIR, IDM_SETTING_REMEMBER_LAST_SESSION, IDM_SETTING_TRAYICON).
+                    auto abaDoMapa = [&](int idm) {
+                        int aba = -1;
+                        QTimer espia;
+                        QObject::connect(&espia, &QTimer::timeout, [&]() {
+                            if (QWidget* m = QApplication::activeModalWidget()) {
+                                if (QTabWidget* tw = m->findChild<QTabWidget*>()) aba = tw->currentIndex();
+                                m->close();
+                            }
+                        });
+                        espia.start(1);
+                        if (QAction* a = xw.idmAction(idm)) a->trigger();
+                        espia.stop();
+                        return aba;
+                    };
+                    regx(IDM_SETTING_SHORTCUT_MAPPER, abaDoMapa(IDM_SETTING_SHORTCUT_MAPPER) == 0, "janela: o mapeador de atalhos abre na aba dos menus");
+                    regx(IDM_SETTING_SHORTCUT_MAPPER_MACRO, abaDoMapa(IDM_SETTING_SHORTCUT_MAPPER_MACRO) == 1, "janela: o mapeador de atalhos de macros abre na aba das macros");
+                    regx(IDM_SETTING_SHORTCUT_MAPPER_RUN, abaDoMapa(IDM_SETTING_SHORTCUT_MAPPER_RUN) == 2, "janela: o mapeador de atalhos de comandos abre na aba de executar");
+                    l = cmdx(IDM_SETTING_OPENPLUGINSDIR);
+                    regx(IDM_SETTING_OPENPLUGINSDIR, doNome(l) == "xdg-open" && igualLocal(doArg(l), QDir::homePath() + QStringLiteral("/.local/share/quill/plugins")),
+                         "programa externo: abrir a pasta de plugins passa a pasta dos plugins do usuário");
+                    auto liga = [&](int idm) { if (QAction* a = xw.idmAction(idm)) a->trigger(); };
+                    const bool sessaoAntes = xw.sessionEnabled();
+                    liga(IDM_SETTING_REMEMBER_LAST_SESSION);
+                    const bool sessaoMeio = xw.sessionEnabled();
+                    liga(IDM_SETTING_REMEMBER_LAST_SESSION);
+                    regx(IDM_SETTING_REMEMBER_LAST_SESSION, sessaoAntes && !sessaoMeio && xw.sessionEnabled(), "configuração: lembrar a última sessão desliga e volta a ligar");
+                    liga(IDM_SETTING_TRAYICON);
+                    QSystemTrayIcon* bandeja = xw.findChild<QSystemTrayIcon*>();
+                    const bool criou = bandeja != nullptr;
+                    liga(IDM_SETTING_TRAYICON);
+                    regx(IDM_SETTING_TRAYICON, criou && !xw.idmAction(IDM_SETTING_TRAYICON)->isChecked() && !bandeja->isVisible(),
+                         "configuração: o ícone da bandeja é criado ao ligar e fica escondido ao desligar");
+                }
                 qputenv("PATH", pathAntes);
                 qunsetenv("QUILL_FAKE_OPENERS");
                 xw.markAllSavedForTests();
+            }
+
+            {   // Bloco 22: lista de documentos (Janela > Copiar todos os nomes / caminhos, Fechar, Fechar os outros). O que o Quill faz com a lista
+                // de abas: nomes sem pasta, um por linha; caminhos inteiros; Fechar fecha só a aba atual; Fechar os outros deixa só a atual.
+                QTemporaryDir td;
+                MainWindow dw;
+                const QString pasta = td.path() + QStringLiteral("/pasta é");
+                QDir().mkpath(pasta);
+                const QString pa = pasta + QStringLiteral("/a.txt"), pb = pasta + QStringLiteral("/b é.txt"), pc = pasta + QStringLiteral("/c.txt");
+                for (const QString& c : {pa, pb, pc}) { QFile f(c); if (f.open(QIODevice::WriteOnly)) f.write("x"); }
+                const bool abriu = dw.openFile(pa) && dw.openFile(pb) && dw.openFile(pc);
+                check(abriu && dw.documentCount() == 3, "lista de documentos: os três arquivos de teste abriram (pasta e nome com acento)");
+                ++verificados;
+                auto cmdd = [&](int idm) { if (QAction* a2 = dw.idmAction(idm)) a2->trigger(); QCoreApplication::processEvents(QEventLoop::AllEvents, 10); };
+                QGuiApplication::clipboard()->clear();
+                cmdd(IDM_DOCLIST_COPYNAMES);
+                {
+                    const bool ok = QGuiApplication::clipboard()->text() == QStringLiteral("a.txt\nb é.txt\nc.txt\n");
+                    check(ok, "área de transferência: lista de documentos copia os nomes, um por linha");
+                    if (ok) g_cobA.insert(IDM_DOCLIST_COPYNAMES);
+                    ++verificados;
+                }
+                QGuiApplication::clipboard()->clear();
+                cmdd(IDM_DOCLIST_COPYPATHS);
+                {
+                    const bool ok = QGuiApplication::clipboard()->text() == pa + QLatin1Char('\n') + pb + QLatin1Char('\n') + pc + QLatin1Char('\n');
+                    check(ok, "área de transferência: lista de documentos copia os caminhos inteiros, um por linha");
+                    if (ok) g_cobA.insert(IDM_DOCLIST_COPYPATHS);
+                    ++verificados;
+                }
+                cmdd(IDM_DOCLIST_FILESCLOSE);
+                {
+                    const bool ok = dw.documentCount() == 2 && dw.documentFor(dw.currentEditor()) && dw.documentFor(dw.currentEditor())->path != pc.toStdString();
+                    check(ok, "lista de documentos: Fechar fecha só a aba atual");
+                    if (ok) g_cobA.insert(IDM_DOCLIST_FILESCLOSE);
+                    ++verificados;
+                }
+                cmdd(IDM_DOCLIST_FILESCLOSEOTHERS);
+                {
+                    const Document* d = dw.documentFor(dw.currentEditor());
+                    const bool ok = dw.documentCount() == 1 && d && !d->path.empty();
+                    check(ok, "lista de documentos: Fechar os outros deixa só a aba atual");
+                    if (ok) g_cobA.insert(IDM_DOCLIST_FILESCLOSEOTHERS);
+                    ++verificados;
+                }
+                dw.markAllSavedForTests();
             }
 
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
