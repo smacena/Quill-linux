@@ -5747,9 +5747,26 @@ int runSelfTest() {
                 ge->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("a\nb\nc\nd"));
                 ge->send(SCI_GOTOPOS, 0, 0);
                 {
-                    const bool abriu = preenche(IDM_SEARCH_GOTOLINE, [](QWidget* m) { if (auto* sp = m->findChild<QSpinBox*>()) sp->setValue(3); });
-                    const bool ok = abriu && linhaDe() == 2;
-                    check(ok, "janela: Ir para a linha 3 leva o cursor à terceira linha");
+                    // Esperado do Notepad++ (GoToLineDlg): modo Linha vai à linha pedida; modo Posição vai ao byte pedido; a janela mostra onde se está e o máximo.
+                    QString aqui, maximo;
+                    const bool abriu = preenche(IDM_SEARCH_GOTOLINE, [&](QWidget* m) {
+                        aqui = m->findChild<QLabel*>(QStringLiteral("gotoHere"))->text();
+                        maximo = m->findChild<QLabel*>(QStringLiteral("gotoLimit"))->text();
+                        m->findChild<QLineEdit*>(QStringLiteral("gotoValue"))->setText(QStringLiteral("3"));
+                    });
+                    const bool porLinha = abriu && linhaDe() == 2 && aqui == QStringLiteral("1") && maximo == QStringLiteral("4");
+                    preenche(IDM_SEARCH_GOTOLINE, [](QWidget* m) { m->findChild<QLineEdit*>(QStringLiteral("gotoValue"))->setText(QStringLiteral("99")); });
+                    const bool limitou = linhaDe() == 3;   // além do fim: a última linha
+                    QString maxOffset;
+                    preenche(IDM_SEARCH_GOTOLINE, [&](QWidget* m) {
+                        m->findChild<QRadioButton*>(QStringLiteral("gotoOffset"))->setChecked(true);
+                        maxOffset = m->findChild<QLabel*>(QStringLiteral("gotoLimit"))->text();
+                        m->findChild<QLineEdit*>(QStringLiteral("gotoValue"))->setText(QStringLiteral("5"));
+                    });
+                    const bool porPosicao = ge->send(SCI_GETCURRENTPOS, 0, 0) == 5 && maxOffset == QStringLiteral("7");
+                    const bool ok = porLinha && limitou && porPosicao;
+                    if (!ok) std::printf("       aqui [%s] max [%s] linha %d offset max [%s] pos %d\n", aqui.toUtf8().constData(), maximo.toUtf8().constData(), static_cast<int>(linhaDe()), maxOffset.toUtf8().constData(), static_cast<int>(ge->send(SCI_GETCURRENTPOS, 0, 0)));
+                    check(ok, "janela: Ir para leva à linha pedida (e à última se passar do fim) e, no modo Posição, ao byte pedido, mostrando onde se está e o máximo");
                     if (ok) g_cobA.insert(IDM_SEARCH_GOTOLINE);
                     ++verificados;
                 }

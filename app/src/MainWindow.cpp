@@ -312,14 +312,7 @@ void MainWindow::createSearchMenu() {
     act(tr("&Replace..."), QKeySequence::Replace, [this]() { showFindDialog(1); });
     act(tr("Find in Projects..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::ALT | Qt::Key_F), [this]() { showFindDialog(3); });
     search->addSeparator();
-    act(tr("&Go To..."), QKeySequence(Qt::CTRL | Qt::Key_G), [this]() {
-        ScintillaEditBase* e = currentEditor();
-        if (!e) return;
-        const intptr_t lines = e->send(SCI_GETLINECOUNT, 0, 0);
-        bool ok = false;
-        const int line = QInputDialog::getInt(this, tr("Go To"), tr("Line number:"), 1, 1, static_cast<int>(lines), 1, &ok);
-        if (ok) e->send(SCI_GOTOLINE, static_cast<uintptr_t>(line - 1), 0);
-    });
+    act(tr("&Go To..."), QKeySequence(Qt::CTRL | Qt::Key_G), [this]() { showGoToDialog(); });
     act(tr("Go to &Matching Brace"), QKeySequence(Qt::CTRL | Qt::Key_B), onEditor([](ScintillaEditBase* e) { FindOps::gotoMatchingBrace(e); }));
     act(tr("Select to Matching Brace"), QKeySequence(), onEditor([](ScintillaEditBase* e) { FindOps::selectMatchingBraces(e); }));
     search->addSeparator();

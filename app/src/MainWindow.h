@@ -395,6 +395,7 @@ public:
     void applySavedShortcuts();
     bool openInBrowser(const QStringList& candidates);
     void showColumnEditor();
+    void showGoToDialog();  // Pesquisar > Ir para...: por linha ou por posição (offset), como a janela do Notepad++
     void restoreBackups(const QString& dir = QString());
 private:
     std::map<ScintillaEditBase*, std::set<intptr_t>> changeLines_;  // linhas alteradas, por documento

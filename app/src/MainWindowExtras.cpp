@@ -27,6 +27,7 @@
 
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QRegularExpressionValidator>
 #include <QDockWidget>
 #include <QLabel>
 #include <QPushButton>
@@ -388,6 +389,64 @@ void MainWindow::gotoChange(bool next) {
 }
 
 // Editor de colunas (IDD_COLUMNEDIT): texto fixo ou números em sequência, na coluna do cursor, nas linhas da seleção.
+// Janela Ir para (GoToLineDlg do Notepad++): escolher Linha ou Posição (offset), ver onde está e o maior valor aceito, digitar o destino.
+void MainWindow::showGoToDialog() {
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Go To"));
+    QRadioButton* byLine = new QRadioButton(tr("Line"), &dialog);
+    QRadioButton* byOffset = new QRadioButton(tr("Offset"), &dialog);
+    byLine->setObjectName(QStringLiteral("gotoLine"));
+    byOffset->setObjectName(QStringLiteral("gotoOffset"));
+    QButtonGroup* group = new QButtonGroup(&dialog);
+    group->addButton(byLine);
+    group->addButton(byOffset);
+    byLine->setChecked(true);
+    QLabel* here = new QLabel(&dialog);
+    QLabel* limit = new QLabel(&dialog);
+    here->setObjectName(QStringLiteral("gotoHere"));
+    limit->setObjectName(QStringLiteral("gotoLimit"));
+    QLineEdit* target = new QLineEdit(&dialog);
+    target->setObjectName(QStringLiteral("gotoValue"));
+    target->setValidator(new QRegularExpressionValidator(QRegularExpression(QStringLiteral("[0-9]{0,18}")), target));
+    QFormLayout* form = new QFormLayout;
+    form->addRow(byLine, byOffset);
+    form->addRow(tr("You are here:"), here);
+    form->addRow(tr("You want to go:"), target);
+    form->addRow(tr("Not longer than:"), limit);
+    QDialogButtonBox* box = new QDialogButtonBox(&dialog);
+    QPushButton* go = box->addButton(tr("Go"), QDialogButtonBox::AcceptRole);
+    go->setDefault(true);
+    box->addButton(QDialogButtonBox::Close);
+    QVBoxLayout* root = new QVBoxLayout(&dialog);
+    root->addLayout(form);
+    root->addWidget(box);
+    connect(box, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(box, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    auto refresh = [&]() {
+        const intptr_t pos = e->send(SCI_GETCURRENTPOS, 0, 0);
+        if (byLine->isChecked()) {
+            here->setText(QString::number(e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(pos), 0) + 1));
+            limit->setText(QString::number(e->send(SCI_GETLINECOUNT, 0, 0)));
+        } else {
+            here->setText(QString::number(pos));
+            limit->setText(QString::number(e->send(SCI_GETLENGTH, 0, 0)));
+        }
+    };
+    connect(byLine, &QRadioButton::toggled, &dialog, refresh);
+    refresh();
+    target->setFocus();
+    if (dialog.exec() != QDialog::Accepted || target->text().isEmpty()) return;
+    const qlonglong value = target->text().toLongLong();
+    if (byLine->isChecked()) {
+        const qlonglong lines = e->send(SCI_GETLINECOUNT, 0, 0);
+        e->send(SCI_GOTOLINE, static_cast<uintptr_t>(qBound<qlonglong>(1, value, lines) - 1), 0);
+    } else {
+        e->send(SCI_GOTOPOS, static_cast<uintptr_t>(qMin<qlonglong>(value, e->send(SCI_GETLENGTH, 0, 0))), 0);
+    }
+}
+
 void MainWindow::showColumnEditor() {
     ScintillaEditBase* e = currentEditor();
     if (!e) return;
