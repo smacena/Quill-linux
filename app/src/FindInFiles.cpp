@@ -323,6 +323,23 @@ bool ResultsPanel::activateLine(int line) {
     return true;
 }
 
+int ResultsPanel::gotoNextHit(int direction) {
+    const int total = static_cast<int>(lines_.size());
+    if (total == 0) return -1;
+    const int step = direction < 0 ? -1 : 1;
+    const int from = static_cast<int>(view_->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(view_->send(SCI_GETCURRENTPOS, 0, 0)), 0));
+    int line = from;
+    for (int i = 0; i < total; ++i) {
+        line = (line + step + total) % total;
+        if (lines_[line].isHit) {
+            view_->send(SCI_GOTOLINE, static_cast<uintptr_t>(line), 0);
+            activateLine(line);
+            return line;
+        }
+    }
+    return -1;
+}
+
 // ---------------------------------------------------------------- execução
 
 Runner::Runner(ResultsPanel* panel, QObject* parent) : QObject(parent), panel_(panel) {}

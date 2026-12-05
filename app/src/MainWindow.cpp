@@ -389,12 +389,10 @@ void MainWindow::createSearchMenu() {
     act(tr("Copy All Styles Text to Clipboard"), QKeySequence(), [this]() { copyMarkedText(0); });
     // IDM_SEARCH_MARKEDTOCLIP (NppCommands.cpp): markedTextToClipboard(SCE_UNIVERSAL_FOUND_STYLE), só o "Find Mark Style" (estilo 31).
     act(tr("Copy Marked Text (Find Mark Style) to Clipboard"), QKeySequence(), [this]() { copyMarkedText(FindOps::kDefaultMarkStyle); });
-    act(tr("Go to Next Found"), QKeySequence(), [this]() {
-        if (ScintillaEditBase* e = currentEditor()) FindOps::findNext(e, currentFindOptions());
-    });
-    act(tr("Go to Previous Found"), QKeySequence(), [this]() {
-        if (ScintillaEditBase* e = currentEditor()) FindOps::findPrev(e, currentFindOptions());
-    });
+    // IDM_SEARCH_GOTONEXTFOUND / GOTOPREVFOUND (NppCommands.cpp -> Finder::gotoNextFoundResult): saltam entre os achados da janela de
+    // resultados (abrindo o arquivo e a linha), não fazem outra busca no documento.
+    act(tr("Go to Next Found"), QKeySequence(), [this]() { resultsPanel_->gotoNextHit(1); });
+    act(tr("Go to Previous Found"), QKeySequence(), [this]() { resultsPanel_->gotoNextHit(-1); });
     act(tr("Go to Next Mark (Default)"), QKeySequence(), [this]() {
         if (ScintillaEditBase* e = currentEditor()) FindOps::gotoMark(e, FindOps::kDefaultMarkStyle, true);
     });

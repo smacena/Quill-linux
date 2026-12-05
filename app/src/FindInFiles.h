@@ -91,6 +91,9 @@ public:
     QString plainText() const;
     // Abre o arquivo e a linha do resultado em `line` do painel (índice base 0). Falso se a linha não é um achado.
     bool activateLine(int line);
+    // Finder::gotoNextFoundResult (Notepad++): do cursor do painel, vai ao PRÓXIMO (direction > 0) ou ANTERIOR achado, dando a volta, e o abre.
+    // Devolve o número da linha do painel, ou -1 se não há achados.
+    int gotoNextHit(int direction);
 
 signals:
     void openRequested(const QString& path, int line, int start, int length);

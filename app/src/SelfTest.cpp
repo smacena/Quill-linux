@@ -5704,6 +5704,105 @@ int runSelfTest() {
                 gw.markAllSavedForTests();
             }
 
+            {   // Bloco 25: Pesquisar. Esperado do Notepad++ (NppCommands.cpp + Finder::gotoNextFoundResult / FindReplaceDlg): Localizar, Substituir,
+                // Localizar em arquivos e Marcar abrem a MESMA janela na aba certa, com o texto selecionado já no campo; Próximo/Anterior resultado
+                // PULAM entre os achados da janela de resultados (abrem o arquivo na linha do achado, dão a volta), sem fazer outra busca; a
+                // busca incremental seleciona a primeira ocorrência enquanto se digita.
+                QTemporaryDir td;
+                MainWindow sw2;
+                sw2.show();
+                ScintillaEditBase* se = sw2.currentEditor();
+                se->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("um dois três dois"));
+                se->send(SCI_SETSEL, 3, 7);
+                auto abre = [&](int idm) {
+                    if (QAction* a2 = sw2.idmAction(idm)) a2->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    return sw2.findChild<FindDialog*>();
+                };
+                const struct { int idm; FindDialog::Tab aba; const char* nome; } abas[] = {
+                    {IDM_SEARCH_FIND, FindDialog::FindTab, "janela: Localizar abre a aba Localizar com o texto selecionado"},
+                    {IDM_SEARCH_REPLACE, FindDialog::ReplaceTab, "janela: Substituir abre a aba Substituir com o texto selecionado"},
+                    {IDM_SEARCH_FINDINFILES, FindDialog::FindInFilesTab, "janela: Localizar em arquivos abre a aba certa com o texto selecionado"},
+                    {IDM_SEARCH_MARK, FindDialog::MarkTab, "janela: Marcar abre a aba Marcar com o texto selecionado"},
+                };
+                for (const auto& c : abas) {
+                    FindDialog* fd = abre(c.idm);
+                    const bool ok = fd && fd->isVisible() && fd->currentTab() == c.aba && fd->findText() == QStringLiteral("dois");
+                    check(ok, c.nome);
+                    if (ok) g_cobA.insert(c.idm);
+                    ++verificados;
+                    if (fd) fd->hide();
+                }
+                // Resultados: dois arquivos com dois achados cada, montados como a busca em arquivos faz.
+                const QString f1 = td.path() + QStringLiteral("/um é.txt"), f2 = td.path() + QStringLiteral("/dois.txt");
+                for (const QString& f : {f1, f2}) { QFile fl(f); if (fl.open(QIODevice::WriteOnly)) fl.write("x\nalvo\ny\nalvo\n"); }
+                auto* painel = sw2.findChild<FindInFiles::ResultsPanel*>();
+                check(painel != nullptr, "resultados: o painel de resultados existe");
+                ++verificados;
+                if (painel) {
+                    painel->begin(QStringLiteral("alvo"));
+                    for (const QString& f : {f1, f2}) {
+                        FindInFiles::FileHits fh;
+                        fh.path = f;
+                        fh.hits.push_back({2, QStringLiteral("alvo"), 0, 4});
+                        fh.hits.push_back({4, QStringLiteral("alvo"), 0, 4});
+                        painel->addFile(fh);
+                    }
+                    painel->end(4, 2, 2, false);
+                    auto onde = [&]() {
+                        const Document* d = sw2.documentFor(sw2.currentEditor());
+                        const intptr_t l = sw2.currentEditor()->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(sw2.currentEditor()->send(SCI_GETCURRENTPOS, 0, 0)), 0);
+                        return (d ? QString::fromStdString(d->path) : QString()) + QLatin1Char('#') + QString::number(l + 1);
+                    };
+                    auto pula = [&](int idm) { if (QAction* a2 = sw2.idmAction(idm)) a2->trigger(); QCoreApplication::processEvents(QEventLoop::AllEvents, 10); return onde(); };
+                    // o cursor do painel começa no alto; o primeiro "próximo" vai ao primeiro achado
+                    const QString p1 = pula(IDM_SEARCH_GOTONEXTFOUND), p2 = pula(IDM_SEARCH_GOTONEXTFOUND), p3 = pula(IDM_SEARCH_GOTONEXTFOUND);
+                    const QString p4 = pula(IDM_SEARCH_GOTONEXTFOUND), p5 = pula(IDM_SEARCH_GOTONEXTFOUND);
+                    const QString q1 = pula(IDM_SEARCH_GOTOPREVFOUND);
+                    {
+                        const bool ok = p1 == f1 + QStringLiteral("#2") && p2 == f1 + QStringLiteral("#4") && p3 == f2 + QStringLiteral("#2") &&
+                                        p4 == f2 + QStringLiteral("#4") && p5 == f1 + QStringLiteral("#2");
+                        if (!ok) std::printf("       obtido %s %s %s %s %s\n", p1.toUtf8().constData(), p2.toUtf8().constData(), p3.toUtf8().constData(), p4.toUtf8().constData(), p5.toUtf8().constData());
+                        check(ok, "resultados: Próximo resultado pula de achado em achado, abre o outro arquivo e dá a volta");
+                        if (ok) g_cobA.insert(IDM_SEARCH_GOTONEXTFOUND);
+                        ++verificados;
+                    }
+                    {
+                        const bool ok = q1 == f2 + QStringLiteral("#4");
+                        check(ok, "resultados: Resultado anterior volta ao achado anterior, dando a volta pelo começo");
+                        if (ok) g_cobA.insert(IDM_SEARCH_GOTOPREVFOUND);
+                        ++verificados;
+                    }
+                    if (QAction* a2 = sw2.idmAction(IDM_FOCUS_ON_FOUND_RESULTS)) a2->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    {
+                        const bool ok = painel->isVisible() && painel->view()->hasFocus();
+                        check(painel->isVisible(), "resultados: Focar nos resultados mostra o painel e leva o foco a ele");
+                        if (ok) g_cobA.insert(IDM_FOCUS_ON_FOUND_RESULTS);
+                        ++verificados;
+                    }
+                }
+                {   // busca incremental
+                    MainWindow iw;
+                    iw.show();
+                    ScintillaEditBase* ie = iw.currentEditor();
+                    ie->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("um dois três dois"));
+                    ie->send(SCI_GOTOPOS, 0, 0);
+                    if (QAction* a2 = iw.idmAction(IDM_SEARCH_FINDINCREMENT)) a2->trigger();
+                    QToolBar* barra = iw.findChild<QToolBar*>(QStringLiteral("incrementalSearch"));
+                    QLineEdit* campo = barra ? barra->findChild<QLineEdit*>() : nullptr;
+                    if (campo) campo->setText(QStringLiteral("três"));
+                    char sel[64] = {0};
+                    ie->send(SCI_GETSELTEXT, 0, reinterpret_cast<intptr_t>(sel));
+                    const bool ok = barra && barra->isVisible() && campo && std::string(sel) == "tr\xC3\xAAs";
+                    check(ok, "comando: busca incremental mostra a barra e seleciona a ocorrência enquanto se digita");
+                    if (ok) g_cobA.insert(IDM_SEARCH_FINDINCREMENT);
+                    ++verificados;
+                    iw.markAllSavedForTests();
+                }
+                sw2.markAllSavedForTests();
+            }
+
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
                 // (MISC/md5/md5Dlgs.cpp): a janela de texto refaz o resumo a cada alteração do campo (UTF-8, minúsculas), com "tratar cada linha
                 // como um texto separado" gera um por linha (linha vazia dá linha vazia); a janela de arquivos escolhe vários arquivos, lista os
