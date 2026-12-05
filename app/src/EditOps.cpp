@@ -265,14 +265,67 @@ std::string randomCase(const std::string& text) {
     return out;
 }
 
-std::string currentDateTime(bool longFormat) {
+// Notepad++ (NppCommands.cpp, IDM_EDIT_INSERT_DATETIME_SHORT/LONG): hora sem segundos (TIME_NOSECONDS) e data curta ou longa do
+// idioma do usuário; a ordem padrão é HORA + " " + DATA (como o Bloco de Notas) e "dateTimeReverse"
+// (_dateTimeReverseDefaultOrder) troca para DATA + " " + HORA.
+std::string currentDateTime(bool longFormat, const QDateTime& now) {
     const QLocale locale;
-    const QDateTime now = QDateTime::currentDateTime();
     const auto format = longFormat ? QLocale::LongFormat : QLocale::ShortFormat;
-    if (QSettings("Quill", "Quill").value("dateTimeReverse", false).toBool()) {  // hora antes da data
-        return (locale.toString(now.time(), format) + QStringLiteral(" ") + locale.toString(now.date(), format)).toStdString();
+    const QString date = locale.toString(now.date(), format);
+    const QString time = locale.toString(now.time(), locale.timeFormat(QLocale::ShortFormat));
+    const bool reverse = QSettings("Quill", "Quill").value("dateTimeReverse", false).toBool();
+    return (reverse ? date + QStringLiteral(" ") + time : time + QStringLiteral(" ") + date).toStdString();
+}
+
+// IDM_EDIT_INSERT_DATETIME_CUSTOMIZED: getDateTimeStrFrom() do Notepad++ (Common.cpp) com o formato do Windows
+// (GetTimeFormatEx e GetDateFormatEx): d dd ddd dddd, M MM MMM MMMM, y yy yyyy, h hh H HH, m mm, s ss, t tt; texto entre
+// aspas simples fica como está; qualquer outra letra ou símbolo é copiado.
+std::string customDateTime(const QString& format, const QDateTime& now) {
+    const QLocale locale;
+    const QDate d = now.date();
+    const QTime t = now.time();
+    auto pad = [](int v, int w) { return QStringLiteral("%1").arg(v, w, 10, QLatin1Char('0')); };
+    QString out;
+    const int n = static_cast<int>(format.size());
+    for (int i = 0; i < n;) {
+        const QChar c = format.at(i);
+        if (c == QLatin1Char('\'')) {   // texto literal; '' dentro dele é uma aspa
+            ++i;
+            while (i < n) {
+                if (format.at(i) == QLatin1Char('\'')) {
+                    if (i + 1 < n && format.at(i + 1) == QLatin1Char('\'')) { out += QLatin1Char('\''); i += 2; continue; }
+                    ++i;
+                    break;
+                }
+                out += format.at(i++);
+            }
+            continue;
+        }
+        int run = 1;
+        while (i + run < n && format.at(i + run) == c) ++run;
+        const int h12 = t.hour() % 12 == 0 ? 12 : t.hour() % 12;
+        bool token = true;
+        switch (c.unicode()) {
+        case 'd': out += run == 1 ? QString::number(d.day()) : run == 2 ? pad(d.day(), 2)
+                       : run == 3 ? locale.dayName(d.dayOfWeek(), QLocale::ShortFormat) : locale.dayName(d.dayOfWeek(), QLocale::LongFormat); break;
+        case 'M': out += run == 1 ? QString::number(d.month()) : run == 2 ? pad(d.month(), 2)
+                       : run == 3 ? locale.monthName(d.month(), QLocale::ShortFormat) : locale.monthName(d.month(), QLocale::LongFormat); break;
+        case 'y': out += run == 1 ? QString::number(d.year() % 100) : run == 2 ? pad(d.year() % 100, 2) : pad(d.year(), 4); break;
+        case 'h': out += run == 1 ? QString::number(h12) : pad(h12, 2); break;
+        case 'H': out += run == 1 ? QString::number(t.hour()) : pad(t.hour(), 2); break;
+        case 'm': out += run == 1 ? QString::number(t.minute()) : pad(t.minute(), 2); break;
+        case 's': out += run == 1 ? QString::number(t.second()) : pad(t.second(), 2); break;
+        case 't': {
+            const QString mark = t.hour() < 12 ? locale.amText() : locale.pmText();
+            out += run == 1 ? mark.left(1) : mark;
+            break;
+        }
+        default: token = false; break;
+        }
+        if (!token) { out += c; run = 1; }
+        i += run;
     }
-    return locale.toString(now, format).toStdString();
+    return out.toStdString();
 }
 
 // ---------------------------------------------------------------- editor

@@ -440,25 +440,40 @@ void MainWindow::copyBinary(bool cut) {
     const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
     if (s == t) return;
     binaryClip_ = textBetweenAt(indexOf(e), s, t);
+    // Notepad++ (NppCommands.cpp, IDM_EDIT_COPY_BINARY/CUT_BINARY): o texto vai à área de transferência como CF_TEXT, que termina
+    // no primeiro NUL, e o tamanho real vai num formato próprio (CF_NPPTEXTLEN). Aqui o tamanho é o próprio binaryClip_,
+    // valendo só enquanto a área de transferência ainda tem aquele texto (qualquer outra cópia apaga o formato, como no Windows).
+    binaryClipText_ = QString::fromUtf8(binaryClip_.c_str());
+    QGuiApplication::clipboard()->setText(binaryClipText_);
     if (cut) e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(""));
     updateStatus();
 }
 
+// IDM_EDIT_PASTE_BINARY: com o formato de tamanho presente, troca a seleção pelo conteúdo inteiro (SCI_ADDTEXT, com os NUL);
+// sem ele, cola o texto da área de transferência como um colar comum (SCI_REPLACESEL).
 void MainWindow::pasteBinary() {
-    if (binaryClip_.empty()) return;
-    if (ScintillaEditBase* e = currentEditor()) e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(binaryClip_.c_str()));
+    ScintillaEditBase* e = currentEditor();
+    if (!e) return;
+    const QString clip = QGuiApplication::clipboard()->text();
+    if (!binaryClip_.empty() && clip == binaryClipText_) {
+        e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(""));
+        e->send(SCI_ADDTEXT, binaryClip_.size(), reinterpret_cast<intptr_t>(binaryClip_.data()));
+        return;
+    }
+    if (clip.isEmpty()) return;
+    const QByteArray utf8 = clip.toUtf8();
+    e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(utf8.constData()));
 }
 
-// Data e hora com um formato escolhido (formato do Qt, ex.: yyyy-MM-dd HH:mm:ss).
+// Data e hora no formato guardado nas Preferências (Diversos), sem perguntar nada, como o Notepad++ (_dateTimeFormat).
 void MainWindow::insertDateTimeCustom() {
     ScintillaEditBase* e = currentEditor();
     if (!e) return;
-    bool ok = false;
-    const QString format = QInputDialog::getText(this, tr("Insert Date Time"), tr("Format:"), QLineEdit::Normal,
-                                                 QStringLiteral("yyyy-MM-dd HH:mm:ss"), &ok);
-    if (!ok || format.isEmpty()) return;
-    const QByteArray utf8 = QDateTime::currentDateTime().toString(format).toUtf8();
-    e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(utf8.constData()));
+    const std::string text = customDateTime(Prefs::value("dateTimeFormat").toString());
+    e->send(SCI_BEGINUNDOACTION, 0, 0);
+    e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(""));
+    e->send(SCI_ADDTEXT, text.size(), reinterpret_cast<intptr_t>(text.data()));
+    e->send(SCI_ENDUNDOACTION, 0, 0);
 }
 
 // Dobra ou desdobra o bloco da linha do cursor.

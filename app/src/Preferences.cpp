@@ -157,6 +157,7 @@ const std::vector<Opt>& options() {
         // ---- Miscellaneous
         {"Miscellaneous", "scrollAfterUpdate", "Scroll to the last line after the file is updated", 'b', false},
         {"Miscellaneous", "dateTimeReverse", "Reverse default date time order (short and long formats)", 'b', false},
+        {"Miscellaneous", "dateTimeFormat", "Date Time (customized) format:", 's', QStringLiteral("yyyy-MM-dd HH:mm:ss")},
         {"Miscellaneous", "pinTabs", "Enable pin tab feature", 'b', true},
         {"Miscellaneous", "folderNoSymlinks", "Do not follow symlinks in Folder as Workspace panel", 'b', false},
         {"Miscellaneous", "languageMenuCompact", "Make language menu compact (submenus by letter)", 'b', true},

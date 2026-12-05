@@ -692,11 +692,17 @@ void MainWindow::createEditSubmenus(QMenu* edit) {
     QMenu* dateTime = edit->addMenu(tr("Insert Date Time"));
     action(dateTime, tr("Short Format"), onEditor([](ScintillaEditBase* e) {
         const std::string t = currentDateTime(false);
-        e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(t.c_str()));
+        e->send(SCI_BEGINUNDOACTION, 0, 0);
+        e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(""));
+        e->send(SCI_ADDTEXT, t.size(), reinterpret_cast<intptr_t>(t.data()));
+        e->send(SCI_ENDUNDOACTION, 0, 0);
     }));
     action(dateTime, tr("Long Format"), onEditor([](ScintillaEditBase* e) {
         const std::string t = currentDateTime(true);
-        e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(t.c_str()));
+        e->send(SCI_BEGINUNDOACTION, 0, 0);
+        e->send(SCI_REPLACESEL, 0, reinterpret_cast<intptr_t>(""));
+        e->send(SCI_ADDTEXT, t.size(), reinterpret_cast<intptr_t>(t.data()));
+        e->send(SCI_ENDUNDOACTION, 0, 0);
     }));
 
     // Copiar para a área de transferência.

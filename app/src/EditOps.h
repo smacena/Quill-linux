@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QDateTime>
+#include <QString>
 #include <string>
 #include <vector>
 
@@ -27,8 +29,10 @@ std::string properCase(const std::string& text, bool forceLowerRest);
 std::string sentenceCase(const std::string& text, bool forceLowerRest);
 std::string randomCase(const std::string& text);
 
-// Data e hora no formato curto ou longo do idioma do sistema.
-std::string currentDateTime(bool longFormat);
+// Data e hora no formato curto ou longo do idioma do sistema (o segundo argumento existe para o autoteste fixar a hora).
+std::string currentDateTime(bool longFormat, const QDateTime& now = QDateTime::currentDateTime());
+// Data e hora no formato do Windows que o Notepad++ usa em "Date Time (customized)", ex.: "yyyy-MM-dd HH:mm:ss".
+std::string customDateTime(const QString& format, const QDateTime& now = QDateTime::currentDateTime());
 
 // --- Operações sobre o editor (usam Scintilla) ---
 class ScintillaEditBase;

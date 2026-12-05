@@ -4707,6 +4707,118 @@ int runSelfTest() {
                 fw.markAllSavedForTests();
             }
 
+            {   // Bloco 14: data e hora, e copiar/recortar/colar binário. Esperado do código do Notepad++ (NppCommands.cpp):
+                // IDM_EDIT_INSERT_DATETIME_SHORT/LONG: hora sem segundos + " " + data (padrão) ou data + " " + hora (_dateTimeReverseDefaultOrder);
+                // IDM_EDIT_INSERT_DATETIME_CUSTOMIZED: getDateTimeStrFrom(_dateTimeFormat) sem perguntar nada (padrão "yyyy-MM-dd HH:mm:ss");
+                // os três trocam a seleção (SCI_REPLACESEL "") e valem um só desfazer;
+                // IDM_EDIT_COPY_BINARY/CUT_BINARY: CF_TEXT (até o primeiro NUL) + CF_NPPTEXTLEN; IDM_EDIT_PASTE_BINARY: com o tamanho,
+                // SCI_ADDTEXT com os NUL; sem ele, cola o texto como um colar comum.
+                MainWindow dw;
+                QSettings cfg("Quill", "Quill");
+                const QVariant reversoAntes = cfg.value("dateTimeReverse"), formatoAntes = cfg.value("dateTimeFormat");
+                ScintillaEditBase* e = dw.currentEditor();
+                e->send(SCI_SETEOLMODE, SC_EOL_LF, 0);
+                auto cmdd = [&](int idm) {
+                    QAction* a = dw.idmAction(idm);
+                    if (a) a->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    return a != nullptr;
+                };
+                auto reg = [&](int idm, bool ok, const char* nome) {
+                    check(ok, nome);
+                    if (ok) g_cobA.insert(idm);
+                    ++verificados;
+                };
+                auto poe = [&](const std::string& t, int ini, int fim) {
+                    e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(""));
+                    e->send(SCI_ADDTEXT, t.size(), reinterpret_cast<intptr_t>(t.data()));
+                    e->send(SCI_EMPTYUNDOBUFFER, 0, 0);
+                    e->send(SCI_SETSEL, static_cast<uintptr_t>(ini), fim < 0 ? e->send(SCI_GETLENGTH, 0, 0) : fim);
+                };
+                // Formato do Windows, com a hora fixa 2026-03-05 (quinta) 14:07:09.
+                const QDateTime t0(QDate(2026, 3, 5), QTime(14, 7, 9));
+                const QLocale loc;
+                const QString pm = loc.pmText();
+                struct CasoFmt { const char* fmt; QString esperado; const char* nome; };
+                const CasoFmt fmts[] = {
+                    {"yyyy-MM-dd HH:mm:ss", "2026-03-05 14:07:09", "formato padrão"},
+                    {"d/M/yy", "5/3/26", "dia e mês sem zero, ano de 2 dígitos"},
+                    {"dd.MM.yyyy", "05.03.2026", "dia e mês com zero"},
+                    {"H:m:s", "14:7:9", "hora, minuto e segundo sem zero"},
+                    {"h:mm tt", "2:07 " + pm, "hora de 12 horas e AM/PM"},
+                    {"hh 'h' t", "02 h " + pm.left(1), "texto entre aspas e A/P de uma letra"},
+                    {"'it''s' yyyy", "it's 2026", "aspa dentro do texto entre aspas"},
+                    {"dddd, MMMM", loc.dayName(4) + ", " + loc.monthName(3), "nomes do dia e do mês no idioma do usuário"},
+                    {"ddd MMM", loc.dayName(4, QLocale::ShortFormat) + " " + loc.monthName(3, QLocale::ShortFormat), "nomes curtos do dia e do mês"},
+                };
+                for (const CasoFmt& c : fmts) {
+                    const QByteArray nome = (QStringLiteral("comando: data e hora personalizada, ") + QString::fromUtf8(c.nome)).toUtf8();
+                    check(QString::fromStdString(customDateTime(QString::fromLatin1(c.fmt), t0)) == c.esperado, nome.constData());
+                    ++verificados;
+                }
+                // Os três comandos de data e hora no editor.
+                auto contem = [&](const std::string& antes, const std::string& depois, const std::string& visto) { return visto == antes || visto == depois; };
+                cfg.setValue("dateTimeReverse", false);
+                poe("", 0, 0);
+                std::string s0 = currentDateTime(false);
+                bool a = cmdd(IDM_EDIT_INSERT_DATETIME_SHORT);
+                reg(IDM_EDIT_INSERT_DATETIME_SHORT, a && contem(s0, currentDateTime(false), textOf(e)) && textOf(e).find(' ') != std::string::npos,
+                    "comando: data e hora curta, hora antes da data");
+                poe("abc", 0, -1);
+                s0 = currentDateTime(true);
+                a = cmdd(IDM_EDIT_INSERT_DATETIME_LONG);
+                reg(IDM_EDIT_INSERT_DATETIME_LONG, a && contem(s0, currentDateTime(true), textOf(e)) && textOf(e).find("abc") == std::string::npos,
+                    "comando: data e hora longa troca a seleção");
+                e->send(SCI_UNDO, 0, 0);
+                check(textOf(e) == "abc", "comando: data e hora longa se desfaz num só desfazer");
+                ++verificados;
+                cfg.setValue("dateTimeReverse", true);
+                poe("", 0, 0);
+                cmdd(IDM_EDIT_INSERT_DATETIME_SHORT);
+                const QString depoisInv = QString::fromStdString(textOf(e));
+                const QString dataCurta = loc.toString(QDate::currentDate(), QLocale::ShortFormat);
+                check(depoisInv.startsWith(dataCurta) || depoisInv.startsWith(loc.toString(QDate::currentDate().addDays(-1), QLocale::ShortFormat)),
+                      "comando: com a ordem invertida nas Preferências, a data vem antes da hora");
+                ++verificados;
+                cfg.setValue("dateTimeFormat", QStringLiteral("yyyy-MM-dd"));
+                poe("x", 0, -1);
+                const std::string d0 = QDate::currentDate().toString("yyyy-MM-dd").toStdString();
+                a = cmdd(IDM_EDIT_INSERT_DATETIME_CUSTOMIZED);
+                reg(IDM_EDIT_INSERT_DATETIME_CUSTOMIZED, a && contem(d0, QDate::currentDate().toString("yyyy-MM-dd").toStdString(), textOf(e)),
+                    "comando: data e hora personalizada usa o formato das Preferências, sem janela, e troca a seleção");
+                if (reversoAntes.isValid()) cfg.setValue("dateTimeReverse", reversoAntes); else cfg.remove("dateTimeReverse");
+                if (formatoAntes.isValid()) cfg.setValue("dateTimeFormat", formatoAntes); else cfg.remove("dateTimeFormat");
+
+                // Binário: o conteúdo inteiro, com NUL, volta pelo Colar binário.
+                const std::string bin("a\0b\nc", 5);
+                poe(bin, 0, -1);
+                QGuiApplication::clipboard()->clear();
+                a = cmdd(IDM_EDIT_COPY_BINARY);
+                reg(IDM_EDIT_COPY_BINARY, a && textOf(e) == bin && QGuiApplication::clipboard()->text() == QStringLiteral("a"),
+                    "área de transferência: copiar binário deixa o texto até o NUL na área e não mexe no documento");
+                poe("", 0, 0);
+                a = cmdd(IDM_EDIT_PASTE_BINARY);
+                reg(IDM_EDIT_PASTE_BINARY, a && textOf(e) == bin,
+                    "área de transferência: colar binário traz o conteúdo inteiro, com o NUL");
+                poe(bin, 1, 4);
+                a = cmdd(IDM_EDIT_CUT_BINARY);
+                const bool cortou = a && textOf(e) == std::string("ac", 2);
+                a = cmdd(IDM_EDIT_PASTE_BINARY);
+                reg(IDM_EDIT_CUT_BINARY, cortou && a && textOf(e) == bin,
+                    "área de transferência: recortar binário tira a seleção e o colar binário a devolve com o NUL");
+                poe("zz", 0, 0);
+                QGuiApplication::clipboard()->setText(QStringLiteral("outro"));
+                cmdd(IDM_EDIT_PASTE_BINARY);
+                check(textOf(e) == "outrozz", "área de transferência: colar binário depois de outra cópia cola o texto da área, como um colar comum");
+                ++verificados;
+                poe("keep", 2, 2);
+                QGuiApplication::clipboard()->setText(QStringLiteral("fica"));
+                cmdd(IDM_EDIT_COPY_BINARY);
+                check(QGuiApplication::clipboard()->text() == QStringLiteral("fica"), "área de transferência: copiar binário sem seleção não muda a área");
+                ++verificados;
+                dw.markAllSavedForTests();
+            }
+
             std::printf("[info] comandos com resultado verificado: %d\n", verificados);
             check(verificados >= 53, "a verificação de resultado cobre pelo menos 53 comandos");
         }

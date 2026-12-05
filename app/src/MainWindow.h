@@ -487,6 +487,7 @@ private:
     void foldCurrentLine(bool expand);
     void pasteToMarkedLines();
     void toggleControlCharsView();
+    QString binaryClipText_;  // o texto que a cópia binária deixou na área de transferência
     std::string binaryClip_;  // copiar/colar binário: texto com os fins de linha originais
     bool smoothFont_ = false;
     QToolBar* toolBar_ = nullptr;   // barra de ferramentas padrão
