@@ -482,6 +482,8 @@ private:
     void syncScrollTo(ScintillaEditBase* from);
     void resetSyncOffsets();
     void showDockingManager();
+    void showHashFromText(int algorithm, const QString& name);   // Ferramentas > MD5/SHA > Gerar...
+    void showHashFromFiles(int algorithm, const QString& name);  // Ferramentas > MD5/SHA > Gerar a partir de arquivos...
     QWidget* incBar_ = nullptr;   // barra de busca incremental (criada na primeira vez)
     intptr_t incStart_ = 0;       // onde a busca incremental começa
     void splitLongLines();

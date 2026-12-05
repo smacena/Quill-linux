@@ -1713,13 +1713,13 @@ void MainWindow::createExtraMenus() {
             }
             std::string text;
             if (t > s) {
-                text.assign(static_cast<size_t>(t - s) + 1, '\0');
+                std::string buf(static_cast<size_t>(t - s) + 1, '\0');
                 Sci_TextRangeFull range{};
                 range.chrg.cpMin = static_cast<decltype(range.chrg.cpMin)>(s);
                 range.chrg.cpMax = static_cast<decltype(range.chrg.cpMax)>(t);
-                range.lpstrText = text.data();
+                range.lpstrText = buf.data();
                 e->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<intptr_t>(&range));
-                text.resize(static_cast<size_t>(t - s));
+                text = buf.substr(0, static_cast<size_t>(t - s));
             }
             QString address = searchEngineTemplate();
             address.replace("$(CURRENT_WORD)", QString::fromUtf8(QUrl::toPercentEncoding(QString::fromStdString(text))));

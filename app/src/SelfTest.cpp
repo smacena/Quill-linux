@@ -58,6 +58,8 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QFileInfo>
+#include <QDialog>
+#include <QPlainTextEdit>
 #include <QUrl>
 #include <QThread>
 #include <QFileDialog>
@@ -5349,6 +5351,92 @@ int runSelfTest() {
                 regx(IDM_FILE_OPEN_POWERSHELL, doNome(l) == "x-terminal-emulator" && l.size() > 1 && l[1] == pasta, "programa externo: abrir o segundo terminal aqui também começa na pasta do arquivo atual");
                 qputenv("PATH", pathAntes);
                 xw.markAllSavedForTests();
+            }
+
+            {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
+                // (MISC/md5/md5Dlgs.cpp): a janela de texto refaz o resumo a cada alteração do campo (UTF-8, minúsculas), com "tratar cada linha
+                // como um texto separado" gera um por linha (linha vazia dá linha vazia); a janela de arquivos escolhe vários arquivos, lista os
+                // caminhos e "resumo, dois espaços, nome" por arquivo, do conteúdo em bytes; "copiar" põe o resultado na área de transferência.
+                struct Hash { int idmTexto, idmArquivos; const char* nome; const char* abc; const char* acao; };
+                const Hash hashes[] = {
+                    {IDM_TOOL_MD5_GENERATE, IDM_TOOL_MD5_GENERATEFROMFILE, "MD5", "900150983cd24fb0d6963f7d28e17f72", "ce762a2c8073e0b6ad5d9bc99283af67"},
+                    {IDM_TOOL_SHA1_GENERATE, IDM_TOOL_SHA1_GENERATEFROMFILE, "SHA-1", "a9993e364706816aba3e25717850c26c9cd0d89d", "644592cf078fc24b8a439a9d59d286518b4aadcb"},
+                    {IDM_TOOL_SHA256_GENERATE, IDM_TOOL_SHA256_GENERATEFROMFILE, "SHA-256", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                     "0664077f33cc3ebbaa4bbdacac0eb70e740983080f01dce29929e73b7785a7ad"},
+                    {IDM_TOOL_SHA512_GENERATE, IDM_TOOL_SHA512_GENERATEFROMFILE, "SHA-512",
+                     "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f",
+                     "d171522f2399209e2e40c2e12774892035f332e27e91b41093a9df2258148111c5329d46a6a6afb340e2e803b5e1d833f9ebcbd0f173671b21e913a0cdbbeb75"}};
+                MainWindow hw;
+                QTemporaryDir td;
+                const QString arq = td.path() + QStringLiteral("/açã.txt");
+                { QFile f(arq); if (f.open(QIODevice::WriteOnly)) f.write("abc"); }
+                auto achaJanela = [](const char* nome) -> QDialog* {
+                    for (QWidget* w : QApplication::topLevelWidgets()) if (w->objectName() == QLatin1String(nome)) return qobject_cast<QDialog*>(w);
+                    return nullptr;
+                };
+                for (const Hash& h : hashes) {
+                    QAction* at = hw.idmAction(h.idmTexto);
+                    if (at) at->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    QDialog* dt = achaJanela("hashFromText");
+                    auto* entrada = dt ? dt->findChild<QPlainTextEdit*>("hashInput") : nullptr;
+                    auto* cada = dt ? dt->findChild<QCheckBox*>("hashEachLine") : nullptr;
+                    auto* saida = dt ? dt->findChild<QPlainTextEdit*>("hashResult") : nullptr;
+                    auto* copia = dt ? dt->findChild<QPushButton*>("hashCopy") : nullptr;
+                    bool ok = dt && entrada && cada && saida && copia && dt->windowTitle() == MainWindow::tr("Generate %1 digest").arg(QString::fromLatin1(h.nome));
+                    if (ok) {
+                        entrada->setPlainText(QStringLiteral("abc"));
+                        ok = saida->toPlainText() == QString::fromLatin1(h.abc);
+                        entrada->setPlainText(QStringLiteral("ação"));
+                        ok = ok && saida->toPlainText() == QString::fromLatin1(h.acao);   // UTF-8
+                        entrada->setPlainText(QStringLiteral("abc\n\nabc"));
+                        cada->setChecked(true);
+                        ok = ok && saida->toPlainText() == QString::fromLatin1(h.abc) + QStringLiteral("\n\n") + QString::fromLatin1(h.abc) + QStringLiteral("\n");
+                        entrada->setPlainText(QString());
+                        ok = ok && saida->toPlainText().isEmpty();
+                        cada->setChecked(false);
+                        entrada->setPlainText(QStringLiteral("abc"));
+                        QGuiApplication::clipboard()->clear();
+                        copia->click();
+                        ok = ok && QGuiApplication::clipboard()->text() == QString::fromLatin1(h.abc);
+                    }
+                    const QByteArray nomeT = QStringLiteral("comando: %1 Gerar: janela de texto refaz o resumo ao digitar (UTF-8), um por linha e copiar").arg(QString::fromLatin1(h.nome)).toUtf8();
+                    check(ok, nomeT.constData());
+                    if (ok) g_cobA.insert(h.idmTexto);
+                    ++verificados;
+                    if (dt) dt->close();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+
+                    QAction* af = hw.idmAction(h.idmArquivos);
+                    if (af) af->trigger();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    QDialog* df = achaJanela("hashFromFiles");
+                    auto* escolher = df ? df->findChild<QPushButton*>("hashChoose") : nullptr;
+                    auto* caminhos = df ? df->findChild<QPlainTextEdit*>("hashPaths") : nullptr;
+                    auto* saidaF = df ? df->findChild<QPlainTextEdit*>("hashResult") : nullptr;
+                    bool okF = df && escolher && caminhos && saidaF && df->windowTitle() == MainWindow::tr("Generate %1 digest from files").arg(QString::fromLatin1(h.nome));
+                    if (okF) {
+                        auto* t = new QTimer;
+                        t->setInterval(1);
+                        QObject::connect(t, &QTimer::timeout, [t, arq]() {
+                            if (QWidget* m = QApplication::activeModalWidget()) {
+                                t->stop();
+                                t->deleteLater();
+                                if (auto* fd = qobject_cast<QFileDialog*>(m)) { fd->selectFile(arq); static_cast<QDialog*>(fd)->accept(); }
+                            }
+                        });
+                        t->start();
+                        escolher->click();
+                        okF = caminhos->toPlainText() == arq + QLatin1Char('\n') && saidaF->toPlainText() == QString::fromLatin1(h.abc) + QStringLiteral("  açã.txt\n");
+                    }
+                    const QByteArray nomeF = QStringLiteral("comando: %1 Gerar de arquivos: lista o caminho e resumo e nome do conteúdo em bytes (nome com acento)").arg(QString::fromLatin1(h.nome)).toUtf8();
+                    check(okF, nomeF.constData());
+                    if (okF) g_cobA.insert(h.idmArquivos);
+                    ++verificados;
+                    if (df) df->close();
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                }
+                hw.markAllSavedForTests();
             }
 
             std::printf("[info] comandos com resultado verificado: %d\n", verificados);

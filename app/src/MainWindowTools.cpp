@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QAction>
 #include <QClipboard>
+#include <QFontDatabase>
 #include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QDir>
@@ -2400,6 +2401,105 @@ void MainWindow::dropEvent(QDropEvent* event) {
 
 // ---------------------------------------------------------------- menus novos
 
+// Ferramentas > MD5/SHA > Gerar... (md5Dlgs.cpp, HashFromTextDlg): janela com um campo de texto e o resultado, que se atualiza a cada
+// letra digitada; "Tratar cada linha como um texto separado" gera um resumo por linha (linha vazia dá linha vazia); o resumo é do
+// texto em UTF-8, em minúsculas. "Copiar para a área de transferência" copia o resultado.
+void MainWindow::showHashFromText(int algorithm, const QString& name) {
+    const auto alg = static_cast<QCryptographicHash::Algorithm>(algorithm);
+    QDialog* dlg = new QDialog(this);
+    dlg->setObjectName(QStringLiteral("hashFromText"));
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    dlg->setWindowTitle(tr("Generate %1 digest").arg(name));
+    auto* input = new QPlainTextEdit(dlg);
+    input->setObjectName(QStringLiteral("hashInput"));
+    auto* each = new QCheckBox(tr("Treat each line as a separate string"), dlg);
+    each->setObjectName(QStringLiteral("hashEachLine"));
+    auto* result = new QPlainTextEdit(dlg);
+    result->setObjectName(QStringLiteral("hashResult"));
+    result->setReadOnly(true);
+    result->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    auto* copy = new QPushButton(tr("Copy to Clipboard"), dlg);
+    copy->setObjectName(QStringLiteral("hashCopy"));
+    auto* layout = new QVBoxLayout(dlg);
+    layout->addWidget(input);
+    layout->addWidget(each);
+    layout->addWidget(result);
+    layout->addWidget(copy);
+    auto refresh = [alg, input, each, result]() {
+        const QString text = input->toPlainText();
+        if (text.isEmpty()) {
+            result->setPlainText(QString());
+            return;
+        }
+        if (!each->isChecked()) {
+            result->setPlainText(QString::fromLatin1(hashBytes(alg, text.toUtf8())));
+            return;
+        }
+        QString out;
+        const QStringList lines = text.split(QLatin1Char('\n'));
+        for (int i = 0; i < lines.size(); ++i) {
+            if (i == lines.size() - 1 && lines[i].isEmpty()) break;  // o fim de linha do fim não abre uma linha a mais
+            QString line = lines[i];
+            if (line.endsWith(QLatin1Char('\r'))) line.chop(1);
+            if (!line.isEmpty()) out += QString::fromLatin1(hashBytes(alg, line.toUtf8()));
+            out += QLatin1Char('\n');
+        }
+        result->setPlainText(out);
+    };
+    connect(input, &QPlainTextEdit::textChanged, dlg, refresh);
+    connect(each, &QCheckBox::toggled, dlg, refresh);
+    connect(copy, &QPushButton::clicked, dlg, [result]() {
+        if (!result->toPlainText().isEmpty()) QGuiApplication::clipboard()->setText(result->toPlainText());
+    });
+    dlg->resize(520, 360);
+    dlg->show();
+}
+
+// Ferramentas > MD5/SHA > Gerar a partir de arquivos (HashFromFilesDlg): "Escolher arquivos" abre a janela de arquivos (vários), e a
+// janela lista os caminhos e, em outro campo, "resumo  nome" por arquivo (dois espaços); o resumo é dos bytes do arquivo.
+void MainWindow::showHashFromFiles(int algorithm, const QString& name) {
+    const auto alg = static_cast<QCryptographicHash::Algorithm>(algorithm);
+    QDialog* dlg = new QDialog(this);
+    dlg->setObjectName(QStringLiteral("hashFromFiles"));
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    dlg->setWindowTitle(tr("Generate %1 digest from files").arg(name));
+    auto* choose = new QPushButton(tr("Choose files to generate %1...").arg(name), dlg);
+    choose->setObjectName(QStringLiteral("hashChoose"));
+    auto* paths = new QPlainTextEdit(dlg);
+    paths->setObjectName(QStringLiteral("hashPaths"));
+    paths->setReadOnly(true);
+    auto* result = new QPlainTextEdit(dlg);
+    result->setObjectName(QStringLiteral("hashResult"));
+    result->setReadOnly(true);
+    result->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    auto* copy = new QPushButton(tr("Copy to Clipboard"), dlg);
+    copy->setObjectName(QStringLiteral("hashCopy"));
+    auto* layout = new QVBoxLayout(dlg);
+    layout->addWidget(choose);
+    layout->addWidget(paths);
+    layout->addWidget(result);
+    layout->addWidget(copy);
+    connect(choose, &QPushButton::clicked, dlg, [dlg, alg, paths, result]() {
+        const QStringList files = QFileDialog::getOpenFileNames(dlg, tr("Open"));
+        QString list, digests;
+        for (const QString& path : files) {
+            QFile file(path);
+            if (!file.open(QIODevice::ReadOnly)) continue;
+            list += path + QLatin1Char('\n');
+            digests += QString::fromLatin1(hashBytes(alg, file.readAll())) + QStringLiteral("  ") + QFileInfo(path).fileName() + QLatin1Char('\n');
+        }
+        if (!list.isEmpty()) {  // sem escolha (cancelou), os campos ficam como estavam
+            paths->setPlainText(list);
+            result->setPlainText(digests);
+        }
+    });
+    connect(copy, &QPushButton::clicked, dlg, [result]() {
+        if (!result->toPlainText().isEmpty()) QGuiApplication::clipboard()->setText(result->toPlainText());
+    });
+    dlg->resize(560, 360);
+    dlg->show();
+}
+
 void MainWindow::createToolsAndMacroMenus() {
     // Arquivo: lista de recentes, terminal.
     if (QMenu* file = findMenu(tr("File"))) {
@@ -2443,20 +2543,10 @@ void MainWindow::createToolsAndMacroMenus() {
     for (const Alg& a : algs) {
         const QString n = QString::fromUtf8(a.name);
         QAction* g = new QAction(tr("%1 Generate").arg(n), tools);
-        QObject::connect(g, &QAction::triggered, tools, [this, selectedOrAll, a, n]() {
-            QMessageBox::information(this, tr("Quill"),
-                QString("%1: %2").arg(n, QString::fromLatin1(hashBytes(a.alg, selectedOrAll()))));
-        });
+        QObject::connect(g, &QAction::triggered, tools, [this, a, n]() { showHashFromText(a.alg, n); });
         tools->addAction(g);
         QAction* f = new QAction(tr("%1 Generate from File").arg(n), tools);
-        QObject::connect(f, &QAction::triggered, tools, [this, a, n]() {
-            const QString path = QFileDialog::getOpenFileName(this, tr("Open"));
-            if (path.isEmpty()) return;
-            QFile file(path);
-            if (!file.open(QIODevice::ReadOnly)) return;
-            QMessageBox::information(this, tr("Quill"),
-                QString("%1: %2").arg(n, QString::fromLatin1(hashBytes(a.alg, file.readAll()))));
-        });
+        QObject::connect(f, &QAction::triggered, tools, [this, a, n]() { showHashFromFiles(a.alg, n); });
         tools->addAction(f);
         QAction* c = new QAction(tr("%1 Generate into Clipboard").arg(n), tools);
         QObject::connect(c, &QAction::triggered, tools, [selectedOrAll, a]() {
