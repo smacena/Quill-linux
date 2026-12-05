@@ -1,11 +1,11 @@
 # Cobertura medida do Quill
 
-> **Resumo em linguagem simples.** Faltam **392 itens** para o Quill ficar completo pela definição do dono: **282 de código** e **110 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **395 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
+> **Resumo em linguagem simples.** Faltam **386 itens** para o Quill ficar completo pela definição do dono: **282 de código** e **104 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **401 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
 
 Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cenários mediram nesta execução. Não editar à mão. Onde há texto de classificação (motivos, precondições) ele é escrito à mão e está dito; os números são contagens.
 
 - Data: 2026-12-05
-- Autoteste: **1044 verificações passaram**, 0 falharam
+- Autoteste: **1060 verificações passaram**, 0 falharam
 - Ambiente do autoteste: `plataforma=offscreen teclados=0 janela_ativa=1 area_ida_volta=1`
 
 ## Números
@@ -15,8 +15,8 @@ Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cená
 | Itens da lista (folhas do menu do Notepad++ mais IDMs ligados sem folha própria) | 503 |
 | ... com IDM ligado (comandos distintos) | 503 |
 | ... sem IDM (dinâmicos, de plugin, de lista, de barra) | 0 |
-| Comandos distintos em (a) resultado conferido | 395 |
-| Comandos distintos em (b) só disparado sem quebrar | 92 |
+| Comandos distintos em (a) resultado conferido | 401 |
+| Comandos distintos em (b) só disparado sem quebrar | 86 |
 | Comandos distintos em (c) pulado, desligado ou sem ação | 16 |
 | Disparados sem efeito observável | 171 |
 | ... classificados | 150 |
@@ -117,7 +117,7 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 42023 IDM_EDIT_STREAM_COMMENT | Edit > Comment/Uncomment > Block Comment | (a) |  |  |
 | 42047 IDM_EDIT_STREAM_UNCOMMENT | Edit > Comment/Uncomment > Block Uncomment | (a) |  |  |
 | 50000 IDM_EDIT_AUTOCOMPLETE | Edit > Auto-Completion > Function Completion | (b) | edita texto, linha, área de transferência ou seleção. | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
-| 50001 IDM_EDIT_AUTOCOMPLETE_CURRENTFILE | Edit > Auto-Completion > Word Completion | (b) | edita texto, linha, área de transferência ou seleção. | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
+| 50001 IDM_EDIT_AUTOCOMPLETE_CURRENTFILE | Edit > Auto-Completion > Word Completion | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
 | 50002 IDM_EDIT_FUNCCALLTIP | Edit > Auto-Completion > Function Parameters Hint | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
 | 50010 IDM_EDIT_FUNCCALLTIP_PREVIOUS | Edit > Auto-Completion > Function Parameters Previous Hint | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
 | 50011 IDM_EDIT_FUNCCALLTIP_NEXT | Edit > Auto-Completion > Function Parameters Next Hint | (b) | edita texto, linha, área de transferência ou seleção. Também não mudou nada observável no documento de teste (ver seção 2). | entrada e saída esperadas, comparadas com o código do Notepad++ (SelfTestCommands.inc) |
@@ -178,8 +178,8 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 43009 IDM_SEARCH_GOTOMATCHINGBRACE | Search > Go to Matching Brace | (a) |  |  |
 | 43053 IDM_SEARCH_SELECTMATCHINGBRACES | Search > Select All In-between {} [] or () | (a) |  |  |
 | 43054 IDM_SEARCH_MARK | Search > Mark... | (b) | abre uma janela (o fechador do teste a cancela, então só se sabe que abriu). Também não mudou nada observável no documento de teste (ver seção 2). | preencher os campos da janela, confirmar e conferir o efeito; hoje nada é preenchido |
-| 43067 IDM_SEARCH_CHANGED_NEXT | Search > Change History > Go to Next Change | (b) | busca, marca, favorito ou salto. | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
-| 43068 IDM_SEARCH_CHANGED_PREV | Search > Change History > Go to Previous Change | (b) | busca, marca, favorito ou salto. | texto com ocorrências, termo definido, conferir marcas, seleção e contagem |
+| 43067 IDM_SEARCH_CHANGED_NEXT | Search > Change History > Go to Next Change | (a) |  |  |
+| 43068 IDM_SEARCH_CHANGED_PREV | Search > Change History > Go to Previous Change | (a) |  |  |
 | 43069 IDM_SEARCH_CLEAR_CHANGE_HISTORY | Search > Change History > Clear Change History | (a) |  |  |
 | 43022 IDM_SEARCH_MARKALLEXT1 | Search > Style All Occurrences of Token > Using 1st Style | (a) |  |  |
 | 43024 IDM_SEARCH_MARKALLEXT2 | Search > Style All Occurrences of Token > Using 2nd Style | (a) |  |  |
@@ -409,14 +409,14 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 11009 IDM_WINDOW_SORT_FS_DSC | (sem item próprio no menu) Window/Sort By/Content Length Descending | (a) |  |  |
 | 11010 IDM_WINDOW_SORT_FD_ASC | (sem item próprio no menu) Window/Sort By/Modified Time Ascending | (a) |  |  |
 | 11011 IDM_WINDOW_SORT_FD_DSC | (sem item próprio no menu) Window/Sort By/Modified Time Descending | (a) |  |  |
-| 11060 IDM_WINDOW_COPY_NAME | (sem item próprio no menu) Window/Copy Current File Name | (b) | não classificado pelo gerador. Também não mudou nada observável no documento de teste (ver seção 2). | a definir |
-| 11061 IDM_WINDOW_COPY_PATH | (sem item próprio no menu) Window/Copy Current File Path | (b) | não classificado pelo gerador. Também não mudou nada observável no documento de teste (ver seção 2). | a definir |
+| 11060 IDM_WINDOW_COPY_NAME | (sem item próprio no menu) Window/Copy Current File Name | (a) |  |  |
+| 11061 IDM_WINDOW_COPY_PATH | (sem item próprio no menu) Window/Copy Current File Path | (a) |  |  |
 | 41021 IDM_FILE_RESTORELASTCLOSEDFILE | (sem item próprio no menu) File/Restore Last Closed File | (a) |  |  |
 | 42011 IDM_EDIT_TRANSPOSE_LINE | (sem item próprio no menu) Edit/Transpose Line | (a) |  |  |
 | 42040 IDM_OPEN_ALL_RECENT_FILE | (sem item próprio no menu) File/Recent Files/Open All Recent Files | (b) | não classificado pelo gerador. Também não mudou nada observável no documento de teste (ver seção 2). | a definir |
-| 42041 IDM_CLEAN_RECENT_FILE_LIST | (sem item próprio no menu) File/Recent Files/Clear Recent Files | (b) | não classificado pelo gerador. | a definir |
+| 42041 IDM_CLEAN_RECENT_FILE_LIST | (sem item próprio no menu) File/Recent Files/Clear Recent Files | (a) |  |  |
 | 42082 IDM_EDIT_COPY_LINK | (sem item próprio no menu) Edit/Copy Link | (b) | não classificado pelo gerador. Também não mudou nada observável no documento de teste (ver seção 2). | a definir |
-| 43061 IDM_SEARCH_MARKEDTOCLIP | (sem item próprio no menu) IDM_SEARCH_MARKEDTOCLIP | (b) | não classificado pelo gerador. Também não mudou nada observável no documento de teste (ver seção 2). | a definir |
+| 43061 IDM_SEARCH_MARKEDTOCLIP | (sem item próprio no menu) Search/Copy Marked Text (Find Mark Style) to Clipboard | (a) |  |  |
 | 43501 IDM_DOCLIST_FILESCLOSE | (sem item próprio no menu) IDM_DOCLIST_FILESCLOSE | (b) | não classificado pelo gerador. | a definir |
 | 43502 IDM_DOCLIST_FILESCLOSEOTHERS | (sem item próprio no menu) Window/Document List: Close Others | (b) | não classificado pelo gerador. | a definir |
 | 43503 IDM_DOCLIST_COPYNAMES | (sem item próprio no menu) Window/Document List: Copy All Names | (b) | não classificado pelo gerador. | a definir |
@@ -564,8 +564,6 @@ Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondi�
 | 11009 IDM_WINDOW_SORT_FS_DSC | (sem item próprio no menu) Window/Sort By/Content Length Descending | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
 | 11010 IDM_WINDOW_SORT_FD_ASC | (sem item próprio no menu) Window/Sort By/Modified Time Ascending | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
 | 11011 IDM_WINDOW_SORT_FD_DSC | (sem item próprio no menu) Window/Sort By/Modified Time Descending | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
-| 11060 IDM_WINDOW_COPY_NAME | (sem item próprio no menu) Window/Copy Current File Name | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
-| 11061 IDM_WINDOW_COPY_PATH | (sem item próprio no menu) Window/Copy Current File Path | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
 | 41014 IDM_FILE_RELOAD | File > Reload from Disk | legítimo (falta precondição) | precisa de um arquivo no disco; o documento de teste não tem caminho |  |
 | 41016 IDM_FILE_DELETE | File > Move to Recycle Bin | legítimo (falta precondição) | precisa de um arquivo no disco; o documento de teste não tem caminho |  |
 | 41017 IDM_FILE_RENAME | File > Rename... | legítimo (falta precondição) | precisa de um arquivo no disco; o documento de teste não tem caminho |  |
@@ -592,6 +590,7 @@ Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondi�
 | 42038 IDM_EDIT_PASTE_AS_HTML | Edit > Paste Special > Paste HTML Content | legítimo (falta precondição) | a área de transferência tem só texto simples, sem tipo HTML nem RTF |  |
 | 42039 IDM_EDIT_PASTE_AS_RTF | Edit > Paste Special > Paste RTF Content | legítimo (falta precondição) | a área de transferência tem só texto simples, sem tipo HTML nem RTF |  |
 | 42040 IDM_OPEN_ALL_RECENT_FILE | (sem item próprio no menu) File/Recent Files/Open All Recent Files | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
+| 42041 IDM_CLEAN_RECENT_FILE_LIST | (sem item próprio no menu) File/Recent Files/Clear Recent Files | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
 | 42047 IDM_EDIT_STREAM_UNCOMMENT | Edit > Comment/Uncomment > Block Uncomment | legítimo (falta precondição) | texto sem linguagem não tem símbolo de comentário (o Notepad++ também não faz nada em "Normal text"; com linguagem C o resultado é conferido) |  |
 | 42082 IDM_EDIT_COPY_LINK | (sem item próprio no menu) Edit/Copy Link | legítimo (falta precondição) | o cursor não está sobre um endereço |  |
 | 42090 IDM_EDIT_MULTISELECTALL | Edit > Multi-select All > Ignore Case  Whole Word | legítimo (falta precondição) | seleciona ocorrências de UMA palavra; a seleção do teste é um bloco de várias linhas com uma só ocorrência |  |
@@ -653,7 +652,7 @@ Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondi�
 | 43058 IDM_SEARCH_STYLE4TOCLIP | Search > Copy Styled Text > 4th Style | legítimo (falta precondição) | não há texto marcado para copiar |  |
 | 43059 IDM_SEARCH_STYLE5TOCLIP | Search > Copy Styled Text > 5th Style | legítimo (falta precondição) | não há texto marcado para copiar |  |
 | 43060 IDM_SEARCH_ALLSTYLESTOCLIP | Search > Copy Styled Text > All Styles | legítimo (falta precondição) | não há texto marcado para copiar |  |
-| 43061 IDM_SEARCH_MARKEDTOCLIP | (sem item próprio no menu) IDM_SEARCH_MARKEDTOCLIP | legítimo (falta precondição) | não há texto marcado para copiar |  |
+| 43061 IDM_SEARCH_MARKEDTOCLIP | (sem item próprio no menu) Search/Copy Marked Text (Find Mark Style) to Clipboard | legítimo (falta precondição) | não há texto marcado para copiar |  |
 | 43069 IDM_SEARCH_CLEAR_CHANGE_HISTORY | Search > Change History > Clear Change History | artefato da medição, corrigido | resultado conferido no autoteste (g_cobA): 43069 apaga as marcas do histórico (clearChangesHistory); 10005 move a aba para o começo (tabToStart) | NppCommands.cpp: case IDM_SEARCH_CLEAR_CHANGE_HISTORY -> clearChangesHistory; case IDM_VIEW_GOTO_START -> _pDocTab->tabToStart() |
 | 44010 IDM_VIEW_FOLDALL | View > Fold All | legítimo (falta precondição) | texto sem linguagem não tem pontos de dobra |  |
 | 44011 IDM_VIEW_DISTRACTIONFREE | View > Distraction Free Mode | lacuna da medição (estado não lido) | muda o estado da janela principal, que o teste nunca exibe |  |
@@ -716,6 +715,7 @@ Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondi�
 | 48008 IDM_SETTING_TRAYICON | (sem item próprio no menu) Settings/System Tray Icon | lacuna da medição (estado não lido) | o efeito é um estado (símbolo de quebra, aba fixada, caracteres de controle, bandeja, sessão) que a impressão digital não lê |  |
 | 48010 IDM_SETTING_REMEMBER_LAST_SESSION | (sem item próprio no menu) Settings/Remember Last Session | lacuna da medição (estado não lido) | o efeito é um estado (símbolo de quebra, aba fixada, caracteres de controle, bandeja, sessão) que a impressão digital não lê |  |
 | 48014 IDM_SETTING_OPENPLUGINSDIR | (sem item próprio no menu) Settings/Open Plugins Folder | legítimo (falta precondição) | abre o gerenciador de arquivos externo |  |
+| 50001 IDM_EDIT_AUTOCOMPLETE_CURRENTFILE | Edit > Auto-Completion > Word Completion | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
 | 50002 IDM_EDIT_FUNCCALLTIP | Edit > Auto-Completion > Function Parameters Hint | legítimo (falta precondição) | não há chamada de função com dica no cursor |  |
 | 50006 IDM_EDIT_AUTOCOMPLETE_PATH | Edit > Auto-Completion > Path Completion | legítimo (falta precondição) | o texto sob o cursor não é um caminho |  |
 | 50010 IDM_EDIT_FUNCCALLTIP_PREVIOUS | Edit > Auto-Completion > Function Parameters Previous Hint | legítimo (falta precondição) | não há chamada de função com dica no cursor |  |
@@ -765,7 +765,7 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
   - Impressora de papel: o dono testa na máquina dele. Aqui a impressão foi testada com o CUPS (saída em arquivo PostScript) e em PDF.
   - NVDA: existe só no Windows; este programa é para Linux. O leitor de tela do Linux (Orca) é testado a cada mudança.
   - Máquina ARM: o dono não tem. Só é gerado pacote x86_64.
-- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **108** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
+- Comandos em (b) e (c) cujo resultado NUNCA foi comparado com o código do Notepad++: **102** (seção 1). Cada um pode esconder uma diferença; quantas, só os testes dirão.
 
 ## 5. Volume pendente: código e teste
 
@@ -782,7 +782,7 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
 | Diferenças abertas contra o Notepad++ (seção 2) | 0 | MEDIDO |
 | Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | 24 | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |
 | **Itens de código a escrever ou avaliar** | **282** | soma; as 209 opções são o maior bloco e dependem de classificação |
-| Tamanho atual do código (linhas em app/src e plugins) | 27597 | MEDIDO, só referência |
+| Tamanho atual do código (linhas em app/src e plugins) | 27800 | MEDIDO, só referência |
 | Tamanho do código do Notepad++ (linhas em PowerEditor/src) | 160058 | MEDIDO, só referência (inclui o que é só de Windows) |
 
 Opções de configuração sem referência no Quill (lista completa):
@@ -793,7 +793,7 @@ Opções de configuração sem referência no Quill (lista completa):
 
 | Item | Quantidade | Natureza |
 |---|---|---|
-| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 108 | MEDIDO (contagem) |
+| Casos de teste de resultado a escrever (um por comando em (b) ou (c)) | 102 | MEDIDO (contagem) |
 | ... dos quais só dependem de programa externo falso (xdg-open, programa de Executar) | 13 | MEDIDO |
 | Itens de menu sem IDM sem caso de teste | 0 | MEDIDO |
 | Itens de cenário sem teste a resolver | 1 | MEDIDO (seção 3) |
@@ -804,7 +804,7 @@ Opções de configuração sem referência no Quill (lista completa):
 
 Definição (cada linha é verificável por este arquivo; o que o dono excluiu fica de fora: impressora de papel, NVDA, ARM, uso real):
 
-1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **108** casos de teste.
+1. Todo comando com IDM em (a), exceto os que dependem de programa externo, que entram com programa falso: faltam **102** casos de teste.
 2. Zero diferença aberta e zero lacuna conhecida contra o Notepad++: faltam **22** (diferenças 0, lacunas do PARITY 18, itens de menu sem equivalente 4).
 3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **203** a classificar (aproximação, ver 5a).
 4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **32** suspeitos.
@@ -817,7 +817,7 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 
 **Regra de integridade do zero:** o número só vale se ninguém tirou itens da contagem. Por isso: (1) toda mudança em `tools/gen_cobertura.py` que REDUZA o que ele conta precisa de aprovação do dono; (2) toda classificação "só do Windows", "fora de escopo" ou "legítimo" cita o trecho do código do Notepad++ que a justifica; (3) o arquivo só vale se gerado pelo CI, nunca editado à mão.
 
-**Itens de código a escrever ou avaliar: 282. Itens de teste a escrever: 110. Total: 392.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
+**Itens de código a escrever ou avaliar: 282. Itens de teste a escrever: 104. Total: 386.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
 
 ## 7. Pendências herdadas de outros documentos
 
