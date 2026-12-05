@@ -6877,6 +6877,7 @@ int runSelfTest() {
                 tw.show();
                 ScintillaEditBase* te = tw.currentEditor();
                 te->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("veja https://x.io/a agora\nsegunda linha"));
+                FindOps::markUrls(te, {"https?://"});   // o realce de endereços (feito ao pintar a janela) é o que dá o endereço sob o ponteiro
                 auto parar = [&](intptr_t posicao, int x) {
                     QToolTip::hideText();
                     Scintilla::NotificationData nd{};
