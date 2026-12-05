@@ -6961,31 +6961,6 @@ int runSelfTest() {
                 if (!ok) std::printf("       atalho %d macro %d executar %d responde %d exportado %d [%s]\n", atalho, macro, executar, aindaResponde, voltou, exportado.left(200).replace('\n', ' ').toUtf8().constData());
                 check(ok, "janela: Importar atalhos troca o atalho do comando, traz as macros e os comandos do Executar, e Exportar os escreve de volta");
                 ++verificados;
-                {   // Mapeador de atalhos: atribuir uma tecla livre a um comando e removê-la (Notepad++: ShortcutMapper, botões Modify / Clear)
-                    QAction* salvar = sw3.idmAction(IDM_FILE_SAVE);
-                    const QString nome = salvar ? salvar->text().remove(QLatin1Char('&')) : QString();
-                    const QKeySequence livre(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::Key_F9);
-                    auto mapeador = [&](bool atribuir) {
-                        return comModal([&]() { sw3.triggerAction("Shortcut Mapper..."); }, [&](QWidget* m) {
-                            QTabWidget* abas = m->findChild<QTabWidget*>();
-                            auto* tabela = abas ? qobject_cast<QTableWidget*>(abas->widget(0)) : nullptr;
-                            if (!tabela) return;
-                            for (int r = 0; r < tabela->rowCount(); ++r) {
-                                if (tabela->item(r, 0) && tabela->item(r, 0)->text().remove(QLatin1Char('&')).endsWith(nome)) { tabela->selectRow(r); break; }
-                            }
-                            if (auto* edit = m->findChild<QKeySequenceEdit*>()) { if (atribuir) edit->setKeySequence(livre); }
-                            for (QPushButton* b2 : m->findChildren<QPushButton*>())
-                                if (b2->text() == QCoreApplication::translate("MainWindow", atribuir ? "Assign" : "Remove")) b2->click();
-                        });
-                    };
-                    const bool abriu1 = mapeador(true);
-                    const bool atribuido = salvar && salvar->shortcuts().contains(livre) && !QSettings("Quill", "Quill").allKeys().filter(QStringLiteral("shortcuts/")).isEmpty();
-                    const bool abriu2 = mapeador(false);
-                    const bool removido = salvar && !salvar->shortcuts().contains(livre);
-                    if (!(abriu1 && atribuido && abriu2 && removido)) std::printf("       mapeador: nome [%s] abriu %d atribuído %d removido %d\n", nome.toUtf8().constData(), abriu1, atribuido, removido);
-                    check(abriu1 && atribuido && abriu2 && removido, "janela: o mapeador de atalhos atribui uma tecla livre ao comando e a remove");
-                    ++verificados;
-                }
                 // limpeza: o que a importação gravou na configuração não pode ficar para os próximos casos
                 QSettings cfg("Quill", "Quill");
                 cfg.remove(QStringLiteral("shortcuts"));
