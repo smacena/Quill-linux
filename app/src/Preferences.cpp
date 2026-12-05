@@ -148,6 +148,7 @@ const std::vector<Opt>& options() {
         {"Editing", "ctrlCharCustomColor", "Custom color for control characters (#RRGGBB, empty: default):", 's', QString()},
         // ---- Margin, Border and Edge
         {"Margin, Border and Edge", "edgeMode", "Vertical edge", 'c', 0, 0, 0, {"No edge", "Line", "Background"}},
+        {"Margin, Border and Edge", "edgeMultiColumnPos", "Multiple vertical edges (columns separated by spaces; empty: only the column above)", 's', QString()},
         {"Margin, Border and Edge", "edgeColumn", "Vertical edge column:", 'i', 80, 1, 400},
         // ---- Searching (janela Localizar)
         {"Searching", "findKeepOpen", "Find dialog remains open after search that outputs to results window", 'b', true},
@@ -339,6 +340,18 @@ void MainWindow::applyEditorPreferences(ScintillaEditBase* e) {
         const int edge = number("edgeMode");
         e->send(SCI_SETEDGEMODE, edge == 0 ? EDGE_NONE : edge == 1 ? EDGE_LINE : EDGE_BACKGROUND, 0);
         e->send(SCI_SETEDGECOLUMN, static_cast<uintptr_t>(number("edgeColumn")), 0);
+        // Parameters.cpp (edgeMultiColumnPos): lista de colunas separadas por espaço; mais de uma coluna vira EDGE_MULTILINE.
+        e->send(SCI_MULTIEDGECLEARALL, 0, 0);
+        if (edge == 1) {
+            const QStringList columns = value("edgeMultiColumnPos").toString().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+            const intptr_t color = e->send(SCI_GETEDGECOLOUR, 0, 0);
+            bool any = false;
+            for (const QString& c : columns) {
+                const int n = c.toInt();
+                if (n > 0) { e->send(SCI_MULTIEDGEADDLINE, static_cast<uintptr_t>(n), color); any = true; }
+            }
+            if (any) e->send(SCI_SETEDGEMODE, EDGE_MULTILINE, 0);
+        }
     }
     e->send(SCI_SETCARETPERIOD, static_cast<uintptr_t>(number("caretBlink")), 0);
     e->send(SCI_SETFONTLOCALE, 0, 0);

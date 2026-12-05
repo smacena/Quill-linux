@@ -5050,6 +5050,33 @@ int runSelfTest() {
                     for (int i = 0; i < 3; ++i) { if (guardadas[i].isValid()) si.setValue(chaves[i], guardadas[i]); else si.remove(chaves[i]); }
                 }
 
+                {   // Várias linhas verticais: edgeMultiColumnPos (Parameters.cpp), só no modo "Line".
+                    QSettings se("Quill", "Quill");
+                    const QVariant e1 = se.value("edgeMode"), e2 = se.value("edgeMultiColumnPos"), e3 = se.value("edgeColumn");
+                    se.setValue("edgeMode", 1);
+                    se.setValue("edgeColumn", 72);
+                    se.setValue("edgeMultiColumnPos", QStringLiteral("40  80"));
+                    MainWindow ew;
+                    ScintillaEditBase* ee = ew.currentEditor();
+                    const bool varias = ee->send(SCI_GETEDGEMODE, 0, 0) == EDGE_MULTILINE && ee->send(SCI_GETMULTIEDGECOLUMN, 0, 0) == 40 &&
+                                        ee->send(SCI_GETMULTIEDGECOLUMN, 1, 0) == 80;
+                    se.setValue("edgeMultiColumnPos", QString());
+                    MainWindow ew2;
+                    ScintillaEditBase* ee2 = ew2.currentEditor();
+                    const bool uma = ee2->send(SCI_GETEDGEMODE, 0, 0) == EDGE_LINE && ee2->send(SCI_GETEDGECOLUMN, 0, 0) == 72;
+                    se.setValue("edgeMultiColumnPos", QStringLiteral("40 80"));
+                    se.setValue("edgeMode", 2);
+                    MainWindow ew3;
+                    const bool fundo = ew3.currentEditor()->send(SCI_GETEDGEMODE, 0, 0) == EDGE_BACKGROUND;
+                    if (e1.isValid()) se.setValue("edgeMode", e1); else se.remove("edgeMode");
+                    if (e2.isValid()) se.setValue("edgeMultiColumnPos", e2); else se.remove("edgeMultiColumnPos");
+                    if (e3.isValid()) se.setValue("edgeColumn", e3); else se.remove("edgeColumn");
+                    check(varias, "vertical edge: edgeMultiColumnPos=\"40 80\" vira EDGE_MULTILINE com as colunas 40 e 80");
+                    check(uma, "vertical edge: sem edgeMultiColumnPos fica uma linha só, na coluna de edgeColumn");
+                    check(fundo, "vertical edge: no modo Background a lista de colunas não vale");
+                    verificados += 3;
+                }
+
                 {   // Tamanho do histórico da busca (nbMaxFindHistoryFind etc.: padrão 10, no máximo 30 em Parameters.cpp).
                     QSettings sh("Quill", "Quill");
                     sh.remove("find/nbMaxFindHistoryFind");

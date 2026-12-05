@@ -214,6 +214,7 @@ const ConfigMap kConfigMap[] = {
     {"GUIConfig:DarkMode", "enable", "darkMode", 'b', false}, {"GUIConfig:DarkMode", "colorTone", "darkTone", 'i', false},
     // <GUIConfig name="Print" ...> (Parameters.cpp): printOption 0 a 3 (as mesmas quatro cores do Quill), margens em milímetros (Printer.cpp:
     // marge*100 centésimos de milímetro), cabeçalho e rodapé, e headerFontStyle/footerFontStyle com FONTSTYLE_BOLD = 1 e FONTSTYLE_ITALIC = 2.
+    {"ScintillaPrimaryView", "edgeMultiColumnPos", "edgeMultiColumnPos", 's', false},
     {"ScintillaPrimaryView", "isChangeHistoryEnabled", "changeMargin", 'C', false},  // 0 desligado; 1 margem, 2 indicador, 3 os dois (changeHistoryState)
     {"Backup", "isSnapshotMode", "hotExit", 'b', false},
     {"auto-completion", "triggerFromNbChar", "autoCompleteMin", 'i', false}, {"auto-completion", "funcParams", "callTips", 'b', false},
