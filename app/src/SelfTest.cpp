@@ -5643,6 +5643,7 @@ int runSelfTest() {
                 {
                     const bool abriu = preenche(IDM_EDIT_COLUMNMODE, [](QWidget* m) { m->findChildren<QLineEdit*>().at(0)->setText(QStringLiteral("X")); });
                     const bool ok = abriu && textOf(ge) == "aaX\nbbX\nccX";
+                    if (!ok) std::printf("       abriu %d texto [%s]\n", abriu, QString::fromStdString(textOf(ge)).replace('\n', "\\n").toUtf8().constData());
                     check(ok, "janela: Editor de coluna insere o texto na coluna do cursor em cada linha da seleção");
                     if (ok) g_cobA.insert(IDM_EDIT_COLUMNMODE);
                     ++verificados;
@@ -5700,6 +5701,7 @@ int runSelfTest() {
                     ge->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(""));
                     const bool rodou = preenche(IDM_MACRO_RUNMULTIMACRODLG, [](QWidget* m) { m->findChild<QSpinBox*>()->setValue(3); });
                     const bool ok = rodou && textOf(ge) == "zzzzzz";
+                    if (!ok) std::printf("       rodou %d texto [%s]\n", rodou, QString::fromStdString(textOf(ge)).toUtf8().constData());
                     check(ok, "janela: Rodar a macro várias vezes a repete 3 vezes");
                     if (ok) g_cobA.insert(IDM_MACRO_RUNMULTIMACRODLG);
                     ++verificados;
@@ -5810,6 +5812,7 @@ int runSelfTest() {
                     QPushButton* bt = jd ? jd->findChild<QPushButton*>(QStringLiteral("rangeFind")) : nullptr;
                     if (bt) bt->click();
                     const bool ok = jd && jd->isVisible() && bt && sel() == P(4, 6);
+                    if (!ok) std::printf("       janela %d visivel %d botao %d sel %d-%d\n", jd != nullptr, jd && jd->isVisible(), bt != nullptr, static_cast<int>(sel().first), static_cast<int>(sel().second));
                     check(ok, "janela: Localizar caracteres no intervalo abre a janela e o botão Localizar seleciona o primeiro não ASCII");
                     if (ok) g_cobA.insert(IDM_SEARCH_FINDCHARINRANGE);
                     ++verificados;
@@ -5885,13 +5888,15 @@ int runSelfTest() {
                 }
                 {   // Abrir o arquivo selecionado
                     ScintillaEditBase* oe = ow.newDocument();
-                    const QByteArray caminho = alvo.toUtf8();
+                    const QString outro = pasta + QStringLiteral("/outro é.txt");   // diferente do já aberto: o comando precisa abrir uma aba nova
+                    { QFile f(outro); if (f.open(QIODevice::WriteOnly)) f.write("outro"); }
+                    const QByteArray caminho = outro.toUtf8();
                     oe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>(caminho.constData()));
                     oe->send(SCI_SETSEL, 0, caminho.size());
                     const int antes = ow.documentCount();
                     cmdo(IDM_EDIT_OPENSELECTEDFILETOEDIT);
                     const Document* d = ow.documentFor(ow.currentEditor());
-                    const bool ok = ow.documentCount() == antes + 1 && d && d->path == alvo.toStdString();
+                    const bool ok = ow.documentCount() == antes + 1 && d && d->path == outro.toStdString();
                     check(ok, "comando: Abrir o arquivo selecionado abre o caminho que está selecionado (nome com acento e espaço)");
                     if (ok) g_cobA.insert(IDM_EDIT_OPENSELECTEDFILETOEDIT);
                     ++verificados;

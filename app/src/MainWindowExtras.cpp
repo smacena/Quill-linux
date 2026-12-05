@@ -891,12 +891,6 @@ void MainWindow::showPreferences(const QString& page) {
     printingLayout->addStretch();
     addPage(tr("Print"), printing);
 
-    if (!page.isEmpty()) {
-        for (int i = 0; i < pages->count(); ++i) {
-            if (pages->item(i)->text() == page) pages->setCurrentRow(i);
-        }
-    }
-
     QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     QHBoxLayout* top = new QHBoxLayout;
     top->addWidget(pages, 1);
@@ -909,6 +903,11 @@ void MainWindow::showPreferences(const QString& page) {
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     pages->setCurrentRow(0);
     const std::function<void()> commitTable = Prefs::buildInto(pages, stack);  // opções da tabela (Preferences.cpp)
+    if (!page.isEmpty()) {   // a página pedida (por exemplo, "Mudar o buscador") vale depois de todas as páginas existirem
+        for (int i = 0; i < pages->count(); ++i) {
+            if (pages->item(i)->text() == page) pages->setCurrentRow(i);
+        }
+    }
     if (dialog.exec() != QDialog::Accepted) return;
     commitTable();
 
