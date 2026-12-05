@@ -4898,13 +4898,15 @@ int runSelfTest() {
                     };
                     sq.remove("backSlashIsEscapeCharacterForSql");
                     MainWindow s1;
+                    LangKeywords::apply(s1.currentEditor(), "sql");
                     const bool padraoLigado = propriedade(s1.currentEditor()) == "1";
                     sq.setValue("backSlashIsEscapeCharacterForSql", false);
                     MainWindow s2;
-                    const bool desligado = propriedade(s2.currentEditor()) == "0" && propriedade(s2.newDocument()) == "0";
+                    LangKeywords::apply(s2.currentEditor(), "sql");
+                    const bool desligado = propriedade(s2.currentEditor()) == "0";
                     if (antes.isValid()) sq.setValue("backSlashIsEscapeCharacterForSql", antes); else sq.remove("backSlashIsEscapeCharacterForSql");
                     check(padraoLigado, "opções: sql.backslash.escapes começa em 1 (backSlashIsEscapeCharacterForSql ligado por padrão)");
-                    check(desligado, "opções: backSlashIsEscapeCharacterForSql desligado põe sql.backslash.escapes em 0 em todos os editores");
+                    check(desligado, "opções: backSlashIsEscapeCharacterForSql desligado põe sql.backslash.escapes em 0 ao escolher SQL");
                     verificados += 2;
                 }
 

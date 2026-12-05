@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LangKeywords.h"
+#include "Preferences.h"
 
 #include "ScintillaEditBase.h"
 
@@ -135,6 +136,8 @@ void apply(ScintillaEditBase* e, const std::string& label) {
         property("lexer.python.decorator.attributes", "1");
     }
     if (name == "xml") property("lexer.xml.allow.scripts", "0");
+    // ScintillaEditView.h (setSqlLexer): ao escolher SQL, sql.backslash.escapes recebe o valor de backSlashIsEscapeCharacterForSql.
+    if (name == "sql") property("sql.backslash.escapes", Prefs::flag("backSlashIsEscapeCharacterForSql") ? "1" : "0");
     auto set = [e](int index, const std::string& list) {
         e->send(SCI_SETKEYWORDS, static_cast<uintptr_t>(index), reinterpret_cast<intptr_t>(list.c_str()));
     };
