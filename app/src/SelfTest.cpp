@@ -755,7 +755,7 @@ int runSelfTest() {
         bn->send(SCI_SETSEL, 0, 4);
         w.triggerAction("Copy Binary");
         bn->send(SCI_GOTOPOS, static_cast<uintptr_t>(bn->send(SCI_GETLENGTH, 0, 0)), 0);
-        check(w.triggerAction("Paste Binary") && textOf(bn) == "a\r\nba\r\nb", "copiar e colar binário mantém os fins de linha");
+        check(w.triggerAction("Paste Binary") && textOf(bn) == "a\r\nba\r\nb", "área de transferência: copiar e colar binário mantém os fins de linha");
 
         bn->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x\ny"));
         bn->send(SCI_GOTOLINE, 0, 0);
