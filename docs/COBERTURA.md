@@ -1,6 +1,6 @@
 # Cobertura medida do Quill
 
-> **Resumo em linguagem simples.** Faltam **265 itens** para o Quill ficar completo pela definição do dono: **263 de código** e **2 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **502 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
+> **Resumo em linguagem simples.** Faltam **264 itens** para o Quill ficar completo pela definição do dono: **262 de código** e **2 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **502 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
 
 Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cenários mediram nesta execução. Não editar à mão. Onde há texto de classificação (motivos, precondições) ele é escrito à mão e está dito; os números são contagens.
 
@@ -775,9 +775,9 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
 | Comandos sem efeito que podem ser defeito de código (corrigidos na medição mas ainda sem efeito, mais os não classificados) | 28 | MEDIDO; só um teste de resultado diz quais são defeito |
 | Lacunas conhecidas em `docs/PARITY.md` | 18 | MEDIDO (contagem de itens) |
 | Diferenças abertas contra o Notepad++ (seção 2) | 0 | MEDIDO |
-| Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | 10 | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |
-| **Itens de código a escrever ou avaliar** | **263** | soma; as 209 opções são o maior bloco e dependem de classificação |
-| Tamanho atual do código (linhas em app/src e plugins) | 30335 | MEDIDO, só referência |
+| Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | 9 | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |
+| **Itens de código a escrever ou avaliar** | **262** | soma; as 209 opções são o maior bloco e dependem de classificação |
+| Tamanho atual do código (linhas em app/src e plugins) | 30336 | MEDIDO, só referência |
 | Tamanho do código do Notepad++ (linhas em PowerEditor/src) | 160058 | MEDIDO, só referência (inclui o que é só de Windows) |
 
 Opções de configuração sem referência no Quill (lista completa):
@@ -804,7 +804,7 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **203** a classificar (aproximação, ver 5a).
 4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **28** suspeitos.
 5. Zero item de cenário sem teste: faltam **1** (seção 3).
-6b. Itens herdados do AUDITORIA.md conferidos contra o código: faltam **10** conferências (seção 7).
+6b. Itens herdados do AUDITORIA.md conferidos contra o código: faltam **9** conferências (seção 7).
 6. API de plugins completa: faltam **0** mensagens e **0** notificações.
 7. CI verde com os cenários cobrados: atendido (este arquivo só é gerado depois de todas as etapas de teste passarem).
 
@@ -812,7 +812,7 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 
 **Regra de integridade do zero:** o número só vale se ninguém tirou itens da contagem. Por isso: (1) toda mudança em `tools/gen_cobertura.py` que REDUZA o que ele conta precisa de aprovação do dono; (2) toda classificação "só do Windows", "fora de escopo" ou "legítimo" cita o trecho do código do Notepad++ que a justifica; (3) o arquivo só vale se gerado pelo CI, nunca editado à mão.
 
-**Itens de código a escrever ou avaliar: 263. Itens de teste a escrever: 2. Total: 265.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
+**Itens de código a escrever ou avaliar: 262. Itens de teste a escrever: 2. Total: 264.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
 
 ## 7. Pendências herdadas de outros documentos
 
@@ -827,7 +827,6 @@ Defeitos achados pelo dono no uso real (`docs/DEFEITOS-DO-DONO.md`): cada um con
 - [ ] (não conferido) Impressão (35: cabeçalho, rodapé, margens, cores)
 - [ ] (não conferido) Backup (13), Autocompletar (20), Pesquisa (10), Diversos (34), Desempenho (10)
 - [ ] (não conferido) Associação de arquivos, tamanho de tabulação por linguagem
-- [ ] (não conferido) Lista de funções: o original usa 48 arquivos de regras (`functionList`); o Quill usa regras próprias, mais pobres.
 - [ ] (não conferido) Verificação visual do conjunto: só vi a janela principal, Preferências e Localizar em captura de tela.
 - [ ] (não conferido) Dobras, indentação automática e palavras-chave foram feitas no fim; falta ajuste fino por linguagem.
 
