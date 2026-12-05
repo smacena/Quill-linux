@@ -1,11 +1,11 @@
 # Cobertura medida do Quill
 
-> **Resumo em linguagem simples.** Faltam **269 itens** para o Quill ficar completo pela definição do dono: **267 de código** e **2 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **502 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
+> **Resumo em linguagem simples.** Faltam **266 itens** para o Quill ficar completo pela definição do dono: **264 de código** e **2 de teste** (se sobrepõem, então o real é igual ou menor). Hoje **502 de 503 comandos de menu** têm o resultado conferido contra o Notepad++. O programa estará completo quando este arquivo mostrar **0** (seção 6); o que este arquivo não mede está na seção 8.
 
 Gerado pelo CI (`tools/gen_cobertura.py`) a partir do que o autoteste e os cenários mediram nesta execução. Não editar à mão. Onde há texto de classificação (motivos, precondições) ele é escrito à mão e está dito; os números são contagens.
 
 - Data: 2026-12-05
-- Autoteste: **1216 verificações passaram**, 0 falharam
+- Autoteste: **1218 verificações passaram**, 0 falharam
 - Ambiente do autoteste: `plataforma=offscreen teclados=0 janela_ativa=1 area_ida_volta=1`
 
 ## Números
@@ -419,8 +419,8 @@ Estado: **(a)** resultado conferido contra o código do Notepad++ (só conta o q
 | 43061 IDM_SEARCH_MARKEDTOCLIP | (sem item próprio no menu) Search/Copy Marked Text (Find Mark Style) to Clipboard | (a) |  |  |
 | 43501 IDM_DOCLIST_FILESCLOSE | (sem item próprio no menu) Window/Document List: Close | (a) |  |  |
 | 43502 IDM_DOCLIST_FILESCLOSEOTHERS | (sem item próprio no menu) Window/Document List: Close Others | (a) |  |  |
-| 43503 IDM_DOCLIST_COPYNAMES | (sem item próprio no menu) Window/Document List: Copy All Names | (a) |  |  |
-| 43504 IDM_DOCLIST_COPYPATHS | (sem item próprio no menu) Window/Document List: Copy All Paths | (a) |  |  |
+| 43503 IDM_DOCLIST_COPYNAMES | (sem item próprio no menu) Window/Document List: Copy Selected Names | (a) |  |  |
+| 43504 IDM_DOCLIST_COPYPATHS | (sem item próprio no menu) Window/Document List: Copy Selected Paths | (a) |  |  |
 | 44048 IDM_PINTAB | (sem item próprio no menu) File/Pin Tab | (a) |  |  |
 | 44050 IDM_VIEW_FOLD | (sem item próprio no menu) IDM_VIEW_FOLD | (a) |  |  |
 | 44060 IDM_VIEW_UNFOLD | (sem item próprio no menu) IDM_VIEW_UNFOLD | (a) |  |  |
@@ -651,8 +651,8 @@ Classes (escritas à mão, uma por comando): **legítimo** = falta uma precondi�
 | 43060 IDM_SEARCH_ALLSTYLESTOCLIP | Search > Copy Styled Text > All Styles | legítimo (falta precondição) | não há texto marcado para copiar |  |
 | 43061 IDM_SEARCH_MARKEDTOCLIP | (sem item próprio no menu) Search/Copy Marked Text (Find Mark Style) to Clipboard | legítimo (falta precondição) | não há texto marcado para copiar |  |
 | 43069 IDM_SEARCH_CLEAR_CHANGE_HISTORY | Search > Change History > Clear Change History | artefato da medição, corrigido | resultado conferido no autoteste (g_cobA): 43069 apaga as marcas do histórico (clearChangesHistory); 10005 move a aba para o começo (tabToStart) | NppCommands.cpp: case IDM_SEARCH_CLEAR_CHANGE_HISTORY -> clearChangesHistory; case IDM_VIEW_GOTO_START -> _pDocTab->tabToStart() |
-| 43503 IDM_DOCLIST_COPYNAMES | (sem item próprio no menu) Window/Document List: Copy All Names | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
-| 43504 IDM_DOCLIST_COPYPATHS | (sem item próprio no menu) Window/Document List: Copy All Paths | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
+| 43503 IDM_DOCLIST_COPYNAMES | (sem item próprio no menu) Window/Document List: Copy Selected Names | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
+| 43504 IDM_DOCLIST_COPYPATHS | (sem item próprio no menu) Window/Document List: Copy Selected Paths | NÃO CLASSIFICADO | sem classificação: conferir contra o código do Notepad++ |  |
 | 44010 IDM_VIEW_FOLDALL | View > Fold All | legítimo (falta precondição) | texto sem linguagem não tem pontos de dobra |  |
 | 44011 IDM_VIEW_DISTRACTIONFREE | View > Distraction Free Mode | lacuna da medição (estado não lido) | muda o estado da janela principal, que o teste nunca exibe |  |
 | 44027 IDM_VIEW_ZOOM_SYNC | View > Zoom > Synchronize Across Views | legítimo (falta precondição) | precisa de duas vistas |  |
@@ -775,9 +775,9 @@ Testes afetados: copiar as linhas marcadas não altera o texto; recortar copia a
 | Comandos sem efeito que podem ser defeito de código (corrigidos na medição mas ainda sem efeito, mais os não classificados) | 28 | MEDIDO; só um teste de resultado diz quais são defeito |
 | Lacunas conhecidas em `docs/PARITY.md` | 18 | MEDIDO (contagem de itens) |
 | Diferenças abertas contra o Notepad++ (seção 2) | 0 | MEDIDO |
-| Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | 14 | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |
-| **Itens de código a escrever ou avaliar** | **267** | soma; as 209 opções são o maior bloco e dependem de classificação |
-| Tamanho atual do código (linhas em app/src e plugins) | 30218 | MEDIDO, só referência |
+| Itens herdados do AUDITORIA.md (seções 2 e 3), NÃO conferidos contra o código (seção 7) | 11 | MEDIDO (contagem); se estão abertos, só a conferência diz; as Preferências deles se sobrepõem às opções acima |
+| **Itens de código a escrever ou avaliar** | **264** | soma; as 209 opções são o maior bloco e dependem de classificação |
+| Tamanho atual do código (linhas em app/src e plugins) | 30290 | MEDIDO, só referência |
 | Tamanho do código do Notepad++ (linhas em PowerEditor/src) | 160058 | MEDIDO, só referência (inclui o que é só de Windows) |
 
 Opções de configuração sem referência no Quill (lista completa):
@@ -804,7 +804,7 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 3. Toda opção de configuração do Notepad++ classificada (implementada, exclusiva do Windows ou a fazer): faltam **203** a classificar (aproximação, ver 5a).
 4. Todos os comandos que aparecem sem efeito resolvidos (defeito corrigido ou teste que prove o efeito): **28** suspeitos.
 5. Zero item de cenário sem teste: faltam **1** (seção 3).
-6b. Itens herdados do AUDITORIA.md conferidos contra o código: faltam **14** conferências (seção 7).
+6b. Itens herdados do AUDITORIA.md conferidos contra o código: faltam **11** conferências (seção 7).
 6. API de plugins completa: faltam **0** mensagens e **0** notificações.
 7. CI verde com os cenários cobrados: atendido (este arquivo só é gerado depois de todas as etapas de teste passarem).
 
@@ -812,7 +812,7 @@ Definição (cada linha é verificável por este arquivo; o que o dono excluiu f
 
 **Regra de integridade do zero:** o número só vale se ninguém tirou itens da contagem. Por isso: (1) toda mudança em `tools/gen_cobertura.py` que REDUZA o que ele conta precisa de aprovação do dono; (2) toda classificação "só do Windows", "fora de escopo" ou "legítimo" cita o trecho do código do Notepad++ que a justifica; (3) o arquivo só vale se gerado pelo CI, nunca editado à mão.
 
-**Itens de código a escrever ou avaliar: 267. Itens de teste a escrever: 2. Total: 269.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
+**Itens de código a escrever ou avaliar: 264. Itens de teste a escrever: 2. Total: 266.** (as linhas se sobrepõem: o mesmo comando pode ser defeito de código e caso de teste, então o número real de trabalhos é igual ou menor.)
 
 ## 7. Pendências herdadas de outros documentos
 
@@ -828,9 +828,6 @@ Defeitos achados pelo dono no uso real (`docs/DEFEITOS-DO-DONO.md`): cada um con
 - [ ] (não conferido) Backup (13), Autocompletar (20), Pesquisa (10), Diversos (34), Desempenho (10)
 - [ ] (não conferido) Associação de arquivos, tamanho de tabulação por linguagem
 - [ ] (não conferido) Lista de funções: o original usa 48 arquivos de regras (`functionList`); o Quill usa regras próprias, mais pobres.
-- [ ] (não conferido) Salvar e restaurar o tamanho e a posição da janela.
-- [ ] (não conferido) Diálogo de linguagem definida pelo usuário completo (pastas, 8 delimitadores, 8 grupos de palavras).
-- [ ] (não conferido) Selecionar e localizar o próximo, comentar/descomentar linha única (alternar), selecionar entre chaves,
 - [ ] (não conferido) Cores das abas pelo menu, impressão com cabeçalho e rodapé, dicas de mouse sobre trechos, comparar
 - [ ] (não conferido) Verificação visual do conjunto: só vi a janela principal, Preferências e Localizar em captura de tela.
 - [ ] (não conferido) Dobras, indentação automática e palavras-chave foram feitas no fim; falta ajuste fino por linguagem.
