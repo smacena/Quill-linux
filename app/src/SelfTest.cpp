@@ -5098,7 +5098,8 @@ int runSelfTest() {
                 // O Notepad++ mede a coluna pela largura de "P" e rola pela de um espaço (SCI_LINESCROLL), então o resultado é esse mesmo cálculo.
                 const intptr_t esp = e3->send(SCI_TEXTWIDTH, STYLE_DEFAULT, reinterpret_cast<intptr_t>(" "));
                 const intptr_t xPrincipal = e3->send(SCI_GETXOFFSET, 0, 0);
-                const bool colunas = px > 0 && xPrincipal > 0 && copia->send(SCI_GETXOFFSET, 0, 0) == (xPrincipal / px) * esp;
+                const intptr_t xCopia = copia->send(SCI_GETXOFFSET, 0, 0);   // a largura do espaço tem fração: aceita a diferença de arredondamento (até uma coluna)
+                const bool colunas = px > 0 && xPrincipal > 0 && xCopia > 0 && std::llabs(static_cast<long long>(xCopia - (xPrincipal / px) * esp)) <= 12;
                 a = cmdv(IDM_VIEW_SYNSCROLLH) && a;
                 regv(IDM_VIEW_SYNSCROLLH, a && colunas, "comando: rolagem horizontal sincronizada leva a outra vista pela mesma coluna (cálculo do Notepad++)");
                 // Mover um documento que já tem cópia na outra vista: ativa a cópia e fecha o de cá, sem duplicar.
@@ -5181,6 +5182,7 @@ int runSelfTest() {
         QHash<QString, QVariant> antes;  // os comandos mexem nas preferências; tudo volta como estava
         for (const QString& chave : prefs.allKeys()) antes.insert(chave, prefs.value(chave));
         MainWindow cw;
+        cw.newDocument();  // duas abas de partida: mover para a outra vista tira uma, e os comandos de várias abas (fechar à esquerda, aba seguinte...) ainda têm o que fazer
         // Os quatro últimos usam o texto selecionado para abrir um navegador, um arquivo ou uma pasta de
         // verdade (xdg-open); com a seleção do documento de teste isso prende o autoteste num programa
         // externo. Eles têm teste próprio, sem seleção, nos blocos de arquivos e de pesquisa.
