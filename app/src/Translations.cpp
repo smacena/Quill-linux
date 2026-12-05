@@ -396,6 +396,7 @@ const Pair kPortuguese[] = {
     {"Mark All", "Marcar todas"},
     {"Mark Word with Style %1", "Marcar palavra com o estilo %1"},
     {"Mark...", "Marcar..."},
+    {"Highlight all", "Realçar todas"},
     {"Match case", "Diferenciar maiúsculas"},
     {"Minimum characters before suggesting:", "Mínimo de caracteres antes de sugerir:"},
     {"Miscellaneous", "Diversos"},
