@@ -5960,6 +5960,58 @@ int runSelfTest() {
                 mw3.markAllSavedForTests();
             }
 
+            {   // Bloco 28: Janela > Janelas... (Windows dialog do Notepad++, WindowsDlg.cpp): lista todas as abas (nome, caminho, tipo, tamanho);
+                // Ativar leva à aba selecionada e fecha a janela; Fechar janela(s) fecha as abas selecionadas e a lista se refaz; Ordenar põe as
+                // abas em ordem de nome.
+                QTemporaryDir td;
+                MainWindow ww;
+                ww.show();
+                const QString pasta = td.path() + QStringLiteral("/pasta é");
+                QDir().mkpath(pasta);
+                const QStringList nomes = {QStringLiteral("c.txt"), QStringLiteral("a é.txt"), QStringLiteral("b.txt")};
+                for (const QString& n : nomes) { QFile f(pasta + QLatin1Char('/') + n); if (f.open(QIODevice::WriteOnly)) f.write("x"); ww.openFile(pasta + QLatin1Char('/') + n); }
+                auto botao = [](QWidget* m, const char* texto) -> QPushButton* {
+                    for (QPushButton* b2 : m->findChildren<QPushButton*>()) if (b2->text() == QCoreApplication::translate("MainWindow", texto)) return b2;
+                    return nullptr;
+                };
+                int linhas = -1;
+                QStringList primeiraColuna;
+                const bool abriu = comModal([&]() { if (QAction* a2 = ww.idmAction(IDM_WINDOW_WINDOWS)) a2->trigger(); }, [&](QWidget* m) {
+                    auto* tab = m->findChild<QTableWidget*>(QStringLiteral("windowsTable"));
+                    if (!tab) return;
+                    linhas = tab->rowCount();
+                    for (int r = 0; r < tab->rowCount(); ++r) primeiraColuna << tab->item(r, 0)->text();
+                    tab->selectRow(1);   // "a é.txt"
+                    if (QPushButton* b2 = botao(m, "Activate")) b2->click();
+                });
+                {
+                    const Document* d = ww.documentFor(ww.currentEditor());
+                    const bool ok = abriu && linhas == 3 && primeiraColuna == nomes && d && QFileInfo(QString::fromStdString(d->path)).fileName() == nomes[1];
+                    if (!ok) std::printf("       linhas %d abas [%s]\n", linhas, primeiraColuna.join('|').toUtf8().constData());
+                    check(ok, "janela: Janelas lista as abas e Ativar leva à aba selecionada");
+                    if (ok) g_cobA.insert(IDM_WINDOW_WINDOWS);
+                    ++verificados;
+                }
+                int linhasDepois = -1;
+                comModal([&]() { if (QAction* a2 = ww.idmAction(IDM_WINDOW_WINDOWS)) a2->trigger(); }, [&](QWidget* m) {
+                    auto* tab = m->findChild<QTableWidget*>(QStringLiteral("windowsTable"));
+                    if (!tab) return;
+                    tab->selectRow(0);   // "c.txt"
+                    if (QPushButton* b2 = botao(m, "Close window(s)")) b2->click();
+                    linhasDepois = tab->rowCount();
+                    if (QPushButton* b2 = botao(m, "Sort tabs by name")) b2->click();
+                });
+                {
+                    QStringList ordem;
+                    for (int i = 0; i < ww.tabCount(); ++i) if (const Document* d = ww.documentFor(ww.editorAt(i))) ordem << QFileInfo(QString::fromStdString(d->path)).fileName();
+                    const bool ok = linhasDepois == 2 && ww.tabCount() == 2 && ordem == QStringList({nomes[1], nomes[2]});
+                    if (!ok) std::printf("       depois %d abas [%s]\n", linhasDepois, ordem.join('|').toUtf8().constData());
+                    check(ok, "janela: Janelas fecha a aba selecionada, refaz a lista e ordena as abas por nome");
+                    ++verificados;
+                }
+                ww.markAllSavedForTests();
+            }
+
             {   // Bloco 21: Ferramentas > MD5, SHA-1, SHA-256, SHA-512 > Gerar... e Gerar a partir de arquivos... Esperado do código do Notepad++
                 // (MISC/md5/md5Dlgs.cpp): a janela de texto refaz o resumo a cada alteração do campo (UTF-8, minúsculas), com "tratar cada linha
                 // como um texto separado" gera um por linha (linha vazia dá linha vazia); a janela de arquivos escolhe vários arquivos, lista os
