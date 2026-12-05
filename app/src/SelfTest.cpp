@@ -4909,6 +4909,7 @@ int runSelfTest() {
                     sq.remove("backSlashIsEscapeCharacterForSql");
                     MainWindow s1;
                     if (QAction* ls = s1.idmAction(IDM_LANG_SQL)) ls->trigger();
+                    std::printf("[info] SQL: lexer=%s propriedade='%s' idm=%d\n", lexerName(s1.currentEditor()).c_str(), propriedade(s1.currentEditor()).c_str(), s1.idmAction(IDM_LANG_SQL) != nullptr);
                     const bool padraoLigado = propriedade(s1.currentEditor()) == "1";
                     sq.setValue("backSlashIsEscapeCharacterForSql", false);
                     MainWindow s2;
