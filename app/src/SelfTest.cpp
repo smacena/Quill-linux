@@ -1237,10 +1237,12 @@ int runSelfTest() {
             "<GUIConfig name=\"langsExcluded\" langMenuCompact=\"no\"/>"
             "<FindHistory nbMaxFindHistoryFind=\"3\" nbMaxFindHistoryReplace=\"2\" nbMaxFindHistoryFilter=\"4\" nbMaxFindHistoryPath=\"5\" matchWord=\"yes\" "
             "matchCase=\"yes\" wrap=\"no\" fifRecuisive=\"no\" fifInHiddenFolder=\"yes\" dotMatchesNewline=\"yes\"/>"
+            "<GUIConfig name=\"Print\" lineNumber=\"yes\" printOption=\"2\" headerLeft=\"$(FULL_CURRENT_PATH)\" footerRight=\"Pag $(CURRENT_PRINTING_PAGE)\" "
+            "headerFontStyle=\"3\" footerFontStyle=\"1\" margeLeft=\"20\" margeTop=\"21\" margeRight=\"22\" margeBottom=\"23\"/>"
             "<GUIConfig name=\"MISC\" backSlashIsEscapeCharacterForSql=\"no\"/>"
             "<GUIConfig name=\"openSaveDir\" value=\"2\" defaultDirPath=\"/tmp/pasta-npp\" lastUsedDirPath=\"/tmp/ultima-npp\"/>"
             "</GUIConfigs></NotepadPlus>"));
-        check(w.importConfigGuiSettings(d + "/config-gui.xml") == 43, "config.xml: importa as 43 preferências do Notepad++");
+        check(w.importConfigGuiSettings(d + "/config-gui.xml") == 53, "config.xml: importa as 53 preferências do Notepad++");
         QSettings cs("Quill", "Quill");
         check(cs.value("tabLocked").toBool() && cs.value("tabVertical").toBool() && cs.value("tabDblClose").toBool() && !cs.value("pinButton").toBool() &&
                   cs.value("tabCompactLabelLen").toInt() == 12,
@@ -1266,6 +1268,11 @@ int runSelfTest() {
                   cs.value("find/matchWord").toBool() && cs.value("find/matchCase").toBool() && !cs.value("find/wrap").toBool() &&
                   !cs.value("find/fifRecuisive").toBool() && cs.value("find/fifInHiddenFolder").toBool() && cs.value("find/dotNewline").toBool(),
               "config.xml: o elemento FindHistory (tamanhos do histórico, palavra inteira, maiúsculas, volta ao início, subpastas, ocultas, ponto)");
+        check(cs.value("printLineNumbers").toBool() && cs.value("printOption").toInt() == 2 && cs.value("printHeaderLeft").toString() == "$(FULL_CURRENT_PATH)" &&
+                  cs.value("printFooterRight").toString() == "Pag $(CURRENT_PRINTING_PAGE)" && cs.value("printHeaderBold").toBool() && cs.value("printHeaderItalic").toBool() &&
+                  cs.value("printFooterBold").toBool() && !cs.value("printFooterItalic").toBool() && cs.value("margeLeft").toInt() == 20 &&
+                  cs.value("margeTop").toInt() == 21 && cs.value("margeRight").toInt() == 22 && cs.value("margeBottom").toInt() == 23,
+              "config.xml: impressão (printOption, cabeçalho e rodapé, headerFontStyle com negrito=1 e itálico=2, margens margeLeft...)");
         check(w.exportNotepadConfig(d + "/config-out.xml"), "config.xml: exporta");
         QFile co(d + "/config-out.xml");
         co.open(QIODevice::ReadOnly);
@@ -1273,7 +1280,8 @@ int runSelfTest() {
         check(cob.contains("name=\"TabBar\"") && cob.contains("vertical=\"yes\"") && cob.contains("dragAndDrop=\"no\"") &&
                   cob.contains("lineNumberMargin=\"hide\"") && cob.contains("folderMarkStyle=\"arrow\"") && cob.contains("lineWrapMethod=\"indent\"") &&
                   cob.contains(">no</GUIConfig>") && cob.contains("name=\"auto-completion\"") && cob.contains("autoCAction=\"1\"") &&
-                  cob.contains("<FindHistory") && cob.contains("nbMaxFindHistoryFind=\"3\"") && cob.contains("fifRecuisive=\"no\""),
+                  cob.contains("<FindHistory") && cob.contains("nbMaxFindHistoryFind=\"3\"") && cob.contains("fifRecuisive=\"no\"") &&
+                  cob.contains("headerFontStyle=\"3\"") && cob.contains("footerFontStyle=\"1\"") && cob.contains("margeLeft=\"20\"") && cob.contains("printOption=\"2\""),
               "config.xml: a exportação leva as preferências no formato do Notepad++");
         for (const char* k : {"tabLocked", "tabVertical", "tabDblClose", "pinButton", "tabCompactLabelLen", "lineNumbers", "bookmarkMargin", "foldStyle", "wrapIndentMode",
                               "whiteSpaceShow", "eolShow", "lineCopyCutWithoutSelection", "currentLineFrameWidth", "caretWidth", "caretBlink", "saveAllConfirm",
@@ -1281,7 +1289,9 @@ int runSelfTest() {
                               "monospacedFontFindDlg", "largeRestriction", "allowBraceMatch", "deactivateWordWrap", "customizedFormat", "dateTimeReverse", "langMenuCompact",
                               "backSlashIsEscapeCharacterForSql", "dirMode", "defaultDirPath", "lastUsedDirPath", "selectedTextForegroundSingleColor",
                               "find/nbMaxFindHistoryFind", "find/nbMaxFindHistoryReplace", "find/nbMaxFindHistoryFilter", "find/nbMaxFindHistoryPath",
-                              "find/matchWord", "find/matchCase", "find/wrap", "find/fifRecuisive", "find/fifInHiddenFolder", "find/dotNewline"})
+                              "find/matchWord", "find/matchCase", "find/wrap", "find/fifRecuisive", "find/fifInHiddenFolder", "find/dotNewline",
+                              "printLineNumbers", "printOption", "printHeaderLeft", "printFooterRight", "printHeaderBold", "printHeaderItalic", "printFooterBold",
+                              "printFooterItalic", "margeLeft", "margeTop", "margeRight", "margeBottom"})
             cs.remove(k);
     }
     {   // filesForTesting do Notepad++: o parser regexGlobalTest usa regex recursiva (?R) para achar parênteses balanceados.

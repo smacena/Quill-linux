@@ -55,7 +55,7 @@ QString MainWindow::expandPrintVariables(QString text, ScintillaEditBase* e, int
 
 // HTML do documento com as cores do editor, segundo o modo de cor escolhido.
 QString MainWindow::printHtml(ScintillaEditBase* e) const {
-    const int colorMode = Prefs::number("printColorMode");  // 0 WYSIWYG, 1 inverter, 2 preto no branco, 3 sem fundo
+    const int colorMode = Prefs::number("printOption");  // 0 WYSIWYG, 1 inverter, 2 preto no branco, 3 sem fundo
     const bool numbers = QSettings("Quill", "Quill").value("printLineNumbers", false).toBool();
     const intptr_t length = e->send(SCI_GETLENGTH, 0, 0);
     QByteArray bytes(static_cast<int>(length) + 1, '\0');
@@ -103,7 +103,7 @@ bool MainWindow::printEditor(QPrinter* printer, ScintillaEditBase* e) {
     if (!e) return false;
     QSettings s("Quill", "Quill");
     auto mm = [&](const char* key, double def) { return s.value(key, def).toDouble(); };
-    printer->setPageMargins(QMarginsF(mm("printMarginLeft", 15), mm("printMarginTop", 15), mm("printMarginRight", 15), mm("printMarginBottom", 15)), QPageLayout::Millimeter);
+    printer->setPageMargins(QMarginsF(mm("margeLeft", 15), mm("margeTop", 15), mm("margeRight", 15), mm("margeBottom", 15)), QPageLayout::Millimeter);
     QTextDocument doc;
     doc.setHtml(printHtml(e));
     const QString header[3] = {s.value("printHeaderLeft").toString(), s.value("printHeaderMiddle").toString(), s.value("printHeaderRight").toString()};
