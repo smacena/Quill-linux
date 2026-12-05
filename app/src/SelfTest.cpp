@@ -5765,6 +5765,7 @@ int runSelfTest() {
                     ++verificados;
                 }
                 gw.markAllSavedForTests();
+                QFile::remove(quillConfigDir() + QStringLiteral("/macros.xml"));   // a macro do teste não pode ficar para a próxima execução
             }
 
             {   // Bloco 25: Pesquisar. Esperado do Notepad++ (NppCommands.cpp + Finder::gotoNextFoundResult / FindReplaceDlg): Localizar, Substituir,
@@ -6095,6 +6096,8 @@ int runSelfTest() {
                     check(ok, "janela: Preferências aplicam a largura de tabulação e de recuo ao confirmar");
                     if (ok) g_cobA.insert(IDM_SETTING_PREFERENCE);
                     ++verificados;
+                    QSettings prefs2("Quill", "Quill");   // os valores do teste não podem ficar para a próxima execução
+                    for (const char* k : {"tabWidth", "indentWidth", "useTabs"}) prefs2.remove(QString::fromLatin1(k));
                 }
                 auto abreModeless = [&](int idm, const QString& titulo) -> QDialog* {
                     if (QAction* a2 = cfg.idmAction(idm)) a2->trigger();
@@ -6167,6 +6170,7 @@ int runSelfTest() {
                     check(ok, "programa externo: Executar expande as variáveis do arquivo atual e roda na pasta do arquivo");
                     if (ok) g_cobA.insert(IDM_EXECUTE);
                     ++verificados;
+                    QSettings("Quill", "Quill").remove(QStringLiteral("runHistory"));
                 }
                 auto validar = [&](const QByteArray& xml, QMessageBox::Icon& icone) {
                     const QString f = td.path() + QStringLiteral("/shortcuts-teste.xml");
@@ -6381,6 +6385,10 @@ int runSelfTest() {
                     if (ok) g_cobA.insert(IDM_FILE_EXIT);
                     ++verificados;
                 }
+                QFile::remove(quillConfigDir() + QStringLiteral("/session.xml"));
+                QDir(QDir::homePath() + QStringLiteral("/.local/share/quill/backup/session")).removeRecursively();
+                QSettings().remove(QStringLiteral("window"));
+                QSettings("Quill", "Quill").remove(QStringLiteral("window"));
                 QGuiApplication::setQuitOnLastWindowClosed(saiaAoFechar);
             }
 
