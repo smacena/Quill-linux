@@ -250,7 +250,7 @@ namespace {
 #include "NppInvisibleChars.inc"
 
 QByteArray utf8Of(unsigned cp) {
-    return QString(QChar::fromUcs4(cp)).toUtf8();
+    return QString::fromUcs4(reinterpret_cast<const char32_t*>(&cp), 1).toUtf8();
 }
 
 // Notepad++ (ScintillaEditView::showNpc e showCcUniEol): com "Mostrar caracteres não imprimíveis" ligado, os espaços e

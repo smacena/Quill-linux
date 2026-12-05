@@ -4832,7 +4832,7 @@ int runSelfTest() {
                 nw.setInvisibleCharsFlag("npcShow", false);
                 nw.setInvisibleCharsFlag("ccUniEolShow", true);
                 ScintillaEditBase* e = nw.currentEditor();
-                auto chave = [](unsigned cp) { return QString(QChar::fromUcs4(cp)).toUtf8(); };
+                auto chave = [](unsigned cp) { return QString::fromUcs4(reinterpret_cast<const char32_t*>(&cp), 1).toUtf8(); };
                 auto rep = [&](unsigned cp) {
                     const QByteArray k = chave(cp);
                     char buf[64] = {0};
