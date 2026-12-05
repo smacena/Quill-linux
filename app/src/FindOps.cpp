@@ -258,6 +258,22 @@ void unmarkAll(ScintillaEditBase* e, int style) {
     e->send(SCI_INDICATORCLEARRANGE, 0, e->send(SCI_GETLENGTH, 0, 0));
 }
 
+void markIncremental(ScintillaEditBase* e, const FindOptions& opts) {
+    unmarkIncremental(e);
+    if (opts.text.empty()) return;
+    e->send(SCI_INDICSETSTYLE, kIncrementalIndicator, INDIC_STRAIGHTBOX);
+    e->send(SCI_INDICSETFORE, kIncrementalIndicator, 0x0080FF);
+    e->send(SCI_INDICSETALPHA, kIncrementalIndicator, 100);
+    e->send(SCI_SETINDICATORCURRENT, kIncrementalIndicator, 0);
+    e->send(SCI_SETINDICATORVALUE, 1, 0);
+    for (const auto& m : allMatches(e, opts)) e->send(SCI_INDICATORFILLRANGE, static_cast<uintptr_t>(m.first), m.second - m.first);
+}
+
+void unmarkIncremental(ScintillaEditBase* e) {
+    e->send(SCI_SETINDICATORCURRENT, kIncrementalIndicator, 0);
+    e->send(SCI_INDICATORCLEARRANGE, 0, e->send(SCI_GETLENGTH, 0, 0));
+}
+
 // Notepad++ (IDM_SEARCH_CLEARALLMARKS): limpa só os cinco estilos, não o "Find Mark Style".
 void clearAllMarks(ScintillaEditBase* e) {
     for (int style = 1; style <= 5; ++style) unmarkAll(e, style);

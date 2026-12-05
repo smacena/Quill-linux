@@ -47,6 +47,11 @@ void markAll(ScintillaEditBase* editor, const FindOptions& opts, int style);
 void unmarkAll(ScintillaEditBase* editor, int style);
 void clearAllMarks(ScintillaEditBase* editor);
 
+// "Incremental highlight all" da barra de busca incremental: indicador próprio (Parameters.h: SCE_UNIVERSAL_FOUND_STYLE_INC = 29).
+constexpr int kIncrementalIndicator = 29;
+void markIncremental(ScintillaEditBase* editor, const FindOptions& opts);
+void unmarkIncremental(ScintillaEditBase* editor);
+
 // Parênteses correspondentes.
 bool gotoMatchingBrace(ScintillaEditBase* editor);
 bool selectMatchingBraces(ScintillaEditBase* editor);

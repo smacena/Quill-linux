@@ -4977,6 +4977,50 @@ int runSelfTest() {
                     verificados += 5;
                 }
 
+                {   // Barra de busca incremental: incrementalHighlightAll, incrementalMatchCase e incrementalSearchBarAtTop (Parameters.cpp).
+                    QSettings si("Quill", "Quill");
+                    const char* chaves[] = {"find/incrementalHighlightAll", "find/incrementalMatchCase", "find/incrementalSearchBarAtTop"};
+                    QVariant guardadas[3];
+                    for (int i = 0; i < 3; ++i) { guardadas[i] = si.value(chaves[i]); si.remove(chaves[i]); }
+                    auto marcado = [](ScintillaEditBase* ed, int pos) { return ed->send(SCI_INDICATORVALUEAT, FindOps::kIncrementalIndicator, pos) != 0; };
+                    MainWindow iw;
+                    ScintillaEditBase* ie = iw.currentEditor();
+                    ie->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("Aa aa AA"));
+                    ie->send(SCI_GOTOPOS, 0, 0);
+                    iw.triggerAction("Incremental Search");
+                    QToolBar* barra = iw.findChild<QToolBar*>(QStringLiteral("incrementalSearch"));
+                    QLineEdit* campo = barra ? barra->findChild<QLineEdit*>() : nullptr;
+                    QCheckBox *tudo = nullptr, *caixa = nullptr;
+                    if (barra) for (QCheckBox* c : barra->findChildren<QCheckBox*>()) { if (c->text() == "Highlight all") tudo = c; if (c->text() == "Match case") caixa = c; }
+                    const bool abaixo = barra && iw.toolBarArea(barra) == Qt::BottomToolBarArea && tudo && caixa && !tudo->isChecked() && !caixa->isChecked();
+                    if (campo && tudo && caixa) {
+                        campo->setText("aa");
+                        const bool sem = !marcado(ie, 0) && !marcado(ie, 3) && !marcado(ie, 6);
+                        tudo->setChecked(true);
+                        const bool todos = marcado(ie, 0) && marcado(ie, 1) && !marcado(ie, 2) && marcado(ie, 3) && marcado(ie, 6) && !marcado(ie, 8);
+                        caixa->setChecked(true);
+                        const bool soExato = !marcado(ie, 0) && marcado(ie, 3) && marcado(ie, 4) && !marcado(ie, 6);
+                        campo->clear();
+                        const bool limpou = !marcado(ie, 3);
+                        barra->hide();
+                        check(abaixo, "busca incremental: a barra começa embaixo, com 'Highlight all' e 'Match case' desligados");
+                        check(sem, "busca incremental: sem 'Highlight all' nada é marcado");
+                        check(todos, "busca incremental: 'Highlight all' marca todas as ocorrências (sem diferenciar maiúsculas)");
+                        check(soExato, "busca incremental: 'Match case' marca só 'aa' minúsculo");
+                        check(limpou, "busca incremental: apagar o texto apaga as marcas");
+                        check(si.value("find/incrementalHighlightAll").toBool() && si.value("find/incrementalMatchCase").toBool(),
+                              "busca incremental: as duas opções ficam gravadas (incrementalHighlightAll, incrementalMatchCase)");
+                        verificados += 6;
+                    }
+                    si.setValue("find/incrementalSearchBarAtTop", true);
+                    MainWindow iw2;
+                    iw2.triggerAction("Incremental Search");
+                    QToolBar* barra2 = iw2.findChild<QToolBar*>(QStringLiteral("incrementalSearch"));
+                    check(barra2 && iw2.toolBarArea(barra2) == Qt::TopToolBarArea, "busca incremental: com incrementalSearchBarAtTop a barra fica no alto");
+                    verificados += 1;
+                    for (int i = 0; i < 3; ++i) { if (guardadas[i].isValid()) si.setValue(chaves[i], guardadas[i]); else si.remove(chaves[i]); }
+                }
+
                 {   // Tamanho do histórico da busca (nbMaxFindHistoryFind etc.: padrão 10, no máximo 30 em Parameters.cpp).
                     QSettings sh("Quill", "Quill");
                     sh.remove("find/nbMaxFindHistoryFind");

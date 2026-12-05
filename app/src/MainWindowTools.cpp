@@ -1893,18 +1893,41 @@ void MainWindow::showIncrementalSearch() {
         QLineEdit* edit = new QLineEdit(bar);
         edit->setPlaceholderText(tr("Incremental search"));
         bar->addWidget(edit);
-        addToolBar(Qt::BottomToolBarArea, bar);
+        // Parameters.cpp (FindHistory e GUIConfig Searching): incrementalHighlightAll, incrementalMatchCase e incrementalSearchBarAtTop.
+        QSettings cfg("Quill", "Quill");
+        QCheckBox* highlightAll = new QCheckBox(tr("Highlight all"), bar);
+        highlightAll->setChecked(cfg.value("find/incrementalHighlightAll", false).toBool());
+        QCheckBox* matchCase = new QCheckBox(tr("Match case"), bar);
+        matchCase->setChecked(cfg.value("find/incrementalMatchCase", false).toBool());
+        bar->addWidget(highlightAll);
+        bar->addWidget(matchCase);
+        addToolBar(cfg.value("find/incrementalSearchBarAtTop", false).toBool() ? Qt::TopToolBarArea : Qt::BottomToolBarArea, bar);
         incBar_ = bar;
-        auto options = [edit]() {
+        auto options = [edit, matchCase]() {
             FindOptions opts;
             opts.text = edit->text().toUtf8().toStdString();
+            opts.matchCase = matchCase->isChecked();
             return opts;
         };
-        connect(edit, &QLineEdit::textChanged, this, [this, options]() {
+        auto refresh = [this, edit, highlightAll, options]() {
             ScintillaEditBase* e = currentEditor();
             if (!e) return;
             e->send(SCI_SETSEL, static_cast<uintptr_t>(incStart_), incStart_);  // a busca recomeça do ponto inicial
             FindOps::findNext(e, options());
+            if (highlightAll->isChecked() && incBar_ && !incBar_->isHidden()) FindOps::markIncremental(e, options());
+            else FindOps::unmarkIncremental(e);
+        };
+        connect(edit, &QLineEdit::textChanged, this, refresh);
+        connect(highlightAll, &QCheckBox::toggled, this, [refresh](bool on) {
+            QSettings("Quill", "Quill").setValue("find/incrementalHighlightAll", on);
+            refresh();
+        });
+        connect(matchCase, &QCheckBox::toggled, this, [refresh](bool on) {
+            QSettings("Quill", "Quill").setValue("find/incrementalMatchCase", on);
+            refresh();
+        });
+        connect(bar, &QToolBar::visibilityChanged, this, [this](bool visible) {
+            if (!visible) if (ScintillaEditBase* e = currentEditor()) FindOps::unmarkIncremental(e);
         });
         connect(edit, &QLineEdit::returnPressed, this, [this, options]() {
             ScintillaEditBase* e = currentEditor();
@@ -1917,7 +1940,10 @@ void MainWindow::showIncrementalSearch() {
         });
         QShortcut* close = new QShortcut(QKeySequence(Qt::Key_Escape), edit);
         close->setContext(Qt::WidgetShortcut);
-        connect(close, &QShortcut::activated, bar, [bar]() { bar->hide(); });
+        connect(close, &QShortcut::activated, bar, [this, bar]() {
+            if (ScintillaEditBase* e = currentEditor()) FindOps::unmarkIncremental(e);
+            bar->hide();
+        });
     }
     if (ScintillaEditBase* e = currentEditor()) incStart_ = e->send(SCI_GETSELECTIONSTART, 0, 0);
     incBar_->show();
