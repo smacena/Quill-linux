@@ -208,6 +208,7 @@ const ConfigMap kConfigMap[] = {
     {"FinderConfig", "showOnlyOneEntryPerFoundLine", "showOnlyOneEntryPerFoundLine", 'b', false},
     {"NewDocDefaultSettings", "addNewDocumentOnStartup", "addNewDocumentOnStartup", 'b', false},
     {"NewDocDefaultSettings", "useContentAsTabName", "useContentAsTabName", 'b', false},
+    {"searchEngine", "searchEngineChoice", "searchEngineChoice", 'i', false}, {"searchEngine", "searchEngineCustom", "searchEngineCustom", 's', false},
     {"largeFileRestriction", "fileSizeMB", "fileSizeMB", 'i', false},
     {"largeFileRestriction", "isEnabled", "largeRestriction", 'b', false}, {"largeFileRestriction", "allowBraceMatch", "allowBraceMatch", 'b', false},
     {"largeFileRestriction", "allowAutoCompletion", "allowAutoCompletion", 'b', false}, {"largeFileRestriction", "allowSmartHilite", "allowSmartHilite", 'b', false},

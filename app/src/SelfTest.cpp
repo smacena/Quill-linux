@@ -5900,6 +5900,22 @@ int runSelfTest() {
                 l = cmdx(IDM_EDIT_SEARCHONINTERNET);
                 check(doNome(l) == "xdg-open" && QUrl(doArg(l)).toEncoded() == QUrl(QStringLiteral("https://www.google.com/search?q=dois")).toEncoded(),
                       "programa externo: pesquisar na Internet sem seleção usa a palavra sob o cursor");
+                {   // searchEngineChoice (Parameters.h: se_custom 0, DuckDuckGo 1, Google 2, Bing 3, Yahoo 4, Stack Overflow 5)
+                    QSettings se("Quill", "Quill");
+                    const QVariant keepSe = se.value("searchEngineChoice"), keepOld = se.value("searchEngine");
+                    se.remove("searchEngine");
+                    const std::pair<int, const char*> casos[] = {{1, "https://duckduckgo.com/?q=dois"}, {4, "https://search.yahoo.com/search?q=dois"},
+                                                                  {5, "https://stackoverflow.com/search?q=dois"}, {2, "https://www.google.com/search?q=dois"}};
+                    bool todos = true;
+                    for (const auto& c : casos) {
+                        se.setValue("searchEngineChoice", c.first);
+                        l = cmdx(IDM_EDIT_SEARCHONINTERNET);
+                        todos = todos && doNome(l) == "xdg-open" && QUrl(doArg(l)).toEncoded() == QUrl(QString::fromLatin1(c.second)).toEncoded();
+                    }
+                    if (keepSe.isValid()) se.setValue("searchEngineChoice", keepSe); else se.remove("searchEngineChoice");
+                    if (keepOld.isValid()) se.setValue("searchEngine", keepOld);
+                    check(todos, "programa externo: pesquisar na Internet segue searchEngineChoice (DuckDuckGo, Yahoo, Stack Overflow, Google)");
+                }
                 ++verificados;
                 l = cmdx(IDM_FILE_OPEN_CMD);
                 regx(IDM_FILE_OPEN_CMD, doNome(l) == "x-terminal-emulator" && l.size() > 1 && l[1] == pasta, "programa externo: abrir terminal aqui começa na pasta do arquivo atual");

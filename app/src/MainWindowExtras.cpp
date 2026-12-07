@@ -65,14 +65,23 @@ namespace {
 // Mecanismo de busca na web escolhido nas Preferências: endereço com $(CURRENT_SELECTION).
 // IDM_EDIT_SEARCHONINTERNET (NppCommands.cpp): Google é o padrão; "Bing" cai no endereço do DuckDuckGo; o endereço próprio perde os
 // espaços e só vale se começar por http:// ou https:// (senão volta ao Google). O texto vai no lugar de $(CURRENT_WORD).
+// Parameters.h: enum SearchEngineChoice { se_custom = 0, se_duckDuckGo, se_google, se_bing, se_yahoo, se_stackoverflow }; padrão se_google.
+// A chave é searchEngineChoice (numeração do Notepad++); a antiga "searchEngine" guardava a posição na caixa (Google, DuckDuckGo, Bing, Yahoo!, Stack Overflow, Custom).
+int searchEngineChoice(const QSettings& settings) {
+    if (settings.contains("searchEngineChoice")) return settings.value("searchEngineChoice").toInt();
+    static const int fromCombo[6] = {2, 1, 3, 4, 5, 0};
+    const int idx = settings.value("searchEngine", 0).toInt();
+    return idx >= 0 && idx < 6 ? fromCombo[idx] : 2;
+}
+
 QString searchEngineTemplate() {
     QSettings settings("Quill", "Quill");
-    switch (settings.value("searchEngine", 0).toInt()) {
+    switch (searchEngineChoice(settings)) {
         case 1:
-        case 2: return QStringLiteral("https://duckduckgo.com/?q=$(CURRENT_WORD)");
-        case 3: return QStringLiteral("https://search.yahoo.com/search?q=$(CURRENT_WORD)");
-        case 4: return QStringLiteral("https://stackoverflow.com/search?q=$(CURRENT_WORD)");
-        case 5: {
+        case 3: return QStringLiteral("https://duckduckgo.com/?q=$(CURRENT_WORD)");
+        case 4: return QStringLiteral("https://search.yahoo.com/search?q=$(CURRENT_WORD)");
+        case 5: return QStringLiteral("https://stackoverflow.com/search?q=$(CURRENT_WORD)");
+        case 0: {
             QString custom = settings.value("searchEngineCustom").toString();
             custom.remove(QRegularExpression(QStringLiteral("\\s")));
             if (custom.startsWith(QStringLiteral("http://")) || custom.startsWith(QStringLiteral("https://"))) {
@@ -709,7 +718,11 @@ void MainWindow::showPreferences(const QString& page) {
     QComboBox* engine = new QComboBox;
     engine->addItems({QStringLiteral("Google"), QStringLiteral("DuckDuckGo"), QStringLiteral("Bing"), QStringLiteral("Yahoo!"),
                       QStringLiteral("Stack Overflow"), tr("Custom")});
-    engine->setCurrentIndex(settings.value("searchEngine", 0).toInt());
+    {
+        static const int toCombo[6] = {5, 1, 0, 2, 3, 4};   // numeração do Notepad++ -> posição na caixa
+        const int choice = searchEngineChoice(settings);
+        engine->setCurrentIndex(choice >= 0 && choice < 6 ? toCombo[choice] : 0);
+    }
     QLineEdit* customEngine = new QLineEdit(settings.value("searchEngineCustom").toString());
     customEngine->setPlaceholderText(QStringLiteral("https://example.com/search?q=$(CURRENT_SELECTION)"));
     customEngine->setEnabled(engine->currentIndex() == 5);
@@ -1003,7 +1016,11 @@ void MainWindow::showPreferences(const QString& page) {
             }
         }
     }
-    settings.setValue("searchEngine", engine->currentIndex());
+    {
+        static const int fromCombo[6] = {2, 1, 3, 4, 5, 0};
+        settings.setValue("searchEngineChoice", fromCombo[qBound(0, engine->currentIndex(), 5)]);
+        settings.remove("searchEngine");
+    }
     settings.setValue("searchEngineCustom", customEngine->text());
     settings.setValue("smartHighlight", smart->isChecked());
     settings.setValue("braceHighlight", braces->isChecked());
