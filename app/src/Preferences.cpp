@@ -63,6 +63,7 @@ const std::vector<Opt>& options() {
         {"Editing", "smoothFont", "Enable smooth font", 'b', true},
         {"Editing", "scrollBeyondLast", "Enable scrolling beyond last line", 'b', false},
         {"Editing", "virtualSpace", "Enable virtual space", 'b', false},
+        {"Editing", "disableSelectedTextDragDrop", "Disable drag and drop of selected text", 'b', false},
         {"Editing", "lineCopyCutWithoutSelection", "Enable Copy/Cut Line without selection", 'b', true},
         {"Editing", "wrapDefault", "Enable word wrap by default for each document", 'b', false},
         {"Editing", "wrapIndentMode", "Line Wrap indent", 'c', 0, 0, 0, {"Default", "Aligned", "Indent"}},
@@ -164,6 +165,7 @@ const std::vector<Opt>& options() {
         {"Searching", "replaceStopsWithoutFindingNext", "Replace: Don't move to the following occurrence", 'b', false},
         {"Searching", "resultsMaxEntries", "Max. number of entries in the results (0: no limit):", 'i', 0, 0, 1000000},
         // ---- Miscellaneous
+        {"Miscellaneous", "enableFoldCmdToggable", "Fold Current / Unfold Current toggle the fold of the current line", 'b', false},
         {"Miscellaneous", "scrollAfterUpdate", "Scroll to the last line after the file is updated", 'b', false},
         {"Miscellaneous", "dateTimeReverse", "Reverse default date time order (short and long formats)", 'b', false},
         {"Miscellaneous", "customizedFormat", "Date Time (customized) format:", 's', QStringLiteral("yyyy-MM-dd HH:mm:ss")},
@@ -325,6 +327,8 @@ void MainWindow::applyEditorPreferences(ScintillaEditBase* e) {
     // ScintillaEditView.h (setSqlLexer): sql.backslash.escapes recebe "1" ou "0" de _backSlashIsEscapeCharacterForSql.
     e->send(SCI_SETPROPERTY, reinterpret_cast<uintptr_t>("sql.backslash.escapes"), reinterpret_cast<intptr_t>(flag("backSlashIsEscapeCharacterForSql") ? "1" : "0"));
     e->send(SCI_SETCARETWIDTH, static_cast<uintptr_t>(number("caretWidth")), 0);
+    // NppBigSwitch.cpp: SCI_SETDRAGDROPENABLED, !_disableSelectedTextDragDrop.
+    e->send(SCI_SETDRAGDROPENABLED, flag("disableSelectedTextDragDrop") ? 0 : 1, 0);
     {   // Cor do texto selecionado, aparência dos caracteres de controle e linha vertical.
         const QColor sel(value("selForeColor").toString());
         if (flag("selectedTextForegroundSingleColor") && sel.isValid()) e->send(SCI_SETSELFORE, 1, sel.red() | (sel.green() << 8) | (sel.blue() << 16));

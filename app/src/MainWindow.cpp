@@ -1500,16 +1500,23 @@ void MainWindow::createViewMenu() {
         fold->addAction(a);
     };
     // Fold/Unfold Current: ScintillaEditView::foldCurrentPos -> fold(linha atual): numa linha dentro do bloco, dobra o cabeçalho pai.
-    foldAct(tr("Fold Current"), [this]() {
-        if (ScintillaEditBase* e = currentEditor()) {
-            foldLine(e, e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0), true);
+    // NppCommands.cpp: com _enableFoldCmdToggable os dois comandos alternam: o modo vem de isCurrentLineFolded (cabeçalho da linha, ou o pai dela).
+    auto foldCurrent = [this](bool collapse) {
+        ScintillaEditBase* e = currentEditor();
+        if (!e) return;
+        const intptr_t line = e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0);
+        if (Prefs::flag("enableFoldCmdToggable")) {
+            if (e->send(SCI_GETENDSTYLED, 0, 0) < e->send(SCI_GETTEXTLENGTH, 0, 0)) e->send(SCI_COLOURISE, 0, -1);
+            intptr_t header = line;
+            bool folded = false;
+            if (!(e->send(SCI_GETFOLDLEVEL, static_cast<uintptr_t>(line), 0) & SC_FOLDLEVELHEADERFLAG)) header = e->send(SCI_GETFOLDPARENT, static_cast<uintptr_t>(line), 0);
+            if (header != -1) folded = e->send(SCI_GETFOLDEXPANDED, static_cast<uintptr_t>(header), 0) == 0;
+            collapse = !folded;
         }
-    });
-    foldAct(tr("Unfold Current"), [this]() {
-        if (ScintillaEditBase* e = currentEditor()) {
-            foldLine(e, e->send(SCI_LINEFROMPOSITION, static_cast<uintptr_t>(e->send(SCI_GETCURRENTPOS, 0, 0)), 0), false);
-        }
-    });
+        foldLine(e, line, collapse);
+    };
+    foldAct(tr("Fold Current"), [foldCurrent]() { foldCurrent(true); });
+    foldAct(tr("Unfold Current"), [foldCurrent]() { foldCurrent(false); });
     // Fold All: ScintillaEditView::foldAll -> SCI_FOLDALL com SC_FOLDACTION_CONTRACT_EVERY_LEVEL (dobra também os blocos de dentro);
     // desdobrar tudo mostra o cursor (SCI_SCROLLCARET).
     foldAct(tr("Fold All"), [this]() {

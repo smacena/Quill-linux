@@ -2398,6 +2398,17 @@ int runSelfTest() {
             pref.setValue("foldStyle", 4);
             ScintillaEditBase* pe3 = pw.newDocument();
             check(pe3->send(SCI_GETCARETWIDTH, 0, 0) == 3, "preferências: largura do cursor");
+            {   // disableSelectedTextDragDrop (NppBigSwitch.cpp: SCI_SETDRAGDROPENABLED, !_disableSelectedTextDragDrop)
+                const QVariant keepDd = pref.value("disableSelectedTextDragDrop");
+                const bool padrao = pe3->send(SCI_GETDRAGDROPENABLED, 0, 0) != 0;
+                pref.setValue("disableSelectedTextDragDrop", true);
+                ScintillaEditBase* pdd = pw.newDocument();
+                const bool desligado = pdd->send(SCI_GETDRAGDROPENABLED, 0, 0) == 0;
+                pw.markAllSavedForTests();
+                pw.closeTab(pw.tabCount() - 1);
+                if (keepDd.isValid()) pref.setValue("disableSelectedTextDragDrop", keepDd); else pref.remove("disableSelectedTextDragDrop");
+                check(padrao && desligado, "preferências: disableSelectedTextDragDrop liga o arrastar e soltar por padrão e o desliga quando marcada");
+            }
             check((pe3->send(SCI_GETVIRTUALSPACEOPTIONS, 0, 0) & SCVS_USERACCESSIBLE) != 0, "preferências: espaço virtual");
             check(pe3->send(SCI_GETMARGINWIDTHN, 2, 0) == 0, "preferências: margem de dobras 'nenhuma'");
             pe3->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("linha inteira\nsegunda\n"));
@@ -5518,6 +5529,22 @@ int runSelfTest() {
                     e->send(SCI_GOTOLINE, 1, 0);
                     cmd16(IDM_VIEW_UNFOLD_CURRENT);
                     reg16(IDM_VIEW_UNFOLD_CURRENT, aberta(1), "comando: desdobrar o atual, no cabeçalho dobrado, abre o bloco");
+                    {   // enableFoldCmdToggable (NppCommands.cpp): os dois comandos alternam conforme isCurrentLineFolded
+                        QSettings ft("Quill", "Quill");
+                        const QVariant keepFt = ft.value("enableFoldCmdToggable");
+                        ft.setValue("enableFoldCmdToggable", true);
+                        cmd16(IDM_VIEW_UNFOLDALL);
+                        e->send(SCI_GOTOLINE, 1, 0);
+                        cmd16(IDM_VIEW_FOLD_CURRENT);
+                        const bool dobrou = !aberta(1);
+                        cmd16(IDM_VIEW_FOLD_CURRENT);   // já dobrado: o mesmo comando desdobra
+                        const bool desdobrou = aberta(1);
+                        cmd16(IDM_VIEW_UNFOLD_CURRENT);  // aberto: o comando de desdobrar dobra
+                        const bool alternou = !aberta(1);
+                        cmd16(IDM_VIEW_UNFOLDALL);
+                        if (keepFt.isValid()) ft.setValue("enableFoldCmdToggable", keepFt); else ft.remove("enableFoldCmdToggable");
+                        check(dobrou && desdobrou && alternou, "dobrar/desdobrar o atual com enableFoldCmdToggable: alterna conforme o estado da linha");
+                    }
                     // Dobra por nível em linguagem de recuo (Python): o nível é a profundidade de cabeçalhos, não o número de espaços.
                     tw.runLanguageIdm(IDM_LANG_PYTHON);
                     e->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("def a():\n    if x:\n        y\n    z\ndef b():\n    w\n"));

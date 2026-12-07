@@ -172,6 +172,8 @@ const ConfigMap kConfigMap[] = {
     {"ScintillaPrimaryView", "bookMarkMargin", "bookmarkMargin", 'h', false},
     {"ScintillaPrimaryView", "folderMarkStyle", "foldStyle", 'e', false, "simple|arrow|circle|box|none"},
     {"ScintillaPrimaryView", "lineWrapMethod", "wrapIndentMode", 'e', false, "default|aligned|indent"},
+    {"ScintillaPrimaryView", "disableSelectedTextDragDrop", "disableSelectedTextDragDrop", 'b', false},
+    {"MISC", "enableFoldCmdToggable", "enableFoldCmdToggable", 'b', false},
     {"ScintillaPrimaryView", "scrollBeyondLastLine", "scrollBeyondLast", 'b', false}, {"ScintillaPrimaryView", "smoothFont", "smoothFont", 'b', false},
     {"ScintillaPrimaryView", "virtualSpace", "virtualSpace", 'b', false}, {"ScintillaPrimaryView", "multiSelection", "multiEdit", 'b', false},
     {"ScintillaPrimaryView", "columnSel2MultiEdit", "columnSel2MultiEdit", 'b', false},
