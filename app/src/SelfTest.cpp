@@ -3049,6 +3049,20 @@ int runSelfTest() {
             emit fd->findAllCurrentRequested();
             auto* panel = w.findChild<FindInFiles::ResultsPanel*>();
             check(panel && panel->plainText().contains("3 hits"), "Localizar tudo no documento atual mostra 3 achados no painel");
+            {   // findDlgAlwaysVisible (Notepad_plus.cpp: sem a opção, a janela fecha depois de achar; padrão false)
+                QSettings fv("Quill", "Quill");
+                const QVariant keepFv = fv.value("findDlgAlwaysVisible");
+                fv.remove("findDlgAlwaysVisible");
+                fd->show();
+                emit fd->findAllCurrentRequested();
+                const bool fechou = !fd->isVisible();
+                fv.setValue("findDlgAlwaysVisible", true);
+                fd->show();
+                emit fd->findAllCurrentRequested();
+                const bool ficou = fd->isVisible();
+                if (keepFv.isValid()) fv.setValue("findDlgAlwaysVisible", keepFv); else fv.remove("findDlgAlwaysVisible");
+                check(fechou && ficou, "Localizar tudo: a janela fecha por padrão e fica aberta com findDlgAlwaysVisible");
+            }
             // Na seleção: só a primeira linha muda.
             ft->send(SCI_SETSEL, 0, 5);
             QCheckBox* inSel = nullptr;

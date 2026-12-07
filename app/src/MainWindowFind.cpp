@@ -226,7 +226,7 @@ void MainWindow::showFindDialog(int tab) {
                 FindOptions o = currentFindOptions();
                 findAllIn({e}, o);
                 findDialog_->setStatus(tr("Find All: %1 match(es) in the current document").arg(FindOps::countMatches(e, o)));
-            if (!Prefs::flag("findKeepOpen")) findDialog_->hide();
+            if (!Prefs::flag("findDlgAlwaysVisible")) findDialog_->hide();
             }
         });
         connect(findDialog_, &FindDialog::findAllOpenedRequested, this, [this]() {
@@ -239,7 +239,7 @@ void MainWindow::showFindDialog(int tab) {
             o.rangeStart = o.rangeEnd = -1;
             findAllIn(all, o);
             findDialog_->setStatus(tr("Find All: search finished in %1 opened documents").arg(all.size()));
-            if (!Prefs::flag("findKeepOpen")) findDialog_->hide();
+            if (!Prefs::flag("findDlgAlwaysVisible")) findDialog_->hide();
         });
         connect(findDialog_, &FindDialog::markAllRequested, this, [this]() {
             ScintillaEditBase* e = currentEditor();

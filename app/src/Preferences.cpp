@@ -157,7 +157,7 @@ const std::vector<Opt>& options() {
         {"Margin, Border and Edge", "edgeMultiColumnPos", "Multiple vertical edges (columns separated by spaces; empty: only the column above)", 's', QString()},
         {"Margin, Border and Edge", "edgeColumn", "Vertical edge column:", 'i', 80, 1, 400},
         // ---- Searching (janela Localizar)
-        {"Searching", "findKeepOpen", "Find dialog remains open after search that outputs to results window", 'b', true},
+        {"Searching", "findDlgAlwaysVisible", "Find dialog remains open after search that outputs to results window", 'b', false},
         {"Searching", "inSelectionAutocheckThreshold", "Minimum size for auto-checking \"In selection\" (0: never):", 'i', 1024, 0, 100000},
         {"Searching", "showOnlyOneEntryPerFoundLine", "Search results window: show only one entry per found line", 'b', false},
         {"Searching", "regexBackward4PowerUser", "Allow backward search with regular expressions (power users)", 'b', false},
