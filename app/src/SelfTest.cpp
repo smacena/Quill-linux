@@ -2871,14 +2871,14 @@ int runSelfTest() {
         check(w.openFile(d + "/pequeno.c") && w.currentEditor()->send(SCI_GETLEXER, 0, 0) != 0,
               "arquivo pequeno mantém a cor de sintaxe");
         w.closeTab(w.tabCount() - 1);
-        settings.setValue("highlightLimitMB", 1);
+        settings.setValue("fileSizeMB", 1);
         std::string big;
         while (big.size() < 2u * 1024u * 1024u) big += "int a;\n";
         writeBytes(d + "/pesado.c", big);
         check(w.openFile(d + "/pesado.c") && w.currentEditor()->send(SCI_GETLEXER, 0, 0) == 0,
               "arquivo acima do limite de realce abre sem cor de sintaxe");
         w.closeTab(w.tabCount() - 1);
-        settings.remove("highlightLimitMB");
+        settings.remove("fileSizeMB");
     }
 
     // Busca incremental: a barra procura enquanto o texto é digitado. NPPM_CREATELEXER devolve o lexer.

@@ -62,7 +62,7 @@ namespace {
 // Documento acima do limite de realce (Preferências > Desempenho): sem cor de sintaxe nem destaques.
 bool isLargeDocument(ScintillaEditBase* e) {
     if (!Prefs::flag("largeRestriction")) return false;  // Preferências > Desempenho
-    const qint64 limitMb = QSettings("Quill", "Quill").value("highlightLimitMB", 200).toLongLong();
+    const qint64 limitMb = []{ QSettings q("Quill", "Quill"); return q.value("fileSizeMB", q.value("highlightLimitMB", 200)).toLongLong(); }();
     return limitMb > 0 && e->send(SCI_GETLENGTH, 0, 0) > limitMb * 1024 * 1024;
 }
 

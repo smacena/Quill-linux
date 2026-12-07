@@ -735,7 +735,7 @@ void MainWindow::showPreferences(const QString& page) {
     highlightLimit->setRange(0, 4096);
     highlightLimit->setSuffix(tr(" MB"));
     highlightLimit->setSpecialValueText(tr("Never"));
-    highlightLimit->setValue(settings.value("highlightLimitMB", 200).toInt());
+    highlightLimit->setValue(settings.value("fileSizeMB", settings.value("highlightLimitMB", 200)).toInt());
     QWidget* performance = new QWidget;
     QFormLayout* performanceLayout = new QFormLayout(performance);
     performanceLayout->addRow(tr("Disable highlighting for files larger than:"), highlightLimit);
@@ -1007,7 +1007,8 @@ void MainWindow::showPreferences(const QString& page) {
     settings.setValue("searchEngineCustom", customEngine->text());
     settings.setValue("smartHighlight", smart->isChecked());
     settings.setValue("braceHighlight", braces->isChecked());
-    settings.setValue("highlightLimitMB", highlightLimit->value());
+    settings.setValue("fileSizeMB", highlightLimit->value());
+    settings.remove("highlightLimitMB");
     settings.setValue("autoIndent", autoIndent->currentIndex());
     settings.setValue("tabWidth", tabWidth->value());  // valem também para os documentos abertos depois
     settings.setValue("useTabs", useTabs->isChecked());
