@@ -6,7 +6,7 @@ Arquivo gerado pela máquina em cada execução do CI (`tools/gen_testes_md.py`)
 
 - Data da execução: 2026-12-07
 - Notepad++ conferido no commit: fa3c58a
-- Verificações do autoteste: **1274 passaram**, 0 falharam
+- Verificações do autoteste: **1275 passaram**, 0 falharam
 - Comandos de menu com **resultado** verificado: **684** (destes, 94 são comandos de linguagem)
 - Comandos de menu disparados sem quebrar o programa: **390**
 
@@ -27,7 +27,7 @@ Arquivo gerado pela máquina em cada execução do CI (`tools/gen_testes_md.py`)
 - comando: desmarca só de leitura
 - abre numa tela com dois monitores
 - abre numa sessão Wayland
-- autoteste completo numa sessão Wayland (1221 verificações; 49 da área de transferência não se aplicam ao weston sem teclado)
+- autoteste completo numa sessão Wayland (1222 verificações; 49 da área de transferência não se aplicam ao weston sem teclado)
 
 ## Não testado nesta execução
 
