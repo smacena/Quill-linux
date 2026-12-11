@@ -299,7 +299,11 @@ int main(int argc, char* argv[]) {
                 }
             }
         };
-        for (QAction* top : window.menuBar()->actions()) if (top->menu()) dump(top->menu(), QString(top->text()).remove('&'));
+        for (QAction* top : window.menuBar()->actions()) {
+            if (top->menu()) dump(top->menu(), QString(top->text()).remove('&'));
+            else if (!top->isSeparator() && !top->text().isEmpty())  // ＋ e ✕ da barra de menus (Notepad_plus.rc): item sem submenu
+                std::printf("%s\t\n", QString(top->text()).remove('&').toUtf8().constData());
+        }
         return 0;
     }
     // QUILL_SHOT_DIALOGS=pasta: abre cada janela do programa, grava uma imagem dela e fecha (conferência visual sem tela).

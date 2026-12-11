@@ -21,7 +21,7 @@ dump = subprocess.run([exe, "-multiInst", "-nosession"], env=env, capture_output
 
 vivos = {}           # caminho do menu -> lista de atalhos
 for linha in dump.splitlines():
-    if "/" not in linha:
+    if "/" not in linha and "\t" not in linha:   # item da própria barra de menus (＋, ✕) vem sem "/", com tabulação
         continue
     partes = linha.split("\t")
     vivos[partes[0].replace("&", "")] = [p for p in partes[1:] if p]
