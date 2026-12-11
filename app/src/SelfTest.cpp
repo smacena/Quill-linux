@@ -2340,7 +2340,7 @@ int runSelfTest() {
                 first.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("editado"));
                 ScintillaEditBase* fresh = first.newDocument();
                 fresh->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("rascunho novo"));
-                first.setUntitledName(-1, "Notas do dia");  // a aba nova é a atual;  // untitleTabRenamed (Parameters.cpp)
+                first.setUntitledName(-1, "Notas do dia");  // a aba nova é a atual (untitleTabRenamed, Parameters.cpp)
                 first.saveSessionNow();
                 first.markAllSavedForTests();
             }
