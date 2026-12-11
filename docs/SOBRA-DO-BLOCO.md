@@ -22,4 +22,4 @@ FiF_ignoreunsavedChangesInOpenedFiles, muteSounds, suppress2GBWarning, userReadO
 
 ## Onde parou
 
-Último item concluído: untitleTabRenamed (sessão) e a conferência de menus enxergando ＋ e ✕. CI do commit 8a52b4a acompanhado no fim da rodada.
+Último item concluído: untitleTabRenamed (sessão), a conferência de menus enxergando ＋ e ✕ e a tabela com IDM_WINDOW_MRU_FIRST (commit d83d536). O CI do d83d536 terminou depois do fim da rodada: conferir no começo da próxima sessão.
