@@ -1409,6 +1409,12 @@ bool MainWindow::loadSessionFile(const QString& path) {
 void MainWindow::applySessionTabState(ScintillaEditBase* e, const QXmlStreamAttributes& a) {
     if (!e) return;
     if (a.value(QLatin1String("userReadOnly")) == QLatin1String("yes")) e->send(SCI_SETREADONLY, 1, 0);
+    // untitleTabRenamed (getBoolAttribute): documento sem arquivo volta com o nome dado à aba (o "filename" da sessão).
+    const Document* d = documentFor(e);
+    if (d && d->path.empty() && a.value(QLatin1String("untitleTabRenamed")) == QLatin1String("yes")) {
+        const QString nome = a.value(QLatin1String("filename")).toString();
+        if (!nome.isEmpty()) setUntitledName(indexOf(e), nome.toStdString());
+    }
     bool corOk = false;
     const int cor = a.value(QLatin1String("tabColourId")).toInt(&corOk);
     if (corOk && cor >= 0 && cor <= 4) setTabColorId(indexOf(e), cor);

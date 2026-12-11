@@ -537,7 +537,11 @@ bool MainWindow::writeSessionXml(const QString& path, const QString& backupDir) 
             const auto cor = tabColorIds_.find(e);
             xml.writeAttribute(QStringLiteral("tabColourId"), QString::number(cor == tabColorIds_.end() ? -1 : cor->second));
         }
-        xml.writeAttribute(QStringLiteral("filename"), hasPath ? QString::fromStdString(d->path) : QStringLiteral("new %1").arg(d->untitled));
+        // Parameters.cpp (writeSession): aba sem título renomeada grava o nome dado e untitleTabRenamed="yes".
+        const bool renomeada = !hasPath && !d->untitledName.empty();
+        xml.writeAttribute(QStringLiteral("filename"), hasPath ? QString::fromStdString(d->path)
+                                                       : renomeada ? QString::fromStdString(d->untitledName) : QStringLiteral("new %1").arg(d->untitled));
+        if (renomeada) xml.writeAttribute(QStringLiteral("untitleTabRenamed"), QStringLiteral("yes"));
         if (!backupDir.isEmpty() && (d->dirty || !hasPath)) {
             const QString name = QStringLiteral("%1@%2").arg(hasPath ? QFileInfo(QString::fromStdString(d->path)).fileName() : QStringLiteral("new%1").arg(d->untitled)).arg(i);
             QFile backup(QDir(backupDir).filePath(name));

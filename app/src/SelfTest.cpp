@@ -2340,6 +2340,7 @@ int runSelfTest() {
                 first.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("editado"));
                 ScintillaEditBase* fresh = first.newDocument();
                 fresh->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("rascunho novo"));
+                first.setUntitledName(-1, "Notas do dia");  // a aba nova é a atual;  // untitleTabRenamed (Parameters.cpp)
                 first.saveSessionNow();
                 first.markAllSavedForTests();
             }
@@ -2359,6 +2360,10 @@ int runSelfTest() {
                   "sessão: o arquivo volta com o texto editado, não salvo");
             check(second.tabCount() == 2 && textAt(1) == "rascunho novo" && second.documentPathAt(1).empty(),
                   "sessão: o documento novo volta com o rascunho");
+            bool nomeVoltou = false;
+            for (QTabBar* tb : second.findChildren<QTabBar*>())
+                for (int i = 0; i < tb->count(); ++i) if (tb->tabText(i).contains("Notas do dia")) nomeVoltou = true;
+            check(nomeVoltou, "sessão: aba sem título renomeada volta com o nome (untitleTabRenamed, Parameters.cpp)");
             second.markAllSavedForTests();
             qputenv("HOME", oldHome);
             pw.makeHostInstance();
