@@ -97,6 +97,10 @@ public:
     bool closeAll();
     // Marca todos os documentos como salvos, sem gravar nada. Usado pelo autoteste.
     void markAllSavedForTests();
+    // Aviso sonoro do Notepad++ (::MessageBeep em FindReplaceDlg::setStatusbarMessage com FSNotFound e em
+    // Notepad_plus::changedHistoryGoTo sem destino), calado pela opção muteSounds do Parameters.cpp (GUIConfig MISC).
+    void alertSound();
+    int alertSoundsForTests() const { return alertSounds_; }  // avisos que tocaram (o autoteste não ouve o som)
     // Codificação do documento atual ("WINDOWS-1251", "UTF-8+BOM"...). Usado pelo autoteste.
     std::string encodingForTests();
     // Dispara uma ação de menu pelo texto (sem &). Usado pelo autoteste.
@@ -580,6 +584,7 @@ private:
     std::map<ScintillaEditBase*, Document> docs_;
     int untitledCounter_ = 0;
     FindDialog* findDialog_ = nullptr;
+    int alertSounds_ = 0;
     bool distractionFree_ = false;
     bool fullScreen_ = false, postIt_ = false;
     struct SpecialView { bool menu = true, tool = true, tabbar = true, status = true, onTop = false, maximized = false, subView = false; std::vector<QWidget*> docks; } before_;

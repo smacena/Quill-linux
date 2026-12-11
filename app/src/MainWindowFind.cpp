@@ -223,6 +223,7 @@ void MainWindow::showFindDialog(int tab) {
             const FindOptions o = currentFindOptions();
             const bool found = findDialog_->backward() ? FindOps::findPrev(e, o) : FindOps::findNext(e, o);
             findDialog_->setStatus(found ? QString() : tr("Find: Can't find the text \"%1\"").arg(findDialog_->findText()));
+            if (!found) alertSound();  // FindReplaceDlg::setStatusbarMessage(FSNotFound): MessageBeep salvo muteSounds
         });
         connect(findDialog_, &FindDialog::replaceRequested, this, [this]() {
             ScintillaEditBase* e = currentEditor();

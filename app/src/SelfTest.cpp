@@ -5569,6 +5569,41 @@ int runSelfTest() {
                 for (const QString& k : chaves) { if (guardadas.contains(k)) sa.setValue(k, guardadas[k]); else sa.remove(k); }
             }
 
+            {   // muteSounds (Parameters.cpp, GUIConfig MISC, padrão "no"): FindReplaceDlg::setStatusbarMessage(FSNotFound) e
+                // Notepad_plus::changedHistoryGoTo sem destino chamam ::MessageBeep só se muteSounds for "no".
+                QSettings sm("Quill", "Quill");
+                const QVariant antes = sm.value("muteSounds");
+                sm.setValue("muteSounds", false);
+                MainWindow mw;
+                const int s0 = mw.alertSoundsForTests();
+                mw.gotoChange(true);  // documento novo, sem alterações: não há para onde ir
+                const int s1 = mw.alertSoundsForTests();
+                mw.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("abc"));
+                mw.currentEditor()->send(SCI_GOTOPOS, 0, 0);
+                mw.triggerAction("Find...");
+                FindDialog* mfd = mw.findChild<FindDialog*>();
+                int s2 = s1, s3 = s1, s4 = s1;
+                if (mfd) {
+                    mfd->setFindText("zzz");
+                    emit mfd->findNextRequested();
+                    s2 = mw.alertSoundsForTests();
+                    mfd->setFindText("abc");
+                    emit mfd->findNextRequested();
+                    s3 = mw.alertSoundsForTests();
+                    sm.setValue("muteSounds", true);
+                    mfd->setFindText("zzz");
+                    emit mfd->findNextRequested();
+                    mw.gotoChange(false);
+                    s4 = mw.alertSoundsForTests();
+                    mfd->hide();
+                }
+                check(s1 == s0 + 1, "opções: muteSounds=no toca o aviso quando não há alteração seguinte (changedHistoryGoTo)");
+                check(s2 == s1 + 1 && s3 == s2, "opções: muteSounds=no toca o aviso só quando o Localizar não acha o texto");
+                check(mfd && s4 == s3, "opções: muteSounds=yes deixa o Localizar e a próxima alteração em silêncio");
+                mw.markAllSavedForTests();
+                if (antes.isValid()) sm.setValue("muteSounds", antes); else sm.remove("muteSounds");
+            }
+
             {   // FiF_ignoreunsavedChangesInOpenedFiles (Parameters.cpp, FinderConfig; Notepad_plus.cpp findInFiles/replaceInFiles com
                 // getBufferFromName): sem a opção, Localizar em arquivos procura no documento aberto (alterações não salvas) e Substituir em
                 // arquivos troca no documento e o salva; com a opção, vale o disco.

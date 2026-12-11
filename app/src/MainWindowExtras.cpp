@@ -57,6 +57,7 @@
 #include <iterator>
 #include <set>
 #include <QLineEdit>
+#include <QApplication>
 #include <QSettings>
 #include <QTimer>
 
@@ -394,7 +395,16 @@ void MainWindow::gotoChange(bool next) {
     if (line != -1) {
         e->send(SCI_ENSUREVISIBLEENFORCEPOLICY, static_cast<uintptr_t>(line), 0);
         e->send(SCI_GOTOLINE, static_cast<uintptr_t>(line), 0);
+    } else {
+        alertSound();  // changedHistoryGoTo: MessageBeep(MB_ICONEXCLAMATION) se muteSounds for "no"
     }
+}
+
+// muteSounds (Parameters.cpp, GUIConfig MISC, padrão "no"): sem ele, o aviso toca; com ele, fica em silêncio.
+void MainWindow::alertSound() {
+    if (QSettings("Quill", "Quill").value("muteSounds", false).toBool()) return;
+    ++alertSounds_;
+    QApplication::beep();
 }
 
 // Editor de colunas (IDD_COLUMNEDIT): texto fixo ou números em sequência, na coluna do cursor, nas linhas da seleção.
