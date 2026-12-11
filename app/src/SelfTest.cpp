@@ -5468,12 +5468,14 @@ int runSelfTest() {
                 QCheckBox* contar = nullptr;
                 if (barraInc) for (QCheckBox* c : barraInc->findChildren<QCheckBox*>()) if (c->text() == "Count") contar = c;
                 QStringList vistos;
+                bool contaGravada = true;  // lido antes de religar o Count, que grava true de novo
                 if (campoInc && estado && contar) {
                     campoInc->setText("um");
                     vistos << estado->text();
                     for (int i = 0; i < 3; ++i) { emit campoInc->returnPressed(); vistos << estado->text(); }
                     contar->setChecked(false);
                     vistos << estado->text();
+                    contaGravada = sa.value("find/incrementalCount", true).toBool();
                     campoInc->setText("zzz");
                     vistos << estado->text();
                     contar->setChecked(true);
@@ -5483,7 +5485,7 @@ int runSelfTest() {
                       "busca incremental: com Count mostra a ocorrência e o total (1/3, 2/3, 3/3)");
                 check(vistos.size() == 6 && vistos[3] == "1/3 - Reached end of page, continued from top",
                       "busca incremental: ao dar a volta mostra 'Reached end of page, continued from top'");
-                check(vistos.size() == 6 && vistos[4].isEmpty() && !sa.value("find/incrementalCount").toBool(),
+                check(vistos.size() == 6 && vistos[4].isEmpty() && !contaGravada,
                       "busca incremental: sem Count não há contagem e a escolha fica gravada em incrementalCount");
                 check(vistos.size() == 6 && vistos[5] == "Phrase not found", "busca incremental: termo ausente mostra 'Phrase not found'");
                 verificados += 4;
@@ -5499,7 +5501,7 @@ int runSelfTest() {
                 {
                     MainWindow fw;
                     if (gravou && fw.openFile(fc)) {
-                        fw.triggerAction("Function List");
+                        fw.triggerAction("Switch to Function List");  // sempre mostra (o "Function List" alterna)
                         QDockWidget* dock = fw.findChild<QDockWidget*>(QStringLiteral("functionList"));
                         QListWidget* lista = dock ? dock->findChild<QListWidget*>() : nullptr;
                         QToolButton* ordenar = nullptr;
@@ -5514,10 +5516,12 @@ int runSelfTest() {
                             inicial->trigger();
                             prefGravada = !sa.value("sortFunctionList").toBool();
                         }
-                        fw.triggerAction("Function List");
+                        if (dock) dock->hide();
                     }
                     fw.markAllSavedForTests();
                 }
+                if (ordenada != QStringList({"alpha", "mid", "zeta"}) || natural != QStringList({"zeta", "alpha", "mid"}))
+                    std::printf("[info] sortFunctionList: ordenada=[%s] natural=[%s]\n", qPrintable(ordenada.join(',')), qPrintable(natural.join(',')));
                 check(ordenada == QStringList({"alpha", "mid", "zeta"}), "opções: sortFunctionList abre a lista de funções em ordem alfabética");
                 check(natural == QStringList({"zeta", "alpha", "mid"}), "lista de funções: desligar 'Sort' volta à ordem do documento");
                 check(prefGravada, "lista de funções: 'Sort functions (A to Z) by default' grava sortFunctionList");
