@@ -100,6 +100,7 @@ public:
     // Aviso sonoro do Notepad++ (::MessageBeep em FindReplaceDlg::setStatusbarMessage com FSNotFound e em
     // Notepad_plus::changedHistoryGoTo sem destino), calado pela opção muteSounds do Parameters.cpp (GUIConfig MISC).
     void alertSound();
+    static bool needsHugeFileWarning(qint64 fileSize);  // aviso de 2 GB+ (Buffer.cpp), calado por suppress2GBWarning
     int alertSoundsForTests() const { return alertSounds_; }  // avisos que tocaram (o autoteste não ouve o som)
     // Codificação do documento atual ("WINDOWS-1251", "UTF-8+BOM"...). Usado pelo autoteste.
     std::string encodingForTests();

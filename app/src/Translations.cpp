@@ -252,6 +252,8 @@ const Pair kPortuguese[] = {
     {"Copy to Clipboard", "Copiar para a área de transferência"},
     {"Count", "Contar"},
     {"Phrase not found", "Frase não encontrada"},
+    {"Opening huge file warning", "Aviso de arquivo enorme"},
+    {"Opening a huge file of 2GB+ could take several minutes.\nDo you want to open it?", "Abrir um arquivo enorme, de 2 GB ou mais, pode levar vários minutos.\nDeseja abri-lo?"},
     {"Reached end of page, continued from top", "Chegou ao fim da página, continuou do início"},
     {"Reached top of page, continued from bottom", "Chegou ao início da página, continuou do fim"},
     {"Cu&t", "Recor&tar"},

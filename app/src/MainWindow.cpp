@@ -5,6 +5,8 @@
 #include "ExternalOpen.h"
 #include "Accessibility.h"
 #include "Translations.h"
+#include <algorithm>
+#include <limits>
 #include <QApplication>
 #include <QDebug>
 #include <QPainter>
@@ -984,6 +986,14 @@ ScintillaEditBase* MainWindow::newDocument() {
     return editor;
 }
 
+// Buffer.cpp, loadFileData: bufferSizeRequested = fileSize + min(1 MiB, fileSize / 6); acima de INT_MAX (x64) avisa
+// "Opening a huge file of 2GB+", a menos que suppress2GBWarning (Parameters.cpp, largeFileRestriction) seja "yes".
+bool MainWindow::needsHugeFileWarning(qint64 fileSize) {
+    const qint64 pedido = fileSize + std::min<qint64>(qint64(1) << 20, fileSize / 6);
+    if (pedido <= std::numeric_limits<int>::max()) return false;
+    return !QSettings("Quill", "Quill").value("suppress2GBWarning", false).toBool();
+}
+
 bool MainWindow::openFile(const QString& path) {
     const std::string utf8Path = QFileInfo(path).absoluteFilePath().toStdString();
 
@@ -1000,6 +1010,14 @@ bool MainWindow::openFile(const QString& path) {
         statusBar()->showMessage(tr("This file is on a network path: opening and saving may be slow."), 8000);
     }
     notifyPlugins(NPPN_FILEBEFOREOPEN);
+    // FileManager::loadFileData (Buffer.cpp): arquivo de 2 GB+ pergunta antes de abrir, salvo suppress2GBWarning.
+    if (needsHugeFileWarning(QFileInfo(path).size())) {
+        const bool sim = !qEnvironmentVariableIsSet("QUILL_HEADLESS") &&
+            QMessageBox::question(this, tr("Opening huge file warning"),
+                                  tr("Opening a huge file of 2GB+ could take several minutes.\nDo you want to open it?"),
+                                  QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes;
+        if (!sim) return false;
+    }
     TextFile file;
     std::string error;
     if (!readTextFile(utf8Path, file, error)) {

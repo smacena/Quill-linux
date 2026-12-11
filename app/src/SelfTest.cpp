@@ -96,6 +96,7 @@
 #include <QHash>
 #include <QSet>
 #include <algorithm>
+#include <limits>
 #include <fstream>
 #include <unistd.h>
 #include <array>
@@ -5600,6 +5601,18 @@ int runSelfTest() {
                 check(s1 == s0 + 1, "opções: muteSounds=no toca o aviso quando não há alteração seguinte (changedHistoryGoTo)");
                 check(s2 == s1 + 1 && s3 == s2, "opções: muteSounds=no toca o aviso só quando o Localizar não acha o texto");
                 check(mfd && s4 == s3, "opções: muteSounds=yes deixa o Localizar e a próxima alteração em silêncio");
+                // suppress2GBWarning (Parameters.cpp, largeFileRestriction): Buffer.cpp avisa quando
+                // tamanho + min(1 MiB, tamanho/6) passa de INT_MAX; a opção cala o aviso.
+                const QVariant antes2g = sm.value("suppress2GBWarning");
+                sm.remove("suppress2GBWarning");
+                const qint64 limite = std::numeric_limits<int>::max() - (qint64(1) << 20);  // maior tamanho sem aviso
+                const bool avisaGrande = MainWindow::needsHugeFileWarning(limite + 1) && MainWindow::needsHugeFileWarning(qint64(3) << 30);
+                const bool calaPequeno = !MainWindow::needsHugeFileWarning(limite) && !MainWindow::needsHugeFileWarning(1000);
+                sm.setValue("suppress2GBWarning", true);
+                const bool suprimido = !MainWindow::needsHugeFileWarning(qint64(3) << 30);
+                if (antes2g.isValid()) sm.setValue("suppress2GBWarning", antes2g); else sm.remove("suppress2GBWarning");
+                check(avisaGrande && calaPequeno, "opções: arquivo de 2 GB+ pede confirmação (tamanho + min(1 MiB, tamanho/6) > INT_MAX, Buffer.cpp)");
+                check(suprimido, "opções: suppress2GBWarning=yes abre o arquivo de 2 GB+ sem perguntar");
                 mw.markAllSavedForTests();
                 if (antes.isValid()) sm.setValue("muteSounds", antes); else sm.remove("muteSounds");
             }
