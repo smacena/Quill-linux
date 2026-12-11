@@ -454,6 +454,7 @@
 {IDM_WINDOW_SORT_FD_ASC, "Window/Sort By/Modified Time Ascending"},
 {IDM_WINDOW_SORT_FD_DSC, "Window/Sort By/Modified Time Descending"},
 {IDM_WINDOW_WINDOWS, "Window/Windows..."},
+{IDM_WINDOW_MRU_FIRST, "▼/Recent Window"},
 {IDM_CMDLINEARGUMENTS, "Help/Command Line Arguments"},
 {IDM_HOMESWEETHOME, "Help/Plugins Home"},
 {IDM_PROJECTPAGE, "Help/Quill Project Page"},
