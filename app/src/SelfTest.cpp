@@ -1048,64 +1048,6 @@ int runSelfTest() {
         w.closeAll();
         m = w.currentEditor();
     }
-        {   // Atalhos da direita da barra de menus (Notepad_plus.rc, fim do IDR_M30_MENU): "＋" IDM_FILE_NEW, "▼" com a lista dos
-            // documentos da vista (WindowsMenu::initPopupMenu: "&" + nome, "*" se alterado, marca na aba atual) e "✕" IDM_FILE_CLOSE;
-            // hideMenuRightShortcuts (Parameters.cpp) os esconde. E o "Find Mark Style" do submenu Copy Styled Text (IDM_SEARCH_MARKEDTOCLIP).
-            QSettings sm("Quill", "Quill");
-            const QVariant antesHide = sm.value("hideMenuRightShortcuts");
-            sm.remove("hideMenuRightShortcuts");
-            MainWindow mb;
-            const QList<QAction*> barra = mb.menuBar()->actions();
-            const int nb = barra.size();
-            const bool ordem = nb >= 3 && barra[nb - 3]->text() == QStringLiteral("＋") && barra[nb - 2]->text() == QStringLiteral("▼") &&
-                               barra[nb - 1]->text() == QStringLiteral("✕") && barra[nb - 2]->menu() && barra[nb - 4]->text().remove('&') == "?";
-            check(ordem, "barra de menus: ＋ ▼ ✕ depois do menu ?, como no Notepad_plus.rc");
-            bool novo = false, fecha = false, lista = false, marca = false, troca = false, alterado = false, some = false, volta = false;
-            if (ordem) {
-                const int abas = mb.tabCount();
-                barra[nb - 3]->trigger();
-                novo = mb.tabCount() == abas + 1 && mb.currentEditor() == mb.editorAt(abas);
-                mb.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x"));
-                QMenu* drop = barra[nb - 2]->menu();
-                emit drop->aboutToShow();
-                QList<QAction*> itens;
-                for (QAction* a : drop->actions()) if (a->isVisible() && !a->isSeparator()) itens << a;
-                lista = itens.size() == mb.tabCount() && std::all_of(itens.begin(), itens.end(), [](QAction* a) { return a->text().startsWith('&'); });
-                marca = !itens.isEmpty() && itens.last()->isChecked() && !itens.first()->isChecked();
-                alterado = !itens.isEmpty() && itens.last()->text().endsWith('*') && !itens.first()->text().endsWith('*');
-                if (!itens.isEmpty()) itens.first()->trigger();
-                troca = mb.currentEditor() == mb.editorAt(0);
-                mb.markAllSavedForTests();
-                const int antesFechar = mb.tabCount();
-                barra[nb - 1]->trigger();
-                fecha = mb.tabCount() == antesFechar - 1;
-                sm.setValue("hideMenuRightShortcuts", true);
-                mb.applyWindowPreferences();
-                some = !barra[nb - 3]->isVisible() && !barra[nb - 2]->isVisible() && !barra[nb - 1]->isVisible() && barra[nb - 4]->isVisible();
-                sm.remove("hideMenuRightShortcuts");
-                mb.applyWindowPreferences();
-                volta = barra[nb - 3]->isVisible() && barra[nb - 2]->isVisible() && barra[nb - 1]->isVisible();
-            }
-            check(novo, "barra de menus: ＋ abre um documento novo (IDM_FILE_NEW)");
-            check(lista, "barra de menus: ▼ lista um item por aba da vista, com '&' antes do nome");
-            check(marca, "barra de menus: ▼ marca a aba atual");
-            check(alterado, "barra de menus: ▼ põe '*' depois do nome do documento alterado");
-            check(troca, "barra de menus: escolher um item do ▼ ativa a aba");
-            check(fecha, "barra de menus: ✕ fecha o documento atual (IDM_FILE_CLOSE)");
-            check(some, "opções: hideMenuRightShortcuts esconde ＋ ▼ ✕ da barra de menus");
-            check(volta, "opções: sem hideMenuRightShortcuts ＋ ▼ ✕ voltam");
-            QMenu* busca = nullptr;
-            for (QAction* a : mb.menuBar()->actions()) if (a->text().remove('&') == "Search") busca = a->menu();
-            QAction* estiloBusca = nullptr;
-            for (QAction* a : busca ? busca->actions() : QList<QAction*>()) {
-                if (!a->menu() || a->text().remove('&') != "Copy Styled Text") continue;
-                for (QAction* b : a->menu()->actions()) if (b->text() == "Find Mark Style") estiloBusca = b;
-            }
-            check(estiloBusca && estiloBusca == mb.idmAction(IDM_SEARCH_MARKEDTOCLIP),
-                  "menu Pesquisar: Copy Styled Text tem o item Find Mark Style ligado ao IDM_SEARCH_MARKEDTOCLIP");
-            if (antesHide.isValid()) sm.setValue("hideMenuRightShortcuts", antesHide);
-            mb.markAllSavedForTests();
-        }
     {   // Menus na estrutura do Notepad++.
         QStringList tops;
         for (QAction* a : w.menuBar()->actions()) tops << QString(a->text()).remove('&');
@@ -5282,6 +5224,64 @@ int runSelfTest() {
                 }
             }
 
+            {   // Atalhos da direita da barra de menus (Notepad_plus.rc, fim do IDR_M30_MENU): "＋" IDM_FILE_NEW, "▼" com a lista dos
+                // documentos da vista (WindowsMenu::initPopupMenu: "&" + nome, "*" se alterado, marca na aba atual) e "✕" IDM_FILE_CLOSE;
+                // hideMenuRightShortcuts (Parameters.cpp) os esconde. Fica aqui, depois dos testes da API de plugins: outra janela troca o g_hostInstance. E o "Find Mark Style" do submenu Copy Styled Text (IDM_SEARCH_MARKEDTOCLIP).
+                QSettings sm("Quill", "Quill");
+                const QVariant antesHide = sm.value("hideMenuRightShortcuts");
+                sm.remove("hideMenuRightShortcuts");
+                MainWindow mb;
+                const QList<QAction*> barra = mb.menuBar()->actions();
+                const int nb = barra.size();
+                const bool ordem = nb >= 3 && barra[nb - 3]->text() == QStringLiteral("＋") && barra[nb - 2]->text() == QStringLiteral("▼") &&
+                                   barra[nb - 1]->text() == QStringLiteral("✕") && barra[nb - 2]->menu() && barra[nb - 4]->text().remove('&') == "?";
+                check(ordem, "barra de menus: ＋ ▼ ✕ depois do menu ?, como no Notepad_plus.rc");
+                bool novo = false, fecha = false, lista = false, marca = false, troca = false, alterado = false, some = false, volta = false;
+                if (ordem) {
+                    const int abas = mb.tabCount();
+                    barra[nb - 3]->trigger();
+                    novo = mb.tabCount() == abas + 1 && mb.currentEditor() == mb.editorAt(abas);
+                    mb.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x"));
+                    QMenu* drop = barra[nb - 2]->menu();
+                    emit drop->aboutToShow();
+                    QList<QAction*> itens;
+                    for (QAction* a : drop->actions()) if (a->isVisible() && !a->isSeparator()) itens << a;
+                    lista = itens.size() == mb.tabCount() && std::all_of(itens.begin(), itens.end(), [](QAction* a) { return a->text().startsWith('&'); });
+                    marca = !itens.isEmpty() && itens.last()->isChecked() && !itens.first()->isChecked();
+                    alterado = !itens.isEmpty() && itens.last()->text().endsWith('*') && !itens.first()->text().endsWith('*');
+                    if (!itens.isEmpty()) itens.first()->trigger();
+                    troca = mb.currentEditor() == mb.editorAt(0);
+                    mb.markAllSavedForTests();
+                    const int antesFechar = mb.tabCount();
+                    barra[nb - 1]->trigger();
+                    fecha = mb.tabCount() == antesFechar - 1;
+                    sm.setValue("hideMenuRightShortcuts", true);
+                    mb.applyWindowPreferences();
+                    some = !barra[nb - 3]->isVisible() && !barra[nb - 2]->isVisible() && !barra[nb - 1]->isVisible() && barra[nb - 4]->isVisible();
+                    sm.remove("hideMenuRightShortcuts");
+                    mb.applyWindowPreferences();
+                    volta = barra[nb - 3]->isVisible() && barra[nb - 2]->isVisible() && barra[nb - 1]->isVisible();
+                }
+                check(novo, "barra de menus: ＋ abre um documento novo (IDM_FILE_NEW)");
+                check(lista, "barra de menus: ▼ lista um item por aba da vista, com '&' antes do nome");
+                check(marca, "barra de menus: ▼ marca a aba atual");
+                check(alterado, "barra de menus: ▼ põe '*' depois do nome do documento alterado");
+                check(troca, "barra de menus: escolher um item do ▼ ativa a aba");
+                check(fecha, "barra de menus: ✕ fecha o documento atual (IDM_FILE_CLOSE)");
+                check(some, "opções: hideMenuRightShortcuts esconde ＋ ▼ ✕ da barra de menus");
+                check(volta, "opções: sem hideMenuRightShortcuts ＋ ▼ ✕ voltam");
+                QMenu* busca = nullptr;
+                for (QAction* a : mb.menuBar()->actions()) if (a->text().remove('&') == "Search") busca = a->menu();
+                QAction* estiloBusca = nullptr;
+                for (QAction* a : busca ? busca->actions() : QList<QAction*>()) {
+                    if (!a->menu() || a->text().remove('&') != "Copy Styled Text") continue;
+                    for (QAction* b : a->menu()->actions()) if (b->text() == "Find Mark Style") estiloBusca = b;
+                }
+                check(estiloBusca && estiloBusca == mb.idmAction(IDM_SEARCH_MARKEDTOCLIP),
+                      "menu Pesquisar: Copy Styled Text tem o item Find Mark Style ligado ao IDM_SEARCH_MARKEDTOCLIP");
+                if (antesHide.isValid()) sm.setValue("hideMenuRightShortcuts", antesHide);
+                mb.markAllSavedForTests();
+            }
             {   // Bloco 32: opções do Parameters.cpp do grupo Localizar/Realce. FindHistory directionDown e fifProjectPanel1..3
                 // (FindReplaceDlg.cpp: IDC_BACKWARDDIRECTION = !_isDirectionDown; enableProjectCheckmarks desmarca o painel fechado),
                 // fifFilterFollowsDoc (Notepad_plus::setFindReplaceFolderFilter: "*.ext " de cada extensão da linguagem, ou "*.*"),
@@ -5418,6 +5418,150 @@ int runSelfTest() {
                 }
                 qw.markAllSavedForTests();
                 for (const QString& k : chaves) { if (guardadas.contains(k)) sq.setValue(k, guardadas[k]); else sq.remove(k); }
+            }
+
+            {   // Bloco 34: opções do Parameters.cpp. insertSelectedItemUseENTER/TAB (NppNotification.cpp, SCN_AUTOCSELECTION), sortFunctionList
+                // (functionListPanel.cpp: "Sort" e "Sort functions (A to Z) by default"), incrementalCount (FindIncrementDlg::setFindStatus:
+                // "n/total", "Phrase not found", " - Reached end of page, continued from top") e o config.xml com isEdgeBgMode
+                // (NppBigSwitch.cpp: uma coluna em edgeMultiColumnPos com isEdgeBgMode = fundo), openAnsiAsUTF8 e os novos atributos.
+                QSettings sa("Quill", "Quill");
+                const QStringList chaves = {"insertSelectedItemUseENTER", "insertSelectedItemUseTAB", "sortFunctionList", "find/incrementalCount",
+                                            "edgeMode", "edgeColumn", "edgeMultiColumnPos", "openAnsiAsUTF8", "autoCompleteEnable"};
+                QMap<QString, QVariant> guardadas;
+                for (const QString& k : chaves) { if (sa.contains(k)) guardadas[k] = sa.value(k); sa.remove(k); }
+                MainWindow aw;
+                ScintillaEditBase* ae = aw.currentEditor();
+                auto textoDe = [](ScintillaEditBase* e) {
+                    const intptr_t n = e->send(SCI_GETLENGTH, 0, 0);
+                    std::string t(static_cast<size_t>(n) + 1, '\0');
+                    e->send(SCI_GETTEXT, static_cast<uintptr_t>(n) + 1, reinterpret_cast<intptr_t>(t.data()));
+                    t.resize(static_cast<size_t>(n));
+                    return QString::fromStdString(t);
+                };
+                auto escolhe = [&](int msg) {
+                    ae->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("al"));
+                    ae->send(SCI_GOTOPOS, 2, 0);
+                    ae->send(SCI_AUTOCSHOW, 2, reinterpret_cast<intptr_t>("alpha alphabet"));
+                    const bool ativa = ae->send(SCI_AUTOCACTIVE, 0, 0) != 0;
+                    ae->send(msg, 0, 0);
+                    ae->send(SCI_AUTOCCANCEL, 0, 0);
+                    return ativa ? textoDe(ae) : QStringLiteral("(lista não abriu)");
+                };
+                const QString enterPadrao = escolhe(SCI_NEWLINE), tabPadrao = escolhe(SCI_TAB);
+                sa.setValue("insertSelectedItemUseENTER", false);
+                sa.setValue("insertSelectedItemUseTAB", false);
+                const QString enterSem = escolhe(SCI_NEWLINE), tabSem = escolhe(SCI_TAB);
+                check(enterPadrao == "alpha" && tabPadrao == "alpha", "opções: Enter e Tab inserem o item do auto-completar (insertSelectedItemUseENTER/TAB padrão sim)");
+                check(enterSem.startsWith("al") && !enterSem.contains("alpha") && enterSem.contains('\n'),
+                      "opções: insertSelectedItemUseENTER=no fecha a lista e quebra a linha");
+                check(tabSem.startsWith("al") && !tabSem.contains("alpha") && tabSem.size() > 2,
+                      "opções: insertSelectedItemUseTAB=no fecha a lista e insere a tabulação");
+                verificados += 3;
+
+                ae->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("um dois um tres um"));
+                ae->send(SCI_GOTOPOS, 0, 0);
+                aw.triggerAction("Incremental Search");
+                QToolBar* barraInc = aw.findChild<QToolBar*>(QStringLiteral("incrementalSearch"));
+                QLineEdit* campoInc = barraInc ? barraInc->findChild<QLineEdit*>() : nullptr;
+                QLabel* estado = barraInc ? barraInc->findChild<QLabel*>(QStringLiteral("incrementalStatus")) : nullptr;
+                QCheckBox* contar = nullptr;
+                if (barraInc) for (QCheckBox* c : barraInc->findChildren<QCheckBox*>()) if (c->text() == "Count") contar = c;
+                QStringList vistos;
+                if (campoInc && estado && contar) {
+                    campoInc->setText("um");
+                    vistos << estado->text();
+                    for (int i = 0; i < 3; ++i) { emit campoInc->returnPressed(); vistos << estado->text(); }
+                    contar->setChecked(false);
+                    vistos << estado->text();
+                    campoInc->setText("zzz");
+                    vistos << estado->text();
+                    contar->setChecked(true);
+                    barraInc->hide();
+                }
+                check(vistos.size() == 6 && vistos[0] == "1/3" && vistos[1] == "2/3" && vistos[2] == "3/3",
+                      "busca incremental: com Count mostra a ocorrência e o total (1/3, 2/3, 3/3)");
+                check(vistos.size() == 6 && vistos[3] == "1/3 - Reached end of page, continued from top",
+                      "busca incremental: ao dar a volta mostra 'Reached end of page, continued from top'");
+                check(vistos.size() == 6 && vistos[4].isEmpty() && !sa.value("find/incrementalCount").toBool(),
+                      "busca incremental: sem Count não há contagem e a escolha fica gravada em incrementalCount");
+                check(vistos.size() == 6 && vistos[5] == "Phrase not found", "busca incremental: termo ausente mostra 'Phrase not found'");
+                verificados += 4;
+
+                QTemporaryDir fd;
+                const QString fc = fd.path() + "/ordem.c";
+                QFile ff(fc);
+                const bool gravou = fd.isValid() && ff.open(QIODevice::WriteOnly) && ff.write("void zeta() {\n}\nvoid alpha() {\n}\nvoid mid() {\n}\n") > 0;
+                ff.close();
+                sa.setValue("sortFunctionList", true);
+                QStringList ordenada, natural;
+                bool prefGravada = false;
+                {
+                    MainWindow fw;
+                    if (gravou && fw.openFile(fc)) {
+                        fw.triggerAction("Function List");
+                        QDockWidget* dock = fw.findChild<QDockWidget*>(QStringLiteral("functionList"));
+                        QListWidget* lista = dock ? dock->findChild<QListWidget*>() : nullptr;
+                        QToolButton* ordenar = nullptr;
+                        if (dock) for (QToolButton* b : dock->findChildren<QToolButton*>()) if (b->text() == "Sort") ordenar = b;
+                        auto nomes = [&]() { QStringList l; for (int i = 0; lista && i < lista->count(); ++i) l << lista->item(i)->text().section(' ', 0, 0); return l; };
+                        ordenada = nomes();
+                        if (ordenar) ordenar->setChecked(false);
+                        natural = nomes();
+                        QAction* inicial = dock ? dock->findChild<QAction*>(QStringLiteral("sortFunctionList")) : nullptr;
+                        if (QMenu* pm = inicial ? qobject_cast<QMenu*>(inicial->parent()) : nullptr) {
+                            emit pm->aboutToShow();
+                            inicial->trigger();
+                            prefGravada = !sa.value("sortFunctionList").toBool();
+                        }
+                        fw.triggerAction("Function List");
+                    }
+                    fw.markAllSavedForTests();
+                }
+                check(ordenada == QStringList({"alpha", "mid", "zeta"}), "opções: sortFunctionList abre a lista de funções em ordem alfabética");
+                check(natural == QStringList({"zeta", "alpha", "mid"}), "lista de funções: desligar 'Sort' volta à ordem do documento");
+                check(prefGravada, "lista de funções: 'Sort functions (A to Z) by default' grava sortFunctionList");
+                verificados += 3;
+
+                {   // config.xml do Notepad++
+                    const QString px = fd.path() + "/config.xml";
+                    QFile fx(px);
+                    const bool ok = fx.open(QIODevice::WriteOnly) && fx.write(
+                        "<NotepadPlus><GUIConfigs>"
+                        "<GUIConfig name=\"ScintillaPrimaryView\" edgeMultiColumnPos=\"100\" isEdgeBgMode=\"yes\"/>"
+                        "<GUIConfig name=\"auto-completion\" insertSelectedItemUseENTER=\"no\" insertSelectedItemUseTAB=\"yes\"/>"
+                        "<GUIConfig name=\"NewDocDefaultSettings\" openAnsiAsUTF8=\"no\"/>"
+                        "<GUIConfig name=\"MISC\" sortFunctionList=\"yes\"/>"
+                        "</GUIConfigs><FindHistory incrementalCount=\"no\"/></NotepadPlus>") > 0;
+                    fx.close();
+                    const int n = ok ? aw.importConfigGuiSettings(px) : -1;
+                    check(n == 7, "config.xml: importa isEdgeBgMode, insertSelectedItemUseENTER/TAB, openAnsiAsUTF8, sortFunctionList e incrementalCount");
+                    check(sa.value("edgeMode").toInt() == 2 && sa.value("edgeColumn").toInt() == 100,
+                          "config.xml: uma coluna com isEdgeBgMode=yes vira fundo (edgeMode 2) na coluna 100");
+                    check(!sa.value("insertSelectedItemUseENTER").toBool() && sa.value("insertSelectedItemUseTAB").toBool() &&
+                              sa.value("sortFunctionList").toBool() && !sa.value("find/incrementalCount").toBool(),
+                          "config.xml: valores de insertSelectedItemUseENTER/TAB, sortFunctionList e incrementalCount");
+                    QFile fy(px);
+                    const bool ok2 = fy.open(QIODevice::WriteOnly) && fy.write(
+                        "<NotepadPlus><GUIConfigs><GUIConfig name=\"ScintillaPrimaryView\" edgeMultiColumnPos=\"80 120\" isEdgeBgMode=\"yes\"/>"
+                        "</GUIConfigs></NotepadPlus>") > 0;
+                    fy.close();
+                    if (ok2) aw.importConfigGuiSettings(px);
+                    check(sa.value("edgeMode").toInt() == 1 && sa.value("edgeMultiColumnPos").toString() == "80 120",
+                          "config.xml: duas colunas viram linhas (EDGE_MULTILINE) mesmo com isEdgeBgMode=yes");
+                    verificados += 4;
+                    // openAnsiAsUTF8=no: no Linux a página de código do sistema é UTF-8 e o Parameters.cpp ignora a opção; arquivo só ASCII abre como UTF-8.
+                    const QString pa = fd.path() + "/ascii.txt";
+                    QFile fa(pa);
+                    const bool okA = fa.open(QIODevice::WriteOnly) && fa.write("apenas ascii\n") > 0;
+                    fa.close();
+                    const bool abriu = okA && aw.openFile(pa);
+                    const Document* da = abriu ? aw.documentFor(aw.currentEditor()) : nullptr;
+                    check(da && da->format.encoding == "UTF-8" && !da->format.bom,
+                          "opções: arquivo só com ASCII abre como UTF-8 sem BOM (openAnsiAsUTF8 sem efeito com sistema em UTF-8, Parameters.cpp)");
+                    ++verificados;
+                }
+                aw.markAllSavedForTests();
+                for (const QString& k : chaves) { if (guardadas.contains(k)) sa.setValue(k, guardadas[k]); else sa.remove(k); }
             }
 
             {   // Bloco 11: copiar caminhos e nomes de arquivo e o atributo de só leitura do sistema, com arquivos no disco, nome com acento

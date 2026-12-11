@@ -788,6 +788,19 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
     // Histórico de alterações (linhas) e autocompletar ao digitar (Preferências: Autocompletar).
     connect(editor, &ScintillaEditBase::notify, this, [this, editor](Scintilla::NotificationData* n) {
         QuillAccessibility::notify(editor, n);  // leitor de tela: texto, cursor e seleção
+        // NppNotification.cpp (SCN_AUTOCSELECTION): com o auto-completar ligado, Enter ou Tab que não inserem o item escolhido
+        // (insertSelectedItemUseENTER / insertSelectedItemUseTAB do Parameters.cpp, padrão sim) fecham a lista e fazem o próprio papel.
+        if (static_cast<int>(n->nmhdr.code) == SCN_AUTOCSELECTION && Prefs::flag("autoCompleteEnable")) {
+            const int method = static_cast<int>(n->listCompletionMethod);
+            if (method == SC_AC_NEWLINE && !Prefs::flag("insertSelectedItemUseENTER")) {
+                editor->send(SCI_AUTOCCANCEL, 0, 0);
+                editor->send(SCI_NEWLINE, 0, 0);
+            }
+            if (method == SC_AC_TAB && !Prefs::flag("insertSelectedItemUseTAB")) {
+                editor->send(SCI_AUTOCCANCEL, 0, 0);
+                editor->send(SCI_TAB, 0, 0);
+            }
+        }
         if (plugins_) {  // plugins recebem as notificações do Scintilla (SCN_*)
             const int code = static_cast<int>(n->nmhdr.code);
             const bool modified = code == SCN_MODIFIED && (static_cast<unsigned long>(n->modificationType) & scnModifiedFlags_);

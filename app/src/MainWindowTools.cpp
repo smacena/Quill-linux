@@ -57,6 +57,9 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
+#include <QLabel>
+#include <QToolButton>
+#include <QVBoxLayout>
 #include <QKeySequenceEdit>
 #include <QPushButton>
 #include <QSet>
@@ -174,6 +177,7 @@ const ConfigMap kConfigMap[] = {
     {"ScintillaPrimaryView", "lineWrapMethod", "wrapIndentMode", 'e', false, "default|aligned|indent"},
     {"ScintillaPrimaryView", "disableSelectedTextDragDrop", "disableSelectedTextDragDrop", 'b', false},
     {"MISC", "enableFoldCmdToggable", "enableFoldCmdToggable", 'b', false},
+    {"MISC", "sortFunctionList", "sortFunctionList", 'b', false},
     {"ScintillaPrimaryView", "scrollBeyondLastLine", "scrollBeyondLast", 'b', false}, {"ScintillaPrimaryView", "smoothFont", "smoothFont", 'b', false},
     {"ScintillaPrimaryView", "virtualSpace", "virtualSpace", 'b', false}, {"ScintillaPrimaryView", "multiSelection", "multiEdit", 'b', false},
     {"ScintillaPrimaryView", "columnSel2MultiEdit", "columnSel2MultiEdit", 'b', false},
@@ -201,6 +205,9 @@ const ConfigMap kConfigMap[] = {
     {"SaveAllConfirm", "", "saveAllConfirm", 't', false}, {"MRU", "", "docSwitcherMRU", 't', false},
     {"auto-completion", "autoCAction", "autoCompleteMode", 'A', false}, {"auto-completion", "autoCIgnoreNumbers", "autoCompleteIgnoreNumbers", 'b', false},
     {"auto-completion", "autoCBrief", "autoCBrief", 'b', false},
+    {"auto-completion", "insertSelectedItemUseENTER", "insertSelectedItemUseENTER", 'b', false},
+    {"auto-completion", "insertSelectedItemUseTAB", "insertSelectedItemUseTAB", 'b', false},
+    {"ScintillaPrimaryView", "isEdgeBgMode", "edgeMode", 'G', false},  // com edgeMultiColumnPos: ver o tipo G
     {"Searching", "fillFindFieldWithSelected", "fillFindWithSelection", 'b', false}, {"Searching", "fillFindFieldSelectCaret", "selectWordUnderCaret", 'b', false},
     {"Searching", "monospacedFontFindDlg", "monospacedFontFindDlg", 'b', false}, {"Searching", "fillFindWhatThreshold", "fillFindWhatThreshold", 'i', false},
     {"Searching", "inSelectionAutocheckThreshold", "inSelectionAutocheckThreshold", 'i', false},
@@ -249,6 +256,12 @@ const ConfigMap kConfigMap[] = {
     {"FindHistory", "matchWord", "find/matchWord", 'b', false}, {"FindHistory", "matchCase", "find/matchCase", 'b', false},
     {"FindHistory", "wrap", "find/wrap", 'b', false}, {"FindHistory", "fifRecuisive", "find/fifRecuisive", 'b', false},
     {"FindHistory", "fifInHiddenFolder", "find/fifInHiddenFolder", 'b', false}, {"FindHistory", "dotMatchesNewline", "find/dotNewline", 'b', false},
+    {"FindHistory", "incrementalCount", "find/incrementalCount", 'b', false}, {"FindHistory", "incrementalHighlightAll", "find/incrementalHighlightAll", 'b', false},
+    {"FindHistory", "incrementalMatchCase", "find/incrementalMatchCase", 'b', false},
+    {"FindHistory", "incrementalSearchBarAtTop", "find/incrementalSearchBarAtTop", 'b', false},
+    // NewDocDefaultSettings openAnsiAsUTF8: Parameters.cpp o força a "no" quando a página de código do sistema é UTF-8 (sempre no Linux)
+    // e o preferenceDlg.cpp desliga a caixa; arquivo só com ASCII abre como UTF-8 (FileIO.cpp, isValidUtf8), como lá nesse caso.
+    {"NewDocDefaultSettings", "openAnsiAsUTF8", "openAnsiAsUTF8", 'b', false},
     {"FindHistory", "directionDown", "find/directionDown", 'b', false}, {"FindHistory", "fifFilterFollowsDoc", "find/fifFilterFollowsDoc", 'b', false},
     {"FindHistory", "fifProjectPanel1", "find/fifProjectPanel1", 'b', false}, {"FindHistory", "fifProjectPanel2", "find/fifProjectPanel2", 'b', false},
     {"FindHistory", "fifProjectPanel3", "find/fifProjectPanel3", 'b', false},
@@ -298,6 +311,13 @@ int MainWindow::importConfigGuiSettings(const QString& path) {
             if (m.type == 'b') settings.setValue(m.key, (v == QLatin1String("yes")) != m.invert);
             else if (m.type == 'h') settings.setValue(m.key, v == QLatin1String("show"));
             else if (m.type == 'C') settings.setValue(m.key, v.toInt() != 0);
+            else if (m.type == 'G') {
+                // NppBigSwitch.cpp (NPPM_INTERNAL_EDGEMULTISETSIZE): nenhuma coluna em edgeMultiColumnPos = sem linha; uma coluna com
+                // isEdgeBgMode = fundo (EDGE_BACKGROUND) nela; senão linhas (EDGE_MULTILINE). No Quill: edgeMode 0, 2 ou 1 e edgeColumn.
+                const QStringList cols = attrs.value(QLatin1String("edgeMultiColumnPos")).toString().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+                settings.setValue(m.key, cols.isEmpty() ? 0 : (cols.size() == 1 && v == QLatin1String("yes") ? 2 : 1));
+                if (!cols.isEmpty() && cols.first().toInt() > 0) settings.setValue("edgeColumn", cols.first().toInt());
+            }
             else if (m.type == 'W') settings.setValue(m.key, attrs.value(QLatin1String("useDefault")).toString() == QLatin1String("yes") ? QString() : v);
             else if (m.type == 'i') settings.setValue(m.key, v.toInt());
             else if (m.type == 'S') {  // estilo da fonte: bit 1 negrito (a chave), bit 2 itálico (a chave em `values`)
@@ -336,6 +356,7 @@ void MainWindow::writeConfigGuiSettings(QXmlStreamWriter& xml) const {
             else if (m.type == 'b') xml.writeAttribute(QString::fromLatin1(m.attribute), (v.toBool() != m.invert) ? "yes" : "no");
             else if (m.type == 'h') xml.writeAttribute(QString::fromLatin1(m.attribute), v.toBool() ? "show" : "hide");
             else if (m.type == 'C') xml.writeAttribute(QString::fromLatin1(m.attribute), v.toBool() ? "1" : "0");
+            else if (m.type == 'G') xml.writeAttribute(QString::fromLatin1(m.attribute), v.toInt() == 2 ? "yes" : "no");
             else if (m.type == 'W') {
                 xml.writeAttribute(QStringLiteral("useDefault"), v.toString().isEmpty() ? "yes" : "no");
                 xml.writeAttribute(QString::fromLatin1(m.attribute), v.toString());
@@ -1440,8 +1461,36 @@ private:
 void MainWindow::createFunctionList() {
     funcDock_ = new QDockWidget(tr("Function List"), this);
     funcDock_->setObjectName(QStringLiteral("functionList"));
-    funcList_ = new QListWidget(funcDock_);
-    funcDock_->setWidget(funcList_);
+    // Barra do painel (functionListPanel.cpp): "Sort" alterna a ordem alfabética (A a Z) e o menu de preferências tem
+    // "Sort functions (A to Z) by default" (sortFunctionList do Parameters.cpp), que vale como estado inicial do "Sort".
+    QWidget* funcBox = new QWidget(funcDock_);
+    QVBoxLayout* funcLayout = new QVBoxLayout(funcBox);
+    funcLayout->setContentsMargins(0, 0, 0, 0);
+    funcLayout->setSpacing(0);
+    QHBoxLayout* funcBar = new QHBoxLayout;
+    funcSort_ = new QToolButton(funcBox);
+    funcSort_->setText(tr("Sort"));
+    funcSort_->setToolTip(tr("Sort"));
+    funcSort_->setCheckable(true);
+    funcSort_->setChecked(QSettings("Quill", "Quill").value("sortFunctionList", false).toBool());
+    connect(funcSort_, &QToolButton::toggled, this, [this]() { refreshFunctionList(); });
+    QToolButton* funcPrefs = new QToolButton(funcBox);
+    funcPrefs->setText(tr("Preferences"));
+    funcPrefs->setPopupMode(QToolButton::InstantPopup);
+    QMenu* funcPrefsMenu = new QMenu(funcPrefs);
+    QAction* initialSort = funcPrefsMenu->addAction(tr("Sort functions (A to Z) by default"));
+    initialSort->setObjectName(QStringLiteral("sortFunctionList"));
+    initialSort->setCheckable(true);
+    connect(funcPrefsMenu, &QMenu::aboutToShow, initialSort, [initialSort]() { initialSort->setChecked(QSettings("Quill", "Quill").value("sortFunctionList", false).toBool()); });
+    connect(initialSort, &QAction::triggered, this, [](bool on) { QSettings("Quill", "Quill").setValue("sortFunctionList", on); });
+    funcPrefs->setMenu(funcPrefsMenu);
+    funcBar->addWidget(funcSort_);
+    funcBar->addStretch();
+    funcBar->addWidget(funcPrefs);
+    funcLayout->addLayout(funcBar);
+    funcList_ = new QListWidget(funcBox);
+    funcLayout->addWidget(funcList_);
+    funcDock_->setWidget(funcBox);
     addDockWidget(Qt::RightDockWidgetArea, funcDock_);
     funcDock_->hide();
     funcTimer_ = new QTimer(this);
@@ -1478,8 +1527,19 @@ void MainWindow::refreshFunctionList() {
         funcList_->addItem(tr("No functions found (or no function list for this language)."));
         return;
     }
+    std::vector<FunctionList::Found> shown = found;
+    if (funcSort_ && funcSort_->isChecked()) {
+        // TreeView::sort (recursivo): os nós da raiz (funções soltas e classes) e as funções de cada classe em ordem alfabética.
+        auto key = [](const FunctionList::Found& f) { return QString::fromUtf8((f.className.empty() ? f.name : f.className).c_str()); };
+        std::stable_sort(shown.begin(), shown.end(), [&key](const FunctionList::Found& a, const FunctionList::Found& b) {
+            const int c = key(a).compare(key(b), Qt::CaseInsensitive);
+            if (c != 0) return c < 0;
+            if (a.className.empty() != b.className.empty()) return a.className.empty();
+            return QString::fromUtf8(a.name.c_str()).compare(QString::fromUtf8(b.name.c_str()), Qt::CaseInsensitive) < 0;
+        });
+    }
     QString lastClass;
-    for (const FunctionList::Found& f : found) {
+    for (const FunctionList::Found& f : shown) {
         const QString cls = QString::fromUtf8(f.className.c_str());
         if (!cls.isEmpty() && cls != lastClass) {  // cabeçalho da classe, como a árvore do Notepad++
             QListWidgetItem* header = new QListWidgetItem(cls);
@@ -1938,8 +1998,15 @@ void MainWindow::showIncrementalSearch() {
         highlightAll->setChecked(cfg.value("find/incrementalHighlightAll", false).toBool());
         QCheckBox* matchCase = new QCheckBox(tr("Match case"), bar);
         matchCase->setChecked(cfg.value("find/incrementalMatchCase", false).toBool());
+        // incrementalCount (FindHistory, padrão sim): a caixa "Count" e o "n/total" ao lado (FindIncrementDlg::setFindStatus).
+        QCheckBox* countBox = new QCheckBox(tr("Count"), bar);
+        countBox->setChecked(cfg.value("find/incrementalCount", true).toBool());
+        QLabel* status = new QLabel(bar);
+        status->setObjectName(QStringLiteral("incrementalStatus"));
         bar->addWidget(highlightAll);
         bar->addWidget(matchCase);
+        bar->addWidget(countBox);
+        bar->addWidget(status);
         addToolBar(cfg.value("find/incrementalSearchBarAtTop", false).toBool() ? Qt::TopToolBarArea : Qt::BottomToolBarArea, bar);
         incBar_ = bar;
         auto options = [edit, matchCase]() {
@@ -1948,11 +2015,36 @@ void MainWindow::showIncrementalSearch() {
             opts.matchCase = matchCase->isChecked();
             return opts;
         };
-        auto refresh = [this, edit, highlightAll, options]() {
+        // FindIncrementDlg::setFindStatus: "Phrase not found"; com "Count", "n/total" (commafyInt) e, se a busca deu a volta,
+        // " - Reached end of page, continued from top" (para trás: "Reached top of page, continued from bottom").
+        auto showStatus = [this, edit, countBox, status, options](ScintillaEditBase* e, bool found, bool forward, intptr_t from) {
+            if (edit->text().isEmpty()) { status->clear(); return; }
+            if (!found) { status->setText(tr("Phrase not found")); return; }
+            const intptr_t a = e->send(SCI_GETSELECTIONSTART, 0, 0), b = e->send(SCI_GETSELECTIONEND, 0, 0);
+            QString text;
+            if (countBox->isChecked()) {
+                const auto matches = FindOps::allMatches(e, options());
+                int nth = 0;
+                for (size_t i = 0; i < matches.size(); ++i) if (matches[i].first == a && matches[i].second == b) { nth = static_cast<int>(i) + 1; break; }
+                auto commafy = [](long long n) {
+                    QString digits = QString::number(n);
+                    for (int i = digits.size() - 3; i > 0; i -= 3) digits.insert(i, QLatin1Char(','));
+                    return digits;
+                };
+                if (!matches.empty()) text = commafy(nth) + QLatin1Char('/') + commafy(static_cast<long long>(matches.size()));
+            }
+            const bool wrapped = forward ? a < from : a > from;
+            if (wrapped) {
+                const QString note = forward ? tr("Reached end of page, continued from top") : tr("Reached top of page, continued from bottom");
+                text = text.isEmpty() ? note : text + QStringLiteral(" - ") + note;
+            }
+            status->setText(text);
+        };
+        auto refresh = [this, edit, highlightAll, options, showStatus]() {
             ScintillaEditBase* e = currentEditor();
             if (!e) return;
             e->send(SCI_SETSEL, static_cast<uintptr_t>(incStart_), incStart_);  // a busca recomeça do ponto inicial
-            FindOps::findNext(e, options());
+            showStatus(e, FindOps::findNext(e, options()), true, incStart_);
             if (highlightAll->isChecked() && incBar_ && !incBar_->isHidden()) FindOps::markIncremental(e, options());
             else FindOps::unmarkIncremental(e);
         };
@@ -1965,16 +2057,21 @@ void MainWindow::showIncrementalSearch() {
             QSettings("Quill", "Quill").setValue("find/incrementalMatchCase", on);
             refresh();
         });
+        connect(countBox, &QCheckBox::toggled, this, [refresh](bool on) {
+            QSettings("Quill", "Quill").setValue("find/incrementalCount", on);
+            refresh();
+        });
         connect(bar, &QToolBar::visibilityChanged, this, [this](bool visible) {
             if (!visible) if (ScintillaEditBase* e = currentEditor()) FindOps::unmarkIncremental(e);
         });
-        connect(edit, &QLineEdit::returnPressed, this, [this, options]() {
+        connect(edit, &QLineEdit::returnPressed, this, [this, options, showStatus]() {
             ScintillaEditBase* e = currentEditor();
             if (!e) return;
+            const intptr_t from = e->send(SCI_GETSELECTIONSTART, 0, 0);
             if (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) {
-                FindOps::findPrev(e, options());
+                showStatus(e, FindOps::findPrev(e, options()), false, from);
             } else {
-                FindOps::findNext(e, options());
+                showStatus(e, FindOps::findNext(e, options()), true, from);
             }
         });
         QShortcut* close = new QShortcut(QKeySequence(Qt::Key_Escape), edit);

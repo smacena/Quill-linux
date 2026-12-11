@@ -103,6 +103,8 @@ const std::vector<Opt>& options() {
         {"Autocompletion", "autoCompleteEnable", "Enable auto-completion on each input", 'b', true},
         {"Autocompletion", "autoCompleteMode", "Auto-Completion source", 'c', 2, 0, 0, {"Function completion", "Word completion", "Function and word completion"}},
         {"Autocompletion", "autoCompleteIgnoreNumbers", "Ignore numbers", 'b', false},
+        {"Autocompletion", "insertSelectedItemUseENTER", "Insert Selection: ENTER", 'b', true},
+        {"Autocompletion", "insertSelectedItemUseTAB", "Insert Selection: TAB", 'b', true},
         {"Autocompletion", "autoCBrief", "Make auto-completion list brief", 'b', false},
         {"Autocompletion", "pair1Open", "Auto-Insert Matched pair 1: Open", 's', QString()},
         {"Autocompletion", "pair1Close", "Matched pair 1: Close", 's', QString()},

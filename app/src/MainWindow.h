@@ -455,6 +455,7 @@ private:
     QWidget* mapOverlay_ = nullptr;
     QDockWidget* funcDock_ = nullptr;
     QListWidget* funcList_ = nullptr;
+    class QToolButton* funcSort_ = nullptr;  // "Sort" da lista de funções (o padrão vem de sortFunctionList)
     QTimer* funcTimer_ = nullptr;        // atualiza a lista depois de uma pausa na digitação
     QDockWidget* mapDock_ = nullptr;
     ScintillaEditBase* docMap_ = nullptr;  // miniatura do documento da aba atual (mesmo texto)
