@@ -5526,7 +5526,7 @@ int runSelfTest() {
                         QListWidget* lista = dock ? dock->findChild<QListWidget*>() : nullptr;
                         QToolButton* ordenar = nullptr;
                         if (dock) for (QToolButton* b : dock->findChildren<QToolButton*>()) if (b->text() == "Sort") ordenar = b;
-                        auto nomes = [&]() { QStringList l; for (int i = 0; lista && i < lista->count(); ++i) l << lista->item(i)->text().section(' ', 0, 0); return l; };
+                        auto nomes = [&]() { QStringList l; for (int i = 0; lista && i < lista->count(); ++i) l << lista->item(i)->text().section(' ', 0, 0).section('(', 0, 0); return l; };
                         ordenada = nomes();
                         if (ordenar) ordenar->setChecked(false);
                         natural = nomes();
