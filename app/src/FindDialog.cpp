@@ -278,6 +278,10 @@ void FindDialog::loadHistory() {
     dotNewline_->setChecked(s.value("find/dotNewline", false).toBool());
     purge_->setChecked(s.value("find/purge", false).toBool());
     bookmarkLine_->setChecked(s.value("find/bookmarkLine", false).toBool());
+    // Parameters.cpp (FindHistory): directionDown (padrão sim) e fifProjectPanel1..3; FindReplaceDlg.cpp marca
+    // IDC_BACKWARDDIRECTION com !_isDirectionDown e as caixas dos painéis de projeto com _isFifProjectPanel_N.
+    backward_->setChecked(!s.value("find/directionDown", true).toBool());
+    for (int i = 0; i < 3; ++i) projects_[i]->setChecked(s.value(QStringLiteral("find/fifProjectPanel%1").arg(i + 1), false).toBool());
 }
 
 void FindDialog::rememberSearch() {
@@ -301,6 +305,8 @@ void FindDialog::rememberSearch() {
     s.setValue("find/transparencyMode", !transparencyBox_->isChecked() ? 0 : (transAlways_->isChecked() ? 2 : 1));
     s.setValue("find/transparency", transSlider_->value());
     s.setValue("find/bookmarkLine", bookmarkLine());
+    s.setValue("find/directionDown", !backward());
+    for (int i = 0; i < 3; ++i) s.setValue(QStringLiteral("find/fifProjectPanel%1").arg(i + 1), projects_[i]->isChecked());
 }
 
 void FindDialog::showTab(Tab tab) {
@@ -379,8 +385,13 @@ QList<int> FindDialog::checkedProjects() const {
 }
 void FindDialog::setFindText(const QString& text) { find_->setCurrentText(text); }
 void FindDialog::setDirectory(const QString& directory) { directory_->setCurrentText(directory); }
+void FindDialog::setFilters(const QString& filters) { filters_->setCurrentText(filters); }
 void FindDialog::setProjectsAvailable(const QList<bool>& available) {
-    for (int i = 0; i < 3 && i < available.size(); ++i) projects_[i]->setEnabled(available[i]);
+    // FindReplaceDlg::enableProjectCheckmarks: painel de projeto fechado desmarca e desliga a caixa dele.
+    for (int i = 0; i < 3 && i < available.size(); ++i) {
+        projects_[i]->setEnabled(available[i]);
+        if (!available[i]) projects_[i]->setChecked(false);
+    }
 }
 void FindDialog::setStatus(const QString& text) { status_->setText(text); }
 void FindDialog::setInSelection(bool on) { inSelection_->setChecked(on); }

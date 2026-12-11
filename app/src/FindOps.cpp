@@ -540,14 +540,16 @@ void markWordWithStyle(ScintillaEditBase* e, int style) {
 }
 
 // Notepad++ (NppCommands.cpp, IDM_SEARCH_MARKALLEXT1..5): marca todas as ocorrências do TEXTO SELECIONADO (nada se não há
-// seleção), com as opções "mark all" das preferências (FindReplaceDlg::markAll: padrão sem diferenciar caixa, palavra inteira).
-void markSelectedWithStyle(ScintillaEditBase* e, int style) {
+// seleção), com as opções "mark all" das preferências (FindReplaceDlg::markAll: _markAllCaseSensitive e _markAllWordOnly, do
+// <GUIConfig name="MarkAll" matchCase="no" wholeWordOnly="yes"> do Parameters.cpp; padrão sem diferenciar caixa, palavra inteira).
+void markSelectedWithStyle(ScintillaEditBase* e, int style, bool matchCase, bool wholeWord) {
     const intptr_t a = e->send(SCI_GETSELECTIONSTART, 0, 0);
     const intptr_t b = e->send(SCI_GETSELECTIONEND, 0, 0);
     if (b <= a) return;
     FindOptions opts;
     opts.text = selectedText(e);
-    opts.wholeWord = true;
+    opts.matchCase = matchCase;
+    opts.wholeWord = wholeWord;
     markAll(e, opts, style);
 }
 
@@ -687,20 +689,33 @@ bool isWordByte(char c) {
 
 }  // namespace
 
-void highlightSelection(ScintillaEditBase* e, bool matchCase, bool wholeWord) {
-    e->send(SCI_SETINDICATORCURRENT, kSelectionIndicator, 0);
-    e->send(SCI_INDICATORCLEARRANGE, 0, e->send(SCI_GETLENGTH, 0, 0));
+std::string smartHighlightNeedle(ScintillaEditBase* e) {
     const intptr_t s = e->send(SCI_GETSELECTIONSTART, 0, 0);
     const intptr_t t = e->send(SCI_GETSELECTIONEND, 0, 0);
-    if (t <= s || t - s > 200) return;  // seleção vazia ou longa demais: não destaca
+    if (t <= s || t - s > 200) return std::string();  // seleção vazia ou longa demais: não destaca
     const std::string needle = rangeText(e, s, t);
-    if (needle.find_first_of("\r\n") != std::string::npos) return;
+    if (needle.find_first_of("\r\n") != std::string::npos) return std::string();
+    return needle;
+}
+
+void highlightText(ScintillaEditBase* e, const std::string& needle, bool matchCase, bool wholeWord) {
+    e->send(SCI_SETINDICATORCURRENT, kSelectionIndicator, 0);
+    e->send(SCI_INDICATORCLEARRANGE, 0, e->send(SCI_GETLENGTH, 0, 0));
+    if (needle.empty()) return;
     e->send(SCI_INDICSETSTYLE, kSelectionIndicator, INDIC_ROUNDBOX);
     e->send(SCI_INDICSETFORE, kSelectionIndicator, 0x808080);
     e->send(SCI_SETINDICATORVALUE, 1, 0);
     for (const auto& h : occurrences(e, needle, matchCase, wholeWord)) {
         e->send(SCI_INDICATORFILLRANGE, static_cast<uintptr_t>(h.first), h.second - h.first);
     }
+}
+
+void highlightSelection(ScintillaEditBase* e, bool matchCase, bool wholeWord) {
+    highlightText(e, smartHighlightNeedle(e), matchCase, wholeWord);
+}
+
+bool isSmartHighlighted(ScintillaEditBase* e, intptr_t position) {
+    return e->send(SCI_INDICATORVALUEAT, kSelectionIndicator, position) != 0;
 }
 
 void highlightBraces(ScintillaEditBase* e) {

@@ -76,9 +76,14 @@ void multiSelectSkip(ScintillaEditBase* editor, bool matchCase, bool wholeWord);
 void multiSelectUndo(ScintillaEditBase* editor);
 // Marca a palavra sob o cursor (ou a seleção) com um dos cinco estilos.
 void markWordWithStyle(ScintillaEditBase* editor, int style);
-void markSelectedWithStyle(ScintillaEditBase* editor, int style);
+void markSelectedWithStyle(ScintillaEditBase* editor, int style, bool matchCase = false, bool wholeWord = true);
 // Destaque das ocorrências da seleção (indicador próprio) e dos parênteses correspondentes.
 void highlightSelection(ScintillaEditBase* editor, bool matchCase = true, bool wholeWord = false);
+// Texto que o realce inteligente procura (a seleção de uma linha, até 200 bytes; vazio: nada a destacar).
+std::string smartHighlightNeedle(ScintillaEditBase* editor);
+// Apaga o realce inteligente do editor e destaca as ocorrências de `needle` (SmartHighlighter::highlightViewWithWord).
+void highlightText(ScintillaEditBase* editor, const std::string& needle, bool matchCase, bool wholeWord);
+bool isSmartHighlighted(ScintillaEditBase* editor, intptr_t position);
 void highlightBraces(ScintillaEditBase* editor);
 // Autocompletar: palavras do documento que começam como a palavra antes do cursor.
 // Indentação automática ao pressionar Enter: copia a indentação da linha anterior; no modo avançado, aumenta

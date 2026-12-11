@@ -434,7 +434,7 @@ void MainWindow::createSearchMenu() {
     for (int style = 1; style <= 5; ++style) {
         QAction* m = new QAction(tr("Style %1").arg(style), markAll);
         QObject::connect(m, &QAction::triggered, markAll, [this, style]() {
-            if (ScintillaEditBase* e = currentEditor()) FindOps::markSelectedWithStyle(e, style);
+            if (ScintillaEditBase* e = currentEditor()) FindOps::markSelectedWithStyle(e, style, Prefs::flag("MarkAll/matchCase"), Prefs::flag("MarkAll/wholeWordOnly"));
         });
         markAll->addAction(m);
         QAction* u = new QAction(tr("Style %1").arg(style), unmarkAll);
@@ -748,7 +748,24 @@ void MainWindow::connectEditor(ScintillaEditBase* editor) {
         const bool large = isLargeDocument(editor);
         if ((!large || Prefs::flag("allowSmartHilite")) && prefs.value("smartHighlight", true).toBool()) {
             const bool useFind = Prefs::flag("smartUseFindSettings") && findDialog_;
-            FindOps::highlightSelection(editor, useFind ? findDialog_->matchCase() : Prefs::flag("smartMatchCase"), useFind ? findDialog_->wholeWord() : Prefs::flag("smartWholeWord"));
+            const bool matchCase = useFind ? findDialog_->matchCase() : Prefs::flag("smartMatchCase");
+            const bool wholeWord = useFind ? findDialog_->wholeWord() : Prefs::flag("smartWholeWord");
+            // SmartHighLight onAnotherView (Parameters.cpp; SmartHighlighter::highlightView e NppNotification.cpp, SCN_UPDATEUI da
+            // vista sem foco): o texto selecionado na vista com foco também é destacado no documento visível da outra vista.
+            ScintillaEditBase* focused = currentEditor();
+            ScintillaEditBase* other = nullptr;
+            if (Prefs::flag("SmartHighLight/onAnotherView") && subViewVisible()) {
+                QTabWidget* mine = tabsOf(editor);
+                other = qobject_cast<ScintillaEditBase*>((mine == tabs_ ? subTabs_ : tabs_)->currentWidget());
+                if (other == editor) other = nullptr;
+            }
+            if (focused && focused != editor && other == focused) {
+                FindOps::highlightText(editor, FindOps::smartHighlightNeedle(focused), matchCase, wholeWord);
+            } else {
+                const std::string needle = FindOps::smartHighlightNeedle(editor);
+                FindOps::highlightText(editor, needle, matchCase, wholeWord);
+                if (other && editor == focused) FindOps::highlightText(other, needle, matchCase, wholeWord);
+            }
         }
         if ((!large || Prefs::flag("allowBraceMatch")) && prefs.value("braceHighlight", true).toBool()) FindOps::highlightBraces(editor);
         if (Prefs::flag("allowClickableLink") && !large) {

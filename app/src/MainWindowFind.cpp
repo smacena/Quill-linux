@@ -14,10 +14,12 @@
 
 #include "FindDialog.h"
 #include "FindOps.h"
+#include "Languages.h"
 #include "ProjectPanel.h"
 #include "Preferences.h"
 #include "Scintilla.h"
 #include "ScintillaEditBase.h"
+#include "Udl.h"
 
 void MainWindow::findInFiles() { showFindDialog(FindDialog::FindInFilesTab); }
 
@@ -295,6 +297,19 @@ void MainWindow::showFindDialog(int tab) {
         const Document* d = documentFor(e);
         if (tab == FindDialog::FindInFilesTab && d && !d->path.empty() && Prefs::flag("fillDirFieldFromActiveDoc") && (findDialog_->followCurrentDocument() || findDialog_->directory().isEmpty())) {
             findDialog_->setDirectory(QFileInfo(QString::fromStdString(d->path)).absolutePath());
+        }
+        // Parameters.cpp (FindHistory fifFilterFollowsDoc, opção sem caixa nas Preferências) e Notepad_plus::setFindReplaceFolderFilter:
+        // ao abrir a janela, o filtro de Localizar em arquivos vira as extensões da linguagem do documento ("*.c *.lex "), ou "*.*".
+        if (d && QSettings("Quill", "Quill").value("find/fifFilterFollowsDoc", false).toBool()) {
+            std::string exts;
+            if (!d->userLanguage.empty()) {
+                if (const Udl::UserLanguage* u = Udl::findByName(userLanguages_, d->userLanguage)) exts = u->extensions;
+            } else {
+                for (const LanguageDef& def : languageDefs()) if (d->language == def.label) { exts = def.exts; break; }
+            }
+            QString filter;
+            for (const QString& x : QString::fromStdString(exts).split(QLatin1Char(' '), Qt::SkipEmptyParts)) filter += QStringLiteral("*.") + x + QLatin1Char(' ');
+            findDialog_->setFilters(filter.isEmpty() ? QStringLiteral("*.*") : filter);
         }
     }
     QList<bool> available;

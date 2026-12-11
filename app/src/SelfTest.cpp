@@ -67,6 +67,7 @@
 #include <QProcess>
 #include <QTimer>
 #include <QCheckBox>
+#include <QMap>
 #include <QComboBox>
 #include <QToolBar>
 #include <QCoreApplication>
@@ -5221,6 +5222,144 @@ int runSelfTest() {
                     check(padrao, "opções: sem configuração, a janela Localizar começa com palavra inteira desligada, subpastas ligadas e ocultas desligadas");
                     verificados += 2;
                 }
+            }
+
+            {   // Bloco 32: opções do Parameters.cpp do grupo Localizar/Realce. FindHistory directionDown e fifProjectPanel1..3
+                // (FindReplaceDlg.cpp: IDC_BACKWARDDIRECTION = !_isDirectionDown; enableProjectCheckmarks desmarca o painel fechado),
+                // fifFilterFollowsDoc (Notepad_plus::setFindReplaceFolderFilter: "*.ext " de cada extensão da linguagem, ou "*.*"),
+                // MarkAll matchCase/wholeWordOnly (FindReplaceDlg::markAll) e SmartHighLight onAnotherView (SmartHighlighter::highlightView).
+                QSettings sq("Quill", "Quill");
+                const QStringList chaves = {"find/directionDown", "find/fifProjectPanel1", "find/fifProjectPanel2", "find/fifProjectPanel3",
+                                            "find/fifFilterFollowsDoc", "MarkAll/matchCase", "MarkAll/wholeWordOnly", "SmartHighLight/onAnotherView",
+                                            "smartHighlight", "smartMatchCase", "smartWholeWord", "smartUseFindSettings", "HighLightNonHtmlZone", "tagHighlight"};
+                QMap<QString, QVariant> guardadas;
+                for (const QString& k : chaves) { if (sq.contains(k)) guardadas[k] = sq.value(k); sq.remove(k); }
+                auto caixa = [](FindDialog& d, const QString& texto) {
+                    for (QCheckBox* c : d.findChildren<QCheckBox*>()) if (c->text() == texto) return c;
+                    return static_cast<QCheckBox*>(nullptr);
+                };
+                bool dirPadrao = false, dirLida = false, dirGravada = false;
+                {
+                    FindDialog d0;
+                    dirPadrao = !d0.backward();
+                    sq.setValue("find/directionDown", false);
+                    FindDialog d1;
+                    dirLida = d1.backward();
+                    QCheckBox* voltar = caixa(d1, "Backward direction");
+                    if (voltar) voltar->setChecked(false);
+                    d1.rememberSearch();
+                    dirGravada = voltar && sq.value("find/directionDown").toBool();
+                }
+                bool projLidos = false, projFechado = false, projGravado = false;
+                {
+                    sq.setValue("find/fifProjectPanel2", true);
+                    FindDialog d2;
+                    projLidos = d2.checkedProjects() == QList<int>{1};
+                    QCheckBox* p3 = caixa(d2, "Project Panel 3");
+                    if (p3) p3->setChecked(true);
+                    d2.setProjectsAvailable({true, false, true});
+                    projFechado = d2.checkedProjects() == QList<int>{2};
+                    d2.rememberSearch();
+                    projGravado = !sq.value("find/fifProjectPanel2").toBool() && sq.value("find/fifProjectPanel3").toBool() && !sq.value("find/fifProjectPanel1").toBool();
+                }
+                check(dirPadrao, "opções: sem configuração a busca começa para baixo (directionDown padrão do Notepad++)");
+                check(dirLida, "opções: directionDown=no abre a janela Localizar com 'Backward direction' marcada");
+                check(dirGravada, "opções: a direção da busca fica gravada em directionDown");
+                check(projLidos, "opções: fifProjectPanel2 marca a caixa do painel de projeto 2");
+                check(projFechado, "opções: painel de projeto fechado desmarca a caixa dele (enableProjectCheckmarks)");
+                check(projGravado, "opções: as caixas dos painéis de projeto ficam gravadas em fifProjectPanel1..3");
+                verificados += 6;
+
+                MainWindow qw;
+                ScintillaEditBase* qe = qw.currentEditor();
+                FindDialog* qd = nullptr;
+                auto abreArquivos = [&]() {
+                    qw.idmAction(IDM_SEARCH_FINDINFILES)->trigger();
+                    qd = qw.findChild<FindDialog*>();
+                    return qd ? qd->filters() : QString();
+                };
+                qw.runLanguageIdm(IDM_LANG_C);
+                const QString semOpcao = (abreArquivos(), qd ? (qd->setFilters("*.zzz"), abreArquivos()) : QString());
+                sq.setValue("find/fifFilterFollowsDoc", true);
+                const QString filtroC = abreArquivos();
+                qw.runLanguageIdm(IDM_LANG_PYTHON);
+                const QString filtroPy = abreArquivos();
+                if (qd) qd->hide();
+                check(semOpcao == "*.zzz", "opções: sem fifFilterFollowsDoc o filtro de Localizar em arquivos não muda ao abrir a janela");
+                check(filtroC == "*.c *.lex ", "opções: fifFilterFollowsDoc põe as extensões da linguagem C no filtro (\"*.c *.lex \")");
+                check(filtroPy == "*.py *.pyw *.pyx *.pxd *.pxi *.pyi ", "opções: fifFilterFollowsDoc acompanha a troca de linguagem (Python)");
+                verificados += 3;
+
+                qe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("Alfa alfa alfabeto"));
+                auto marcaAlfa = [&]() {
+                    qw.idmAction(IDM_SEARCH_UNMARKALLEXT1)->trigger();
+                    qe->send(SCI_SETSEL, 5, 9);
+                    qw.idmAction(IDM_SEARCH_MARKALLEXT1)->trigger();
+                    QString r;
+                    for (int p : {0, 5, 10}) r += qe->send(SCI_INDICATORVALUEAT, 8, p) ? '1' : '0';
+                    return r;
+                };
+                const QString marcaPadrao = marcaAlfa();
+                sq.setValue("MarkAll/matchCase", true);
+                sq.setValue("MarkAll/wholeWordOnly", false);
+                const QString marcaOpcoes = marcaAlfa();
+                qw.idmAction(IDM_SEARCH_UNMARKALLEXT1)->trigger();
+                check(marcaPadrao == "110", "opções: Marcar com estilo sem configuração ignora a caixa e marca só a palavra inteira (MarkAll padrão)");
+                check(marcaOpcoes == "011", "opções: MarkAll matchCase=yes wholeWordOnly=no diferencia a caixa e marca dentro de palavras");
+                verificados += 2;
+
+                qe->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("alfa beta alfa"));
+                ScintillaEditBase* qb = qw.newDocument();
+                qb->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x alfa"));
+                const bool duasVistas = qw.moveToOtherView(false) && qw.subViewVisible();
+                bool outraSem = false, outraCom = false, outraMantem = false, outraLimpa = false;
+                if (duasVistas) {
+                    ScintillaEditBase* foco = qw.currentEditor();
+                    ScintillaEditBase* outra = foco == qe ? qb : qe;
+                    auto pos = [&](ScintillaEditBase* e) { return e == qe ? 10 : 2; };
+                    foco->send(SCI_SETSEL, pos(foco), pos(foco) + 4);
+                    emit foco->updateUi(Scintilla::Update::Selection);
+                    outraSem = FindOps::isSmartHighlighted(foco, pos(foco)) && !FindOps::isSmartHighlighted(outra, pos(outra));
+                    sq.setValue("SmartHighLight/onAnotherView", true);
+                    emit foco->updateUi(Scintilla::Update::Selection);
+                    outraCom = FindOps::isSmartHighlighted(outra, pos(outra));
+                    emit outra->updateUi(Scintilla::Update::VScroll);
+                    outraMantem = FindOps::isSmartHighlighted(outra, pos(outra));
+                    foco->send(SCI_SETEMPTYSELECTION, pos(foco), 0);
+                    emit foco->updateUi(Scintilla::Update::Selection);
+                    outraLimpa = !FindOps::isSmartHighlighted(outra, pos(outra));
+                }
+                check(duasVistas, "opções: duas vistas abertas para o realce na outra vista");
+                check(outraSem, "opções: sem onAnotherView o realce inteligente fica só na vista com foco");
+                check(outraCom, "opções: SmartHighLight onAnotherView destaca a palavra selecionada também na outra vista");
+                check(outraMantem, "opções: a outra vista mantém o realce da vista com foco quando se atualiza");
+                check(outraLimpa, "opções: sem seleção na vista com foco o realce da outra vista some");
+                verificados += 5;
+                {   // as mesmas opções num config.xml do Notepad++ (importar)
+                    QTemporaryDir cx;
+                    const QString px = cx.path() + "/config.xml";
+                    QFile fx(px);
+                    const bool gravou = cx.isValid() && fx.open(QIODevice::WriteOnly) && fx.write(
+                        "<NotepadPlus><GUIConfigs>"
+                        "<GUIConfig name=\"MarkAll\" matchCase=\"yes\" wholeWordOnly=\"no\"/>"
+                        "<GUIConfig name=\"SmartHighLight\" matchCase=\"yes\" wholeWordOnly=\"no\" useFindSettings=\"yes\" onAnotherView=\"yes\">no</GUIConfig>"
+                        "<GUIConfig name=\"TagsMatchHighLight\" HighLightNonHtmlZone=\"yes\">yes</GUIConfig>"
+                        "</GUIConfigs><FindHistory directionDown=\"no\" fifFilterFollowsDoc=\"yes\" fifProjectPanel1=\"yes\" fifProjectPanel2=\"no\" "
+                        "fifProjectPanel3=\"yes\"/></NotepadPlus>") > 0;
+                    fx.close();
+                    const int n = gravou ? qw.importConfigGuiSettings(px) : -1;
+                    check(n == 14, "config.xml: importa MarkAll, SmartHighLight (com onAnotherView), HighLightNonHtmlZone e as opções novas do FindHistory");
+                    check(sq.value("MarkAll/matchCase").toBool() && !sq.value("MarkAll/wholeWordOnly").toBool() && !sq.value("smartHighlight").toBool() &&
+                              sq.value("smartMatchCase").toBool() && !sq.value("smartWholeWord").toBool() && sq.value("smartUseFindSettings").toBool() &&
+                              sq.value("SmartHighLight/onAnotherView").toBool() && sq.value("HighLightNonHtmlZone").toBool() && sq.value("tagHighlight").toBool(),
+                          "config.xml: valores de MarkAll, SmartHighLight e TagsMatchHighLight");
+                    check(!sq.value("find/directionDown").toBool() && sq.value("find/fifFilterFollowsDoc").toBool() && sq.value("find/fifProjectPanel1").toBool() &&
+                              !sq.value("find/fifProjectPanel2").toBool() && sq.value("find/fifProjectPanel3").toBool(),
+                          "config.xml: valores de directionDown, fifFilterFollowsDoc e fifProjectPanel1..3");
+                    verificados += 3;
+                }
+                qw.markAllSavedForTests();
+                for (const QString& k : chaves) { if (guardadas.contains(k)) sq.setValue(k, guardadas[k]); else sq.remove(k); }
             }
 
             {   // Bloco 11: copiar caminhos e nomes de arquivo e o atributo de só leitura do sistema, com arquivos no disco, nome com acento

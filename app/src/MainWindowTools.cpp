@@ -249,6 +249,16 @@ const ConfigMap kConfigMap[] = {
     {"FindHistory", "matchWord", "find/matchWord", 'b', false}, {"FindHistory", "matchCase", "find/matchCase", 'b', false},
     {"FindHistory", "wrap", "find/wrap", 'b', false}, {"FindHistory", "fifRecuisive", "find/fifRecuisive", 'b', false},
     {"FindHistory", "fifInHiddenFolder", "find/fifInHiddenFolder", 'b', false}, {"FindHistory", "dotMatchesNewline", "find/dotNewline", 'b', false},
+    {"FindHistory", "directionDown", "find/directionDown", 'b', false}, {"FindHistory", "fifFilterFollowsDoc", "find/fifFilterFollowsDoc", 'b', false},
+    {"FindHistory", "fifProjectPanel1", "find/fifProjectPanel1", 'b', false}, {"FindHistory", "fifProjectPanel2", "find/fifProjectPanel2", 'b', false},
+    {"FindHistory", "fifProjectPanel3", "find/fifProjectPanel3", 'b', false},
+    // <GUIConfig name="MarkAll" matchCase="no" wholeWordOnly="yes" /> e
+    // <GUIConfig name="SmartHighLight" matchCase="no" wholeWordOnly="yes" useFindSettings="no" onAnotherView="no">yes</GUIConfig> (Parameters.cpp).
+    {"MarkAll", "matchCase", "MarkAll/matchCase", 'b', false}, {"MarkAll", "wholeWordOnly", "MarkAll/wholeWordOnly", 'b', false},
+    {"SmartHighLight", "", "smartHighlight", 't', false}, {"SmartHighLight", "matchCase", "smartMatchCase", 'b', false},
+    {"SmartHighLight", "wholeWordOnly", "smartWholeWord", 'b', false}, {"SmartHighLight", "useFindSettings", "smartUseFindSettings", 'b', false},
+    {"SmartHighLight", "onAnotherView", "SmartHighLight/onAnotherView", 'b', false},
+    {"TagsMatchHighLight", "HighLightNonHtmlZone", "HighLightNonHtmlZone", 'b', false},
 };
 
 QString configElementOf(const ConfigMap& m) {

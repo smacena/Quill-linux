@@ -48,6 +48,7 @@ public:
 
     void setFindText(const QString& text);
     void setDirectory(const QString& directory);
+    void setFilters(const QString& filters);
     void setProjectsAvailable(const QList<bool>& available);
     void setStatus(const QString& text);
     void setInSelection(bool on);

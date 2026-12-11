@@ -180,7 +180,13 @@ const std::vector<Opt>& options() {
         {"Highlighting", "smartUseFindSettings", "Smart Highlighting: use the Find dialog settings (match case, whole word)", 'b', false},
         {"Highlighting", "smartMatchCase", "Smart Highlighting: Match case", 'b', false},
         {"Highlighting", "smartWholeWord", "Smart Highlighting: Match whole word only", 'b', true},
+        {"Highlighting", "SmartHighLight/onAnotherView", "Smart Highlighting: Highlight another view", 'b', false},
+        {"Highlighting", "MarkAll/matchCase", "Mark All (Style token): Match case", 'b', false},
+        {"Highlighting", "MarkAll/wholeWordOnly", "Mark All (Style token): Match whole word only", 'b', true},
         {"Highlighting", "tagHighlight", "Highlight Matching Tags Enable", 'b', true},
+        // Parameters.cpp lê e grava HighLightNonHtmlZone e a página Realce do preferenceDlg.cpp tem a caixa, mas nenhum outro código do
+        // Notepad++ usa _enableHiliteNonHTMLZone: a opção existe e é guardada, sem efeito no realce, como lá.
+        {"Highlighting", "HighLightNonHtmlZone", "Highlight comment/php/asp zone", 'b', false},
     };
     return table;
 }
