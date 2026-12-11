@@ -167,6 +167,7 @@ const std::vector<Opt>& options() {
         {"Searching", "confirmReplaceInAllOpenDocs", "Confirm Replace All in All Opened Documents", 'b', true},
         {"Searching", "replaceStopsWithoutFindingNext", "Replace: Don't move to the following occurrence", 'b', false},
         {"Searching", "resultsMaxEntries", "Max. number of entries in the results (0: no limit):", 'i', 0, 0, 1000000},
+        {"Searching", "FiF_ignoreunsavedChangesInOpenedFiles", "Find in Files: Prefer on-disk file content over open buffers", 'b', false},
         // ---- Miscellaneous
         {"Miscellaneous", "enableFoldCmdToggable", "Fold Current / Unfold Current toggle the fold of the current line", 'b', false},
         {"Miscellaneous", "scrollAfterUpdate", "Scroll to the last line after the file is updated", 'b', false},

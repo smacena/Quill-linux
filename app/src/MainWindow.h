@@ -558,6 +558,7 @@ private:
     void replaceAllInOpened();
     int replaceAllIn(ScintillaEditBase* editor, const FindOptions& options, const std::string& replacement);
     void startFindInFiles(bool replace);
+    void fillOpenTexts(FindInFiles::Options& options) const;  // FiF_ignoreunsavedChangesInOpenedFiles
     void startFindInProjects(bool replace);
     void runProjectSearchQueue();
     void connectEditor(ScintillaEditBase* editor);

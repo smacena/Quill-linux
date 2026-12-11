@@ -211,6 +211,7 @@ const ConfigMap kConfigMap[] = {
     {"Searching", "fillFindFieldWithSelected", "fillFindWithSelection", 'b', false}, {"Searching", "fillFindFieldSelectCaret", "selectWordUnderCaret", 'b', false},
     {"Searching", "monospacedFontFindDlg", "monospacedFontFindDlg", 'b', false}, {"Searching", "fillFindWhatThreshold", "fillFindWhatThreshold", 'i', false},
     {"Searching", "inSelectionAutocheckThreshold", "inSelectionAutocheckThreshold", 'i', false},
+    {"FinderConfig", "FiF_ignoreunsavedChangesInOpenedFiles", "FiF_ignoreunsavedChangesInOpenedFiles", 'b', false},
     {"Searching", "fillDirFieldFromActiveDoc", "fillDirFieldFromActiveDoc", 'b', false},
     {"FinderConfig", "showOnlyOneEntryPerFoundLine", "showOnlyOneEntryPerFoundLine", 'b', false},
     {"NewDocDefaultSettings", "addNewDocumentOnStartup", "addNewDocumentOnStartup", 'b', false},

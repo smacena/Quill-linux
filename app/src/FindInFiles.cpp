@@ -98,9 +98,12 @@ bool loadText(const QString& path, TextFile& file) {
 bool searchFile(const QString& path, const boost::regex& pattern, FileHits& out) {
     TextFile file;
     if (!loadText(path, file)) return false;
+    return searchText(path, file.utf8, pattern, out);
+}
+
+bool searchText(const QString& path, const std::string& text, const boost::regex& pattern, FileHits& out) {
     out.path = path;
     out.hits.clear();
-    const std::string& text = file.utf8;
     int lineNo = 0;
     std::size_t pos = 0;
     while (pos <= text.size()) {
@@ -159,7 +162,19 @@ void Worker::run() {
     for (const QString& path : files) {
         if (cancel_) break;
         ++searched;
-        if (replace_) {
+        // Notepad_plus.cpp (getBufferFromName): arquivo aberto é procurado no documento, não no disco.
+        auto open = options_.openTexts.constEnd();
+        if (!options_.openTexts.isEmpty()) open = options_.openTexts.constFind(QFileInfo(path).canonicalFilePath());
+        if (replace_ && open != options_.openTexts.constEnd()) {
+            emit openFileInScope(path);
+        } else if (!replace_ && open != options_.openTexts.constEnd()) {
+            FileHits fh;
+            if (searchText(path, open.value(), pattern, fh)) {
+                total += fh.hits.size();
+                ++withHits;
+                emit fileDone(fh);
+            }
+        } else if (replace_) {
             QString error;
             const int n = replaceInFile(path, options_, error);
             if (n > 0) {
@@ -364,14 +379,27 @@ void Runner::start(const Options& o, bool doReplace) {
     }
     Worker* w = new Worker(o, doReplace);
     worker_ = w;
+    openTotal_ = openFiles_ = 0;
     QThread* thread = new QThread;
     w->moveToThread(thread);
     qRegisterMetaType<FindInFiles::FileHits>("FindInFiles::FileHits");
     connect(thread, &QThread::started, w, &Worker::run);
     QPointer<ResultsPanel> results(panel_);
     connect(w, &Worker::fileDone, this, [results](const FileHits& fh) { if (results) results->addFile(fh); });
+    connect(w, &Worker::openFileInScope, this, [this, results, o](const QString& path) {
+        const int n = replaceOpen ? replaceOpen(path, o) : 0;
+        if (n <= 0) return;
+        openTotal_ += n;
+        ++openFiles_;
+        FileHits fh;
+        fh.path = path;
+        fh.hits.push_back({0, tr("%1 replacement(s)").arg(n), 0, 0});
+        if (results) results->addFile(fh);
+    });
     connect(w, &Worker::progress, this, [this](int n) { emit statusChanged(tr("%1 files searched...").arg(n)); });
     connect(w, &Worker::finished, this, [this, results, thread](int total, int withHits, int searched, bool cancelled) {
+        total += openTotal_;
+        withHits += openFiles_;
         if (results) results->end(total, withHits, searched, cancelled);
         emit statusChanged(tr("%1 hits in %2 files of %3 searched.").arg(total).arg(withHits).arg(searched));
         emit runningChanged(false);

@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QHash>
 #include <QObject>
 #include <QPointer>
 #include <boost/regex.hpp>
@@ -14,6 +15,7 @@
 
 #include <atomic>
 #include <functional>
+#include <string>
 
 class ScintillaEditBase;
 
@@ -30,6 +32,9 @@ struct Options {
     bool subfolders = true;
     bool hidden = false;
     QStringList files;  // se não vazia, só estes arquivos (Localizar em projetos)
+    // Documentos abertos (caminho canônico -> texto UTF-8 do editor, com as alterações não salvas). Vazio quando
+    // FiF_ignoreunsavedChangesInOpenedFiles está ligado: aí vale só o conteúdo do disco (Notepad_plus.cpp).
+    QHash<QString, std::string> openTexts;
 };
 
 struct Hit {
@@ -52,6 +57,7 @@ QStringList collectFiles(const Options& options, const std::atomic_bool& cancel)
 
 // Procura em um arquivo de texto. Arquivos binários (com byte nulo) e maiores que 100 MB são pulados: devolve falso.
 bool searchFile(const QString& path, const boost::regex& pattern, FileHits& out);
+bool searchText(const QString& path, const std::string& utf8, const boost::regex& pattern, FileHits& out);
 
 // Substitui em um arquivo, mantendo codificação e fim de linha. Devolve quantas trocas fez; -1 em erro.
 int replaceInFile(const QString& path, const Options& options, QString& error);
@@ -68,6 +74,7 @@ public slots:
 
 signals:
     void fileDone(const FindInFiles::FileHits& hits);        // arquivo com achados
+    void openFileInScope(const QString& path);                // substituir: arquivo aberto, trocado no documento pela janela
     void progress(int filesSearched);
     void finished(int totalHits, int filesWithHits, int filesSearched, bool cancelled);
 
@@ -123,6 +130,8 @@ public:
     bool running() const { return !worker_.isNull(); }
     void start(const Options& options, bool replace);
     void stop();
+    // Substituir em arquivo aberto (chamado na linha principal): devolve quantas trocas fez no documento, que é salvo.
+    std::function<int(const QString& path, const Options& options)> replaceOpen;
 
 signals:
     void statusChanged(const QString& text);
@@ -132,6 +141,8 @@ signals:
 private:
     ResultsPanel* panel_;
     QPointer<Worker> worker_;
+    int openTotal_ = 0;  // trocas e arquivos dos documentos abertos, somados ao resultado do trabalho
+    int openFiles_ = 0;
 };
 
 }  // namespace FindInFiles

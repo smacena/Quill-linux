@@ -113,6 +113,19 @@ void MainWindow::replaceAllInOpened() {
     findDialog_->setStatus(tr("Replace All in All Opened Documents: %1 occurrences were replaced").arg(total));
 }
 
+// Notepad_plus.cpp (replaceInFiles, findInFiles, findInFinderFiles): sem FiF_ignoreunsavedChangesInOpenedFiles (padrão; Preferências >
+// Pesquisa, "Find in Files: Prefer on-disk file content over open buffers"), arquivo aberto é procurado no documento, com as alterações
+// não salvas, e na substituição é trocado no documento e salvo (MainFileManager.saveBuffer). Ligada, vale o conteúdo do disco.
+void MainWindow::fillOpenTexts(FindInFiles::Options& o) const {
+    if (Prefs::flag("FiF_ignoreunsavedChangesInOpenedFiles")) return;
+    for (const auto& entry : docs_) {
+        if (entry.second.path.empty()) continue;
+        const QString key = QFileInfo(QString::fromStdString(entry.second.path)).canonicalFilePath();
+        if (key.isEmpty() || o.openTexts.contains(key)) continue;
+        o.openTexts.insert(key, documentText(entry.first));
+    }
+}
+
 void MainWindow::startFindInFiles(bool replace) {
     FindInFiles::Options o;
     o.text = findDialog_->findText();
@@ -129,6 +142,7 @@ void MainWindow::startFindInFiles(bool replace) {
                                              .arg(o.text, o.replacement, o.directory)) != QMessageBox::Yes) {
         return;
     }
+    fillOpenTexts(o);
     findRunner_->start(o, replace);
 }
 
@@ -146,6 +160,7 @@ void MainWindow::startFindInProjects(bool replace) {
         o.matchCase = findDialog_->matchCase();
         o.wholeWord = findDialog_->wholeWord();
         o.regex = findDialog_->searchMode() == 2;
+        fillOpenTexts(o);
         projectQueue_.append({o, replace});
     }
     if (projectQueue_.isEmpty()) {
@@ -171,6 +186,21 @@ void MainWindow::showFindDialog(int tab) {
     if (!findDialog_) {
         findDialog_ = new FindDialog(this);
         findRunner_ = new FindInFiles::Runner(resultsPanel_, this);
+        findRunner_->replaceOpen = [this](const QString& path, const FindInFiles::Options& o) {
+            for (auto& entry : docs_) {
+                if (entry.second.path.empty() || QFileInfo(QString::fromStdString(entry.second.path)).canonicalFilePath() != QFileInfo(path).canonicalFilePath()) continue;
+                ScintillaEditBase* e = entry.first;
+                FindOptions fo;
+                fo.text = o.text.toStdString();
+                fo.matchCase = o.matchCase;
+                fo.wholeWord = o.wholeWord;
+                fo.regex = o.regex;
+                const int n = e->send(SCI_GETREADONLY, 0, 0) ? 0 : replaceAllIn(e, fo, o.replacement.toStdString());
+                if (n > 0) saveEditor(e, entry.second.path);
+                return n;
+            }
+            return 0;
+        };
         connect(findRunner_, &FindInFiles::Runner::statusChanged, this, [this](const QString& t) { findDialog_->setStatus(t); });
         connect(findRunner_, &FindInFiles::Runner::runningChanged, this, [this](bool on) {
             findDialog_->setBusy(on);

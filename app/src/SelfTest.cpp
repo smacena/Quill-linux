@@ -23,6 +23,7 @@
 #include "Themes.h"
 #include <QEventLoop>
 #include <QElapsedTimer>
+#include <QAbstractButton>
 #include <QMessageBox>
 #include <QKeySequenceEdit>
 #include <QToolButton>
@@ -5562,6 +5563,67 @@ int runSelfTest() {
                 }
                 aw.markAllSavedForTests();
                 for (const QString& k : chaves) { if (guardadas.contains(k)) sa.setValue(k, guardadas[k]); else sa.remove(k); }
+            }
+
+            {   // FiF_ignoreunsavedChangesInOpenedFiles (Parameters.cpp, FinderConfig; Notepad_plus.cpp findInFiles/replaceInFiles com
+                // getBufferFromName): sem a opção, Localizar em arquivos procura no documento aberto (alterações não salvas) e Substituir em
+                // arquivos troca no documento e o salva; com a opção, vale o disco.
+                QSettings sg("Quill", "Quill");
+                const QVariant antesFif = sg.value("FiF_ignoreunsavedChangesInOpenedFiles");
+                sg.remove("FiF_ignoreunsavedChangesInOpenedFiles");
+                QTemporaryDir gd;
+                auto grava = [](const QString& p, const char* t) { QFile f(p); return f.open(QIODevice::WriteOnly | QIODevice::Truncate) && f.write(t) >= 0; };
+                auto le = [](const QString& p) { QFile f(p); return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString(); };
+                const QString ga = gd.path() + "/a.txt", gb = gd.path() + "/b.txt";
+                MainWindow gw;
+                const bool pronto = gd.isValid() && grava(ga, "disco\n") && grava(gb, "disco\n") && gw.openFile(ga);
+                ScintillaEditBase* ge = pronto ? gw.currentEditor() : nullptr;
+                FindDialog* gdlg = nullptr;
+                if (ge) {
+                    ge->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("aberto disco aberto\n"));
+                    gw.idmAction(IDM_SEARCH_FINDINFILES)->trigger();
+                    gdlg = gw.findChild<FindDialog*>();
+                }
+                auto roda = [&](const QString& termo, bool troca) {
+                    if (!gdlg) return QString();
+                    gdlg->setFindText(termo);
+                    gdlg->setDirectory(gd.path());
+                    gdlg->setFilters("*.txt");
+                    gdlg->setStatus(QString());
+                    auto disparar = [&]() { emit gdlg->findInFilesRequested(troca); };
+                    if (troca) {
+                        gdlg->findChildren<QComboBox*>().at(1)->setEditText("trocado");
+                        comModal(disparar, [](QWidget* m) {
+                            if (auto* box = qobject_cast<QMessageBox*>(m)) if (QAbstractButton* sim = box->button(QMessageBox::Yes)) sim->click();
+                        });
+                    } else {
+                        disparar();
+                    }
+                    QElapsedTimer espera;
+                    espera.start();
+                    auto estado = [&]() {
+                        for (QLabel* l : gdlg->findChildren<QLabel*>()) if (l->text().contains("searched")) return l->text();
+                        return QString();
+                    };
+                    while (estado().isEmpty() && espera.elapsed() < 8000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                    FindInFiles::Runner* corredor = gw.findChild<FindInFiles::Runner*>();
+                    while (corredor && corredor->running() && espera.elapsed() < 10000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                    return estado();
+                };
+                const QString doDocumento = roda("aberto", false);
+                sg.setValue("FiF_ignoreunsavedChangesInOpenedFiles", true);
+                const QString doDisco = roda("aberto", false);
+                sg.remove("FiF_ignoreunsavedChangesInOpenedFiles");
+                const QString troca = roda("disco", true);
+                const Document* gdoc = ge ? gw.documentFor(ge) : nullptr;
+                check(pronto && doDocumento.startsWith("2 hits in 1 files"),
+                      "opções: Localizar em arquivos procura no documento aberto, com as alterações não salvas (FiF_ignoreunsavedChangesInOpenedFiles padrão)");
+                check(doDisco.startsWith("0 hits in 0 files"), "opções: com FiF_ignoreunsavedChangesInOpenedFiles a busca usa o conteúdo do disco");
+                check(troca.startsWith("2 hits in 2 files") && le(ga) == "aberto trocado aberto\n" && le(gb) == "trocado\n" && gdoc && !gdoc->dirty,
+                      "opções: Substituir em arquivos troca no documento aberto e o salva; o arquivo fechado é trocado no disco");
+                verificados += 3;
+                gw.markAllSavedForTests();
+                if (antesFif.isValid()) sg.setValue("FiF_ignoreunsavedChangesInOpenedFiles", antesFif);
             }
 
             {   // Bloco 11: copiar caminhos e nomes de arquivo e o atributo de só leitura do sistema, com arquivos no disco, nome com acento
