@@ -162,6 +162,10 @@ def family(parent, text):
     if parent == 'jump down' and n: return 'Search/Go to Next Mark Style %d' % n
     if parent == 'copy styled text' and n: return 'Search/Copy Style %d Text to Clipboard' % n
     if parent == 'copy styled text' and t == 'all styles': return 'Search/Copy All Styles Text to Clipboard'
+    if parent == 'copy styled text' and t == 'find mark style': return 'Search/Copy Marked Text (Find Mark Style) to Clipboard'
+    # atalhos da direita da barra de menus (fim do IDR_M30_MENU): "＋" é IDM_FILE_NEW e "✕" é IDM_FILE_CLOSE
+    if parent == '' and t == '\uff0b': return 'File/New'
+    if parent == '' and t == '\u2715': return 'File/Close'
     if parent == 'tab' and t.endswith(' tab') and ORD.get(t[:-4]): n2 = ORD[t[:-4]]; return 'View/Switch to Tab %d' % n2
     if parent == 'tab' and t in ('6th tab','7th tab','8th tab'): return 'View/Switch to Tab %s' % t[0]
     if parent == 'tab' and t == '9th tab': return 'View/Switch to Tab 9'
@@ -235,6 +239,8 @@ with open(os.path.splitext(out_path)[0] + 'Commands.inc', 'w') as f:
     f.write('// Gerado por tools/gen_menu_layout.py: comando do Notepad++ (IDM_) -> caminho da ação no Quill.\n')
     seen = set()
     for idm, path in IDM_ACTIONS:
-        if idm in defined and idm not in seen:
+        # IDM_DROPLIST_LIST é o item "Recent Window" desligado do menu "▼", trocado pela lista dos documentos
+        # (WindowsDlg.cpp, WindowsMenu::initPopupMenu); não é comando (nenhum case em NppCommands.cpp), como em depara.py.
+        if idm in defined and idm not in seen and idm != 'IDM_DROPLIST_LIST':
             seen.add(idm)
             f.write('{%s, "%s"},\n' % (idm, esc(path)))

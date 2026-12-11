@@ -229,6 +229,7 @@ void MainWindow::applyNppMenuLayout() {
         menuBar()->removeAction(oldAction);
         newTops.insert(title, top);
         used.insert(top);
+        if (title == QStringLiteral("\u25BC")) connect(top, &QMenu::aboutToShow, this, [this, top]() { fillDropList(top); });
         oldChildren.insert(top, oldTop->actions());
     }
 
@@ -357,12 +358,13 @@ void MainWindow::orderMenuBar() {
     for (const char* name : kOrder) {
         for (QAction* a : all) if (english(a->text()) == QLatin1String(name) && !ordered.contains(a)) ordered << a;
     }
-    QList<QAction*> others;
-    for (QAction* a : all) if (!ordered.contains(a)) others << a;
+    QList<QAction*> others, right;
+    for (QAction* a : all) if (!ordered.contains(a)) (isMenuBarShortcut(a) ? right : others) << a;
     // Plugins fora da lista entram antes de Plugins.
     int pluginsAt = -1;
     for (int i = 0; i < ordered.size(); ++i) if (english(ordered[i]->text()) == QLatin1String("Plugins")) pluginsAt = i;
     for (QAction* a : others) ordered.insert(pluginsAt < 0 ? ordered.size() : pluginsAt, a);
+    ordered << right;  // ＋ ▼ ✕ por último, como no Notepad_plus.rc
     for (QAction* a : ordered) menuBar()->removeAction(a);
     for (QAction* a : ordered) menuBar()->addAction(a);
 }

@@ -1048,6 +1048,64 @@ int runSelfTest() {
         w.closeAll();
         m = w.currentEditor();
     }
+        {   // Atalhos da direita da barra de menus (Notepad_plus.rc, fim do IDR_M30_MENU): "＋" IDM_FILE_NEW, "▼" com a lista dos
+            // documentos da vista (WindowsMenu::initPopupMenu: "&" + nome, "*" se alterado, marca na aba atual) e "✕" IDM_FILE_CLOSE;
+            // hideMenuRightShortcuts (Parameters.cpp) os esconde. E o "Find Mark Style" do submenu Copy Styled Text (IDM_SEARCH_MARKEDTOCLIP).
+            QSettings sm("Quill", "Quill");
+            const QVariant antesHide = sm.value("hideMenuRightShortcuts");
+            sm.remove("hideMenuRightShortcuts");
+            MainWindow mb;
+            const QList<QAction*> barra = mb.menuBar()->actions();
+            const int nb = barra.size();
+            const bool ordem = nb >= 3 && barra[nb - 3]->text() == QStringLiteral("＋") && barra[nb - 2]->text() == QStringLiteral("▼") &&
+                               barra[nb - 1]->text() == QStringLiteral("✕") && barra[nb - 2]->menu() && barra[nb - 4]->text().remove('&') == "?";
+            check(ordem, "barra de menus: ＋ ▼ ✕ depois do menu ?, como no Notepad_plus.rc");
+            bool novo = false, fecha = false, lista = false, marca = false, troca = false, alterado = false, some = false, volta = false;
+            if (ordem) {
+                const int abas = mb.tabCount();
+                barra[nb - 3]->trigger();
+                novo = mb.tabCount() == abas + 1 && mb.currentEditor() == mb.editorAt(abas);
+                mb.currentEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<intptr_t>("x"));
+                QMenu* drop = barra[nb - 2]->menu();
+                emit drop->aboutToShow();
+                QList<QAction*> itens;
+                for (QAction* a : drop->actions()) if (a->isVisible() && !a->isSeparator()) itens << a;
+                lista = itens.size() == mb.tabCount() && std::all_of(itens.begin(), itens.end(), [](QAction* a) { return a->text().startsWith('&'); });
+                marca = !itens.isEmpty() && itens.last()->isChecked() && !itens.first()->isChecked();
+                alterado = !itens.isEmpty() && itens.last()->text().endsWith('*') && !itens.first()->text().endsWith('*');
+                if (!itens.isEmpty()) itens.first()->trigger();
+                troca = mb.currentEditor() == mb.editorAt(0);
+                mb.markAllSavedForTests();
+                const int antesFechar = mb.tabCount();
+                barra[nb - 1]->trigger();
+                fecha = mb.tabCount() == antesFechar - 1;
+                sm.setValue("hideMenuRightShortcuts", true);
+                mb.applyWindowPreferences();
+                some = !barra[nb - 3]->isVisible() && !barra[nb - 2]->isVisible() && !barra[nb - 1]->isVisible() && barra[nb - 4]->isVisible();
+                sm.remove("hideMenuRightShortcuts");
+                mb.applyWindowPreferences();
+                volta = barra[nb - 3]->isVisible() && barra[nb - 2]->isVisible() && barra[nb - 1]->isVisible();
+            }
+            check(novo, "barra de menus: ＋ abre um documento novo (IDM_FILE_NEW)");
+            check(lista, "barra de menus: ▼ lista um item por aba da vista, com '&' antes do nome");
+            check(marca, "barra de menus: ▼ marca a aba atual");
+            check(alterado, "barra de menus: ▼ põe '*' depois do nome do documento alterado");
+            check(troca, "barra de menus: escolher um item do ▼ ativa a aba");
+            check(fecha, "barra de menus: ✕ fecha o documento atual (IDM_FILE_CLOSE)");
+            check(some, "opções: hideMenuRightShortcuts esconde ＋ ▼ ✕ da barra de menus");
+            check(volta, "opções: sem hideMenuRightShortcuts ＋ ▼ ✕ voltam");
+            QMenu* busca = nullptr;
+            for (QAction* a : mb.menuBar()->actions()) if (a->text().remove('&') == "Search") busca = a->menu();
+            QAction* estiloBusca = nullptr;
+            for (QAction* a : busca ? busca->actions() : QList<QAction*>()) {
+                if (!a->menu() || a->text().remove('&') != "Copy Styled Text") continue;
+                for (QAction* b : a->menu()->actions()) if (b->text() == "Find Mark Style") estiloBusca = b;
+            }
+            check(estiloBusca && estiloBusca == mb.idmAction(IDM_SEARCH_MARKEDTOCLIP),
+                  "menu Pesquisar: Copy Styled Text tem o item Find Mark Style ligado ao IDM_SEARCH_MARKEDTOCLIP");
+            if (antesHide.isValid()) sm.setValue("hideMenuRightShortcuts", antesHide);
+            mb.markAllSavedForTests();
+        }
     {   // Menus na estrutura do Notepad++.
         QStringList tops;
         for (QAction* a : w.menuBar()->actions()) tops << QString(a->text()).remove('&');

@@ -911,6 +911,7 @@ const Pair kPortuguese[] = {
     {"You have the latest version (%1).", "Você tem a versão mais recente (%1)."},
     {"Zeros", "Zeros"},
     {"new %1", "novo %1"},
+    {"Recent Window", "Janela recente"},
     {"up to date", "atualizado"},
 };
 

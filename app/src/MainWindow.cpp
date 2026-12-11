@@ -234,6 +234,7 @@ void MainWindow::createMenus() {
     createExtraMenus();
     createToolsAndMacroMenus();
     createHelpMenu();
+    createMenuBarShortcuts();
     addPluginMenuItems();   // o menu Plugins nasce com o Administrador; loadPlugins o refaz com os plugins
     createToolBar();
     g_hostInstance = this;

@@ -530,6 +530,12 @@ private:
     bool dblClickClose_ = false;           // duplo clique na aba fecha a aba
     bool eventFilter(QObject* watched, QEvent* event) override;
     void createHelpMenu();
+    // Atalhos da direita da barra de menus do Notepad++ (＋ ▼ ✕); hideMenuRightShortcuts os esconde.
+    void createMenuBarShortcuts();
+    void fillDropList(QMenu* menu);
+    static bool isMenuBarShortcut(const QAction* action);
+    QAction* dropListPlaceholder_ = nullptr;
+    QList<QAction*> dropListItems_;
     void commentLines(bool comment);
     void commentStream(bool comment);
     void deleteLinesByBookmark(bool marked);

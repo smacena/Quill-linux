@@ -35,6 +35,7 @@ const std::vector<Opt>& options() {
     static const std::vector<Opt> table = {
         // ---- General
         {"General", "menuHidden", "Hide the &menu bar (use Alt or F10 key to toggle)", 'b', false},
+        {"General", "hideMenuRightShortcuts", "Hide &right shortcuts \uFF0B \u25BC \u2715", 'b', false},
         {"General", "statusBarHidden", "Hide the &status bar", 'b', false},
         {"General", "dialogFontName", "Dialog font (needs a restart) - name:", 's', QString()},
         {"General", "dialogFontSize", "Dialog font size:", 'i', 0, 0, 40},
@@ -422,6 +423,8 @@ void MainWindow::updateLineNumberWidth(ScintillaEditBase* e) {
 void MainWindow::applyWindowPreferences() {
     using namespace Prefs;
     menuBar()->setVisible(!flag("menuHidden"));
+    // Parameters.cpp: hideMenuRightShortcuts (NPPM_INTERNAL_HIDEMENURIGHTSHORTCUTS tira ＋ ▼ ✕ da barra de menus).
+    for (QAction* a : menuBar()->actions()) if (isMenuBarShortcut(a)) a->setVisible(!flag("hideMenuRightShortcuts"));
     statusBar()->setVisible(!flag("statusBarHidden"));
     tabs_->setMovable(!flag("tabLocked"));
     tabs_->tabBar()->setVisible(!flag("tabHidden") && !tabBarHiddenByCommand_);
