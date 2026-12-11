@@ -1399,8 +1399,19 @@ bool MainWindow::loadSessionFile(const QString& path) {
         }
         e->send(SCI_SETSEL, static_cast<uintptr_t>(a.value(QLatin1String("startPos")).toLongLong()), a.value(QLatin1String("endPos")).toLongLong());
         e->send(SCI_SETFIRSTVISIBLELINE, static_cast<uintptr_t>(a.value(QLatin1String("firstVisibleLine")).toLongLong()), 0);
+        applySessionTabState(e, a);
     }
     return true;
+}
+
+// Parameters.cpp (getSessionFromXmlTree): userReadOnly (getBoolAttribute) volta a somente leitura e tabColourId
+// (intAttribute, padrão -1) volta a cor da aba. Usado pela sessão da saída e pelo Carregar sessão.
+void MainWindow::applySessionTabState(ScintillaEditBase* e, const QXmlStreamAttributes& a) {
+    if (!e) return;
+    if (a.value(QLatin1String("userReadOnly")) == QLatin1String("yes")) e->send(SCI_SETREADONLY, 1, 0);
+    bool corOk = false;
+    const int cor = a.value(QLatin1String("tabColourId")).toInt(&corOk);
+    if (corOk && cor >= 0 && cor <= 4) setTabColorId(indexOf(e), cor);
 }
 
 // Imprime o documento atual na impressora padrão, sem diálogo (-quickPrint).

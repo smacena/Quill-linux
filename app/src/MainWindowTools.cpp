@@ -531,6 +531,12 @@ bool MainWindow::writeSessionXml(const QString& path, const QString& backupDir) 
         xml.writeAttribute(QStringLiteral("selMode"), QString::number(e->send(SCI_GETSELECTIONMODE, 0, 0)));
         xml.writeAttribute(QStringLiteral("lang"), QString::fromStdString(d->language));
         xml.writeAttribute(QStringLiteral("encoding"), QString::fromStdString(d->format.encoding));
+        // Parameters.cpp (writeSession): userReadOnly = somente leitura do usuário e sem monitoramento; tabColourId = cor da aba (-1 sem).
+        xml.writeAttribute(QStringLiteral("userReadOnly"), e->send(SCI_GETREADONLY, 0, 0) != 0 && !monitoring_ ? QStringLiteral("yes") : QStringLiteral("no"));
+        {
+            const auto cor = tabColorIds_.find(e);
+            xml.writeAttribute(QStringLiteral("tabColourId"), QString::number(cor == tabColorIds_.end() ? -1 : cor->second));
+        }
         xml.writeAttribute(QStringLiteral("filename"), hasPath ? QString::fromStdString(d->path) : QStringLiteral("new %1").arg(d->untitled));
         if (!backupDir.isEmpty() && (d->dirty || !hasPath)) {
             const QString name = QStringLiteral("%1@%2").arg(hasPath ? QFileInfo(QString::fromStdString(d->path)).fileName() : QStringLiteral("new%1").arg(d->untitled)).arg(i);
@@ -617,6 +623,7 @@ void MainWindow::restoreSession() {
         const intptr_t pos = a.value(QLatin1String("startPos")).toLongLong();
         e->send(SCI_GOTOPOS, static_cast<uintptr_t>(qMin<intptr_t>(pos, e->send(SCI_GETLENGTH, 0, 0))), 0);
         e->send(SCI_SETFIRSTVISIBLELINE, static_cast<uintptr_t>(a.value(QLatin1String("firstVisibleLine")).toLongLong()), 0);
+        applySessionTabState(e, a);
         updateTab(e);
         if (inSub) moveToOtherView(false);  // este documento ficava na segunda vista
         ++restored;

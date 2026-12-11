@@ -261,6 +261,7 @@ public:
     void printNow();               // imprime na impressora padrão, sem janela
     void applyAccessibleNames();   // nomes para leitores de tela nos painéis e barras
     bool writeSessionXml(const QString& path, const QString& backupDir);
+    void applySessionTabState(ScintillaEditBase* e, const class QXmlStreamAttributes& a);  // userReadOnly e tabColourId
     QHash<int, QPointer<QAction>> idmActions_;  // QPointer: menus refeitos apagam ações, e o ponteiro não pode ficar pendurado
     bool pluginHideAll_ = false;
     QList<bool> pluginButtonHidden_;

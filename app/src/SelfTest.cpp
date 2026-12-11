@@ -1163,6 +1163,25 @@ int runSelfTest() {
         check(w.loadSessionFile(sessPath), "carregar a sessão salva");
         ScintillaEditBase* sr = w.currentEditor();
         check(sr->send(SCI_GETSELECTIONSTART, 0, 0) == 7 && sr->send(SCI_GETSELECTIONEND, 0, 0) == 12, "a sessão restaura a seleção");
+        check(xmlBytes.contains("userReadOnly=\"no\"") && xmlBytes.contains("tabColourId=\"-1\""),
+              "sessão: userReadOnly=no e tabColourId=-1 para aba comum (Parameters.cpp, writeSession)");
+        // userReadOnly e tabColourId (Parameters.cpp): somente leitura do usuário e cor da aba voltam com a sessão.
+        w.triggerAction("Read-Only");  // somente leitura do usuário (IDM_EDIT_SETREADONLY)
+        w.setTabColorId(-1, 2);
+        check(w.saveSessionFile(sessPath), "salvar sessão com aba somente leitura e colorida");
+        QFile sf2(sessPath);
+        sf2.open(QIODevice::ReadOnly);
+        const QByteArray xml2 = sf2.readAll();
+        check(xml2.contains("userReadOnly=\"yes\"") && xml2.contains("tabColourId=\"2\""),
+              "sessão: grava userReadOnly=yes e tabColourId=2 (Parameters.cpp, writeSession)");
+        w.markAllSavedForTests();
+        w.closeTab(w.tabCount() - 1);
+        check(w.loadSessionFile(sessPath), "carregar a sessão com aba somente leitura e colorida");
+        ScintillaEditBase* sro = w.currentEditor();
+        check(sro->send(SCI_GETREADONLY, 0, 0) != 0 && w.tabColorId(-1) == 2,
+              "sessão: userReadOnly e tabColourId voltam ao carregar (somente leitura e cor azul)");
+        sro->send(SCI_SETREADONLY, 0, 0);
+        w.setTabColorId(-1, -1);
         w.markAllSavedForTests();
         w.closeTab(w.tabCount() - 1);
     }
